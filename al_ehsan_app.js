@@ -413,8 +413,27 @@
   var reminderTimer = null;
   var lastRemindedKey = '';
   var activeViewCleanup = null;
+  var activeBackHandler = null;
   var wuduCallback = null;
   var deepSearchState = { running: false, done: 0, total: 114, matches: [] };
+
+  // Unified Web / PWA History Controller (active only on http(s) without AndroidBridge)
+  var isWebHistoryEnabled = Boolean(
+    !global.AndroidBridge &&
+    global.location &&
+    String(global.location.protocol || '').indexOf('http') === 0 &&
+    global.history &&
+    typeof global.history.pushState === 'function' &&
+    typeof global.history.replaceState === 'function'
+  );
+  var histSid = 'ae_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  var histIdx = 0;
+  var pendingSilentPop = 0;
+  var silentPopTimer = null;
+  var queuedPopSteps = 0;
+  var popFlushScheduled = false;
+  var inPopState = false;
+  var popStateBound = false;
 
   var AE = {
     VERSION: '1.0.0',
@@ -1198,6 +1217,7 @@
 
     var topbar = document.getElementById('ae-topbar');
     var btnMenu = document.getElementById('ae-btn-menu');
+    var btnBack = document.getElementById('ae-btn-back');
     var brandTrigger = document.getElementById('ae-brand-trigger');
     var titleEl = document.getElementById('ae-topbar-title');
     var btnSearch = document.getElementById('ae-btn-search');
@@ -1210,18 +1230,17 @@
     }
 
     if (btnMenu) {
-      var ico = btnMenu.querySelector('.material-symbols-rounded');
-      if (isHome) {
-        if (ico) ico.textContent = 'menu';
-        else btnMenu.textContent = '☰';
-        btnMenu.setAttribute('aria-label', AE.t('Menu', 'مینو'));
-        btnMenu.dataset.mode = 'menu';
-      } else {
-        if (ico) ico.textContent = AE.isUr() ? 'arrow_forward' : 'arrow_back';
-        else btnMenu.textContent = AE.isUr() ? '→' : '←';
-        btnMenu.setAttribute('aria-label', AE.t('Back', 'واپس'));
-        btnMenu.dataset.mode = 'back';
-      }
+      btnMenu.hidden = !isHome;
+      btnMenu.setAttribute('aria-label', AE.t('Menu', 'مینو'));
+      btnMenu.dataset.mode = isHome ? 'menu' : 'hidden';
+    }
+
+    if (btnBack) {
+      btnBack.hidden = isHome;
+      var backIco = btnBack.querySelector('.material-symbols-rounded');
+      if (backIco) backIco.textContent = AE.isUr() ? 'arrow_forward' : 'arrow_back';
+      else btnBack.textContent = AE.isUr() ? '→' : '←';
+      btnBack.setAttribute('aria-label', AE.t('Back', 'واپس'));
     }
 
     if (titleEl) {
@@ -1345,6 +1364,114 @@
       '</div>';
   };
 
+  function getHistUrl() {
+    try {
+      return (global.location.pathname || '/') + (global.location.search || '');
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function getEffectiveHistIdx() {
+    return Math.max(0, histIdx - queuedPopSteps);
+  }
+
+  function flushQueuedPops() {
+    popFlushScheduled = false;
+    if (!isWebHistoryEnabled || inPopState || queuedPopSteps <= 0) {
+      queuedPopSteps = 0;
+      return;
+    }
+    var n = Math.min(queuedPopSteps, histIdx);
+    queuedPopSteps = 0;
+    if (n <= 0) return;
+    histIdx -= n;
+    pendingSilentPop++;
+    if (silentPopTimer) clearTimeout(silentPopTimer);
+    silentPopTimer = setTimeout(function () {
+      pendingSilentPop = 0;
+      silentPopTimer = null;
+    }, 350);
+    try {
+      if (n === 1) global.history.back();
+      else global.history.go(-n);
+    } catch (_) {
+      pendingSilentPop = Math.max(0, pendingSilentPop - 1);
+    }
+  }
+
+  AE.pushHistoryStep = function (tag) {
+    if (!isWebHistoryEnabled || inPopState) return;
+    if (queuedPopSteps > 0) {
+      queuedPopSteps--;
+      if (queuedPopSteps === 0) {
+        try {
+          global.history.replaceState(
+            { __aeNav: 1, sid: histSid, idx: histIdx, tag: tag || '' },
+            '',
+            getHistUrl()
+          );
+        } catch (_) {}
+      }
+      return;
+    }
+    histIdx++;
+    try {
+      global.history.pushState(
+        { __aeNav: 1, sid: histSid, idx: histIdx, tag: tag || '' },
+        '',
+        getHistUrl()
+      );
+    } catch (_) {
+      histIdx = Math.max(0, histIdx - 1);
+    }
+  };
+
+  AE.replaceHistoryStep = function (tag) {
+    if (!isWebHistoryEnabled || queuedPopSteps > 0) return;
+    try {
+      global.history.replaceState(
+        { __aeNav: 1, sid: histSid, idx: histIdx, tag: tag || '' },
+        '',
+        getHistUrl()
+      );
+    } catch (_) {}
+  };
+
+  AE.popHistoryStep = function (steps) {
+    if (!isWebHistoryEnabled || inPopState) return;
+    var avail = Math.max(0, histIdx - queuedPopSteps);
+    if (avail <= 0) return;
+    var n = Math.min(Math.max(1, parseInt(steps, 10) || 1), avail);
+    queuedPopSteps += n;
+    if (!popFlushScheduled) {
+      popFlushScheduled = true;
+      Promise.resolve().then(flushQueuedPops);
+    }
+  };
+
+  AE.resetHistoryToRoot = function () {
+    if (!isWebHistoryEnabled || inPopState) return;
+    var remaining = Math.max(0, histIdx - queuedPopSteps);
+    if (remaining > 0) {
+      AE.popHistoryStep(remaining);
+    }
+  };
+
+  AE.registerBackHandler = function (fn) {
+    activeBackHandler = typeof fn === 'function' ? fn : null;
+  };
+
+  AE.clearBackHandler = function (fn) {
+    if (!fn || activeBackHandler === fn) {
+      activeBackHandler = null;
+    }
+  };
+
+  AE.isInPopState = function () {
+    return inPopState;
+  };
+
   AE.navigate = function (route, params, opts) {
     var target = route || 'home';
     var p = params || {};
@@ -1353,6 +1480,7 @@
     AE.checkDailyRollover();
     AE.closeBrandMenu();
     AE.closeDrawer();
+    AE.closeSheet();
 
     // Wudu Gate enforcement before Qur'an
     if (
@@ -1373,13 +1501,16 @@
     }
 
     if (target === 'home') {
-      AE.navStack = [{ route: 'home', params: p }];
+      AE.navStack = [{ route: 'home', params: p, _histIdx: 0 }];
+      AE.resetHistoryToRoot();
     } else if (o.replace && AE.navStack.length) {
-      AE.navStack[AE.navStack.length - 1] = { route: target, params: p };
+      AE.replaceHistoryStep(target);
+      AE.navStack[AE.navStack.length - 1] = { route: target, params: p, _histIdx: getEffectiveHistIdx() };
     } else {
       var top = AE.navStack.length ? AE.navStack[AE.navStack.length - 1] : null;
       if (!top || top.route !== target || JSON.stringify(top.params) !== JSON.stringify(p)) {
-        AE.navStack.push({ route: target, params: p });
+        AE.pushHistoryStep(target);
+        AE.navStack.push({ route: target, params: p, _histIdx: getEffectiveHistIdx() });
       }
     }
 
@@ -1405,6 +1536,17 @@
   AE.back = function () {
     if (AE.navStack.length <= 1) return false;
     AE.navStack.pop();
+    if (!inPopState) {
+      var nextTop = AE.navStack[AE.navStack.length - 1];
+      if (!nextTop || nextTop.route === 'home' || AE.navStack.length <= 1) {
+        AE.resetHistoryToRoot();
+      } else {
+        var curEff = getEffectiveHistIdx();
+        var targetIdx = typeof nextTop._histIdx === 'number' ? nextTop._histIdx : Math.max(0, curEff - 1);
+        var diff = curEff - targetIdx;
+        if (diff > 0) AE.popHistoryStep(diff);
+      }
+    }
     if (homeRefreshTimer) {
       clearInterval(homeRefreshTimer);
       homeRefreshTimer = null;
@@ -1432,6 +1574,7 @@
       try { activeViewCleanup(); } catch (_) {}
       activeViewCleanup = null;
     }
+    activeBackHandler = null;
 
     if (cur.route !== 'quran-mushaf') {
       document.body.classList.remove('ae-chrome-hidden');
@@ -1502,23 +1645,40 @@
     return Boolean(el && !el.hidden);
   }
 
+  var drawerOpenerEl = null;
+  var sheetOpenerEl = null;
+
   AE.openSheet = function (title, html, onMount) {
     var overlay = document.getElementById('ae-sheet-overlay');
     var titleEl = document.getElementById('ae-sheet-title');
     var bodyEl = document.getElementById('ae-sheet-body');
     if (!overlay || !bodyEl) return;
+    var wasOpen = !overlay.hidden;
+    if (!wasOpen) {
+      sheetOpenerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
     if (titleEl) titleEl.textContent = title || '';
     bodyEl.innerHTML = html || '';
     overlay.hidden = false;
+    if (!wasOpen) AE.pushHistoryStep('sheet');
     if (typeof onMount === 'function') {
       try { onMount(bodyEl, overlay); } catch (_) {}
     }
+    var sheetClose = document.getElementById('ae-sheet-close');
+    if (sheetClose) {
+      try { sheetClose.focus(); } catch (_) {}
+    }
   };
 
-  AE.closeSheet = function () {
+  AE.closeSheet = function (opts) {
     var overlay = document.getElementById('ae-sheet-overlay');
     if (!overlay || overlay.hidden) return false;
     overlay.hidden = true;
+    if (!(opts && opts.silentHistory)) AE.popHistoryStep(1);
+    if (sheetOpenerEl && document.contains(sheetOpenerEl) && typeof sheetOpenerEl.focus === 'function') {
+      try { sheetOpenerEl.focus(); } catch (_) {}
+    }
+    sheetOpenerEl = null;
     return true;
   };
 
@@ -1591,12 +1751,20 @@
         '<div class="ae-muted" style="font-size:0.74rem;margin-top:14px;">v' + AE.VERSION + ' · ' + AE.esc(AE.t('100% Offline · No Ads', 'مکمل آف لائن · بغیر اشتہارات')) + '</div>' +
       '</div>';
 
+    var wasOpen = !overlay.hidden;
+    if (!wasOpen) {
+      drawerOpenerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
     overlay.hidden = false;
+    if (!wasOpen) AE.pushHistoryStep('drawer');
     var menuBtn = document.getElementById('ae-btn-menu');
     if (menuBtn) menuBtn.setAttribute('aria-expanded', 'true');
 
     var closeBtn = document.getElementById('ae-drawer-close');
-    if (closeBtn) closeBtn.addEventListener('click', AE.closeDrawer);
+    if (closeBtn) {
+      closeBtn.addEventListener('click', AE.closeDrawer);
+      try { closeBtn.focus(); } catch (_) {}
+    }
 
     drawer.querySelectorAll('[data-drawer-action]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -1629,12 +1797,17 @@
     );
   }
 
-  AE.closeDrawer = function () {
+  AE.closeDrawer = function (opts) {
     var overlay = document.getElementById('ae-drawer-overlay');
     if (!overlay || overlay.hidden) return false;
     overlay.hidden = true;
     var menuBtn = document.getElementById('ae-btn-menu');
     if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+    if (!(opts && opts.silentHistory)) AE.popHistoryStep(1);
+    if (drawerOpenerEl && document.contains(drawerOpenerEl) && typeof drawerOpenerEl.focus === 'function') {
+      try { drawerOpenerEl.focus(); } catch (_) {}
+    }
+    drawerOpenerEl = null;
     return true;
   };
 
@@ -1680,6 +1853,7 @@
       '</div>';
 
     menu.hidden = false;
+    AE.pushHistoryStep('brand-menu');
     var trigger = document.getElementById('ae-brand-trigger');
     if (trigger) trigger.setAttribute('aria-expanded', 'true');
 
@@ -1707,12 +1881,13 @@
     });
   };
 
-  AE.closeBrandMenu = function () {
+  AE.closeBrandMenu = function (opts) {
     var menu = document.getElementById('ae-brand-menu');
     if (!menu || menu.hidden) return false;
     menu.hidden = true;
     var trigger = document.getElementById('ae-brand-trigger');
     if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    if (!(opts && opts.silentHistory)) AE.popHistoryStep(1);
     return true;
   };
 
@@ -1786,15 +1961,18 @@
       }
     };
 
+    var wasOpen = !modal.hidden;
     renderGate();
     modal.hidden = false;
+    if (!wasOpen) AE.pushHistoryStep('wudu-gate');
   };
 
-  AE.closeWuduGate = function () {
+  AE.closeWuduGate = function (opts) {
     var modal = document.getElementById('ae-wudu-modal');
     if (!modal || modal.hidden) return false;
     modal.hidden = true;
     wuduCallback = null;
+    if (!(opts && opts.silentHistory)) AE.popHistoryStep(1);
     return true;
   };
 
@@ -1815,39 +1993,59 @@
   }
 
   // =========================================================================
-  // STRICT LIFO ANDROID BACK & HARDWARE VOLUME KEY HANDLERS
+  // STRICT LIFO UNIFIED BACK & HARDWARE VOLUME KEY HANDLERS
   // =========================================================================
-  global.handleAndroidBack = function () {
+  function handleBackStep(fromPopState) {
     if (global.AE_REPORTER && typeof global.AE_REPORTER.isOpen === 'function' && global.AE_REPORTER.isOpen()) {
-      if (typeof global.AE_REPORTER.handleBack === 'function') global.AE_REPORTER.handleBack();
+      if (typeof global.AE_REPORTER.handleBack === 'function') global.AE_REPORTER.handleBack(fromPopState);
       else if (typeof global.AE_REPORTER.close === 'function') global.AE_REPORTER.close();
-      return '1';
+      return true;
     }
     if (global.AlEhsanHelp && typeof global.AlEhsanHelp.isOpen === 'function' && global.AlEhsanHelp.isOpen()) {
-      if (typeof global.AlEhsanHelp.handleBack === 'function') global.AlEhsanHelp.handleBack();
+      if (typeof global.AlEhsanHelp.handleBack === 'function') global.AlEhsanHelp.handleBack(fromPopState);
       else if (typeof global.AlEhsanHelp.close === 'function') global.AlEhsanHelp.close();
-      return '1';
+      return true;
+    }
+    if (global.AEWazifaStudio && typeof global.AEWazifaStudio.handleBack === 'function' && global.AEWazifaStudio.handleBack(fromPopState)) {
+      return true;
     }
     if (isOverlayOpen('ae-wudu-modal')) {
-      AE.closeWuduGate();
-      return '1';
+      AE.closeWuduGate({ silentHistory: Boolean(fromPopState) });
+      return true;
     }
     if (isOverlayOpen('ae-sheet-overlay')) {
-      AE.closeSheet();
-      return '1';
+      AE.closeSheet({ silentHistory: Boolean(fromPopState) });
+      return true;
     }
     if (isOverlayOpen('ae-brand-menu')) {
-      AE.closeBrandMenu();
-      return '1';
+      AE.closeBrandMenu({ silentHistory: Boolean(fromPopState) });
+      return true;
     }
     if (isOverlayOpen('ae-drawer-overlay')) {
-      AE.closeDrawer();
-      return '1';
+      AE.closeDrawer({ silentHistory: Boolean(fromPopState) });
+      return true;
+    }
+    if (typeof activeBackHandler === 'function') {
+      try {
+        if (activeBackHandler(Boolean(fromPopState))) return true;
+      } catch (_) {}
     }
     if (AE.back()) {
-      return '1';
+      return true;
     }
-    return '0';
+    return false;
+  }
+
+  Object.defineProperty(AE, 'currentRoute', {
+    configurable: true,
+    enumerable: true,
+    get: function () {
+      return AE.navStack.length ? AE.navStack[AE.navStack.length - 1].route : 'home';
+    }
+  });
+
+  global.handleAndroidBack = function () {
+    return Boolean(handleBackStep(false));
   };
 
   global.handleAndroidVolumeDown = function () {
@@ -1860,9 +2058,9 @@
       typeof AE.tasbeehIncrement === 'function'
     ) {
       AE.tasbeehIncrement();
-      return '1';
+      return true;
     }
-    return '0';
+    return false;
   };
 
   global.onAppPause = function () {
@@ -2739,10 +2937,42 @@
     var indexBarEl = document.getElementById('ae-search-index-bar');
     var speechRec = null;
     var listening = false;
+    var queryHistPushed = false;
+    var initialQueryAtMount = String(currentQuery || '').trim();
+
+    function syncSearchQueryHistory(q) {
+      if (q) {
+        if (!queryHistPushed && !initialQueryAtMount) {
+          queryHistPushed = true;
+          AE.pushHistoryStep('search-q');
+        }
+      } else {
+        initialQueryAtMount = '';
+        if (queryHistPushed) {
+          queryHistPushed = false;
+          AE.popHistoryStep(1);
+        }
+      }
+    }
+
+    AE.registerBackHandler(function (fromPopState) {
+      var q = input ? input.value.trim() : '';
+      if (!q) return false;
+      if (fromPopState && !queryHistPushed) return false;
+      if (input) input.value = '';
+      initialQueryAtMount = '';
+      if (queryHistPushed) {
+        queryHistPushed = false;
+        AE.popHistoryStep(1);
+      }
+      renderResults();
+      return true;
+    });
 
     function renderResults() {
       var q = input ? input.value.trim() : '';
       if (clearBtn) clearBtn.hidden = !q;
+      syncSearchQueryHistory(q);
 
       if (!q) {
         var quickChips = [
@@ -4585,11 +4815,14 @@
     var btnMenu = document.getElementById('ae-btn-menu');
     if (btnMenu) {
       btnMenu.addEventListener('click', function () {
-        if (btnMenu.dataset.mode === 'back') {
-          AE.back();
-        } else {
-          AE.openDrawer();
-        }
+        AE.openDrawer();
+      });
+    }
+
+    var btnBack = document.getElementById('ae-btn-back');
+    if (btnBack) {
+      btnBack.addEventListener('click', function () {
+        AE.back();
       });
     }
 
@@ -4690,8 +4923,9 @@
         if (document.querySelector('#ae-wz-sheet-overlay.open, #ae-wz-sheet-overlay.is-open, #ae-wz-theater.open, #ae-wz-theater.is-open')) {
           return;
         }
-        if (global.handleAndroidBack() === '1') {
+        if (global.handleAndroidBack()) {
           e.preventDefault();
+          e.stopImmediatePropagation();
         }
         return;
       }
@@ -4781,11 +5015,52 @@
         AE.openWuduGate('every-reopen');
       }
     });
+
+    if (isWebHistoryEnabled && !popStateBound) {
+      popStateBound = true;
+      global.addEventListener('popstate', function (e) {
+        var st = e && e.state;
+        if (pendingSilentPop > 0) {
+          pendingSilentPop--;
+          if (pendingSilentPop === 0 && silentPopTimer) {
+            clearTimeout(silentPopTimer);
+            silentPopTimer = null;
+          }
+          if (st && st.sid === histSid && typeof st.idx === 'number') {
+            histIdx = Math.max(0, st.idx);
+          }
+          return;
+        }
+        queuedPopSteps = 0;
+        if (st && st.sid === histSid && typeof st.idx === 'number') {
+          histIdx = Math.max(0, st.idx);
+        } else {
+          histIdx = Math.max(0, histIdx - 1);
+        }
+        inPopState = true;
+        try {
+          handleBackStep(true);
+        } finally {
+          inPopState = false;
+        }
+      });
+    }
   }
 
   function boot() {
     if (AE.session.booted) return;
     AE.session.booted = true;
+
+    if (isWebHistoryEnabled) {
+      histIdx = 0;
+      try {
+        global.history.replaceState(
+          { __aeNav: 1, sid: histSid, idx: 0, route: 'home' },
+          '',
+          getHistUrl()
+        );
+      } catch (_) {}
+    }
 
     AE.checkDailyRollover();
     AE.setTheme(AE.state.theme, { rerender: false });

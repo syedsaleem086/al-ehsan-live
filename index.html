@@ -97,7 +97,7 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json">
+  <script>(function(){if(location.protocol==='http:'||location.protocol==='https:'){var l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.appendChild(l);}})();</script>
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
@@ -113,6 +113,9 @@
   <header id="ae-topbar" class="ae-topbar" data-home="1">
     <button id="ae-btn-menu" class="ae-icon-btn" type="button" aria-label="Menu" aria-controls="ae-drawer" aria-expanded="false">
       <span class="material-symbols-rounded" aria-hidden="true">menu</span>
+    </button>
+    <button id="ae-btn-back" class="ae-icon-btn" type="button" aria-label="Back" hidden>
+      <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
     </button>
 
     <button id="ae-brand-trigger" class="ae-brand-btn" type="button" aria-label="Al-Ehsan Quick Menu" aria-haspopup="menu" aria-expanded="false">

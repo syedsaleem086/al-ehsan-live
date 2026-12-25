@@ -2338,6 +2338,10 @@
         if (myTok !== st.openToken) return;
 
         st.open = true;
+        st.histPushed = true;
+        if (global.AE && typeof global.AE.pushHistoryStep === 'function') {
+          global.AE.pushHistoryStep('reporter');
+        }
         st.prevBodyOverflow = document.body.style.overflow || '';
         document.body.style.overflow = 'hidden';
         renderModal(false);
@@ -2360,7 +2364,9 @@
       }
     }
 
-    function close() {
+    function close(opts) {
+      const hadHist = Boolean(st.histPushed);
+      st.histPushed = false;
       st.openToken++;
       st.captureToken++;
       st.imgToken++;
@@ -2372,6 +2378,9 @@
       const bd = document.getElementById('def-backdrop');
       if (bd) bd.hidden = true;
       document.body.style.overflow = st.prevBodyOverflow;
+      if (hadHist && !(opts && opts.silentHistory) && global.AE && typeof global.AE.popHistoryStep === 'function') {
+        global.AE.popHistoryStep(1);
+      }
       if (st.openerEl && typeof st.openerEl.focus === 'function' && document.contains(st.openerEl)) {
         try { st.openerEl.focus(); } catch (e) { /* ignore */ }
       }

@@ -355,7 +355,7 @@ html[lang="ur"] .ae-rail-lang-btn {
 .ae-surah-callig {
   font-family: 'SurahCalligraphy', 'AlQuran Neo v5x1', serif;
   font-weight: 400;
-  line-height: 1.25;
+  line-height: 1.5;
 }
 
 .ae-en {
@@ -2541,7 +2541,7 @@ html[data-senior="on"] .ae-ar {
   flex: 0 0 auto;
   font-family: 'AlQuran Neo v5x1', serif;
   font-size: 1.32rem;
-  line-height: 1.4;
+  line-height: 1.5;
   color: var(--accent);
   opacity: 0.92;
 }

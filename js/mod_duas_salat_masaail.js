@@ -2056,9 +2056,48 @@
     setTopbar(tr(catMeta.en, catMeta.ur), { back: 'duas', product: 'duas', showSearch: false });
 
     var listOpen = false;
+    var listHistPushed = false;
     var savedOnly = (catId === 'saved');
     var showBothLangs = true; // Cleanly show English + Urdu Nastaliq together by default
     var activeIndex = 0;
+
+    function setListOpen(next) {
+      var target = Boolean(next);
+      if (listOpen === target) return;
+      listOpen = target;
+      if (target) {
+        if (!listHistPushed) {
+          listHistPushed = true;
+          if (AE && typeof AE.pushHistoryStep === 'function') AE.pushHistoryStep('duas-list');
+        }
+      } else if (listHistPushed) {
+        listHistPushed = false;
+        if (AE && typeof AE.popHistoryStep === 'function') AE.popHistoryStep(1);
+      }
+    }
+
+    function goBackToDuasHub() {
+      stopAnyAudio();
+      var stack = AE && Array.isArray(AE.navStack) ? AE.navStack : [];
+      var prev = stack.length >= 2 ? stack[stack.length - 2] : null;
+      if (prev && prev.route === 'duas' && AE && typeof AE.back === 'function') {
+        AE.back();
+      } else {
+        navigate('duas');
+      }
+    }
+
+    if (AE && typeof AE.registerBackHandler === 'function') {
+      AE.registerBackHandler(function (fromPopState) {
+        if (listOpen) {
+          if (fromPopState && !listHistPushed) return false;
+          setListOpen(false);
+          draw();
+          return true;
+        }
+        return false;
+      });
+    }
 
     function getCurrentList() {
       var items = getDuasForCat(savedOnly ? 'saved' : catId);
@@ -2211,11 +2250,11 @@
       root.innerHTML = html;
 
       var backBtn = root.querySelector('#dsm-dua-back');
-      if (backBtn) backBtn.addEventListener('click', function () { stopAnyAudio(); navigate('duas'); });
+      if (backBtn) backBtn.addEventListener('click', goBackToDuasHub);
       var goHub = root.querySelector('#dsm-dua-go-hub');
-      if (goHub) goHub.addEventListener('click', function () { navigate('duas'); });
+      if (goHub) goHub.addEventListener('click', goBackToDuasHub);
       var listTgl = root.querySelector('#dsm-dua-list-toggle');
-      if (listTgl) listTgl.addEventListener('click', function () { listOpen = !listOpen; draw(); });
+      if (listTgl) listTgl.addEventListener('click', function () { setListOpen(!listOpen); draw(); });
       var savedTgl = root.querySelector('#dsm-dua-saved-toggle');
       if (savedTgl) savedTgl.addEventListener('click', function () { savedOnly = !savedOnly; activeIndex = 0; draw(); });
       var bothLangBtn = root.querySelector('#dsm-dua-both-lang');
@@ -2225,7 +2264,7 @@
         b.addEventListener('click', function () {
           stopAnyAudio();
           activeIndex = parseInt(b.getAttribute('data-pick-idx'), 10) || 0;
-          listOpen = false;
+          setListOpen(false);
           draw();
         });
       });

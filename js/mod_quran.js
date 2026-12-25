@@ -377,6 +377,7 @@
     currentView: null,
     currentParams: null,
     mushafChromeHidden: false,
+    mushafFullscreenHistPushed: false,
     m15FittedFs: 22,
     m15ZoomScale: 1,
     m15SuggestDismissed: false,
@@ -3464,10 +3465,41 @@
     });
   }
 
+  function setMushafChromeHidden(hidden) {
+    const next = Boolean(hidden);
+    if (rt.mushafChromeHidden === next) return;
+    rt.mushafChromeHidden = next;
+    document.body.classList.toggle('ae-chrome-hidden', rt.mushafChromeHidden);
+    const wEl = document.getElementById('ae-m15-whisper');
+    const dEl = document.getElementById('ae-m15-dock');
+    if (wEl) wEl.classList.toggle('ae-chrome-hidden', rt.mushafChromeHidden);
+    if (dEl) dEl.classList.toggle('ae-chrome-hidden', rt.mushafChromeHidden);
+    const AE = getAE();
+    if (next) {
+      if (!rt.mushafFullscreenHistPushed) {
+        rt.mushafFullscreenHistPushed = true;
+        if (AE && typeof AE.pushHistoryStep === 'function') AE.pushHistoryStep('mushaf-fs');
+      }
+    } else if (rt.mushafFullscreenHistPushed) {
+      rt.mushafFullscreenHistPushed = false;
+      if (AE && typeof AE.popHistoryStep === 'function') AE.popHistoryStep(1);
+    }
+  }
+
   async function renderMushafView(container, params) {
     ensureModuleStyles();
     ensureM15ResizeListener();
     detachPinchZoom();
+    const AE0 = getAE();
+    if (AE0 && typeof AE0.registerBackHandler === 'function') {
+      AE0.registerBackHandler(function () {
+        if (rt.mushafChromeHidden) {
+          setMushafChromeHidden(false);
+          return true;
+        }
+        return false;
+      });
+    }
     if (rt.autoScrollMushafAdvancing) {
       rt.autoScrollMushafAdvancing = false;
     } else {
@@ -3688,13 +3720,11 @@
     }
 
     function toggleChrome() {
-      rt.mushafChromeHidden = !rt.mushafChromeHidden;
-      document.body.classList.toggle('ae-chrome-hidden', rt.mushafChromeHidden);
-      if (whisper) whisper.classList.toggle('ae-chrome-hidden', rt.mushafChromeHidden);
-      if (dock) dock.classList.toggle('ae-chrome-hidden', rt.mushafChromeHidden);
+      setMushafChromeHidden(!rt.mushafChromeHidden);
     }
 
     function switchToNormalReading() {
+      if (rt.mushafChromeHidden) setMushafChromeHidden(false);
       const curQ = getQState();
       curQ.mode = 'normal';
       curQ.trans = 'ar';
@@ -6133,6 +6163,7 @@
       const route = ev && ev.detail ? ev.detail.route : '';
       if (route !== 'quran-mushaf') {
         rt.mushafChromeHidden = false;
+        rt.mushafFullscreenHistPushed = false;
         document.body.classList.remove('ae-chrome-hidden');
       }
       if (route !== 'quran-reader' && route !== 'quran-mushaf') {

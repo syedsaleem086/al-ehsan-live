@@ -4067,6 +4067,28 @@
     var activeTopic = null;
     var searchQ = '';
     var recitationOnly = false;
+    var readerHistPushed = false;
+
+    function exitReader() {
+      activeSlug = null;
+      activeTopic = null;
+      if (readerHistPushed) {
+        readerHistPushed = false;
+        if (AE && typeof AE.popHistoryStep === 'function') AE.popHistoryStep(1);
+      }
+      paintList();
+    }
+
+    if (AE && typeof AE.registerBackHandler === 'function') {
+      AE.registerBackHandler(function (fromPopState) {
+        if (activeSlug || activeTopic) {
+          if (fromPopState && !readerHistPushed) return false;
+          exitReader();
+          return true;
+        }
+        return false;
+      });
+    }
 
     function paintList() {
       stopSequence(false);
@@ -4098,18 +4120,24 @@
       });
     }
 
-    function openSlug(slug) {
+    function openSlug(slug, isInitialParam) {
       stopSequence(false);
       activeSlug = slug;
       searchQ = '';
+      if (!isInitialParam && !readerHistPushed) {
+        readerHistPushed = true;
+        if (AE && typeof AE.pushHistoryStep === 'function') AE.pushHistoryStep('qw-reader');
+      }
       root.innerHTML = '<div class="ae-mz-wrap"><div class="ae-mz-card"><p class="ae-mz-en">' + esc(L('Loading verified collection...', 'مجموعہ لوڈ ہو رہا ہے...')) + '</p></div></div>';
       AE.loadTopic(slug).then(function (topic) {
+        if (activeSlug !== slug) return;
         activeTopic = topic;
         paintReader();
       }).catch(function () {
+        if (activeSlug !== slug) return;
         root.innerHTML = '<div class="ae-mz-wrap"><div class="ae-mz-card"><p class="ae-mz-en">' + esc(L('Could not load collection offline.', 'لوڈ نہیں ہو سکا۔')) + '</p><button type="button" class="ae-mz-btn" id="mz-qw-back">' + esc(L('Back', 'واپس')) + '</button></div></div>';
         var bk = root.querySelector('#mz-qw-back');
-        if (bk) bk.addEventListener('click', paintList);
+        if (bk) bk.addEventListener('click', exitReader);
       });
     }
 
@@ -4134,7 +4162,7 @@
         '</div>';
 
       var bk = root.querySelector('#mz-qw-back');
-      if (bk) bk.addEventListener('click', function () { activeSlug = null; activeTopic = null; paintList(); });
+      if (bk) bk.addEventListener('click', exitReader);
 
       var playAllBtn = root.querySelector('[data-topic-playall]');
       if (playAllBtn) {
@@ -4181,7 +4209,7 @@
       var targetSlug = String(params.slug).toLowerCase().trim();
       var valid = QURANIC_WAZAIF_LIST.some(function (w) { return w.slug === targetSlug; });
       if (valid) {
-        openSlug(targetSlug);
+        openSlug(targetSlug, true);
         return;
       }
     }
@@ -4202,9 +4230,11 @@
     var activeSection = 'litanies';
     var openLitanySlug = null;
     var openLitanyTopic = null;
+    var litanyHistPushed = false;
     var litanyReciteOnly = false;
     var namesQuery = '';
     var namesMode = 'browse'; /* 'browse' | 'quiz' */
+    var quizHistPushed = false;
     var quizState = { idx: -1, options: [], picked: -1, score: 0, total: 0, streak: 0 };
     var editingWazifaId = null;
     var initialAsmaNum = (params && params.num) ? Number(params.num) : 0;
@@ -4216,17 +4246,70 @@
       else if (pTab === 'litanies') activeSection = 'litanies';
     }
 
-    function openLitanyBySlug(slug, bodyEl) {
+    function exitLitanyReader(repaint) {
       stopSequence(false);
+      openLitanySlug = null;
+      openLitanyTopic = null;
+      if (litanyHistPushed) {
+        litanyHistPushed = false;
+        if (AE && typeof AE.popHistoryStep === 'function') AE.popHistoryStep(1);
+      }
+      if (repaint !== false) paintLitanies(root.querySelector('#mz-misc-body'));
+    }
+
+    function setNamesMode(mode) {
+      var next = mode === 'quiz' ? 'quiz' : 'browse';
+      if (namesMode === next) return;
+      namesMode = next;
+      if (next === 'quiz') {
+        if (!quizHistPushed) {
+          quizHistPushed = true;
+          if (AE && typeof AE.pushHistoryStep === 'function') AE.pushHistoryStep('names-quiz');
+        }
+      } else if (quizHistPushed) {
+        quizHistPushed = false;
+        if (AE && typeof AE.popHistoryStep === 'function') AE.popHistoryStep(1);
+      }
+    }
+
+    if (AE && typeof AE.registerBackHandler === 'function') {
+      AE.registerBackHandler(function (fromPopState) {
+        if (activeSection === 'litanies' && (openLitanySlug || openLitanyTopic)) {
+          if (fromPopState && !litanyHistPushed) return false;
+          exitLitanyReader(true);
+          return true;
+        }
+        if (activeSection === 'names' && namesMode === 'quiz') {
+          if (fromPopState && !quizHistPushed) return false;
+          setNamesMode('browse');
+          paint99Names(root.querySelector('#mz-misc-body'));
+          return true;
+        }
+        if (activeSection === 'builder' && global.AEWazifaStudio && typeof global.AEWazifaStudio.handleTabBack === 'function') {
+          if (global.AEWazifaStudio.handleTabBack(fromPopState)) return true;
+        }
+        return false;
+      });
+    }
+
+    function openLitanyBySlug(slug, bodyEl, isInitialParam) {
+      stopSequence(false);
+      openLitanySlug = slug;
+      openLitanyTopic = null;
+      if (!isInitialParam && !litanyHistPushed) {
+        litanyHistPushed = true;
+        if (AE && typeof AE.pushHistoryStep === 'function') AE.pushHistoryStep('litany-reader');
+      }
       var targetBody = bodyEl || root.querySelector('#mz-misc-body');
       if (targetBody) {
         targetBody.innerHTML = '<div class="ae-mz-card"><p class="ae-mz-en">' + esc(L('Loading verified litany...', 'وظیفہ لوڈ ہو رہا ہے...')) + '</p></div>';
       }
       AE.loadTopic(slug).then(function (topic) {
-        openLitanySlug = slug;
+        if (openLitanySlug !== slug) return;
         openLitanyTopic = topic;
         paintLitanies(root.querySelector('#mz-misc-body'));
       }).catch(function () {
+        if (openLitanySlug !== slug) return;
         var b = root.querySelector('#mz-misc-body');
         if (b) b.innerHTML = '<div class="ae-mz-card"><p class="ae-mz-en">' + esc(L('Could not load litany.', 'لوڈ نہیں ہو سکا۔')) + '</p></div>';
       });
@@ -4246,6 +4329,11 @@
       root.querySelectorAll('[data-misc-tab]').forEach(function (b) {
         b.addEventListener('click', function () {
           stopSequence(false);
+          if (litanyHistPushed) exitLitanyReader(false);
+          if (quizHistPushed) setNamesMode('browse');
+          if (activeSection === 'builder' && global.AEWazifaStudio && typeof global.AEWazifaStudio.resetSubTabHistory === 'function') {
+            global.AEWazifaStudio.resetSubTabHistory();
+          }
           activeSection = b.getAttribute('data-misc-tab');
           openLitanySlug = null;
           openLitanyTopic = null;
@@ -4275,7 +4363,7 @@
           '<div id="mz-lit-items">' + buildTopicCardsHTML(openLitanyTopic, openLitanySlug, { recitationOnly: litanyReciteOnly }) + '</div>';
 
         var bk = body.querySelector('#mz-lit-back');
-        if (bk) bk.addEventListener('click', function () { stopSequence(false); openLitanySlug = null; openLitanyTopic = null; paintLitanies(body); });
+        if (bk) bk.addEventListener('click', function () { exitLitanyReader(true); });
 
         var playAllBtn = body.querySelector('[data-topic-playall]');
         if (playAllBtn) {
@@ -4370,9 +4458,9 @@
 
       var bBrowse = body.querySelector('#mz-asma-mode-browse');
       var bQuiz = body.querySelector('#mz-asma-mode-quiz');
-      if (bBrowse) bBrowse.addEventListener('click', function () { namesMode = 'browse'; paint99Names(body); });
+      if (bBrowse) bBrowse.addEventListener('click', function () { setNamesMode('browse'); paint99Names(body); });
       if (bQuiz) bQuiz.addEventListener('click', function () {
-        namesMode = 'quiz';
+        setNamesMode('quiz');
         if (quizState.idx < 0) nextAsmaQuizQuestion(names);
         paint99Names(body);
       });
@@ -4747,7 +4835,7 @@
       var known = MISC_TOPICS.some(function (t) { return t.slug === slug; });
       if (known) {
         activeSection = 'litanies';
-        openLitanyBySlug(slug, root.querySelector('#mz-misc-body'));
+        openLitanyBySlug(slug, root.querySelector('#mz-misc-body'), true);
       }
     }
   }

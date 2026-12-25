@@ -56,7 +56,8 @@
         demoShortcut: '2:255',
         openerEl: null,
         open: false,
-        prevBodyOverflow: ''
+        prevBodyOverflow: '',
+        histDepth: 0
     };
 
     function isUr() {
@@ -655,7 +656,7 @@
                         break;
                 }
             } catch (_) { /* ignore */ }
-        }, 80);
+        }, 120);
     }
 
     function applySandboxTheme(themeId) {
@@ -1019,7 +1020,7 @@
                     <span class="material-symbols-rounded" style="font-size:16px;" aria-hidden="true">play_arrow</span>
                     <span>${esc(t('60s Tour', 'تعارف'))}</span>
                 </button>` : ''}
-                <button type="button" class="aeh-close-btn" data-aeh-close="1" aria-label="${esc(t('Close Help Center', 'مدد بند کریں'))}" title="${esc(t('Close', 'بند کریں'))}">
+                <button type="button" class="aeh-close-btn ae-help-close" data-aeh-close="1" data-ae-help-close="1" aria-label="${esc(t('Close Help Center', 'مدد بند کریں'))}" title="${esc(t('Close', 'بند کریں'))}">
                     <span class="material-symbols-rounded" aria-hidden="true">close</span>
                 </button>
             </div>`;
@@ -1162,16 +1163,24 @@
             state.categoryId = null;
         }
 
-        if (global.AE) {
-            if (typeof global.AE.closeDrawer === 'function') try { global.AE.closeDrawer(); } catch (_) { /* ignore */ }
-            if (typeof global.AE.closeBrandMenu === 'function') try { global.AE.closeBrandMenu(); } catch (_) { /* ignore */ }
-        }
-
         const ov = ensureModal();
         const wasOpen = state.open || ov.classList.contains('open');
         if (!wasOpen) {
             state.openerEl = trig;
             state.prevBodyOverflow = document.body.style.overflow || '';
+            state.histDepth = 1;
+            if (global.AE && typeof global.AE.pushHistoryStep === 'function') {
+                global.AE.pushHistoryStep('help');
+                if (state.view !== 'home') {
+                    global.AE.pushHistoryStep('help-' + state.view);
+                    state.histDepth = 2;
+                }
+            }
+        } else if (state.view !== 'home' && state.histDepth < 2) {
+            state.histDepth = 2;
+            if (global.AE && typeof global.AE.pushHistoryStep === 'function') {
+                global.AE.pushHistoryStep('help-' + state.view);
+            }
         }
         state.open = true;
         ov.setAttribute('dir', isUr() ? 'rtl' : 'ltr');
@@ -1189,6 +1198,8 @@
 
     function closeHelp(opts) {
         const ov = document.getElementById(MODAL_ID);
+        const depth = state.histDepth || 0;
+        state.histDepth = 0;
         state.open = false;
         if (!ov || !ov.classList.contains('open')) {
             if (document.body.style.overflow === 'hidden') {
@@ -1200,6 +1211,9 @@
         ov.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = (state.prevBodyOverflow === 'hidden' ? '' : (state.prevBodyOverflow || ''));
         state.prevBodyOverflow = '';
+        if (depth > 0 && !(opts && opts.silentHistory) && global.AE && typeof global.AE.popHistoryStep === 'function') {
+            global.AE.popHistoryStep(depth);
+        }
         if (!(opts && opts.skipFocusRestore) && state.openerEl && typeof state.openerEl.focus === 'function' && document.contains(state.openerEl)) {
             try { state.openerEl.focus(); } catch (_) { /* ignore */ }
         }
@@ -1211,22 +1225,28 @@
         return !!(ov && ov.classList.contains('open'));
     }
 
-    function handleBack() {
+    function handleBack(fromPopState) {
         if (!isOpen()) return false;
         if (state.view !== 'home') {
             state.view = 'home';
             state.categoryId = null;
             render();
+            if (state.histDepth > 1) {
+                state.histDepth = 1;
+                if (!fromPopState && global.AE && typeof global.AE.popHistoryStep === 'function') {
+                    global.AE.popHistoryStep(1);
+                }
+            }
             return true;
         }
-        if (state.query.trim()) {
+        if (!fromPopState && state.query.trim()) {
             state.query = '';
             const inp = document.getElementById('aeh-search-input');
             if (inp) inp.value = '';
             updateSearchInPlace();
             return true;
         }
-        closeHelp();
+        closeHelp({ silentHistory: Boolean(fromPopState) });
         return true;
     }
 
@@ -1247,8 +1267,30 @@
             if (!btn) return;
 
             if (btn.hasAttribute('data-aeh-close')) { closeHelp(); return; }
-            if (btn.hasAttribute('data-aeh-home')) { state.view = 'home'; state.categoryId = null; render(); return; }
-            if (btn.hasAttribute('data-aeh-start-tour')) { state.view = 'tour'; state.tourIdx = 0; render(); return; }
+            if (btn.hasAttribute('data-aeh-home')) {
+                const wasSub = state.view !== 'home';
+                state.view = 'home';
+                state.categoryId = null;
+                render();
+                if (wasSub && state.histDepth > 1) {
+                    state.histDepth = 1;
+                    if (global.AE && typeof global.AE.popHistoryStep === 'function') global.AE.popHistoryStep(1);
+                }
+                return;
+            }
+            if (btn.hasAttribute('data-aeh-start-tour')) {
+                const wasHome = state.view === 'home';
+                state.view = 'tour';
+                state.tourIdx = 0;
+                render();
+                if (wasHome && state.histDepth < 2) {
+                    state.histDepth = 2;
+                    if (global.AE && typeof global.AE.pushHistoryStep === 'function') global.AE.pushHistoryStep('help-tour');
+                } else if (global.AE && typeof global.AE.replaceHistoryStep === 'function') {
+                    global.AE.replaceHistoryStep('help-tour');
+                }
+                return;
+            }
             if (btn.hasAttribute('data-aeh-clear-search')) {
                 state.query = '';
                 const inp = document.getElementById('aeh-search-input');
@@ -1264,9 +1306,16 @@
 
             const catId = btn.getAttribute('data-aeh-cat');
             if (catId) {
+                const wasHome = state.view === 'home';
                 state.view = 'category';
                 state.categoryId = catId;
                 render();
+                if (wasHome && state.histDepth < 2) {
+                    state.histDepth = 2;
+                    if (global.AE && typeof global.AE.pushHistoryStep === 'function') global.AE.pushHistoryStep('help-cat');
+                } else if (global.AE && typeof global.AE.replaceHistoryStep === 'function') {
+                    global.AE.replaceHistoryStep('help-cat');
+                }
                 return;
             }
 

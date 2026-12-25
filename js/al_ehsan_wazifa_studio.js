@@ -595,7 +595,8 @@
     container: null,
     tab: 'manager', // 'manager' | 'builder' | 'read'
     readSlug: null,
-    readCounts: {} // stepIdx -> count
+    readCounts: {}, // stepIdx -> count
+    subTabHistPushed: false
   };
 
   var draft = {
@@ -611,6 +612,7 @@
 
   var sheetState = {
     open: false,
+    histPushed: false,
     mode: null, // 'surah' | 'range' | 'durood' | 'zikr' | 'edit' | 'templates'
     editIdx: -1,
     surahQuery: '',
@@ -2148,9 +2150,11 @@
     reciterId: DEFAULT_RECITER,
     stepAudioModes: {}, // stepIdx -> 'qari' | 'timed_chime' | 'manual_tap'
     theaterOpen: false,
+    theaterHistPushed: false,
     minimized: false,
     queueDrawerOpen: false,
     reciterDrawerOpen: false,
+    drawerHistPushed: false,
     jumpInputOpen: false,
     errorMsg: '',
     gapTimer: null,
@@ -2670,12 +2674,15 @@
       try { el.pause(); el.currentTime = 0; } catch (_) {}
     }
 
+    var popSteps = (runtime.drawerHistPushed ? 1 : 0) + (runtime.theaterHistPushed ? 1 : 0);
     runtime.active = false;
     runtime.status = 'idle';
     runtime.theaterOpen = false;
+    runtime.theaterHistPushed = false;
     runtime.minimized = false;
     runtime.queueDrawerOpen = false;
     runtime.reciterDrawerOpen = false;
+    runtime.drawerHistPushed = false;
     runtime.jumpInputOpen = false;
     runtime.gapPendingNextIdx = -1;
     runtime.errorMsg = '';
@@ -2685,8 +2692,12 @@
       modal.classList.remove('open');
       modal.setAttribute('aria-hidden', 'true');
     }
+    renderDrawers();
     var mini = document.getElementById('ae-wz-minibar');
     if (mini) mini.classList.remove('open');
+    if (popSteps > 0 && global.AE && typeof global.AE.popHistoryStep === 'function') {
+      global.AE.popHistoryStep(popSteps);
+    }
     renderStudio();
   }
 
@@ -2704,9 +2715,8 @@
     var targetIdx = runtime.plan.getTrackIndexForStepCycle(stepIdx, cycleNumOpt || 1);
     if (targetIdx < 0) return;
     runtime.jumpInputOpen = false;
-    runtime.queueDrawerOpen = false;
+    closeTheaterDrawers();
     saveCheckpointForTrack(runtime.plan, targetIdx);
-    renderDrawers();
     executeTrack(targetIdx, ++sessionToken);
   }
 
@@ -2742,13 +2752,12 @@
     runtime.reciterId = recId;
     runtime.plan = compilePlan(runtime.litany, recId);
     runtime.currentTrack = runtime.plan.getTrack(curIdx);
-    runtime.reciterDrawerOpen = false;
+    closeTheaterDrawers();
     if (global.AE && global.AE.state && global.AE.state.quran) {
       global.AE.state.quran.reciter = recId;
       global.AE.state.quran.reciterName = getReciterDisplayName(recId);
       if (typeof global.AE.save === 'function') global.AE.save();
     }
-    renderDrawers();
     if (wasPlaying) {
       executeTrack(curIdx, ++sessionToken);
     } else {
@@ -2933,14 +2942,32 @@
     return modal;
   }
 
+  function closeTheaterDrawers() {
+    var wasOpen = runtime.queueDrawerOpen || runtime.reciterDrawerOpen;
+    var hadHist = runtime.drawerHistPushed;
+    runtime.queueDrawerOpen = false;
+    runtime.reciterDrawerOpen = false;
+    runtime.drawerHistPushed = false;
+    if (hadHist && global.AE && typeof global.AE.popHistoryStep === 'function') {
+      global.AE.popHistoryStep(1);
+    }
+    if (wasOpen) renderDrawers();
+    return wasOpen;
+  }
+
   function openTheater() {
     if (!isBrowser()) return;
     var modal = ensureTheaterDOM();
     if (!modal) return;
+    var wasOpen = runtime.theaterOpen;
     runtime.theaterOpen = true;
     runtime.minimized = false;
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
+    if (!wasOpen && !runtime.theaterHistPushed && global.AE && typeof global.AE.pushHistoryStep === 'function') {
+      runtime.theaterHistPushed = true;
+      global.AE.pushHistoryStep('wz-theater');
+    }
     var mini = document.getElementById('ae-wz-minibar');
     if (mini) mini.classList.remove('open');
     renderTheaterDynamic();
@@ -2948,6 +2975,12 @@
 
   function minimizeTheater() {
     if (!isBrowser()) return;
+    var popSteps = (runtime.drawerHistPushed ? 1 : 0) + (runtime.theaterHistPushed ? 1 : 0);
+    runtime.queueDrawerOpen = false;
+    runtime.reciterDrawerOpen = false;
+    runtime.drawerHistPushed = false;
+    runtime.theaterHistPushed = false;
+    renderDrawers();
     var modal = document.getElementById('ae-wz-theater');
     if (modal) {
       modal.classList.remove('open');
@@ -2955,6 +2988,9 @@
     }
     runtime.theaterOpen = false;
     runtime.minimized = runtime.active;
+    if (popSteps > 0 && global.AE && typeof global.AE.popHistoryStep === 'function') {
+      global.AE.popHistoryStep(popSteps);
+    }
     renderMiniBar();
   }
 
@@ -3019,20 +3055,30 @@
         saveSettings();
         renderTheaterDynamic();
         break;
-      case 'open-queue':
+      case 'open-queue': {
+        var hadDrQ = runtime.queueDrawerOpen || runtime.reciterDrawerOpen;
         runtime.reciterDrawerOpen = false;
         runtime.queueDrawerOpen = true;
+        if (!hadDrQ && !runtime.drawerHistPushed && global.AE && typeof global.AE.pushHistoryStep === 'function') {
+          runtime.drawerHistPushed = true;
+          global.AE.pushHistoryStep('wz-drawer-queue');
+        }
         renderDrawers();
         break;
-      case 'open-reciter':
+      }
+      case 'open-reciter': {
+        var hadDrR = runtime.queueDrawerOpen || runtime.reciterDrawerOpen;
         runtime.queueDrawerOpen = false;
         runtime.reciterDrawerOpen = true;
+        if (!hadDrR && !runtime.drawerHistPushed && global.AE && typeof global.AE.pushHistoryStep === 'function') {
+          runtime.drawerHistPushed = true;
+          global.AE.pushHistoryStep('wz-drawer-reciter');
+        }
         renderDrawers();
         break;
+      }
       case 'close-drawers':
-        runtime.queueDrawerOpen = false;
-        runtime.reciterDrawerOpen = false;
-        renderDrawers();
+        closeTheaterDrawers();
         break;
       case 'pick-reciter': {
         var recId = el.getAttribute('data-reciter-id');
@@ -3693,7 +3739,7 @@
 
     return chain.then(function () {
       closeStepSheet();
-      studioView.tab = 'builder';
+      setStudioTab('builder');
       persistDraftSnapshot();
       renderStudio();
       toast(t(
@@ -3775,7 +3821,7 @@
     saveStore();
     clearSavedDraftSnapshot();
     resetDraft(null, { skipSavedDraft: true });
-    studioView.tab = 'manager';
+    setStudioTab('manager');
     renderStudio();
     haptic('success');
     toast(t(
@@ -4279,6 +4325,7 @@
   function openStepSheet(mode, opts) {
     syncDraftHeaderInputs();
     var o = opts || {};
+    var wasOpen = sheetState.open;
     sheetState.open = true;
     sheetState.mode = mode;
     sheetState.confirmTemplateId = null;
@@ -4345,17 +4392,26 @@
       ov.classList.add('open');
       ov.setAttribute('aria-hidden', 'false');
     }
+    if (!wasOpen && !sheetState.histPushed && global.AE && typeof global.AE.pushHistoryStep === 'function') {
+      sheetState.histPushed = true;
+      global.AE.pushHistoryStep('wz-sheet');
+    }
     if (mode === 'range') refreshRangePreview();
   }
 
-  function closeStepSheet() {
+  function closeStepSheet(opts) {
+    var hadHist = sheetState.histPushed;
     sheetState.open = false;
+    sheetState.histPushed = false;
     sheetState.mode = null;
     sheetState.confirmTemplateId = null;
     var ov = document.getElementById('ae-wz-sheet-overlay');
     if (ov) {
       ov.classList.remove('open');
       ov.setAttribute('aria-hidden', 'true');
+    }
+    if (hadHist && !(opts && opts.silentHistory) && global.AE && typeof global.AE.popHistoryStep === 'function') {
+      global.AE.popHistoryStep(1);
     }
   }
 
@@ -4976,13 +5032,11 @@
       }
     });
 
-    // Escape key closes sheet or minimizes theater
+    // Escape key closes sheet, theater drawer, or minimizes theater
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
-      if (sheetState.open) {
-        closeStepSheet();
-      } else if (runtime.theaterOpen) {
-        minimizeTheater();
+      if (handleBack()) {
+        e.preventDefault();
       }
     });
 
@@ -5013,7 +5067,7 @@
       var tab = btn.getAttribute('data-aewz-tab');
       if (tab) {
         if (studioView.tab === 'builder') syncDraftHeaderInputs();
-        studioView.tab = tab;
+        setStudioTab(tab);
         if (tab === 'builder' && !draft.editSlug && !draft.items.length && !draft.title) {
           resetDraft(null);
         }
@@ -5024,7 +5078,7 @@
       var act = btn.getAttribute('data-aewz-act');
       if (act === 'new-wazifa') {
         resetDraft(null, { skipSavedDraft: false });
-        studioView.tab = 'builder';
+        setStudioTab('builder');
         renderStudio();
         return;
       }
@@ -5088,7 +5142,7 @@
       if (readSlug) {
         studioView.readSlug = readSlug;
         studioView.readCounts = {};
-        studioView.tab = 'read';
+        setStudioTab('read');
         renderStudio();
         return;
       }
@@ -5650,11 +5704,79 @@
     bindGlobalListeners();
   }
 
+  function setStudioTab(nextTab, opts) {
+    var skipHist = Boolean(opts && opts.skipHistory);
+    studioView.tab = nextTab;
+    if (skipHist) return;
+    if (nextTab === 'read' || nextTab === 'builder') {
+      if (!studioView.subTabHistPushed) {
+        studioView.subTabHistPushed = true;
+        if (global.AE && typeof global.AE.pushHistoryStep === 'function') {
+          global.AE.pushHistoryStep('wz-' + nextTab);
+        }
+      } else if (global.AE && typeof global.AE.replaceHistoryStep === 'function') {
+        global.AE.replaceHistoryStep('wz-' + nextTab);
+      }
+    } else if (nextTab === 'manager' && studioView.subTabHistPushed) {
+      studioView.subTabHistPushed = false;
+      if (global.AE && typeof global.AE.popHistoryStep === 'function') {
+        global.AE.popHistoryStep(1);
+      }
+    }
+  }
+
+  function handleBack() {
+    var sheetOv = isBrowser() ? document.getElementById('ae-wz-sheet-overlay') : null;
+    if (sheetState.open || (sheetOv && sheetOv.classList.contains('open'))) {
+      closeStepSheet();
+      return true;
+    }
+    var qDr = isBrowser() ? document.getElementById('aewz-drawer-queue') : null;
+    var rDr = isBrowser() ? document.getElementById('aewz-drawer-reciter') : null;
+    if (
+      runtime.queueDrawerOpen ||
+      runtime.reciterDrawerOpen ||
+      (qDr && qDr.classList.contains('open')) ||
+      (rDr && rDr.classList.contains('open'))
+    ) {
+      closeTheaterDrawers();
+      return true;
+    }
+    var thModal = isBrowser() ? document.getElementById('ae-wz-theater') : null;
+    if (runtime.theaterOpen || (thModal && thModal.classList.contains('open'))) {
+      minimizeTheater();
+      return true;
+    }
+    return false;
+  }
+
+  function handleTabBack(fromPopState) {
+    if (!studioView.container || !studioView.container.isConnected) return false;
+    if (studioView.tab === 'read' || studioView.tab === 'builder') {
+      if (fromPopState && !studioView.subTabHistPushed) return false;
+      if (studioView.tab === 'builder') syncDraftHeaderInputs();
+      setStudioTab('manager');
+      renderStudio();
+      return true;
+    }
+    return false;
+  }
+
+  function resetSubTabHistory() {
+    if (studioView.subTabHistPushed) {
+      studioView.subTabHistPushed = false;
+      if (global.AE && typeof global.AE.popHistoryStep === 'function') {
+        global.AE.popHistoryStep(1);
+      }
+    }
+  }
+
   function mount(containerEl, opts) {
     initOnce();
     if (!containerEl) return;
     var o = opts || {};
     studioView.container = containerEl;
+    studioView.subTabHistPushed = false;
     if (o.editSlug) {
       var ex = getLitanyBySlug(o.editSlug);
       resetDraft(ex);
@@ -5674,7 +5796,7 @@
 
   function openManager() {
     initOnce();
-    studioView.tab = 'manager';
+    setStudioTab('manager');
     renderStudio();
   }
 
@@ -5682,7 +5804,7 @@
     initOnce();
     var ex = editSlug ? getLitanyBySlug(editSlug) : null;
     resetDraft(ex);
-    studioView.tab = 'builder';
+    setStudioTab('builder');
     renderStudio();
   }
 
@@ -5699,6 +5821,9 @@
     openManager: openManager,
     openBuilder: openBuilder,
     openTemplates: function () { openStepSheet('templates'); },
+    handleBack: handleBack,
+    handleTabBack: handleTabBack,
+    resetSubTabHistory: resetSubTabHistory,
     playWazifa: playWazifa,
     pausePlayback: pausePlayback,
     resumePlayback: resumePlayback,
