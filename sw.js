@@ -143,7 +143,7 @@ async function cleanResponse(res) {
 
 function isCacheableResponse(res, pathname, expectHtml) {
   if (!res || res.status !== 200) return false;
-  if (res.type !== 'basic' && res.type !== 'cors') return false;
+  if (res.type !== 'basic' && res.type !== 'cors' && res.type !== 'default') return false;
   const ct = (res.headers.get('content-type') || '').toLowerCase();
   const lowerPath = String(pathname || '').toLowerCase();
   if (expectHtml || lowerPath.endsWith('/') || lowerPath.endsWith('.html') || lowerPath.endsWith('.htm')) {
@@ -204,7 +204,7 @@ async function precacheOnInstall() {
           { cache: 'reload', credentials: 'same-origin' },
           INSTALL_TIMEOUT_MS
         );
-        if (!res || !res.ok) return;
+        if (!res || !res.ok || res.type !== 'basic') return;
         const clean = await cleanResponse(res);
         const expectHtml = url === './' || url.endsWith('.html');
         if (isCacheableResponse(clean, url, expectHtml)) {
@@ -471,10 +471,69 @@ self.addEventListener('message', (event) => {
   }
 });
 
+async function handleAudioRange(event, request, pathname) {
+  const rangeHdr = request.headers.get('range') || '';
+  const urlOnlyReq = new Request(request.url, { method: 'GET' });
+  const audioCache = await caches.open(AUDIO_CACHE);
+  let fullRes = await audioCache.match(urlOnlyReq, { ignoreVary: true });
+  if (!fullRes) {
+    try {
+      const packCache = await caches.open(OFFLINE_PACKS_CACHE);
+      fullRes = await packCache.match(urlOnlyReq, { ignoreVary: true });
+    } catch (_) {}
+  }
+  if (!fullRes) {
+    try {
+      const net = await fetchWithTimeout(request.url, { credentials: 'same-origin' }, DATA_REFRESH_TIMEOUT_MS);
+      if (net && net.status === 200 && net.type === 'basic') {
+        const clean = await cleanResponse(net);
+        if (isCacheableResponse(clean, pathname, false)) {
+          waitUntilSafe(event, putAudioSafe(audioCache, urlOnlyReq, clean.clone()));
+        }
+        fullRes = clean;
+      } else {
+        return fetch(request);
+      }
+    } catch (_) {
+      return new Response('', { status: 503, statusText: 'Offline Audio Unavailable' });
+    }
+  }
+  const buf = await fullRes.arrayBuffer();
+  const total = buf.byteLength;
+  const m = /^bytes=(\d*)-(\d*)$/i.exec(rangeHdr.trim());
+  if (!m) {
+    return new Response(buf, {
+      status: 200,
+      headers: { 'Content-Type': fullRes.headers.get('content-type') || 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Content-Length': String(total) }
+    });
+  }
+  let start = m[1] ? parseInt(m[1], 10) : 0;
+  let end = m[2] ? parseInt(m[2], 10) : (total - 1);
+  if (!m[1] && m[2]) {
+    const suffix = parseInt(m[2], 10);
+    start = Math.max(0, total - suffix);
+    end = total - 1;
+  }
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start >= total || start > end) {
+    return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + total } });
+  }
+  end = Math.min(end, total - 1);
+  const slice = buf.slice(start, end + 1);
+  return new Response(slice, {
+    status: 206,
+    statusText: 'Partial Content',
+    headers: {
+      'Content-Type': fullRes.headers.get('content-type') || 'audio/mpeg',
+      'Accept-Ranges': 'bytes',
+      'Content-Range': 'bytes ' + start + '-' + end + '/' + total,
+      'Content-Length': String(slice.byteLength)
+    }
+  });
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (!req || req.method !== 'GET') return;
-  if (req.headers && req.headers.has('range')) return;
 
   let url;
   try {
@@ -486,6 +545,13 @@ self.addEventListener('fetch', (event) => {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
   const sameOrigin = url.origin === self.location.origin;
+
+  if (req.headers && req.headers.has('range')) {
+    if (sameOrigin && url.pathname.indexOf('/audio/') !== -1) {
+      event.respondWith(handleAudioRange(event, req, url.pathname));
+    }
+    return;
+  }
 
   if (!sameOrigin) {
     if (AUDIO_HOSTS.has(url.hostname)) {

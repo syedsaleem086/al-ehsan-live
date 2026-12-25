@@ -1844,7 +1844,8 @@
       rt.qaidaAudioEl.preload = 'none';
     }
     const audio = rt.qaidaAudioEl;
-    let triedCdn = false;
+    const isApkOrigin = typeof location !== 'undefined' && location.hostname === 'appassets.androidplatform.net';
+    let triedCdn = !isApkOrigin;
     const localSrc = 'audio/qaida/' + hash + '.mp3';
     const cdnSrc = QAIDA_CDN_AUDIO_BASE + hash + '.mp3';
 
@@ -3241,16 +3242,16 @@
       }
     }
 
-    // Pass 2 SAFETY TRIM (up to 6 batched passes until scrollWidth <= clientWidth for EVERY SINGLE LINE)
-    for (let trim = 0; trim < 6; trim++) {
+    // Pass 2 SAFETY TRIM (up to 8 batched passes until scrollWidth <= clientWidth - 6 for EVERY SINGLE LINE)
+    for (let trim = 0; trim < 8; trim++) {
       const updates = [];
       for (let i = 0; i < ayahLines.length; i++) {
         const lineEl = ayahLines[i];
-        const cw = lineEl.clientWidth - 2;
+        const cw = lineEl.clientWidth - 8;
         if (cw <= 0) continue;
         const sw = Math.max(measureLineW(lineEl), lineEl.scrollWidth);
         if (sw > cw) {
-          const nextFs = Math.max(9, lineFs[i] * (cw / sw) * 0.95);
+          const nextFs = Math.max(9, lineFs[i] * (cw / sw) * 0.94);
           if (nextFs < lineFs[i] - 0.04) {
             updates.push([i, nextFs]);
           }
@@ -5436,8 +5437,8 @@
         '<ellipse cx="86" cy="119" rx="13" ry="8"/>' +
         '<ellipse cx="89" cy="144" rx="13" ry="8"/>' +
       '</g>' +
-      // Clean Bilingual Callout Labels
-      '<g font-size="10.5" font-weight="700" fill="currentColor">' +
+      // Clean Bilingual Callout Labels (pointer-events="none" so taps hit the anatomical zone path cleanly)
+      '<g font-size="10.5" font-weight="700" fill="currentColor" pointer-events="none">' +
         '<text x="150" y="75" text-anchor="middle">' + esc(L('Khayshum', 'خیشوم')) + '</text>' +
         '<text x="154" y="112" text-anchor="middle">' + esc(L('Jawf', 'جوف')) + '</text>' +
         '<text x="142" y="152" text-anchor="middle">' + esc(L('Lisan', 'لسان')) + '</text>' +
