@@ -3113,43 +3113,126 @@
 
   function openABRepeatSheet(totalVerses) {
     const ab = rt.abRepeat;
+    const isInf = ab.reps === 0;
+    const initNum = ab.reps > 0 ? ab.reps : 3;
     const html =
       '<div class="aeq-sheet-group">' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
-          '<div><div class="aeq-sheet-label"><span>' + esc(L('From Ayah (A)', 'آیت الف سے')) + '</span></div><input type="number" id="ae-ab-a" class="ae-input" min="1" max="' + totalVerses + '" value="' + Math.min(totalVerses, ab.startA) + '"></div>' +
-          '<div><div class="aeq-sheet-label"><span>' + esc(L('To Ayah (B)', 'آیت ب تک')) + '</span></div><input type="number" id="ae-ab-b" class="ae-input" min="1" max="' + totalVerses + '" value="' + Math.min(totalVerses, Math.max(ab.startA, ab.endA)) + '"></div>' +
+          '<div><div class="aeq-sheet-label"><span>' + esc(L('From Ayah (A)', 'آیت الف سے')) + '</span></div><input type="number" id="ae-ab-a" class="ae-input" inputmode="numeric" min="1" max="' + totalVerses + '" value="' + Math.min(totalVerses, ab.startA) + '"></div>' +
+          '<div><div class="aeq-sheet-label"><span>' + esc(L('To Ayah (B)', 'آیت ب تک')) + '</span></div><input type="number" id="ae-ab-b" class="ae-input" inputmode="numeric" min="1" max="' + totalVerses + '" value="' + Math.min(totalVerses, Math.max(ab.startA, ab.endA)) + '"></div>' +
         '</div>' +
       '</div>' +
       '<div class="aeq-sheet-group">' +
         '<div class="aeq-sheet-label"><span>' + esc(L('Repeat Count', 'تکرار کی تعداد')) + '</span></div>' +
-        '<div class="aeq-seg">' +
-          [1, 3, 5, 10, 0].map(function (r) {
-            return '<button type="button" class="aeq-seg-btn' + (ab.reps === r ? ' active' : '') + '" data-ab-rep="' + r + '">' + (r === 0 ? '∞' : r + 'x') + '</button>';
-          }).join('') +
+        '<div style="display:flex;gap:10px;align-items:stretch;">' +
+          '<input type="number" id="ae-ab-reps" class="ae-input" inputmode="numeric" min="1" max="999" value="' + (isInf ? '' : initNum) + '" placeholder="' + esc(isInf ? '∞' : L('Enter number', 'تعداد درج کریں')) + '" aria-label="' + esc(L('Repeat Count Number', 'تکرار کی تعداد')) + '" style="flex:1;min-width:0;"' + (isInf ? ' disabled' : '') + '>' +
+          '<button type="button" class="ae-btn ' + (isInf ? 'ae-btn-primary' : 'ae-btn-outline') + '" id="ae-ab-inf" aria-pressed="' + (isInf ? 'true' : 'false') + '" aria-label="' + esc(L('Infinite Repeat', 'لامحدود تکرار')) + '" style="flex:0 0 auto;min-width:112px;white-space:nowrap;">∞ ' + esc(L('Infinity', 'لامحدود')) + '</button>' +
         '</div>' +
       '</div>' +
-      '<div style="display:flex;gap:8px;">' +
-        '<button type="button" class="ae-btn ae-btn-emerald" id="ae-ab-start" style="flex:1;">' + esc(L('Start Hifz A-B Loop', 'حفظ تکرار شروع کریں')) + '</button>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        '<button type="button" class="ae-btn ae-btn-emerald" id="ae-ab-start" style="flex:1 1 180px;">' + esc(L('Start Hifz A-B Loop', 'حفظ تکرار شروع کریں')) + '</button>' +
+        '<button type="button" class="ae-btn ae-btn-outline" id="ae-ab-copy" aria-label="' + esc(L('Copy Ayahs A to B', 'آیات کاپی کریں')) + '" style="flex:0 0 auto;white-space:nowrap;"><span class="material-symbols-rounded" aria-hidden="true">content_copy</span><span>' + esc(L('Copy', 'کاپی')) + '</span></button>' +
         (ab.enabled ? '<button type="button" class="ae-btn ae-btn-outline" id="ae-ab-off">' + esc(L('Off', 'بند')) + '</button>' : '') +
       '</div>';
 
     openSheet(L('Hifz A-B Repeat', 'حفظ اے-بی تکرار'), html, function (b) {
       const root = b || document.getElementById('ae-sheet-body');
       if (!root) return;
-      let selReps = ab.reps;
-      root.querySelectorAll('[data-ab-rep]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          selReps = parseInt(btn.getAttribute('data-ab-rep'), 10);
-          root.querySelectorAll('[data-ab-rep]').forEach(function (x) { x.classList.toggle('active', x === btn); });
+      const repsInput = root.querySelector('#ae-ab-reps');
+      const infBtn = root.querySelector('#ae-ab-inf');
+      let infiniteOn = isInf;
+      let lastNum = initNum;
+
+      function syncInfUi() {
+        if (infBtn) {
+          infBtn.setAttribute('aria-pressed', infiniteOn ? 'true' : 'false');
+          infBtn.classList.toggle('ae-btn-primary', infiniteOn);
+          infBtn.classList.toggle('ae-btn-outline', !infiniteOn);
+        }
+        if (repsInput) {
+          repsInput.disabled = infiniteOn;
+          if (infiniteOn) {
+            repsInput.value = '';
+            repsInput.placeholder = '∞';
+          } else {
+            repsInput.value = String(lastNum);
+            repsInput.placeholder = L('Enter number', 'تعداد درج کریں');
+          }
+        }
+      }
+
+      if (repsInput) {
+        repsInput.addEventListener('input', function () {
+          const parsed = parseInt(repsInput.value, 10);
+          if (Number.isFinite(parsed) && parsed >= 1) {
+            lastNum = Math.min(999, parsed);
+          }
         });
-      });
-      root.querySelector('#ae-ab-start').addEventListener('click', function () {
+      }
+      if (infBtn) {
+        infBtn.addEventListener('click', function () {
+          haptic('light');
+          infiniteOn = !infiniteOn;
+          syncInfUi();
+          if (!infiniteOn && repsInput) {
+            try { repsInput.focus(); } catch (_) {}
+          }
+        });
+      }
+
+      function readRange() {
         const a = Math.max(1, Math.min(totalVerses, parseInt(root.querySelector('#ae-ab-a').value, 10) || 1));
         const end = Math.max(a, Math.min(totalVerses, parseInt(root.querySelector('#ae-ab-b').value, 10) || a));
-        rt.abRepeat = { enabled: true, startA: a, endA: end, reps: selReps, done: 0 };
+        return { a: a, end: end };
+      }
+
+      root.querySelector('#ae-ab-start').addEventListener('click', function () {
+        const rng = readRange();
+        const entered = repsInput ? parseInt(repsInput.value, 10) : lastNum;
+        const reps = infiniteOn ? 0 : Math.max(1, Math.min(999, Number.isFinite(entered) && entered >= 1 ? entered : lastNum));
+        rt.abRepeat = { enabled: true, startA: rng.a, endA: rng.end, reps: reps, done: 0 };
         closeSheet();
-        playAyahFromSurah(rt.readerSurahId, a, totalVerses);
+        playAyahFromSurah(rt.readerSurahId, rng.a, totalVerses);
       });
+
+      const copyBtn = root.querySelector('#ae-ab-copy');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function () {
+          haptic('light');
+          const rng = readRange();
+          const sId = rt.readerSurahId;
+          const sm = getSurahMeta(sId);
+          const q = getQState();
+          const AE = getAE();
+          const rangeLabel = rng.a === rng.end ? (sId + ':' + rng.a) : (sId + ':' + rng.a + '-' + rng.end);
+          const finishCopy = function (surahObj) {
+            const verses = (surahObj && Array.isArray(surahObj.verses)) ? surahObj.verses : [];
+            const lines = [];
+            for (let num = rng.a; num <= rng.end; num++) {
+              const vObj = verses[num - 1];
+              if (!vObj) continue;
+              let block = stripPUA(vObj.arabic || '') + ' (' + num + ')';
+              if ((q.translation === 'en' || q.translation === 'both') && vObj.trans_en) {
+                block += '\n' + cleanText(vObj.trans_en);
+              }
+              if ((q.translation === 'ur' || q.translation === 'both') && vObj.trans_ur) {
+                block += '\n' + vObj.trans_ur;
+              }
+              lines.push(block);
+            }
+            const payload = lines.length
+              ? (lines.join('\n\n') + '\n[' + sm.name_en + ' ' + rangeLabel + ']')
+              : (sm.name_en + ' ' + rangeLabel);
+            copyText(payload, L('Copied Ayahs ' + rangeLabel, 'آیات ' + rangeLabel + ' کاپی ہو گئیں'));
+          };
+          if (typeof AE.loadSurah === 'function') {
+            AE.loadSurah(sId).then(finishCopy).catch(function () { finishCopy(null); });
+          } else {
+            finishCopy(null);
+          }
+        });
+      }
+
       const offBtn = root.querySelector('#ae-ab-off');
       if (offBtn) {
         offBtn.addEventListener('click', function () {
