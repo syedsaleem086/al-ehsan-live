@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="golden-glint" data-scheme="light" data-tajweed="off" data-tajweed-cb="off">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+  <title>Al-Ehsan - Sacred Islamic Sanctuary</title>
+  <meta name="description" content="Al-Ehsan: 100% Offline Holy Qur'an, Mamulat, Zikr, Masnoon Duas, Salat Timings, Qibla, and Hanafi Masaail.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Al-Ehsan">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#f8f4ea">
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+  <script>
+    (function () {
+      try {
+        var r = document.documentElement;
+        var ls = window.localStorage;
+        var raw = ls ? ls.getItem('ae_state_v1') : null;
+        var st = raw ? JSON.parse(raw) : {};
+        if (!st || typeof st !== 'object') st = {};
+
+        var validThemes = ['golden-glint', 'dark-luxury', 'classic-light'];
+        var th = validThemes.indexOf(st.theme) !== -1 ? st.theme : 'golden-glint';
+        var bars = {
+          'golden-glint': ['#f8f4ea', true],
+          'dark-luxury': ['#071012', false],
+          'classic-light': ['#f5f5f0', true]
+        };
+        var bar = bars[th] || bars['golden-glint'];
+        var barHex = bar[0];
+        var isLight = bar[1];
+
+        r.setAttribute('data-theme', th);
+        r.setAttribute('data-scheme', isLight ? 'light' : 'dark');
+
+        var lang = st.lang === 'ur' ? 'ur' : 'en';
+        r.lang = lang;
+        r.dir = lang === 'ur' ? 'rtl' : 'ltr';
+        r.setAttribute('data-lang', lang);
+
+        if (st.seniorMode) {
+          r.setAttribute('data-senior', 'on');
+          r.classList.add('senior-mode');
+        } else {
+          r.removeAttribute('data-senior');
+          r.classList.remove('senior-mode');
+        }
+
+        var q = (st.quran && typeof st.quran === 'object') ? st.quran : {};
+        var af = parseInt(q.fontSize, 10);
+        if (isNaN(af) || af < 20 || af > 64) af = 32;
+        r.style.setProperty('--arabic-fs', af + 'px');
+
+        if (q.tajweed === true) {
+          r.setAttribute('data-tajweed', 'on');
+        } else {
+          r.setAttribute('data-tajweed', 'off');
+        }
+
+        if (q.tajweedCb === true) {
+          r.setAttribute('data-tajweed-cb', 'on');
+        } else {
+          r.setAttribute('data-tajweed-cb', 'off');
+        }
+
+        var mc = document.querySelector('meta[name="theme-color"]');
+        if (mc) mc.setAttribute('content', barHex);
+        var sb = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+        if (sb) sb.setAttribute('content', isLight ? 'default' : 'black-translucent');
+
+        if (window.AndroidBridge && typeof window.AndroidBridge.setSystemBarColors === 'function') {
+          try {
+            window.AndroidBridge.setSystemBarColors(barHex, isLight);
+          } catch (_) {}
+        }
+
+        if (location.protocol === 'http:' || location.protocol === 'https:') {
+          var fonts = [
+            'fonts/AlQuranNeo5x3.woff2',
+            'fonts/MaterialSymbolsRounded.woff2',
+            'fonts/surahs_v4-Regular.woff2'
+          ];
+          if (lang === 'ur') {
+            fonts.push('fonts/JameelNooriNastaleeq.woff2');
+          }
+          for (var i = 0; i < fonts.length; i++) {
+            var l = document.createElement('link');
+            l.rel = 'preload';
+            l.as = 'font';
+            l.type = 'font/woff2';
+            l.crossOrigin = 'anonymous';
+            l.href = fonts[i];
+            document.head.appendChild(l);
+          }
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+  <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152.png">
+  <link rel="stylesheet" href="al_ehsan.css">
+  <link rel="stylesheet" href="js/al_ehsan_help.css">
+</head>
+<body>
+  <header id="ae-topbar" class="ae-topbar" data-home="1">
+    <button id="ae-btn-menu" class="ae-icon-btn" type="button" aria-label="Menu" aria-controls="ae-drawer" aria-expanded="false">
+      <span class="material-symbols-rounded" aria-hidden="true">menu</span>
+    </button>
+
+    <button id="ae-brand-trigger" class="ae-brand-btn" type="button" aria-label="Al-Ehsan Quick Menu" aria-haspopup="menu" aria-expanded="false">
+      <svg class="ae-brand-star" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="4.5" y="4.5" width="15" height="15" rx="1.2" stroke="currentColor" stroke-width="1.6"/>
+        <rect x="4.5" y="4.5" width="15" height="15" rx="1.2" transform="rotate(45 12 12)" stroke="currentColor" stroke-width="1.6"/>
+        <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+      </svg>
+      <span id="ae-topbar-title" class="ae-topbar-title">Al-Ehsan</span>
+    </button>
+
+    <div class="ae-topbar-actions">
+      <button id="ae-btn-search" class="ae-icon-btn" type="button" aria-label="Universal Search">
+        <span class="material-symbols-rounded" aria-hidden="true">search</span>
+      </button>
+      <button id="ae-btn-help" class="ae-icon-btn" type="button" data-ae-open-help="1" aria-label="Help Center">
+        <span class="material-symbols-rounded" aria-hidden="true">help</span>
+      </button>
+      <button id="ae-btn-gear" class="ae-icon-btn" type="button" aria-label="Product Settings" hidden>
+        <span class="material-symbols-rounded" aria-hidden="true">settings</span>
+      </button>
+      <button id="ae-btn-lang" class="ae-lang-pill" type="button" aria-label="Switch Language">EN / اردو</button>
+    </div>
+  </header>
+
+  <main id="ae-main" class="ae-main" role="main"></main>
+
+  <aside id="ae-drawer-overlay" class="ae-drawer-overlay" hidden>
+    <nav id="ae-drawer" class="ae-drawer" role="dialog" aria-modal="true" aria-label="App Menu"></nav>
+  </aside>
+
+  <div id="ae-brand-menu" class="ae-brand-menu" role="menu" hidden></div>
+
+  <div id="ae-sheet-overlay" class="ae-sheet-overlay" hidden>
+    <div id="ae-sheet" class="ae-sheet" role="dialog" aria-modal="true" aria-labelledby="ae-sheet-title">
+      <div class="ae-sheet-handle" aria-hidden="true"></div>
+      <div class="ae-sheet-head">
+        <h2 id="ae-sheet-title"></h2>
+        <button id="ae-sheet-close" class="ae-icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="ae-sheet-body" class="ae-sheet-body"></div>
+    </div>
+  </div>
+
+  <div id="ae-wudu-modal" class="ae-modal-overlay" role="dialog" aria-modal="true" aria-label="Sacred Adab Wudu Gate" hidden></div>
+
+  <div id="ae-toast" class="ae-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="data/quran_meta.js"></script>
+  <script src="data/qaris_80.js"></script>
+  <script src="data/mushaf15_indopak.js"></script>
+  <script src="data/tajweed.js"></script>
+  <script src="data/word_roots.js"></script>
+  <script src="data/mutashabihat_data.js"></script>
+  <script src="data/roman_urdu_engine.js"></script>
+  <script src="data/azkar_data.js"></script>
+  <script src="data/asma_ul_husna.js"></script>
+  <script src="data/salah_astro_engine.js"></script>
+  <script src="data/salah_geo_data.js"></script>
+  <script src="data/taleem_curriculum.js"></script>
+  <script src="data/taleem_duas.js"></script>
+  <script src="data/qaida_curriculum.js"></script>
+  <script src="data/ae_fiqh_supplements.js"></script>
+  <script src="al_ehsan_app.js"></script>
+  <script src="js/mod_quran.js"></script>
+  <script src="js/mod_mamulat_zikr.js"></script>
+  <script src="js/mod_duas_salat_masaail.js"></script>
+  <script src="js/al_ehsan_help.js"></script>
+  <script src="js/al_ehsan_reporter.js"></script>
+
+  <script>
+    (function () {
+      if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+      if (window.AndroidBridge || location.hostname === 'appassets.androidplatform.net') return;
+      if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+          .then(function (reg) {
+            if (!reg || typeof reg.update !== 'function') return;
+            var lastCheck = Date.now();
+            var THROTTLE_MS = 30000;
+            function triggerUpdate() {
+              var now = Date.now();
+              if (now - lastCheck < THROTTLE_MS) return;
+              lastCheck = now;
+              try { reg.update().catch(function () {}); } catch (_) {}
+            }
+            document.addEventListener('visibilitychange', function () {
+              if (document.visibilityState === 'visible') {
+                triggerUpdate();
+              }
+            });
+            window.addEventListener('online', triggerUpdate);
+          })
+          .catch(function () {});
+      });
+    })();
+  </script>
+</body>
+</html>

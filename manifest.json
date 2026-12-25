@@ -1,0 +1,49 @@
+{
+  "id": "./",
+  "name": "Al-Ehsan",
+  "short_name": "Al-Ehsan",
+  "version": "1.0.0",
+  "description": "Al-Ehsan: 100% Offline Holy Qur'an, Mamulat, Zikr, Masnoon Duas, Salat Timings, Qibla, and Hanafi Masaail.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "background_color": "#f8f4ea",
+  "theme_color": "#0c4a38",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icons/apple-touch-icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

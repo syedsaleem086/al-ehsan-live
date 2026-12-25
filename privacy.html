@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Privacy Policy - Al-Ehsan</title>
+  <style>
+    :root {
+      --bg: #f8f4ea;
+      --surface: #fffdf8;
+      --border: rgba(112, 73, 4, 0.22);
+      --accent: #704904;
+      --emerald: #0c4a38;
+      --text: #1c1914;
+      --muted: #575148;
+      --pledge-bg: rgba(12, 74, 56, 0.08);
+      --pledge-border: rgba(12, 74, 56, 0.28);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #071012;
+        --surface: #0f1d20;
+        --border: rgba(229, 184, 99, 0.24);
+        --accent: #e5b863;
+        --emerald: #135443;
+        --text: #fffdf6;
+        --muted: #a6b4b0;
+        --pledge-bg: rgba(19, 84, 67, 0.24);
+        --pledge-border: rgba(229, 184, 99, 0.34);
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.65;
+    }
+    body {
+      padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(48px + env(safe-area-inset-bottom, 0px));
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .back-link:hover, .back-link:focus-visible {
+      border-color: var(--accent);
+      outline: none;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      color: var(--text);
+    }
+    .meta {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .pledge {
+      background: var(--pledge-bg);
+      border: 1px solid var(--pledge-border);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin: 18px 0 24px;
+    }
+    .pledge-title {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .pledge p {
+      margin: 0;
+    }
+    h2 {
+      margin: 24px 0 10px;
+      font-size: 18px;
+      color: var(--accent);
+    }
+    p, li {
+      font-size: 15px;
+      color: var(--text);
+    }
+    ul {
+      margin: 8px 0 14px;
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 8px;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+    footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top-bar">
+      <a class="back-link" href="./">&larr; Back to Al-Ehsan</a>
+      <span class="badge">Al-Ehsan v1.0</span>
+    </div>
+
+    <h1>Privacy Policy</h1>
+    <p class="meta">
+      App: <strong>Al-Ehsan</strong> &middot;
+      Developer: <strong>Jamia Abi Hurairah</strong> &middot;
+      100% Offline &amp; Private
+    </p>
+
+    <div class="pledge">
+      <p class="pledge-title">100% Free, Zero Ads, Zero Tracking</p>
+      <p>
+        Al-Ehsan is an offline-first Islamic sanctuary built exclusively for sacred Quran recitation, daily Mamulat, Zikr, Duas, Salat guidance, and Hanafi Masaail. We do not collect, sell, rent, or transmit your personal data.
+      </p>
+    </div>
+
+    <h2>1. Zero Data Collection &amp; Zero Telemetry</h2>
+    <ul>
+      <li><strong>No Accounts or Sign-In:</strong> Al-Ehsan never asks for your name, email address, phone number, or account registration.</li>
+      <li><strong>No Ads or Analytics:</strong> There are no advertising networks, analytics SDKs, behavioral trackers, crash telemetry beacons, or third-party marketing scripts.</li>
+      <li><strong>Zero External Font or Icon CDNs:</strong> All Arabic, Urdu, and icon fonts are bundled locally inside the app.</li>
+    </ul>
+
+    <h2>2. On-Device Local Storage Only</h2>
+    <p>
+      Your reading progress, bookmarks, theme choice, Senior Mode setting, language preference, Mamulat &amp; Tasbeeh counts, Muraqaba timer logs, and Qaza-e-Umri totals are stored strictly on your own device in browser storage (<code>localStorage</code> key <code>ae_state_v1</code>) and offline Service Worker caches. This data never leaves your device. Clearing app data or site storage permanently removes it.
+    </p>
+
+    <h2>3. RAM-Only Location &amp; Compass Sensors</h2>
+    <p>
+      If you choose to use GPS for Salat timings or Qibla direction, your coordinates and compass sensor readings are processed exclusively in device memory (RAM) to calculate astronomical prayer times and Qibla bearing locally on your device. Coordinates are never uploaded to any server. You may also choose any city manually from the built-in offline city directory without enabling GPS.
+    </p>
+
+    <h2>4. Optional Online Qur'an Audio Streaming</h2>
+    <p>
+      Al-Ehsan works 100% offline for all reading, study, Azkar, Salat timings, Qibla, and Masaail. Only if you explicitly tap Play on an online Qur'an reciter will the app request audio files directly from public Qur'an audio mirrors (<code>everyayah.com</code>, <code>verses.quran.foundation</code>, or <code>cdn.islamic.network</code>). No personal identifiers are sent with those audio requests.
+    </p>
+
+    <h2>5. Contact &amp; Feedback</h2>
+    <p>
+      If you voluntarily send feedback or a typo report by email, your message is sent directly from your own email client to Jamia Abi Hurairah support at
+      <a href="mailto:jamiasupport1@gmail.com">jamiasupport1@gmail.com</a>. We use it only to review and improve accuracy.
+    </p>
+
+    <footer>
+      <span>&copy; Jamia Abi Hurairah &middot; Al-Ehsan Islamic Sanctuary</span>
+      <a href="./">Return to Al-Ehsan</a>
+    </footer>
+  </main>
+</body>
+</html>
