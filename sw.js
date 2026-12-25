@@ -1,29 +1,32 @@
 /**
- * Al-Ehsan Service Worker (v2.0.0)
+ * Al-Ehsan Service Worker (v3.0.0)
  * Zero-staleness offline-first PWA architecture for Al-Ehsan Islamic Sanctuary.
  * - Precaches canonical './' (never './index.html') and core assets into CORE_CACHE.
  * - Precaches fast .woff2 fonts directly into FONTS_CACHE (zero offline font cache miss).
+ * - Precaches core local audio/*.mp3 clips into AUDIO_CACHE.
+ * - Preserves user-downloaded OFFLINE_PACKS_CACHE across SW upgrades.
  * - Network-First (3.5s AbortController timeout, cache: 'no-cache') for HTML, CSS, JS,
  *   top-level data/*.js, manifest.json, and icons/* with instant offline fallback.
  * - Prevents privacy.html cache poisoning: only root paths cache under './'.
- * - Cache-First with background refresh for FONTS_CACHE and DATA_CACHE (surahs/tafsir/topics).
- * - Bounded AUDIO_CACHE (max 40 entries) with LRU eviction and QuotaExceededError safety.
+ * - Cache-First with background refresh for FONTS_CACHE and DATA_CACHE (surahs/tafsir/topics/art).
+ * - Bounded AUDIO_CACHE (max 200 entries) with LRU eviction and QuotaExceededError safety.
  * - Strips redirected responses via cleanResponse() for Safari and Cloudflare 308 safety.
  */
 
 'use strict';
 
-const CORE_CACHE = 'al-ehsan-core-v2';
-const FONTS_CACHE = 'al-ehsan-fonts-v2';
-const DATA_CACHE = 'al-ehsan-data-v2';
-const AUDIO_CACHE = 'al-ehsan-audio-v2';
-const VALID_CACHES = new Set([CORE_CACHE, FONTS_CACHE, DATA_CACHE, AUDIO_CACHE]);
+const CORE_CACHE = 'al-ehsan-core-v3';
+const FONTS_CACHE = 'al-ehsan-fonts-v3';
+const DATA_CACHE = 'al-ehsan-data-v3';
+const AUDIO_CACHE = 'al-ehsan-audio-v3';
+const OFFLINE_PACKS_CACHE = 'al-ehsan-offline-packs-v1';
+const VALID_CACHES = new Set([CORE_CACHE, FONTS_CACHE, DATA_CACHE, AUDIO_CACHE, OFFLINE_PACKS_CACHE]);
 
 const NETWORK_TIMEOUT_MS = 3500;
 const INSTALL_TIMEOUT_MS = 15000;
 const DATA_REFRESH_TIMEOUT_MS = 8000;
 const FONT_REFRESH_TIMEOUT_MS = 35000;
-const MAX_AUDIO_ENTRIES = 40;
+const MAX_AUDIO_ENTRIES = 200;
 
 const AUDIO_HOSTS = new Set([
   'everyayah.com',
@@ -69,8 +72,15 @@ const CORE_ASSETS = [
   './data/salah_geo_data.js',
   './data/taleem_curriculum.js',
   './data/taleem_duas.js',
+  './data/qaida_pages.js',
   './data/qaida_curriculum.js',
-  './data/ae_fiqh_supplements.js'
+  './data/ae_fiqh_supplements.js',
+  './data/taleem_audio_map.js',
+  './data/taleem_guides.js',
+  './data/qaida_audio_map.js',
+  './data/salah_flight_map.js',
+  './art/taleem/world_wudu.webp',
+  './art/qaida_hero.webp'
 ];
 
 // Fast .woff2 fonts precached directly into FONTS_CACHE (5.5MB JameelNooriNastaleeq.woff2 caches lazily)
@@ -78,6 +88,18 @@ const PRECACHE_FONTS = [
   './fonts/AlQuranNeo5x3.woff2',
   './fonts/MaterialSymbolsRounded.woff2',
   './fonts/surahs_v4-Regular.woff2'
+];
+
+// Core bundled local Zikr/Dua audio clips precached directly into AUDIO_CACHE
+const PRECACHE_AUDIO = [
+  './audio/subhanallah.mp3',
+  './audio/alhamdulillah.mp3',
+  './audio/allahu_akbar.mp3',
+  './audio/durood_short.mp3',
+  './audio/durood_ibrahimi.mp3',
+  './audio/taawwuz.mp3',
+  './audio/tasmiyah.mp3',
+  './audio/audio_duwa_guidance.mp3'
 ];
 
 function waitUntilSafe(event, promise) {
@@ -168,9 +190,10 @@ function isRootPathname(pathname) {
 }
 
 async function precacheOnInstall() {
-  const [coreCache, fontsCache] = await Promise.all([
+  const [coreCache, fontsCache, audioCache] = await Promise.all([
     caches.open(CORE_CACHE),
-    caches.open(FONTS_CACHE)
+    caches.open(FONTS_CACHE),
+    caches.open(AUDIO_CACHE)
   ]);
 
   const coreJob = Promise.allSettled(
@@ -208,7 +231,24 @@ async function precacheOnInstall() {
     })
   );
 
-  await Promise.all([coreJob, fontJob]);
+  const audioJob = Promise.allSettled(
+    PRECACHE_AUDIO.map(async (audioUrl) => {
+      try {
+        const res = await fetchWithTimeout(
+          audioUrl,
+          { cache: 'reload', credentials: 'same-origin' },
+          INSTALL_TIMEOUT_MS
+        );
+        if (!res || !res.ok) return;
+        const clean = await cleanResponse(res);
+        if (isCacheableResponse(clean, audioUrl, false)) {
+          await audioCache.put(audioUrl, clean);
+        }
+      } catch (_) {}
+    })
+  );
+
+  await Promise.all([coreJob, fontJob, audioJob]);
 }
 
 async function trimAudioCache(cache, maxEntries) {
@@ -264,6 +304,13 @@ async function handleAudioCacheFirst(event, request, sameOrigin, pathname) {
   if (hit) {
     waitUntilSafe(event, touchAudioLru(cache, request, hit));
     return hit;
+  }
+  if (sameOrigin) {
+    try {
+      const packCache = await caches.open(OFFLINE_PACKS_CACHE);
+      const packHit = await packCache.match(request, { ignoreVary: true });
+      if (packHit) return await cleanResponse(packHit);
+    } catch (_) {}
   }
   try {
     const netRes = sameOrigin
@@ -355,13 +402,24 @@ async function networkFirstAsset(event, request, cacheName, pathname) {
   } catch (_) {
     const cached = await cache.match(request, { ignoreVary: true });
     if (cached) return await cleanResponse(cached);
+    try {
+      const packCache = await caches.open(OFFLINE_PACKS_CACHE);
+      const packHit = await packCache.match(request, { ignoreVary: true });
+      if (packHit) return await cleanResponse(packHit);
+    } catch (_) {}
     return new Response('', { status: 504, statusText: 'Gateway Timeout' });
   }
 }
 
 async function cacheFirstWithRefresh(event, request, cacheName, pathname, timeoutMs) {
   const cache = await caches.open(cacheName);
-  const cached = await cache.match(request, { ignoreVary: true });
+  let cached = await cache.match(request, { ignoreVary: true });
+  if (!cached) {
+    try {
+      const packCache = await caches.open(OFFLINE_PACKS_CACHE);
+      cached = await packCache.match(request, { ignoreVary: true });
+    } catch (_) {}
+  }
 
   const refreshOp = fetchWithTimeout(
     request.url,
@@ -456,7 +514,8 @@ self.addEventListener('fetch', (event) => {
   if (
     p.indexOf('/data/surahs/') !== -1 ||
     p.indexOf('/data/tafsir/') !== -1 ||
-    p.indexOf('/data/topics/') !== -1
+    p.indexOf('/data/topics/') !== -1 ||
+    p.indexOf('/art/') !== -1
   ) {
     event.respondWith(cacheFirstWithRefresh(event, req, DATA_CACHE, p, DATA_REFRESH_TIMEOUT_MS));
     return;

@@ -2124,7 +2124,7 @@
           }
         } else if (act === 'copy-text') {
           copyText(buildReportText()).then((ok) => {
-            showToast(ok ? (isUr() ? 'رپورٹ کاپی ہو گئی!' : 'Report copied!') : 'Copy failed');
+            showToast(ok ? (isUr() ? 'رپورٹ کاپی ہو گئی!' : 'Report copied!') : (isUr() ? 'کاپی نہیں ہو سکا' : 'Copy failed'));
           });
         } else if (act === 'copy-img') {
           const png = getExportPngDataUrl();
@@ -2210,17 +2210,17 @@
         <div class="def-body">
           <div class="def-shot-card">
             <div class="def-shot-bar">
-              <div class="def-mode-seg" role="group" aria-label="Capture Scope">
+              <div class="def-mode-seg" role="group" aria-label="${esc(ur ? 'اسکرین شاٹ کا دائرہ' : 'Capture Scope')}">
                 <button type="button" class="def-mode-btn ${st.captureMode === 'view' ? 'active' : ''}" data-def-mode="view" ${capturingNow ? 'disabled' : ''}>${esc(ur ? 'موجودہ اسکرین' : 'This View')}</button>
                 <button type="button" class="def-mode-btn ${st.captureMode === 'full' ? 'active' : ''}" data-def-mode="full" ${capturingNow ? 'disabled' : ''}>${esc(ur ? 'مکمل صفحہ' : 'Full Page')}</button>
               </div>
               <div class="def-shot-bar-right">
-                <div class="def-zoom-pill" role="group" aria-label="Zoom controls">
-                  <button type="button" class="def-zoom-btn" id="def-zoom-out" data-def-act="zoom-out" title="Zoom out" aria-label="Zoom out">${ICONS.zoomOut}</button>
-                  <button type="button" class="def-zoom-btn def-zoom-pct" id="def-zoom-reset" data-def-act="zoom-reset" title="Reset zoom" aria-label="Reset zoom">${Math.round(st.zoom * 100)}%</button>
-                  <button type="button" class="def-zoom-btn" id="def-zoom-in" data-def-act="zoom-in" title="Zoom in" aria-label="Zoom in">${ICONS.zoomIn}</button>
+                <div class="def-zoom-pill" role="group" aria-label="${esc(ur ? 'زوم کنٹرولز' : 'Zoom controls')}">
+                  <button type="button" class="def-zoom-btn" id="def-zoom-out" data-def-act="zoom-out" title="${esc(ur ? 'زوم کم کریں' : 'Zoom out')}" aria-label="${esc(ur ? 'زوم کم کریں' : 'Zoom out')}">${ICONS.zoomOut}</button>
+                  <button type="button" class="def-zoom-btn def-zoom-pct" id="def-zoom-reset" data-def-act="zoom-reset" title="${esc(ur ? 'زوم ری سیٹ کریں' : 'Reset zoom')}" aria-label="${esc(ur ? 'زوم ری سیٹ کریں' : 'Reset zoom')}">${Math.round(st.zoom * 100)}%</button>
+                  <button type="button" class="def-zoom-btn" id="def-zoom-in" data-def-act="zoom-in" title="${esc(ur ? 'زوم بڑھائیں' : 'Zoom in')}" aria-label="${esc(ur ? 'زوم بڑھائیں' : 'Zoom in')}">${ICONS.zoomIn}</button>
                 </div>
-                <button type="button" class="def-bar-ico-btn" data-def-act="expand" title="${esc(st.expanded ? (ur ? 'چھوٹا کریں' : 'Normal View') : (ur ? 'پوری اسکرین' : 'Expand'))}" aria-label="${esc(st.expanded ? 'Normal View' : 'Expand')}">${st.expanded ? ICONS.shrink : ICONS.expand}</button>
+                <button type="button" class="def-bar-ico-btn" data-def-act="expand" title="${esc(st.expanded ? (ur ? 'چھوٹا کریں' : 'Normal View') : (ur ? 'پوری اسکرین' : 'Expand'))}" aria-label="${esc(st.expanded ? (ur ? 'چھوٹا کریں' : 'Normal View') : (ur ? 'پوری اسکرین' : 'Expand'))}">${st.expanded ? ICONS.shrink : ICONS.expand}</button>
               </div>
               <span class="def-shot-meta" id="def-shot-meta">${esc(srcLbl)}</span>
             </div>
@@ -2239,14 +2239,14 @@
               <button type="button" class="def-tool-btn ${st.tool === 'pen' ? 'active' : ''}" data-def-tool="pen">${ICONS.pen}<span>${esc(ur ? 'قلم' : 'Pen')}</span></button>
               <button type="button" class="def-tool-btn ${st.tool === 'box' ? 'active' : ''}" data-def-tool="box">${ICONS.box}<span>${esc(ur ? 'باکس' : 'Box')}</span></button>
               <button type="button" class="def-tool-btn is-hl ${st.tool === 'hl' ? 'active' : ''}" data-def-tool="hl">${ICONS.hl}<span>${esc(ur ? 'ہائی لائٹ' : 'Highlight')}</span></button>
-              <button type="button" class="def-tool-btn" id="def-btn-undo" data-def-act="undo" title="Undo" aria-label="Undo" disabled>${ICONS.undo}</button>
-              <button type="button" class="def-tool-btn" id="def-btn-clear" data-def-act="clear" title="Clear" aria-label="Clear" disabled>${ICONS.trash}</button>
+              <button type="button" class="def-tool-btn" id="def-btn-undo" data-def-act="undo" title="${esc(ur ? 'واپس' : 'Undo')}" aria-label="${esc(ur ? 'واپس' : 'Undo')}" disabled>${ICONS.undo}</button>
+              <button type="button" class="def-tool-btn" id="def-btn-clear" data-def-act="clear" title="${esc(ur ? 'صاف کریں' : 'Clear')}" aria-label="${esc(ur ? 'صاف کریں' : 'Clear')}" disabled>${ICONS.trash}</button>
               <button type="button" class="def-tool-btn" data-def-act="upload" title="${esc(ur ? 'فوٹو اپ لوڈ' : 'Upload Photo')}">${ICONS.upload}<span>${esc(ur ? 'فوٹو' : 'Photo')}</span></button>
               <input type="file" id="def-file-input" accept="image/*" hidden>
             </div>
           </div>
 
-          <div class="def-cats" role="group" aria-label="Issue Type">
+          <div class="def-cats" role="group" aria-label="${esc(ur ? 'مسئلے کی قسم' : 'Issue Type')}">
             ${QUICK_CATS.map((cat) => `<button type="button" class="def-cat ${st.selectedCat === cat.id ? 'active' : ''}" data-def-cat="${cat.id}">${esc(ur ? cat.ur : cat.en)}</button>`).join('')}
           </div>
 

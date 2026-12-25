@@ -1,9 +1,9 @@
 /* ==========================================================================
-   Al-Ehsan Islamic Sanctuary - Products 4, 5 & 6 Module
+   Al-Ehsan Islamic Sanctuary - Products 4, 5 & 6 Module (Flagship Edition)
    Product 4: Masnoon Duas ('duas', 'duas-cat')
    Product 5: Salat ('salat', 'salat-timings', 'salat-inflight', 'salat-qibla',
                      'salat-masjid', 'salat-hijri', 'salat-qaza')
-   Product 6: Masaail ('masaail', 'masaail-cat')
+   Product 6: Illustrated Masaail ('masaail', 'masaail-cat')
    100% Offline | Zero External Dependencies | Strict Hanafi Dual-Madd
    ========================================================================== */
 (function (global) {
@@ -15,7 +15,7 @@
   var Airports = global.MQAirports || null;
 
   // =========================================================================
-  // 1. DEFENSIVE HELPERS & STATE INITIALIZATION
+  // 1. DEFENSIVE HELPERS, DYNAMIC DATA LOADERS & AUDIO ENGINE
   // =========================================================================
 
   var _activeCleanups = [];
@@ -24,6 +24,12 @@
   var _fallbackAudio = null;
   var _audioPlayingId = null;
   var _loadedTopicCache = {};
+  var _scriptPromises = {};
+  var _audioMapIndex = null;
+  var _audioMapKeyCount = 0;
+  var _duaTopicsPreloaded = false;
+  var _duaTopicsPreloadPromise = null;
+  var _lastPrayerAlertKey = '';
 
   function runCleanups() {
     while (_activeCleanups.length) {
@@ -127,6 +133,16 @@
     }
   }
 
+  function sharePlain(title, text) {
+    var cleanTitle = stripPua(title || 'Al-Ehsan').trim();
+    var cleanText = stripPua(text || '').trim();
+    if (navigator && typeof navigator.share === 'function') {
+      navigator.share({ title: cleanTitle, text: cleanText }).catch(function () {});
+      return;
+    }
+    copyPlain(cleanText, tr('Copied for sharing', 'شیئر کرنے کے لیے کاپی ہو گیا'));
+  }
+
   function navigate(view, params) {
     if (AE && typeof AE.navigate === 'function') {
       AE.navigate(view, params || {});
@@ -184,19 +200,46 @@
     }
   }
 
-  function closeSheet() {
-    if (AE && typeof AE.closeSheet === 'function') {
-      try { AE.closeSheet(); return; } catch (_) {}
-    }
-    var overlay = document.getElementById('ae-sheet-overlay');
-    if (overlay) overlay.hidden = true;
-  }
-
   function resolveRenderArgs(arg1, arg2) {
     if (arg1 && arg1.nodeType === 1) return { el: arg1, params: arg2 || {} };
     if (arg2 && arg2.nodeType === 1) return { el: arg2, params: arg1 || {} };
     var el = document.getElementById('ae-main') || document.querySelector('main');
     return { el: el, params: arg1 || {} };
+  }
+
+  function ensureDataScript(src, getter) {
+    try {
+      var cur = getter();
+      if (cur) return Promise.resolve(cur);
+    } catch (_) {}
+    if (_scriptPromises[src]) return _scriptPromises[src];
+    _scriptPromises[src] = new Promise(function (resolve) {
+      var existing = document.querySelector('script[src="' + src + '"]');
+      if (existing) {
+        var check = function () { try { resolve(getter() || null); } catch (_) { resolve(null); } };
+        setTimeout(check, 50);
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = function () { try { resolve(getter() || null); } catch (_) { resolve(null); } };
+      s.onerror = function () { resolve(null); };
+      document.head.appendChild(s);
+    });
+    return _scriptPromises[src];
+  }
+
+  function ensureTaleemAudioMap() {
+    return ensureDataScript('data/taleem_audio_map.js', function () { return global.TALEEM_AUDIO_MAP; });
+  }
+
+  function ensureTaleemGuides() {
+    return ensureDataScript('data/taleem_guides.js', function () { return global.TALEEM_GUIDES; });
+  }
+
+  function ensureFlightMap() {
+    return ensureDataScript('data/salah_flight_map.js', function () { return global.MyQuranFlightMap; });
   }
 
   function loadTopic(slug) {
@@ -224,6 +267,7 @@
     return new Promise(function (resolve) {
       var s = document.createElement('script');
       s.src = 'data/topics/' + slug + '.js';
+      s.async = true;
       s.onload = function () {
         var d = (global.TOPIC_DATA && global.TOPIC_DATA[slug]) || null;
         if (d) _loadedTopicCache[slug] = d;
@@ -232,6 +276,131 @@
       s.onerror = function () { resolve(null); };
       document.head.appendChild(s);
     });
+  }
+
+  // Roman Urdu helper (using window.RomanUrduEngine / window.ROMAN_URDU_ENGINE)
+  function getRomanUrdu(urText) {
+    if (!urText) return '';
+    var eng = global.RomanUrduEngine || global.ROMAN_URDU_ENGINE;
+    if (eng && typeof eng.transliterate === 'function') {
+      try { return cleanDash(eng.transliterate(String(urText))); } catch (_) {}
+    }
+    return '';
+  }
+
+  // Deterministic lightweight Arabic transliteration fallback when TALEEM_DUAS lacks `tr`
+  function transliterateArabic(ar) {
+    if (!ar) return '';
+    var s = stripPua(ar)
+      .replace(/۝/g, '. ')
+      .replace(/[،؛]/g, ', ')
+      .replace(/اللّٰهِ/g, 'Allahi')
+      .replace(/اللّٰهُ/g, 'Allahu')
+      .replace(/اللّٰهَ/g, 'Allaha')
+      .replace(/اَللّٰهُمَّ/g, 'Allahumma')
+      .replace(/اللّٰهُمَّ/g, 'Allahumma')
+      .replace(/لِلّٰهِ/g, 'lillahi')
+      .replace(/بِاللّٰهِ/g, 'billahi')
+      .replace(/إِلٰهَ/g, 'ilaha')
+      .replace(/الرَّحْمٰنِ/g, 'ar-Rahmani')
+      .replace(/الرَّحِيْمِ/g, 'ar-Rahimi')
+      .replace(/بِسْمِ/g, 'Bismi')
+      .replace(/رَبَّنَا/g, 'Rabbana')
+      .replace(/سُبْحَانَ/g, 'Subhana')
+      .replace(/الْحَمْدُ/g, 'Al-hamdu')
+      .replace(/مُحَمَّدٍ/g, 'Muhammadin')
+      .replace(/مُحَمَّدًا/g, 'Muhammadan')
+      .replace(/صَلِّ/g, 'salli')
+      .replace(/بَارِكْ/g, 'barik');
+    var map = {
+      'ا': 'a', 'أ': 'a', 'إ': 'i', 'آ': 'aa', 'ٱ': 'a', 'ى': 'a', 'ٰ': 'a',
+      'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'j', 'ح': 'h', 'خ': 'kh',
+      'د': 'd', 'ذ': 'dh', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh',
+      'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': "'", 'غ': 'gh',
+      'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n',
+      'ه': 'h', 'ة': 'h', 'و': 'w', 'ؤ': "'", 'ي': 'y', 'ئ': "'", 'ء': "'",
+      'َ': 'a', 'ِ': 'i', 'ُ': 'u', 'ً': 'an', 'ٍ': 'in', 'ٌ': 'un',
+      'ْ': '', 'ّ': '', 'ٓ': '', 'ۤ': '', 'ٗ': 'u', 'ٖ': 'i', 'ـ': ''
+    };
+    var out = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (map[ch] !== undefined) out += map[ch];
+      else if (/[a-zA-Z0-9\s.,'()-]/.test(ch)) out += ch;
+    }
+    return out.replace(/\s+/g, ' ').replace(/aa+/g, 'a').replace(/ii+/g, 'i').replace(/uu+/g, 'u').trim();
+  }
+
+  // Strict normalized Arabic key for exact TALEEM_AUDIO_MAP matching (NEVER loose substring!)
+  function normAudioKey(ar) {
+    return String(ar || '')
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\s۝•،۔؛:,.\-?!'"()[\]]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه');
+  }
+
+  function getAudioMapIndex() {
+    var raw = global.TALEEM_AUDIO_MAP;
+    if (!raw || typeof raw !== 'object') return null;
+    var keys = Object.keys(raw);
+    if (_audioMapIndex && _audioMapKeyCount === keys.length) return _audioMapIndex;
+    var idx = { exact: {}, norm: {} };
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var h = raw[k];
+      if (!h) continue;
+      idx.exact[k.trim()] = h;
+      var nk = normAudioKey(k);
+      if (nk && !idx.norm[nk]) idx.norm[nk] = h;
+    }
+    _audioMapIndex = idx;
+    _audioMapKeyCount = keys.length;
+    return idx;
+  }
+
+  // Exact short dhikr MP3s ONLY (never loose substring matching)
+  var EXACT_SHORT_DHIKR_AUDIO = {};
+  (function initExactShortDhikr() {
+    var pairs = [
+      ['سُبْحَانَ اللّٰهِ', 'audio/subhanallah.mp3'],
+      ['الْحَمْدُ لِلّٰهِ', 'audio/alhamdulillah.mp3'],
+      ['اَلْحَمْدُ لِلّٰهِ', 'audio/alhamdulillah.mp3'],
+      ['اَللّٰهُ أَكْبَرُ', 'audio/allahu_akbar.mp3'],
+      ['أَعُوْذُ بِاللّٰهِ مِنَ الشَّيْطَانِ الرَّجِيْمِ', 'audio/taawwuz.mp3'],
+      ['بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ', 'audio/tasmiyah.mp3'],
+      ['صَلَّى اللّٰهُ عَلَيْهِ وَسَلَّمَ', 'audio/durood_short.mp3'],
+      ['اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَّعَلٰۤى اٰلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلٰۤى إِبْرَاهِيْمَ وَعَلٰۤى اٰلِ إِبْرَاهِيْمَ إِنَّكَ حَمِيْدٌ مَّجِيْدٌ اَللّٰهُمَّ بَارِكْ عَلٰى مُحَمَّدٍ وَّعَلٰۤى اٰلِ مُحَمَّدٍ كَمَا بَارَكْتَ عَلٰۤى إِبْرَاهِيْمَ وَعَلٰۤى اٰلِ إِبْرَاهِيْمَ إِنَّكَ حَمِيْدٌ مَّجِيْدٌ', 'audio/durood_ibrahimi.mp3']
+    ];
+    for (var i = 0; i < pairs.length; i++) {
+      EXACT_SHORT_DHIKR_AUDIO[normAudioKey(pairs[i][0])] = pairs[i][1];
+    }
+  })();
+
+  function resolveAuthenticAudioByAr(ar, explicitUrl, itemId) {
+    var trimmed = String(ar || '').trim();
+    var nk = normAudioKey(trimmed);
+
+    // 1. First priority: 163 authentic Qari MP3s in audio/taleem/<hash>.mp3 via TALEEM_AUDIO_MAP
+    var idx = getAudioMapIndex();
+    if (idx && trimmed) {
+      var hash = idx.exact[trimmed] || (nk ? idx.norm[nk] : '');
+      if (hash) return 'audio/taleem/' + hash + '.mp3';
+    }
+
+    // 2. Second priority: explicit d.audio / d.audio_url (block bogus audio_duwa_guidance except cur_dua_hidayat)
+    if (explicitUrl && typeof explicitUrl === 'string') {
+      var cleanUrl = explicitUrl.trim();
+      if (cleanUrl && (cleanUrl.indexOf('audio_duwa_guidance') === -1 || itemId === 'cur_dua_hidayat')) {
+        return cleanUrl;
+      }
+    }
+
+    // 3. Third priority: ONLY exact normalized match against the 7 short dhikr MP3s
+    if (nk && EXACT_SHORT_DHIKR_AUDIO[nk]) {
+      return EXACT_SHORT_DHIKR_AUDIO[nk];
+    }
+    return '';
   }
 
   function stopAnyAudio(forceShell) {
@@ -248,19 +417,19 @@
     }
   }
 
-  function playDuaAudio(dua, onDone) {
-    if (_audioPlayingId === dua.id) {
+  function playArabicSnippet(id, ar, label, explicitUrl, onDone) {
+    if (_audioPlayingId === id) {
       stopAnyAudio(true);
       if (onDone) onDone(false);
       return;
     }
     stopAnyAudio(true);
-    _audioPlayingId = dua.id;
-    var src = dua.audio || '';
+    _audioPlayingId = id;
+    var src = resolveAuthenticAudioByAr(ar, explicitUrl, id);
     if (src) {
       if (AE && typeof AE.playAudio === 'function') {
         try {
-          AE.playAudio(src, cleanDash(dua.titleEn || 'Masnoon Dua'));
+          AE.playAudio(src, cleanDash(label || 'Recitation'));
           if (onDone) onDone(true);
           return;
         } catch (_) {}
@@ -278,17 +447,21 @@
           toast(tr('Audio unavailable offline', 'آڈیو دستیاب نہیں'));
         };
         var p = _fallbackAudio.play();
-        if (p && p.catch) p.catch(function () {});
+        if (p && p.catch) p.catch(function () {
+          _audioPlayingId = null;
+          if (onDone) onDone(false);
+        });
         if (onDone) onDone(true);
         return;
       } catch (_) {}
     }
-    // Graceful offline Web Speech API fallback for Arabic / English recitation
-    if (global.speechSynthesis && typeof global.SpeechSynthesisUtterance === 'function') {
+
+    // Graceful offline Web Speech API fallback (NEVER play wrong bogus MP3!)
+    if (global.speechSynthesis && typeof global.SpeechSynthesisUtterance === 'function' && ar) {
       try {
-        var utt = new global.SpeechSynthesisUtterance(stripPua(dua.ar || dua.titleEn));
+        var utt = new global.SpeechSynthesisUtterance(stripPua(ar));
         utt.lang = 'ar-SA';
-        utt.rate = 0.85;
+        utt.rate = 0.84;
         utt.onend = function () {
           _audioPlayingId = null;
           if (onDone) onDone(false);
@@ -302,18 +475,86 @@
         return;
       } catch (_) {}
     }
-    // Final bundled audio gentle fallback
+
+    _audioPlayingId = null;
+    toast(tr('Qari audio not recorded for this text offline', 'اس دعا کی آڈیو ریکارڈنگ آف لائن دستیاب نہیں'));
+    if (onDone) onDone(false);
+  }
+
+  function playDuaAudio(dua, onDone) {
+    if (!dua) return;
+    playArabicSnippet(dua.id, dua.ar, tr(dua.titleEn, dua.titleUr), dua.audio || dua.audio_url || '', onDone);
+  }
+
+  // Gentle Web Audio Adhan-cadence harmonic chime (100% offline, zero external files)
+  function playHarmonicAdhanChime() {
+    var AudioCtx = global.AudioContext || global.webkitAudioContext;
+    if (!AudioCtx) return false;
     try {
-      if (!_fallbackAudio) _fallbackAudio = new Audio();
-      _fallbackAudio.src = 'audio/audio_duwa_guidance.mp3';
-      _fallbackAudio.onended = function () { _audioPlayingId = null; if (onDone) onDone(false); };
-      var p2 = _fallbackAudio.play();
-      if (p2 && p2.catch) p2.catch(function () {});
-      if (onDone) onDone(true);
+      var ctx = new AudioCtx();
+      var notes = [392.0, 440.0, 493.88, 587.33, 493.88, 440.0]; // Gentle Hijaz/pentatonic cadence
+      var t0 = ctx.currentTime + 0.03;
+      notes.forEach(function (freq, i) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t0 + i * 0.22);
+        gain.gain.setValueAtTime(0.0001, t0 + i * 0.22);
+        gain.gain.exponentialRampToValueAtTime(0.14, t0 + i * 0.22 + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.22 + 0.38);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0 + i * 0.22);
+        osc.stop(t0 + i * 0.22 + 0.42);
+      });
+      setTimeout(function () { try { ctx.close(); } catch (_) {} }, 2200);
+      return true;
     } catch (_) {
-      _audioPlayingId = null;
-      toast(tr('Recitation voice unavailable on this device', 'اس ڈیوائس پر صوتی تلاوت دستیاب نہیں'));
-      if (onDone) onDone(false);
+      return false;
+    }
+  }
+
+  function playPrayerAlertSound(prayerName, preferFullAdhan) {
+    var idx = getAudioMapIndex();
+    var src = '';
+    if (idx) {
+      var keyTakbir = normAudioKey('اَللّٰهُ أَكْبَرُ');
+      var keyAdhan = normAudioKey('اَللّٰهُ أَكْبَرُ ۝ اَللّٰهُ أَكْبَرُ ۝ اَللّٰهُ أَكْبَرُ ۝ اَللّٰهُ أَكْبَرُ ۝ أَشْهَدُ أَنْ لَّا إِلٰهَ إِلَّا اللّٰهُ ۝ أَشْهَدُ أَنْ لَّا إِلٰهَ إِلَّا اللّٰهُ ۝ أَشْهَدُ أَنَّ مُحَمَّدًا رَّسُوْلُ اللّٰهِ ۝ أَشْهَدُ أَنَّ مُحَمَّدًا رَّسُوْلُ اللّٰهِ ۝ حَيَّ عَلَى الصَّلَاةِ ۝ حَيَّ عَلَى الصَّلَاةِ ۝ حَيَّ عَلَى الْفَلَاحِ ۝ حَيَّ عَلَى الْفَلَاحِ ۝ اَللّٰهُ أَكْبَرُ ۝ اَللّٰهُ أَكْبَرُ ۝ لَا إِلٰهَ إِلَّا اللّٰهُ');
+      var hash = (preferFullAdhan && idx.norm[keyAdhan]) || idx.norm[keyTakbir] || '';
+      if (hash) src = 'audio/taleem/' + hash + '.mp3';
+    }
+    if (src) {
+      if (AE && typeof AE.playAudio === 'function') {
+        try {
+          AE.playAudio(src, cleanDash(prayerName || tr('Prayer Alert (Takbir)', 'نماز الرٹ (تکبیر)')));
+          return;
+        } catch (_) {}
+      }
+      try {
+        if (!_fallbackAudio) _fallbackAudio = new Audio();
+        _fallbackAudio.src = src;
+        var p = _fallbackAudio.play();
+        if (p && p.catch) p.catch(function () { playHarmonicAdhanChime(); });
+        return;
+      } catch (_) {}
+    }
+    if (!playHarmonicAdhanChime()) {
+      toast(tr('Prayer alert chime played', 'نماز الرٹ آواز چلائی گئی'));
+    } else {
+      toast(tr('Playing gentle prayer alert chime', 'نماز کی یاددہانی کی آواز چل رہی ہے'));
+    }
+  }
+
+  function requestPrayerNotificationPermission() {
+    if (typeof global.Notification === 'undefined') return;
+    if (global.Notification.permission === 'default' && typeof global.Notification.requestPermission === 'function') {
+      try {
+        global.Notification.requestPermission().then(function (perm) {
+          if (perm === 'granted') {
+            toast(tr('Browser prayer notifications enabled', 'نماز کی اطلاعات فعال ہو گئیں'));
+          }
+        }).catch(function () {});
+      } catch (_) {}
     }
   }
 
@@ -321,7 +562,7 @@
     if (!AE.state || typeof AE.state !== 'object') AE.state = {};
     var st = AE.state;
 
-    // Unified Salat settings (100% synced with al_ehsan_app.js top-level keys)
+    // Unified Salat settings
     if (typeof st.cityLat !== 'number' || !isFinite(st.cityLat) || typeof st.cityLon !== 'number' || !isFinite(st.cityLon)) {
       var autoCity = null;
       try { if (Cities && Cities.fromDeviceTimezone) autoCity = Cities.fromDeviceTimezone(); } catch (_) {}
@@ -355,25 +596,29 @@
     }
     if (!st.prayerOffsets || typeof st.prayerOffsets !== 'object') {
       st.prayerOffsets = { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+    } else {
+      ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (k) {
+        if (typeof st.prayerOffsets[k] !== 'number' || !isFinite(st.prayerOffsets[k])) st.prayerOffsets[k] = 0;
+      });
     }
     if (!st.inflight || typeof st.inflight !== 'object') {
-      st.inflight = { from: 'LHR', to: 'DXB', altFt: 37000, delayMin: 0 };
+      st.inflight = { from: 'LHR', to: 'DXB', altFt: 37000, delayMin: 0, depDate: '', depTime: '' };
     }
     if (typeof st.hijriOffset !== 'number') st.hijriOffset = 0;
 
-    // Unified Duas state (AE.state.duas.bookmarks & AE.state.duas.counts)
+    // Unified Duas state
     if (!st.duas || typeof st.duas !== 'object') st.duas = { bookmarks: [], counts: {} };
     if (!Array.isArray(st.duas.bookmarks)) st.duas.bookmarks = [];
     if (!st.duas.counts || typeof st.duas.counts !== 'object') st.duas.counts = {};
 
-    // Unified Masaail state (AE.state.masaail.bookmarks)
+    // Unified Masaail state
     if (!st.masaail || typeof st.masaail !== 'object') st.masaail = { bookmarks: [] };
     if (!Array.isArray(st.masaail.bookmarks)) st.masaail.bookmarks = [];
 
     // Masjids
     if (!Array.isArray(st.masjids)) st.masjids = [];
 
-    // Hijri fastedDays (array in al_ehsan_app.js; migrate map if present)
+    // Hijri fastedDays
     if (!st.hijri || typeof st.hijri !== 'object') st.hijri = { fastedDays: [] };
     if (!Array.isArray(st.hijri.fastedDays)) {
       if (st.hijri.fastedDays && typeof st.hijri.fastedDays === 'object') {
@@ -385,12 +630,23 @@
 
     // Qaza-e-Umri state
     if (!st.qaza || typeof st.qaza !== 'object') {
-      st.qaza = { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0, witr: 0, totalInitial: 0, loggedDays: 0, femaleExemptionDays: 0, pin: '' };
+      st.qaza = {
+        fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0, witr: 0,
+        totalInitial: 0, loggedDays: 0, femaleExemptionDays: 0, pin: '',
+        paceDaysPerDay: 1,
+        manualCompleted: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0, witr: 0 },
+        history: []
+      };
     } else {
       ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'witr', 'totalInitial', 'loggedDays', 'femaleExemptionDays'].forEach(function (k) {
         if (typeof st.qaza[k] !== 'number' || !isFinite(st.qaza[k]) || st.qaza[k] < 0) st.qaza[k] = 0;
       });
       if (typeof st.qaza.pin !== 'string') st.qaza.pin = '';
+      if (typeof st.qaza.paceDaysPerDay !== 'number' || st.qaza.paceDaysPerDay < 1) st.qaza.paceDaysPerDay = 1;
+      if (!st.qaza.manualCompleted || typeof st.qaza.manualCompleted !== 'object') {
+        st.qaza.manualCompleted = { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0, witr: 0 };
+      }
+      if (!Array.isArray(st.qaza.history)) st.qaza.history = [];
     }
 
     if (!st.sunnahsDone || typeof st.sunnahsDone !== 'object') st.sunnahsDone = {};
@@ -497,9 +753,11 @@
       '.dsm-clear-btn { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--dsm-muted); font-size: 1.1rem; cursor: pointer; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }',
       /* Chips */
       '.dsm-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }',
-      '.dsm-chip { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--dsm-border); background: var(--dsm-surface); color: var(--dsm-text); font-size: 0.88rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s, border-color 0.15s, color 0.15s; max-width: 100%; }',
+      '.dsm-chips-scroll { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }',
+      '.dsm-chips-scroll::-webkit-scrollbar { display: none; }',
+      '.dsm-chip { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--dsm-border); background: var(--dsm-surface); color: var(--dsm-text); font-size: 0.86rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s, border-color 0.15s, color 0.15s; max-width: 100%; flex-shrink: 0; }',
       '.dsm-chip.is-active { background: var(--dsm-emerald); border-color: var(--dsm-emerald); color: #ffffff; }',
-      /* Signature 6-Tile Sanctuary Grid (2x3 centered, unified with Home) */
+      /* Signature 6-Tile Sanctuary Grid */
       '.dsm-grid-6, .dsm-tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }',
       '.dsm-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; padding: 14px 10px; min-height: 114px; background: var(--dsm-surface); border: 1px solid var(--dsm-border); border-radius: 16px; box-shadow: var(--dsm-shadow); cursor: pointer; color: var(--dsm-text); transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; width: 100%; min-width: 0; overflow: hidden; }',
       '.dsm-tile:active { transform: scale(0.98); }',
@@ -512,25 +770,25 @@
       /* Cards & Banners */
       '.dsm-card { background: var(--dsm-surface); border: 1.25px solid var(--dsm-border); border-radius: var(--dsm-radius); padding: 16px; box-shadow: var(--dsm-shadow); margin-bottom: 12px; max-width: 100%; min-width: 0; }',
       '.dsm-banner-emerald { background: linear-gradient(135deg, #0b5c47 0%, #073d30 100%); color: #f6f3ea; border-radius: var(--dsm-radius); padding: 14px 16px; margin-bottom: 14px; border: 1px solid rgba(217, 181, 97, 0.35); box-shadow: var(--dsm-shadow); }',
-      '.dsm-banner-emerald .dsm-banner-sub { color: rgba(246, 243, 234, 0.82); font-size: 0.84rem; }',
+      '.dsm-banner-emerald .dsm-banner-sub { color: rgba(246, 243, 234, 0.84); font-size: 0.84rem; }',
       '.dsm-banner-emerald .dsm-banner-gold { color: #f0cf7d; font-weight: 700; }',
       /* Buttons */
-      '.dsm-btn { min-height: 48px; padding: 10px 16px; border-radius: 14px; border: 1.25px solid var(--dsm-border); background: var(--dsm-surface); color: var(--dsm-text); font-size: 0.92rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none; max-width: 100%; }',
+      '.dsm-btn { min-height: 48px; padding: 10px 14px; border-radius: 14px; border: 1.25px solid var(--dsm-border); background: var(--dsm-surface); color: var(--dsm-text); font-size: 0.9rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none; max-width: 100%; }',
       '.dsm-btn-primary { background: var(--dsm-emerald); border-color: var(--dsm-emerald); color: #ffffff; }',
       '.dsm-btn-gold { background: var(--dsm-gold); border-color: var(--dsm-gold); color: #16140d; }',
-      '.dsm-btn-sm { min-height: 44px; padding: 8px 12px; font-size: 0.84rem; border-radius: 12px; }',
+      '.dsm-btn-sm { min-height: 44px; padding: 7px 11px; font-size: 0.83rem; border-radius: 12px; }',
       '.dsm-icon-btn { min-width: 48px; min-height: 48px; border-radius: 14px; border: 1px solid var(--dsm-border); background: var(--dsm-surface); color: var(--dsm-text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }',
       '.dsm-icon-btn.is-active { background: var(--dsm-gold-soft); border-color: var(--dsm-gold); color: var(--dsm-gold); }',
-      /* Dua Reader */
-      '.dsm-dua-card { background: var(--dsm-surface); border: 1.5px solid var(--dsm-border); border-radius: 22px; padding: 20px 18px; box-shadow: var(--dsm-shadow); margin-bottom: 14px; touch-action: pan-y; transition: transform 0.18s ease, opacity 0.18s ease; }',
-      '.dsm-dua-ar { font-size: clamp(1.55rem, 5vw, 2.05rem); text-align: center; color: var(--dsm-text); padding: 16px 8px; margin: 10px 0 12px; background: var(--dsm-surface-2); border-radius: 16px; border: 1px solid var(--dsm-border); overflow-wrap: break-word; }',
-      '.dsm-dua-tr { font-style: italic; color: var(--dsm-muted); font-size: 0.94rem; line-height: 1.55; margin: 0 0 12px; }',
-      '.dsm-dua-en { font-size: 0.98rem; line-height: 1.65; color: var(--dsm-text); margin: 0 0 12px; }',
-      '.dsm-dua-ur { font-size: 1.32rem; color: var(--dsm-text); margin: 0 0 12px; text-align: right; }',
-      '.dsm-source-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--dsm-gold-soft); color: var(--dsm-gold); font-size: 0.78rem; font-weight: 700; max-width: 100%; }',
-      '.dsm-dua-bar { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; margin-top: 14px; align-items: center; }',
-      '.dsm-dua-bar .dsm-btn { white-space: nowrap; padding: 8px 10px; font-size: 0.84rem; min-height: 48px; min-width: 0; gap: 5px; }',
-      '@media (max-width: 375px) { .dsm-dua-bar { gap: 5px; } .dsm-dua-bar .dsm-btn { padding: 8px 8px; font-size: 0.8rem; } }',
+      /* Dua Reader (single-row #dsm-dua-bar <= 58px at 390px) */
+      '.dsm-dua-card { background: var(--dsm-surface); border: 1.5px solid var(--dsm-border); border-radius: 22px; padding: 18px 16px; box-shadow: var(--dsm-shadow); margin-bottom: 14px; touch-action: pan-y; transition: transform 0.18s ease, opacity 0.18s ease; }',
+      '.dsm-dua-ar { font-size: clamp(1.5rem, 4.8vw, 2.0rem); text-align: center; color: var(--dsm-text); padding: 16px 10px; margin: 10px 0 12px; background: var(--dsm-surface-2); border-radius: 16px; border: 1px solid var(--dsm-border); overflow-wrap: break-word; }',
+      '.dsm-dua-tr { font-style: italic; color: var(--dsm-muted); font-size: 0.9rem; line-height: 1.55; margin: 0 0 10px; }',
+      '.dsm-dua-en { font-size: 0.96rem; line-height: 1.62; color: var(--dsm-text); margin: 0 0 10px; }',
+      '.dsm-dua-ur { font-size: 1.28rem; color: var(--dsm-text); margin: 0 0 10px; text-align: right; }',
+      '.dsm-source-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: var(--dsm-gold-soft); color: var(--dsm-gold); font-size: 0.76rem; font-weight: 700; max-width: 100%; }',
+      '.dsm-dua-bar { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px; margin-top: 14px; align-items: center; }',
+      '.dsm-dua-bar .dsm-btn { white-space: nowrap; padding: 6px 9px; font-size: 0.82rem; min-height: 46px; max-height: 52px; min-width: 0; gap: 4px; overflow: hidden; text-overflow: ellipsis; }',
+      '@media (max-width: 375px) { .dsm-dua-bar { gap: 4px; } .dsm-dua-bar .dsm-btn { padding: 6px 6px; font-size: 0.76rem; } }',
       '.dsm-count-pill { background: var(--dsm-emerald-soft); border-color: var(--dsm-emerald); color: var(--dsm-emerald); font-weight: 700; }',
       '[data-theme="dark-luxury"] .dsm-count-pill { color: #7ee3be; border-color: #29c79b; }',
       '.dsm-count-pill.is-done { background: var(--dsm-emerald); color: #ffffff; }',
@@ -540,22 +798,46 @@
       '.dsm-result-item { width: 100%; text-align: start; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--dsm-border); background: var(--dsm-surface); color: var(--dsm-text); cursor: pointer; margin-bottom: 8px; }',
       '.dsm-result-item:hover { border-color: var(--dsm-gold); }',
       /* Salat Solar Arc Hero */
-      '.dsm-solar-hero { background: linear-gradient(155deg, #102b36 0%, #164446 48%, #2c3e42 100%); color: #f8f5ec; border-radius: 22px; padding: 18px 16px; margin-bottom: 14px; border: 1px solid rgba(217, 181, 97, 0.34); position: relative; overflow: hidden; }',
+      '.dsm-solar-hero { background: linear-gradient(160deg, #0b1f2a 0%, #123c42 46%, #2a3444 100%); color: #f8f5ec; border-radius: 22px; padding: 16px; margin-bottom: 14px; border: 1px solid rgba(217, 181, 97, 0.36); position: relative; overflow: hidden; }',
       '.dsm-solar-countdown { font-size: 1.75rem; font-weight: 800; letter-spacing: 0.02em; color: #f2d282; font-variant-numeric: tabular-nums; }',
       '.dsm-prayer-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; min-height: 58px; border-radius: 15px; background: var(--dsm-surface); border: 1.25px solid var(--dsm-border); margin-bottom: 8px; transition: border-color 0.15s; }',
       '.dsm-prayer-row.is-past { opacity: 0.56; }',
       '.dsm-prayer-row.is-current { border: 2px solid var(--dsm-gold); background: var(--dsm-gold-soft); opacity: 1; }',
       '.dsm-prayer-time { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }',
       '.dsm-now-tag { font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: var(--dsm-gold); color: #16140d; text-transform: uppercase; }',
-      /* In-Flight */
-      '.dsm-route-hero { background: linear-gradient(150deg, #0b1c26 0%, #10323f 100%); color: #f5f2e8; border-radius: 20px; padding: 16px; margin-bottom: 12px; border: 1px solid rgba(217, 181, 97, 0.3); }',
+      /* Scrollable Tables (Timetable & Rakaat Matrix) */
+      '.dsm-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 14px; border: 1px solid var(--dsm-border); background: var(--dsm-surface); }',
+      '.dsm-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; min-width: 460px; font-variant-numeric: tabular-nums; }',
+      '.dsm-table th, .dsm-table td { padding: 8px 6px; text-align: center; border-bottom: 1px solid var(--dsm-border); white-space: nowrap; }',
+      '.dsm-table th { background: var(--dsm-surface-2); color: var(--dsm-muted); font-weight: 700; font-size: 0.74rem; }',
+      '.dsm-table tr.is-today td { background: var(--dsm-gold-soft); font-weight: 700; }',
+      '.dsm-table tr.is-ramadan td:first-child { color: var(--dsm-emerald); font-weight: 700; }',
+      /* In-Flight & Interactive World Map (.mq-fmap-*) */
+      '.dsm-route-hero { background: linear-gradient(150deg, #091822 0%, #0e2c39 100%); color: #f5f2e8; border-radius: 20px; padding: 14px; margin-bottom: 12px; border: 1px solid rgba(217, 181, 97, 0.34); }',
+      '.dsm-fmap-host { width: 100%; aspect-ratio: 16 / 9; min-height: 176px; max-height: 270px; border-radius: 14px; overflow: hidden; border: 1px solid rgba(242, 210, 130, 0.25); background: #071520; margin: 10px 0; --theme-bg: #071520; --mq-map-ocean: #071824; --mq-map-land: #163640; --mq-map-grid: rgba(242, 210, 130, 0.11); --mq-map-night1: rgba(3, 9, 16, 0.42); --mq-map-night2: rgba(2, 6, 12, 0.52); --mq-map-horizon: rgba(242, 210, 130, 0.45); --mq-map-route: #f2d282; --mq-map-qibla: #29c79b; --mq-p-F: #5b8def; --mq-p-D: #e5a93c; --mq-p-A: #d97736; --mq-p-M: #cf4a5f; --mq-p-I: #7c67d6; }',
+      '.dsm-fmap-host .mq-fmap-svg { width: 100%; height: 100%; display: block; }',
+      '.dsm-fmap-host .mq-fmap-land { fill: var(--mq-map-land); stroke: rgba(242, 210, 130, 0.24); stroke-width: 0.45; }',
+      '.dsm-fmap-host .mq-fmap-grid { fill: none; stroke: var(--mq-map-grid); stroke-width: 0.4; }',
+      '.dsm-fmap-host .mq-fmap-grid-eq { stroke-dasharray: 2 2; stroke: rgba(242, 210, 130, 0.22); }',
+      '.dsm-fmap-host .mq-fmap-night1 { fill: var(--mq-map-night1); }',
+      '.dsm-fmap-host .mq-fmap-night2 { fill: var(--mq-map-night2); }',
+      '.dsm-fmap-host .mq-fmap-horizon { fill: none; stroke: var(--mq-map-horizon); stroke-width: 0.8; stroke-dasharray: 2.5 2; }',
+      '.dsm-fmap-host .mq-fmap-rem { fill: none; stroke: rgba(242, 210, 130, 0.46); stroke-width: 1.5; stroke-dasharray: 3.5 3; }',
+      '.dsm-fmap-host .mq-fmap-el-glow { fill: none; stroke: rgba(242, 210, 130, 0.28); stroke-width: 4.5; stroke-linecap: round; }',
+      '.dsm-fmap-host .mq-fmap-el { fill: none; stroke: var(--mq-map-route); stroke-width: 2.1; stroke-linecap: round; }',
+      '.dsm-fmap-host .mq-fmap-q-glow { fill: none; stroke: rgba(41, 199, 155, 0.26); stroke-width: 4; }',
+      '.dsm-fmap-host .mq-fmap-q { fill: none; stroke: var(--mq-map-qibla); stroke-width: 1.4; stroke-dasharray: 3 2.5; }',
+      '.dsm-fmap-host .mq-fmap-lbl { fill: #f8f5ec; font-weight: 700; font-family: system-ui, -apple-system, sans-serif; paint-order: stroke; stroke: #071520; stroke-width: 2.5px; }',
+      '.dsm-fmap-host .mq-fmap-pin { cursor: pointer; }',
       '.dsm-triple-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }',
       '.dsm-triple-cell { background: var(--dsm-surface-2); border-radius: 10px; padding: 7px 6px; text-align: center; min-width: 0; }',
       '.dsm-triple-lbl { font-size: 0.68rem; color: var(--dsm-muted); text-transform: uppercase; letter-spacing: 0.03em; }',
       '.dsm-triple-val { font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }',
-      /* Qibla Dial */
+      /* Qibla Dial & High-Contrast Glass Pill */
       '.dsm-qibla-stage { background: radial-gradient(circle at center, #112a2e 0%, #071316 100%); color: #f6f3ea; border-radius: 24px; padding: 18px 14px; text-align: center; border: 1.5px solid rgba(217, 181, 97, 0.35); margin-bottom: 12px; }',
-      '.dsm-qibla-aligned { background: rgba(29, 154, 121, 0.22); border: 1.5px solid #29c79b; color: #9cf5da; padding: 8px 14px; border-radius: 999px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; }',
+      '.dsm-qibla-aligned { background: rgba(29, 154, 121, 0.26); border: 1.5px solid #29c79b; color: #b6fce5; padding: 7px 14px; border-radius: 999px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 0.88rem; }',
+      '.dsm-qibla-turn-pill { background: rgba(242, 210, 130, 0.18); border: 1.25px solid rgba(242, 210, 130, 0.68); color: #fff5d6; padding: 7px 14px; border-radius: 999px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 0.88rem; }',
+      '.dsm-qibla-sensor-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); color: rgba(246, 243, 234, 0.9); font-size: 0.74rem; font-weight: 600; margin-top: 8px; max-width: 100%; }',
       '.dsm-qibla-svg { width: min(270px, 78vw); height: min(270px, 78vw); display: block; margin: 4px auto; }',
       /* Hijri Calendar Grid */
       '.dsm-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }',
@@ -572,27 +854,43 @@
       /* Qaza Tracker */
       '.dsm-qaza-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }',
       '@media (min-width: 620px) { .dsm-qaza-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }',
-      '.dsm-qaza-card { background: var(--dsm-surface); border: 1.25px solid var(--dsm-border); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }',
-      '.dsm-qaza-num { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--dsm-text); }',
-      '.dsm-qz-mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }',
+      '.dsm-qaza-card { background: var(--dsm-surface); border: 1.25px solid var(--dsm-border); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; }',
+      '.dsm-qaza-num { font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--dsm-text); }',
+      '.dsm-qz-mini-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }',
+      '@media (min-width: 460px) { .dsm-qz-mini-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }',
       '.dsm-qz-mini-btn { min-height: 44px; padding: 6px 8px; border-radius: 12px; border: 1px solid var(--dsm-border); background: var(--dsm-surface-2); color: var(--dsm-text); font-size: 0.8rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }',
-      /* Masaail Hukm Badges */
+      /* Masaail Hukm Badges, Editorial Plates & Footnotes */
       '.dsm-hukm { font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; display: inline-flex; align-items: center; }',
       '.dsm-hukm-fard { background: var(--dsm-emerald-soft); color: var(--dsm-emerald); border: 1px solid var(--dsm-border); }',
       '[data-theme="dark-luxury"] .dsm-hukm-fard { color: #7ee3be; border-color: rgba(41, 199, 155, 0.4); }',
       '.dsm-hukm-wajib { background: rgba(180, 109, 30, 0.16); color: var(--dsm-amber); border: 1px solid rgba(180, 109, 30, 0.35); }',
       '[data-theme="dark-luxury"] .dsm-hukm-wajib { color: #f5b942; }',
       '.dsm-hukm-sunnah { background: var(--dsm-gold-soft); color: var(--dsm-gold); border: 1px solid var(--dsm-border); }',
+      '.dsm-hukm-aqidah { background: rgba(52, 92, 148, 0.14); color: #2b548f; border: 1px solid rgba(52, 92, 148, 0.3); }',
+      '[data-theme="dark-luxury"] .dsm-hukm-aqidah { color: #9bc4ff; border-color: rgba(155, 196, 255, 0.35); }',
       '.dsm-hukm-ruling { background: var(--dsm-surface-2); color: var(--dsm-muted); border: 1px solid var(--dsm-border); }',
+      '.dsm-cat-banner { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--dsm-border); margin-bottom: 12px; min-height: 92px; display: flex; align-items: flex-end; background: linear-gradient(135deg, #0b4a3a 0%, #072d24 100%); }',
+      '.dsm-cat-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.42; }',
+      '.dsm-cat-banner-inner { position: relative; z-index: 1; padding: 12px 14px; width: 100%; background: linear-gradient(180deg, rgba(6,24,20,0.08) 0%, rgba(6,24,20,0.82) 100%); color: #f8f5ec; }',
+      '.dsm-plate-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }',
+      '.dsm-plate-card { border-radius: 16px; overflow: hidden; border: 1px solid var(--dsm-border); background: var(--dsm-surface); box-shadow: var(--dsm-shadow); }',
+      '.dsm-plate-card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: var(--dsm-surface-2); }',
+      '.dsm-salah-plate { border-radius: 18px; overflow: hidden; border: 1.25px solid var(--dsm-border); background: var(--dsm-surface); box-shadow: var(--dsm-shadow); margin-bottom: 12px; }',
+      '.dsm-salah-plate-img { width: 100%; max-height: 230px; object-fit: cover; display: block; background: var(--dsm-surface-2); }',
+      '.dsm-qa-preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--dsm-muted); font-size: 0.84rem; line-height: 1.5; margin-top: 5px; }',
+      '.dsm-footnote-box { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--dsm-surface-2); border-inline-start: 3px solid var(--dsm-gold); font-size: 0.82rem; color: var(--dsm-muted); }',
       /* Inputs & Selects */
       '.dsm-input, .dsm-select { width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 13px; border: 1.25px solid var(--dsm-border); background: var(--dsm-surface); color: var(--dsm-text); font-size: 0.94rem; }',
       '.dsm-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 4px; background: var(--dsm-surface-2); border-radius: 14px; border: 1px solid var(--dsm-border); }',
-      '.dsm-seg button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--dsm-muted); font-weight: 700; cursor: pointer; }',
+      '.dsm-seg-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }',
+      '.dsm-seg button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--dsm-muted); font-weight: 700; cursor: pointer; font-size: 0.85rem; }',
       '.dsm-seg button.is-active { background: var(--dsm-emerald); color: #ffffff; }',
+      '.dsm-iqamah-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0 10px; }',
       /* Senior mode safe adjustments */
       'html.senior-mode .dsm-tile { min-height: 136px; padding: 16px 10px; }',
       'html.senior-mode .dsm-tile-title, html.senior-mode .dsm-tile-sub { white-space: normal; overflow-wrap: break-word; }',
-      'html.senior-mode .dsm-dua-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }'
+      'html.senior-mode .dsm-dua-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }',
+      'html.senior-mode .dsm-plate-grid { grid-template-columns: 1fr; }'
     ].join('\n');
     var style = document.createElement('style');
     style.id = 'ae-dsm-styles';
@@ -628,8 +926,10 @@
     bookmark: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
     bookmarkFill: '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.9"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
     copy: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
-    play: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
-    stop: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>'
+    share: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>',
+    play: '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+    stop: '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>',
+    volume: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'
   };
 
   function aeIcon(aeKey, fallbackKey) {
@@ -642,25 +942,68 @@
   // =========================================================================
 
   var DUA_CATEGORIES = [
-    { id: 'daily', en: 'Daily Routines', ur: 'روزمرہ کی دعائیں', subEn: 'Waking, Eating, Sleep', subUr: 'جاگنا، کھانا، سونا', icon: 'sun', aeKey: 'daily', topics: ['masnoon-daily-duas'] },
-    { id: 'worship', en: 'Worship & Masjid', ur: 'عبادت اور مسجد', subEn: 'Wudu, Adhan, Prayer', subUr: 'وضو، اذان، نماز، حج', icon: 'mosque', aeKey: 'worship', topics: ['wudu-adhan-and-masjid-duas', 'complete-salah-namaz-duas', 'hajj-guide', 'umrah-guide'] },
-    { id: 'travel', en: 'Travel & Safar', ur: 'سفر اور سواری', subEn: 'Journey & Returning', subUr: 'سفر، سواری، واپسی', icon: 'travel', aeKey: 'travel', topics: ['masnoon-daily-duas', 'umrah-guide'] },
+    { id: 'daily', en: 'Daily Routines', ur: 'روزمرہ کی دعائیں', subEn: 'Waking, Eating, Sleep', subUr: 'جاگنا، کھانا، سونا', icon: 'sun', aeKey: 'daily', topics: ['masnoon-daily-duas', 'morning-evening-masnoon-duas'] },
+    { id: 'worship', en: 'Worship & Masjid', ur: 'عبادت اور مسجد', subEn: 'Wudu, Adhan, Prayer', subUr: 'وضو، اذان، نماز، حج', icon: 'mosque', aeKey: 'worship', topics: ['wudu-adhan-and-masjid-duas', 'complete-salah-namaz-duas', 'hajj-guide', 'umrah-guide', 'salat-ul-hajat-and-isme-azam'] },
+    { id: 'travel', en: 'Travel & Safar', ur: 'سفر اور سواری', subEn: 'Journey, Flight & Return', subUr: 'سفر، پرواز اور واپسی', icon: 'travel', aeKey: 'travel', topics: ['masnoon-daily-duas', 'umrah-guide'] },
     { id: 'social', en: 'Social & Home', ur: 'سماجی و مواقع', subEn: 'Sick, Nikah, Greetings', subUr: 'عیادت، نکاح، ملاقات', icon: 'social', aeKey: 'social', topics: ['namaz-e-janazah-and-funeral'] },
-    { id: 'protection', en: 'Protection', ur: 'حفاظت و پریشانی', subEn: 'Anxiety, Rain, Relief', subUr: 'پریشانی، بارش، حفاظت', icon: 'shield', aeKey: 'protection', topics: ['hisn-and-protection-duas'] },
-    { id: 'misc', en: 'Misc. Duas', ur: 'متفرق دعائیں', subEn: 'Rabbana, Kalimas', subUr: 'ربنا، کلمات، محفوظ', icon: 'spark', aeKey: 'misc', topics: ['forty-rabbana-duas', 'six-kalimas-and-iman'] }
+    { id: 'protection', en: 'Protection', ur: 'حفاظت و پریشانی', subEn: 'Anxiety, Rain, Relief', subUr: 'پریشانی، بارش، حفاظت', icon: 'shield', aeKey: 'protection', topics: ['hisn-and-protection-duas', 'morning-evening-masnoon-duas'] },
+    { id: 'misc', en: 'Misc. Duas', ur: 'متفرق دعائیں', subEn: 'Rabbana, Kalimas, Hajat', subUr: 'ربنا، کلمات، حاجات', icon: 'spark', aeKey: 'misc', topics: ['forty-rabbana-duas', 'six-kalimas-and-iman', 'salat-ul-hajat-and-isme-azam'] }
   ];
+
+  var ALL_DUA_TOPIC_MAP = [
+    { slug: 'masnoon-daily-duas', cat: 'daily' },
+    { slug: 'morning-evening-masnoon-duas', cat: 'protection' },
+    { slug: 'wudu-adhan-and-masjid-duas', cat: 'worship' },
+    { slug: 'complete-salah-namaz-duas', cat: 'worship' },
+    { slug: 'hajj-guide', cat: 'worship' },
+    { slug: 'umrah-guide', cat: 'worship' },
+    { slug: 'namaz-e-janazah-and-funeral', cat: 'social' },
+    { slug: 'hisn-and-protection-duas', cat: 'protection' },
+    { slug: 'forty-rabbana-duas', cat: 'misc' },
+    { slug: 'six-kalimas-and-iman', cat: 'misc' },
+    { slug: 'salat-ul-hajat-and-isme-azam', cat: 'misc' }
+  ];
+
+  function getDuaCatLabel(catId) {
+    if (catId === 'saved') return tr('Saved', 'محفوظ');
+    for (var i = 0; i < DUA_CATEGORIES.length; i++) {
+      if (DUA_CATEGORIES[i].id === catId) return tr(DUA_CATEGORIES[i].en, DUA_CATEGORIES[i].ur);
+    }
+    return catId;
+  }
+
+  function localizeSource(src) {
+    var s = cleanDash(src || '');
+    if (!isUr()) return s;
+    return s
+      .replace(/Taleem-ul-Islam\s*·\s*Part\s*(\d+)\s*\(p\.\s*(\d+)\)/gi, 'تعلیم الاسلام · حصہ $1 (صفحہ $2)')
+      .replace(/Taleem-ul-Islam\s*·\s*Part\s*(\d+)/gi, 'تعلیم الاسلام · حصہ $1')
+      .replace(/Verified Sunnah Source/gi, 'مستند مسنون حوالہ')
+      .replace(/Verified Sunnah/gi, 'مستند سنت')
+      .replace(/Qur'an/gi, 'قرآن کریم')
+      .replace(/Sahih al-Bukhari/gi, 'صحیح بخاری')
+      .replace(/Sahih Muslim/gi, 'صحیح مسلم')
+      .replace(/Sunan Abi Dawud/gi, 'سنن ابی داؤد')
+      .replace(/Jami' at-Tirmidhi/gi, 'جامع ترمذی')
+      .replace(/Sunan Ibn Majah/gi, 'سنن ابن ماجہ')
+      .replace(/Sunan an-Nasa'i/gi, 'سنن نسائی')
+      .replace(/Musnad Ahmad/gi, 'مسند احمد')
+      .replace(/Hisn al-Muslim/gi, 'حصن المسلم')
+      .replace(/Bundled Audio/gi, 'آڈیو دستیاب')
+      .replace(/Morning & Evening/gi, 'صبح و شام');
+  }
 
   var DUA_NEED_CHIPS = [
     { key: 'peace', en: 'Peace', ur: 'سکون', terms: ['peace', 'anxiety', 'calm', 'distress', 'worry', 'grief', 'karimah', 'sakina', 'istighfar', 'hidayat'] },
-    { key: 'travel', en: 'Travel', ur: 'سفر', terms: ['travel', 'safar', 'vehicle', 'journey', 'returning', 'riding', 'town', 'home'] },
+    { key: 'travel', en: 'Travel', ur: 'سفر', terms: ['travel', 'safar', 'vehicle', 'journey', 'returning', 'riding', 'town', 'flight', 'turbulence', 'hotel', 'qasr'] },
     { key: 'sleep', en: 'Sleep', ur: 'نیند', terms: ['sleep', 'waking', 'wake', 'night', 'bed', 'morning'] },
     { key: 'healing', en: 'Healing', ur: 'شفا', terms: ['sick', 'heal', 'shifa', 'pain', 'ill', 'health', 'ruqyah', 'cure'] },
-    { key: 'protection', en: 'Protection', ur: 'حفاظت', terms: ['protect', 'shield', 'refuge', 'evil', 'harm', 'rain', 'hardship', 'karimah', 'hasbiy'] }
+    { key: 'protection', en: 'Protection', ur: 'حفاظت', terms: ['protect', 'shield', 'refuge', 'evil', 'harm', 'rain', 'hardship', 'karimah', 'hasbiy', 'wind'] }
   ];
 
   // Curated verified Duas with strict Hanafi dual-Madd (U+0653 Muttasil/Lazim, U+06E4 Munfasil, U+0670 Khari Zabar)
   var CURATED_DUAS = [
-    // PROTECTION & DISTRESS (Ayat-e-Karimah featured prominently first!)
+    // PROTECTION & DISTRESS (Ayat-e-Karimah exact Hanafi dual-Madd)
     {
       id: 'cur_ayat_karimah',
       cat: 'protection',
@@ -727,6 +1070,32 @@
       repeat: 1
     },
     {
+      id: 'cur_thunder',
+      cat: 'protection',
+      tags: 'thunder storm protection weather fear',
+      titleEn: 'Upon Hearing Thunder',
+      titleUr: 'بادل کی گرج سننے کی دعا',
+      ar: 'سُبْحَانَ الَّذِيْ يُسَبِّحُ الرَّعْدُ بِحَمْدِهٖ وَالْمَلَآئِكَةُ مِنْ خِيْفَتِهٖ',
+      tr: "Subhanalladhi yusabbihur-ra'du bi-hamdihi wal-mala'ikatu min khifatih.",
+      en: 'Glory be to Him Whom thunder glorifies with His praise, and the angels out of awe of Him.',
+      ur: 'پاک ہے وہ ذات جس کی حمد کے ساتھ بادل کی گرج اور فرشتے اس کے خوف سے تسبیح بیان کرتے ہیں۔',
+      source: 'Al-Muwatta 1802 · Al-Adab al-Mufrad 723',
+      repeat: 1
+    },
+    {
+      id: 'cur_anger',
+      cat: 'protection',
+      tags: 'anger calm peace protection shaytan',
+      titleEn: 'When Overcoming Anger',
+      titleUr: 'غصہ آنے پر پڑھنے کی دعا',
+      ar: 'أَعُوْذُ بِاللّٰهِ مِنَ الشَّيْطَانِ الرَّجِيْمِ',
+      tr: "A'udhu billahi minash-Shaytanir-rajim.",
+      en: 'I seek refuge in Allah from the accursed Shaytan.',
+      ur: 'میں اللہ کی پناہ مانگتا ہوں شیطانِ مردود سے۔',
+      source: 'Sahih al-Bukhari 3282 · Sahih Muslim 2610',
+      repeat: 3
+    },
+    {
       id: 'cur_dua_hidayat',
       cat: 'protection',
       tags: 'peace guidance hidayat piety purity protection audio',
@@ -736,7 +1105,7 @@
       tr: "Allahumma inni as'alukal-huda wat-tuqa wal-'afafa wal-ghina.",
       en: 'O Allah, I ask You for guidance, piety, chastity, and self-sufficiency.',
       ur: 'اے اللہ! میں تجھ سے ہدایت، تقویٰ، پاکدامنی اور بے نیازی (قناعت) مانگتا ہوں۔',
-      source: 'Sahih Muslim 2721 (Bundled Audio)',
+      source: 'Sahih Muslim 2721',
       repeat: 3,
       audio: 'audio/audio_duwa_guidance.mp3'
     },
@@ -779,8 +1148,7 @@
       en: 'In the Name of Allah and with the blessing of Allah. (If forgotten: Bismillahi fi awwalihi wa aakhirih.)',
       ur: 'اللہ کے نام سے اور اللہ کی برکت پر۔ (اگر شروع میں بھول جائیں تو: بِسْمِ اللّٰهِ فِيْۤ أَوَّلِهٖ وَاٰخِرِهٖ)',
       source: "Sunan Abi Dawud 3767 · Jami' at-Tirmidhi 1858",
-      repeat: 1,
-      audio: 'audio/tasmiyah.mp3'
+      repeat: 1
     },
     {
       id: 'cur_eat_after',
@@ -819,6 +1187,45 @@
       en: 'O Allah, I ask You for the goodness of entering and the goodness of leaving. In the Name of Allah we enter, in the Name of Allah we leave, and upon Allah our Lord we rely.',
       ur: 'اے اللہ! میں تجھ سے اندر آنے اور باہر جانے کی بھلائی مانگتا ہوں۔ اللہ کے نام سے ہم داخل ہوئے، اللہ کے نام سے نکلے، اور ہم نے اپنے رب اللہ پر بھروسہ کیا۔',
       source: 'Sunan Abi Dawud 5096 · Sahih Muslim 2018',
+      repeat: 1
+    },
+    {
+      id: 'cur_new_garment',
+      cat: 'daily',
+      tags: 'clothes garment dress daily routine gratitude',
+      titleEn: 'Wearing a New Garment',
+      titleUr: 'نیا کپڑا پہننے کی دعا',
+      ar: 'اَللّٰهُمَّ لَكَ الْحَمْدُ أَنْتَ كَسَوْتَنِيْهِ، أَسْأَلُكَ مِنْ خَيْرِهٖ وَخَيْرِ مَا صُنِعَ لَهٗ، وَأَعُوْذُ بِكَ مِنْ شَرِّهٖ وَشَرِّ مَا صُنِعَ لَهٗ',
+      tr: "Allahumma lakal-hamdu Anta kasawtanihi, as'aluka min khayrihi wa khayri ma suni'a lahu, wa a'udhu bika min sharrihi wa sharri ma suni'a lah.",
+      en: 'O Allah, all praise is for You; You have clothed me with it. I ask You for its good and the good for which it was made, and I seek refuge in You from its evil and the evil for which it was made.',
+      ur: 'اے اللہ! تمام تعریفیں تیرے ہی لیے ہیں، تو نے ہی مجھے یہ لباس پہنایا؛ میں تجھ سے اس کی بھلائی اور جس مقصد کے لیے یہ بنا ہے اس کی بھلائی مانگتا ہوں، اور اس کے شر سے تیری پناہ مانگتا ہوں۔',
+      source: "Sunan Abi Dawud 4020 · Jami' at-Tirmidhi 1767",
+      repeat: 1
+    },
+    {
+      id: 'cur_mirror',
+      cat: 'daily',
+      tags: 'mirror face character akhlaq daily routine',
+      titleEn: 'Looking in the Mirror',
+      titleUr: 'آئینہ دیکھتے وقت کی دعا',
+      ar: 'اَللّٰهُمَّ أَنْتَ حَسَّنْتَ خَلْقِيْ فَحَسِّنْ خُلُقِيْ',
+      tr: 'Allahumma Anta hassanta khalqi fa-hassin khuluqi.',
+      en: 'O Allah, just as You have made my outward form beautiful, make my character beautiful as well.',
+      ur: 'اے اللہ! جس طرح تو نے میری صورت اچھی بنائی ہے، اسی طرح میرے اخلاق بھی اچھے فرما دے۔',
+      source: 'Musnad Ahmad 24392 · Sahih Ibn Hibban 959',
+      repeat: 1
+    },
+    {
+      id: 'cur_iftar',
+      cat: 'daily',
+      tags: 'fasting iftar ramadan meal daily routine',
+      titleEn: 'Breaking the Fast (Iftar)',
+      titleUr: 'افطار کے وقت کی مسنون دعا',
+      ar: 'ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوْقُ وَثَبَتَ الْأَجْرُ إِنْ شَآءَ اللّٰهُ',
+      tr: "Dhahabaz-zama'u wabtallatil-'uruqu wa thabatal-ajru in sha'Allah.",
+      en: 'Thirst has gone, the veins are moistened, and the reward is assured, if Allah wills.',
+      ur: 'پیاس بجھ گئی، رگیں تر ہو گئیں اور ان شاء اللہ اجر ثابت ہو گیا۔',
+      source: 'Sunan Abi Dawud 2357',
       repeat: 1
     },
 
@@ -863,13 +1270,13 @@
       repeat: 3
     },
 
-    // TRAVEL & MOVEMENT
+    // TRAVEL & SAFAR (18+ Comprehensive Authentic Travel Duas!)
     {
       id: 'cur_travel_safar',
       cat: 'travel',
-      tags: 'travel safar journey vehicle riding flight car plane',
-      titleEn: 'Dua for Travel & Riding a Vehicle (Safar)',
-      titleUr: 'سفر اور سواری پر بیٹھنے کی مسنون دعا',
+      tags: 'travel safar journey vehicle riding flight car plane boarding',
+      titleEn: 'Boarding a Vehicle or Plane (Complete Safar Dua)',
+      titleUr: 'سفر اور سواری یا جہاز پر بیٹھنے کی مسنون دعا',
       ar: 'سُبْحَانَ الَّذِيْ سَخَّرَ لَنَا هٰذَا وَمَا كُنَّا لَهٗ مُقْرِنِيْنَ، وَإِنَّاۤ إِلٰى رَبِّنَا لَمُنْقَلِبُوْنَ ۝ اَللّٰهُمَّ إِنَّا نَسْأَلُكَ فِيْ سَفَرِنَا هٰذَا الْبِرَّ وَالتَّقْوٰى، وَمِنَ الْعَمَلِ مَا تَرْضٰى، اَللّٰهُمَّ هَوِّنْ عَلَيْنَا سَفَرَنَا هٰذَا وَاطْوِ عَنَّا بُعْدَهٗ',
       tr: "Subhanalladhi sakhkhara lana hadha wa ma kunna lahu muqrinin, wa inna ila Rabbina lamunqalibun. Allahumma inna nas'aluka fi safarina hadhal-birra wat-taqwa wa minal-'amali ma tarda, Allahumma hawwin 'alayna safarana hadha watwi 'anna bu'dah.",
       en: 'Glory be to Him Who subjected this to us, and we could never have subdued it ourselves; and indeed to our Lord we shall return. O Allah, we ask You in this journey for righteousness, piety, and deeds that please You. O Allah, make this journey easy for us and fold up its distance for us.',
@@ -878,11 +1285,24 @@
       repeat: 1
     },
     {
+      id: 'cur_travel_companion_family',
+      cat: 'travel',
+      tags: 'travel safar family companion protection hardship departure',
+      titleEn: 'Seeking Protection for Family & Journey Ease',
+      titleUr: 'سفر میں ہمراہی، اہلِ خانہ اور مشقت سے پناہ کی دعا',
+      ar: 'اَللّٰهُمَّ أَنْتَ الصَّاحِبُ فِي السَّفَرِ وَالْخَلِيْفَةُ فِي الْأَهْلِ، اَللّٰهُمَّ إِنِّيْۤ أَعُوْذُ بِكَ مِنْ وَّعْثَآءِ السَّفَرِ وَكَآبَةِ الْمَنْظَرِ وَسُوْٓءِ الْمُنْقَلَبِ فِي الْمَالِ وَالْأَهْلِ',
+      tr: "Allahumma Antas-sahibu fis-safari wal-khalifatu fil-ahl. Allahumma inni a'udhu bika min wa'tha'is-safari wa ka'abatil-manzari wa su'il-munqalabi fil-mali wal-ahl.",
+      en: 'O Allah, You are the Companion on the journey and the Guardian over the family. O Allah, I seek refuge in You from the hardships of travel, gloomy sights, and finding an evil change in wealth or family upon return.',
+      ur: 'اے اللہ! تو ہی سفر میں رفیق اور گھر والوں کا نگہبان ہے۔ اے اللہ! میں سفر کی مشقت، تکلیف دہ منظر اور مال و اہلِ خانہ میں بری حالت پر لوٹنے سے تیری پناہ مانگتا ہوں۔',
+      source: 'Sahih Muslim 1342',
+      repeat: 1
+    },
+    {
       id: 'cur_travel_return',
       cat: 'travel',
       tags: 'travel returning journey home safar',
-      titleEn: 'Returning From a Journey',
-      titleUr: 'سفر سے واپسی کی دعا',
+      titleEn: 'Returning Safely From a Journey',
+      titleUr: 'سفر سے واپسی کی مسنون دعا',
       ar: 'اٰيِبُوْنَ تَآئِبُوْنَ عَابِدُوْنَ لِرَبِّنَا حَامِدُوْنَ',
       tr: "Ayibuna ta'ibuna 'abiduna li-Rabbina hamidun.",
       en: 'We return safely, repentant, worshipping, and praising our Lord.',
@@ -893,20 +1313,20 @@
     {
       id: 'cur_travel_stop',
       cat: 'travel',
-      tags: 'travel stop hotel destination protection safar',
-      titleEn: 'Arriving at a New Place or Stopover',
-      titleUr: 'سفر میں کسی منزل یا نئی جگہ اترنے کی دعا',
+      tags: 'travel stop hotel destination protection safar accommodation',
+      titleEn: 'Arriving at a Hotel, Stopover or New Lodging',
+      titleUr: 'سفر میں کسی منزل، ہوٹل یا نئی جگہ اترنے کی دعا',
       ar: 'أَعُوْذُ بِكَلِمَاتِ اللّٰهِ التَّآمَّاتِ مِنْ شَرِّ مَا خَلَقَ',
       tr: "A'udhu bi-kalimatillahit-tammati min sharri ma khalaq.",
       en: 'I seek refuge in the Perfect Words of Allah from the evil of what He has created.',
       ur: 'میں اللہ کے کامل کلمات کی پناہ مانگتا ہوں ہر اس چیز کے شر سے جو اس نے پیدا کی۔',
-      source: 'Sahih Muslim 2708 (Nothing will harm until departing)',
+      source: 'Sahih Muslim 2708 (Nothing harms until departing)',
       repeat: 3
     },
     {
       id: 'cur_travel_farewell',
       cat: 'travel',
-      tags: 'travel farewell goodbye family protection safar',
+      tags: 'travel farewell goodbye family protection safar departure',
       titleEn: 'Bidding Farewell to a Traveler',
       titleUr: 'مسافر کو رخصت کرتے وقت کی دعا',
       ar: 'أَسْتَوْدِعُ اللّٰهَ دِيْنَكَ وَأَمَانَتَكَ وَخَوَاتِيْمَ عَمَلِكَ',
@@ -914,6 +1334,175 @@
       en: 'I entrust your faith, your trusts, and the final outcomes of your deeds to Allah.',
       ur: 'میں تمہارے دین، تمہاری امانت اور تمہارے اعمال کے انجام کو اللہ کے سپرد کرتا ہوں۔',
       source: "Sunan Abi Dawud 2600 · Jami' at-Tirmidhi 3443",
+      repeat: 1
+    },
+    {
+      id: 'cur_travel_farewell_reply',
+      cat: 'travel',
+      tags: 'travel farewell traveler reply family safar departure',
+      titleEn: "Traveler's Farewell Dua for Those Left Behind",
+      titleUr: 'مسافر کی طرف سے رخصت کرنے والوں کے لیے دعا',
+      ar: 'أَسْتَوْدِعُكُمُ اللّٰهَ الَّذِيْ لَا تَضِيْعُ وَدَآئِعُهٗ',
+      tr: "Astawdi'ukumullahalladhi la tadi'u wada'i'uh.",
+      en: 'I entrust you to Allah, Whose trusts are never lost.',
+      ur: 'میں تمہیں اس اللہ کے سپرد کرتا ہوں جس کی امانتیں کبھی ضائع نہیں ہوتیں۔',
+      source: 'Sunan Ibn Majah 2825 · Musnad Ahmad 9219',
+      repeat: 1
+    },
+    {
+      id: 'cur_travel_taqwa_blessing',
+      cat: 'travel',
+      tags: 'travel blessing piety forgiveness farewell safar',
+      titleEn: 'Blessing a Departing Traveler With Taqwa & Ease',
+      titleUr: 'مسافر کے لیے تقویٰ، مغفرت اور آسانی کی دعا',
+      ar: 'زَوَّدَكَ اللّٰهُ التَّقْوٰى، وَغَفَرَ ذَنْبَكَ، وَيَسَّرَ لَكَ الْخَيْرَ حَيْثُ مَا كُنْتَ',
+      tr: 'ZawwadakAllahut-taqwa, wa ghafara dhanbaka, wa yassara lakal-khayra haythu ma kunt.',
+      en: 'May Allah provision you with piety, forgive your sins, and make goodness easy for you wherever you may be.',
+      ur: 'اللہ تمہیں تقویٰ کا زادِ راہ عطا فرمائے، تمہارے گناہ معاف فرمائے اور تم جہاں بھی رہو تمہارے لیے بھلائی آسان فرما دے۔',
+      source: "Jami' at-Tirmidhi 3444 (Hasan Sahih)",
+      repeat: 1
+    },
+    {
+      id: 'cur_travel_enter_city',
+      cat: 'travel',
+      tags: 'travel city town entering destination safar arrival',
+      titleEn: 'Entering a New City, Town or Country',
+      titleUr: 'کسی نئے شہر یا بستی میں داخل ہونے کی دعا',
+      ar: 'اَللّٰهُمَّ رَبَّ السَّمٰوَاتِ السَّبْعِ وَمَاۤ أَظْلَلْنَ، وَرَبَّ الْأَرَضِيْنَ السَّبْعِ وَمَاۤ أَقْلَلْنَ، أَسْأَلُكَ خَيْرَ هٰذِهِ الْقَرْيَةِ وَخَيْرَ أَهْلِهَا وَخَيْرَ مَا فِيْهَا، وَأَعُوْذُ بِكَ مِنْ شَرِّهَا وَشَرِّ أَهْلِهَا وَشَرِّ مَا فِيْهَا',
+      tr: "Allahumma Rabbas-samawatis-sab'i wa ma azlalna, wa Rabbal-aradinas-sab'i wa ma aqlalna, as'aluka khayra hadhihil-qaryati wa khayra ahliha wa khayra ma fiha, wa a'udhu bika min sharriha wa sharri ahliha wa sharri ma fiha.",
+      en: 'O Allah, Lord of the seven heavens and all they shade, Lord of the seven earths and all they carry, I ask You for the goodness of this city, its people, and all within it, and I seek refuge in You from its evil, the evil of its people, and all within it.',
+      ur: 'اے اللہ، ساتوں آسمانوں اور ساتوں زمینوں کے رب! میں تجھ سے اس شہر، اس کے رہنے والوں اور اس کی ہر چیز کی بھلائی مانگتا ہوں، اور اس کے شر، اس کے رہنے والوں کے شر اور اس کی ہر چیز کے شر سے تیری پناہ مانگتا ہوں۔',
+      source: "Sunan an-Nasa'i al-Kubra 8775 · Mustadrak al-Hakim",
+      repeat: 1
+    },
+    {
+      id: 'cur_travel_ascent',
+      cat: 'travel',
+      tags: 'travel ascent mountain climb takeoff flight takbir safar',
+      titleEn: 'Ascending High Ground, Mountains or Aircraft Takeoff',
+      titleUr: 'بلندی پر چڑھتے یا جہاز کے اڑان بھرتے وقت تکبیر',
+      ar: 'اَللّٰهُ أَكْبَرُ، اَللّٰهُ أَكْبَرُ، اَللّٰهُ أَكْبَرُ',
+      tr: 'Allahu Akbar, Allahu Akbar, Allahu Akbar.',
+      en: 'Allah is the Greatest! (Jabir RA reported: Whenever we ascended high ground we proclaimed Takbir: Allahu Akbar.)',
+      ur: 'اللہ سب سے بڑا ہے۔ (جب ہم بلندی پر چڑھتے تو اللہ اکبر کہتے۔)',
+      source: 'Sahih al-Bukhari 2993',
+      repeat: 3
+    },
+    {
+      id: 'cur_travel_descent',
+      cat: 'travel',
+      tags: 'travel descent valley landing flight tasbih safar',
+      titleEn: 'Descending Into a Valley or Aircraft Landing',
+      titleUr: 'نشيب میں اترتے یا جہاز کے اترتے وقت تسبیح',
+      ar: 'سُبْحَانَ اللّٰهِ، سُبْحَانَ اللّٰهِ، سُبْحَانَ اللّٰهِ',
+      tr: 'SubhanAllah, SubhanAllah, SubhanAllah.',
+      en: 'Glory be to Allah! (Jabir RA reported: Whenever we descended we glorified Allah with Tasbih: SubhanAllah.)',
+      ur: 'اللہ پاک ہے۔ (جب ہم نیچے اترتے تو سبحان اللہ کہتے۔)',
+      source: 'Sahih al-Bukhari 2993',
+      repeat: 3
+    },
+    {
+      id: 'cur_travel_turbulence',
+      cat: 'travel',
+      tags: 'travel turbulence wind storm fear flight protection safar',
+      titleEn: 'During Flight Turbulence or Strong Winds',
+      titleUr: 'پرواز میں جھٹکوں (ٹربولنس) یا تیز ہوا کے وقت کی دعا',
+      ar: 'اَللّٰهُمَّ إِنِّيْۤ أَسْأَلُكَ خَيْرَهَا وَخَيْرَ مَا فِيْهَا وَخَيْرَ مَاۤ أُرْسِلَتْ بِهٖ، وَأَعُوْذُ بِكَ مِنْ شَرِّهَا وَشَرِّ مَا فِيْهَا وَشَرِّ مَاۤ أُرْسِلَتْ بِهٖ',
+      tr: "Allahumma inni as'aluka khayraha wa khayra ma fiha wa khayra ma ursilat bih, wa a'udhu bika min sharriha wa sharri ma fiha wa sharri ma ursilat bih.",
+      en: 'O Allah, I ask You for the goodness of this wind, the good within it, and the good with which it was sent; and I seek refuge in You from its evil, the evil within it, and the evil with which it was sent.',
+      ur: 'اے اللہ! میں تجھ سے اس ہوا کی بھلائی، جو اس میں ہے اس کی بھلائی اور جس مقصد کے لیے یہ بھیجی گئی ہے اس کی بھلائی مانگتا ہوں، اور اس کے شر سے تیری پناہ مانگتا ہوں۔',
+      source: 'Sahih Muslim 899',
+      repeat: 1
+    },
+    {
+      id: 'cur_travel_fear',
+      cat: 'travel',
+      tags: 'travel fear danger emergency flight anxiety protection safar',
+      titleEn: 'When Feeling Fear or Danger During Travel',
+      titleUr: 'سفر میں خوف یا خطرے کے وقت پڑھنے کی دعا',
+      ar: 'حَسْبُنَا اللّٰهُ وَنِعْمَ الْوَكِيْلُ ۝ لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ الْعَلِيِّ الْعَظِيْمِ',
+      tr: "HasbunAllahu wa ni'mal-Wakil. La hawla wa la quwwata illa billahil-'Aliyyil-'Azim.",
+      en: 'Allah is sufficient for us, and He is the best Disposer of affairs. There is no power nor strength except through Allah, the Most High, the Supreme.',
+      ur: 'ہمارے لیے اللہ ہی کافی ہے اور وہ بہترین کارساز ہے۔ گناہوں سے بچنے اور نیکی کرنے کی قوت صرف بلند و عظیم اللہ کی مدد سے ہے۔',
+      source: "Qur'an 3:173 · Sahih al-Bukhari 4563",
+      repeat: 3
+    },
+    {
+      id: 'cur_travel_sea_ship',
+      cat: 'travel',
+      tags: 'travel ship boat sea ferry cruise boarding safar',
+      titleEn: 'Boarding a Ship, Boat or Crossing Water',
+      titleUr: 'بحری جہاز یا کشتی پر سوار ہوتے وقت کی قرآنی دعا',
+      ar: 'بِسْمِ اللّٰهِ مَجْرٖهَا وَمُرْسٰهَا، إِنَّ رَبِّيْ لَغَفُوْرٌ رَّحِيْمٌ',
+      tr: 'Bismillahi majreha wa mursaha, inna Rabbi la-Ghafurur-Rahim.',
+      en: 'In the Name of Allah is its course and its anchorage; indeed my Lord is All-Forgiving, Most Merciful.',
+      ur: 'اللہ ہی کے نام سے اس کا چلنا اور اس کا ٹھہرنا ہے، بے شک میرا رب بڑا بخشنے والا، نہایت مہربان ہے۔',
+      source: "Qur'an 11:41 (Dua of Prophet Nuh AS)",
+      repeat: 1
+    },
+    {
+      id: 'cur_travel_stumble',
+      cat: 'travel',
+      tags: 'travel vehicle fault stumble breakdown car safar',
+      titleEn: 'When a Vehicle Stumbles, Delays or Faults',
+      titleUr: 'سواری پھسلنے یا سفر میں رکاوٹ پیش آنے پر',
+      ar: 'بِسْمِ اللّٰهِ',
+      tr: 'Bismillah.',
+      en: 'In the Name of Allah. (The Prophet PBUH taught: Do not curse Shaytan when your mount stumbles; say Bismillah so Shaytan shrinks away.)',
+      ur: 'اللہ کے نام سے۔ (نبی کریم ﷺ نے سکھایا کہ سواری پھسلے تو شیطان کو برا کہنے کے بجائے بسم اللہ کہو۔)',
+      source: 'Sunan Abi Dawud 4982 (Sahih)',
+      repeat: 1
+    },
+    {
+      id: 'cur_travel_market_airport',
+      cat: 'travel',
+      tags: 'travel airport terminal market shopping safar',
+      titleEn: 'Entering a Busy Airport, Station or Market',
+      titleUr: 'بازار، ایئرپورٹ یا بھیڑ بھاڑ والی جگہ داخل ہونے کی دعا',
+      ar: 'لَاۤ إِلٰهَ إِلَّا اللّٰهُ وَحْدَهٗ لَا شَرِيْكَ لَهٗ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، يُحْيِيْ وَيُمِيْتُ، وَهُوَ حَيٌّ لَّا يَمُوْتُ، بِيَدِهِ الْخَيْرُ، وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيْرٌ',
+      tr: "La ilaha illAllahu wahdahu la sharika lah, lahul-mulku wa lahul-hamdu, yuhyi wa yumitu, wa Huwa Hayyun la yamutu, bi-yadihil-khayru, wa Huwa 'ala kulli shay'in Qadir.",
+      en: 'None has the right to be worshipped except Allah alone, without partner. To Him belongs all sovereignty and praise; He gives life and causes death; He is Ever-Living and never dies. In His Hand is all goodness, and He is over all things Omnipotent.',
+      ur: 'اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں، اسی کی بادشاہت اور حمد ہے، وہی زندہ کرتا اور موت دیتا ہے، وہ ہمیشہ زندہ ہے، تمام بھلائی اس کے ہاتھ میں ہے اور وہ ہر چیز پر قادر ہے۔',
+      source: "Jami' at-Tirmidhi 3428 · Sunan Ibn Majah 2235",
+      repeat: 1
+    },
+    {
+      id: 'cur_travel_nightfall',
+      cat: 'travel',
+      tags: 'travel night evening safar journey earth protection',
+      titleEn: 'When Night Falls During a Journey',
+      titleUr: 'سفر کے دوران رات ہو جانے پر پڑھنے کی دعا',
+      ar: 'يَاۤ أَرْضُ رَبِّيْ وَرَبُّكِ اللّٰهُ، أَعُوْذُ بِاللّٰهِ مِنْ شَرِّكِ وَشَرِّ مَا فِيْكِ، وَشَرِّ مَا خُلِقَ فِيْكِ، وَشَرِّ مَا يَدِبُّ عَلَيْكِ',
+      tr: "Ya ardu Rabbi wa Rabbukillah, a'udhu billahi min sharriki wa sharri ma fiki, wa sharri ma khuliqa fiki, wa sharri ma yadibbu 'alayk.",
+      en: 'O earth, my Lord and your Lord is Allah! I seek refuge in Allah from your evil, the evil within you, the evil created in you, and the evil that crawls upon you.',
+      ur: 'اے زمین! میرا اور تیرا رب اللہ ہے؛ میں تیرے شر سے، جو تجھ میں ہے اس کے شر سے، جو تجھ میں پیدا کیا گیا اور جو تجھ پر چلتا ہے اس کے شر سے اللہ کی پناہ مانگتا ہوں۔',
+      source: 'Sunan Abi Dawud 2603',
+      repeat: 1
+    },
+    {
+      id: 'cur_travel_qasr_ease',
+      cat: 'travel',
+      tags: 'travel qasr prayer salah journey safar ease',
+      titleEn: 'Dua for Accepted Qasr Salah & Journey Barakah',
+      titleUr: 'سفر میں نماز اور برکتِ سفر کی دعا',
+      ar: 'اَللّٰهُمَّ إِنِّيْۤ أَسْأَلُكَ السَّلَامَةَ فِيْ سَفَرِيْ، وَالْبَرَكَةَ فِيْ وَقْتِيْ، وَالْقَبُوْلَ فِيْ صَلَاتِيْ وَعَمَلِيْ',
+      tr: "Allahumma inni as'alukas-salamata fi safari, wal-barakata fi waqti, wal-qabula fi salati wa 'amali.",
+      en: 'O Allah, I ask You for safety in my travel, blessing in my time, and acceptance of my Qasr prayers and righteous deeds.',
+      ur: 'اے اللہ! میں تجھ سے اپنے سفر میں سلامتی، اپنے وقت میں برکت اور اپنی نماز و اعمال کی قبولیت کا سوال کرتا ہوں۔',
+      source: 'Traveler Supplication (Accepted Dua of Musafir · Tirmidhi 1905)',
+      repeat: 1
+    },
+    {
+      id: 'cur_travel_return_home',
+      cat: 'travel',
+      tags: 'travel return home sin forgiven safar arrival',
+      titleEn: 'Upon Reaching Home After Travel',
+      titleUr: 'سفر سے گھر واپس پہنچنے کی مسنون دعا',
+      ar: 'تَوْبًا تَوْبًا، لِرَبِّنَاۤ أَوْبًا، لَا يُغَادِرُ حَوْبًا',
+      tr: 'Tawban tawban, li-Rabbina awban, la yughadiru hawba.',
+      en: 'Returning in sincere repentance to our Lord, a repentance that leaves no sin unforgiven.',
+      ur: 'ہم بار بار توبہ کرتے ہوئے اپنے رب کی طرف لوٹتے ہیں، ایسی توبہ جو کوئی گناہ باقی نہ چھوڑے۔',
+      source: 'Musnad Ahmad 2147 · Sahih Ibn Hibban',
       repeat: 1
     },
 
@@ -968,6 +1557,45 @@
       en: 'Glory be to You, O Allah, and praise be to You. I bear witness that none has the right to be worshipped except You. I seek Your forgiveness and repent unto You.',
       ur: 'اے اللہ! تو اپنی حمد کے ساتھ پاک ہے، میں گواہی دیتا ہوں کہ تیرے سوا کوئی معبود نہیں، میں تجھ سے بخشش مانگتا ہوں اور تیری طرف توبہ کرتا ہوں۔',
       source: "Jami' at-Tirmidhi 3433 · Sunan Abi Dawud 4859",
+      repeat: 1
+    },
+    {
+      id: 'cur_sneeze',
+      cat: 'social',
+      tags: 'sneeze greeting social mercy yarhamukallah',
+      titleEn: 'Upon Sneezing & Responding',
+      titleUr: 'چھینک آنے اور اس کے جواب کی مسنون دعا',
+      ar: 'اَلْحَمْدُ لِلّٰهِ ۝ يَرْحَمُكَ اللّٰهُ ۝ يَهْدِيْكُمُ اللّٰهُ وَيُصْلِحُ بَالَكُمْ',
+      tr: 'Alhamdulillah. / YarhamukAllah. / Yahdikumullahu wa yuslihu balakum.',
+      en: 'All praise is for Allah. (Reply: May Allah have mercy on you. Rejoinder: May Allah guide you and rectify your condition.)',
+      ur: 'تمام تعریفیں اللہ کے لیے ہیں۔ (جواب: اللہ تم پر رحم فرمائے۔ پلٹ کر دعا: اللہ تمہیں ہدایت دے اور تمہارا حال درست فرمائے۔)',
+      source: 'Sahih al-Bukhari 6224',
+      repeat: 1
+    },
+    {
+      id: 'cur_host_meal',
+      cat: 'social',
+      tags: 'host dinner guest food blessing social',
+      titleEn: 'Dua for the Host Who Serves You a Meal',
+      titleUr: 'میزبان اور کھانا کھلانے والے کے لیے دعا',
+      ar: 'اَللّٰهُمَّ بَارِكْ لَهُمْ فِيْمَا رَزَقْتَهُمْ، وَاغْفِرْ لَهُمْ وَارْحَمْهُمْ',
+      tr: 'Allahumma barik lahum fima razaqtahum, waghfir lahum warhamhum.',
+      en: 'O Allah, bless them in what You have provided them, forgive them, and have mercy upon them.',
+      ur: 'اے اللہ! جو رزق تو نے انہیں عطا فرمایا اس میں برکت عطا فرما، ان کی مغفرت فرما اور ان پر رحم فرما۔',
+      source: 'Sahih Muslim 2042',
+      repeat: 1
+    },
+    {
+      id: 'cur_graves',
+      cat: 'social',
+      tags: 'graves cemetery visiting deceased social',
+      titleEn: 'Visiting the Graveyard (Salam to Believers)',
+      titleUr: 'قبرستان میں داخل ہونے کی مسنون دعا',
+      ar: 'اَلسَّلَامُ عَلَيْكُمْ أَهْلَ الدِّيَارِ مِنَ الْمُؤْمِنِيْنَ وَالْمُسْلِمِيْنَ، وَإِنَّاۤ إِنْ شَآءَ اللّٰهُ بِكُمْ لَاحِقُوْنَ، نَسْأَلُ اللّٰهَ لَنَا وَلَكُمُ الْعَافِيَةَ',
+      tr: "As-salamu 'alaykum ahlad-diyari minal-mu'minina wal-muslimin, wa inna in sha'Allahu bikum lahiqun, nas'alullaha lana wa lakumul-'afiyah.",
+      en: 'Peace be upon you, O people of these abodes among the believers and Muslims. Indeed, if Allah wills, we shall join you; we ask Allah for well-being for us and for you.',
+      ur: 'اے ان گھروں کے رہنے والے مؤمنو اور مسلمانو! تم پر سلامتی ہو، اور ہم بھی ان شاء اللہ تم سے آ ملنے والے ہیں؛ ہم اللہ سے اپنے اور تمہارے لیے عافیت کا سوال کرتے ہیں۔',
+      source: 'Sahih Muslim 975',
       repeat: 1
     },
 
@@ -1026,33 +1654,16 @@
     return 'misc';
   }
 
-  function inferAudioForDua(d) {
-    if (d.audio) return d.audio;
-    var t = ((d.titleEn || '') + ' ' + (d.id || '')).toLowerCase();
-    if (t.indexOf('hidayat') !== -1 || t.indexOf('guidance') !== -1) return 'audio/audio_duwa_guidance.mp3';
-    if (t.indexOf('durood') !== -1) return 'audio/durood_ibrahimi.mp3';
-    if (t.indexOf("ta'awwudh") !== -1 || t.indexOf("ta'awwuz") !== -1) return 'audio/taawwuz.mp3';
-    if (t.indexOf('tasmiyah') !== -1 || t.indexOf('bismillah') !== -1) return 'audio/tasmiyah.mp3';
-    if (t.indexOf('tasbih (33') !== -1) return 'audio/subhanallah.mp3';
-    if (t.indexOf('tahmid (33') !== -1) return 'audio/alhamdulillah.mp3';
-    if (t.indexOf('takbir') !== -1 && t.indexOf('tashriq') === -1) return 'audio/allahu_akbar.mp3';
-    return '';
-  }
-
   function buildAllDuas() {
     if (_allDuasCache) return _allDuasCache;
     var list = [];
     var seenAr = {};
 
-    function normAr(a) {
-      return String(a || '').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\s۝•،۔]/g, '').slice(0, 32);
-    }
-
     CURATED_DUAS.forEach(function (d) {
       var item = Object.assign({}, d);
-      item.audio = inferAudioForDua(item);
+      item.audio = resolveAuthenticAudioByAr(item.ar, item.audio || '', item.id);
       list.push(item);
-      var k = normAr(item.ar);
+      var k = normAudioKey(item.ar).slice(0, 36);
       if (k) seenAr[k] = true;
     });
 
@@ -1060,10 +1671,12 @@
     for (var i = 0; i < td.length; i++) {
       var raw = td[i];
       if (!raw || !raw.ar) continue;
-      var k2 = normAr(raw.ar);
+      var k2 = normAudioKey(raw.ar).slice(0, 36);
       if (k2 && seenAr[k2]) continue;
       if (k2) seenAr[k2] = true;
       var cat = classifyTaleemDua(raw);
+      var trText = cleanDash(raw.transliteration || '');
+      if (!trText) trText = transliterateArabic(raw.ar);
       var item2 = {
         id: raw.id || ('td_' + i),
         cat: cat,
@@ -1071,13 +1684,13 @@
         titleEn: cleanDash(raw.titleEn || 'Masnoon Dua'),
         titleUr: cleanDash(raw.titleUr || raw.titleEn || ''),
         ar: cleanDash(raw.ar),
-        tr: cleanDash(raw.transliteration || ''),
+        tr: trText,
         en: cleanDash(raw.enTr || ''),
         ur: cleanDash(raw.urTr || ''),
         source: 'Taleem-ul-Islam · Part ' + (raw.part || 1) + (raw.bookPage ? (' (p. ' + raw.bookPage + ')') : ''),
         repeat: /33/.test(raw.titleEn || '') ? 33 : 1
       };
-      item2.audio = inferAudioForDua(item2);
+      item2.audio = resolveAuthenticAudioByAr(item2.ar, '', item2.id);
       list.push(item2);
     }
 
@@ -1092,14 +1705,14 @@
     var seenAr = {};
     list.forEach(function (d) {
       seenIds[d.id] = true;
-      var k = String(d.ar || '').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\s۝•،۔]/g, '').slice(0, 32);
+      var k = normAudioKey(d.ar).slice(0, 36);
       if (k) seenAr[k] = true;
     });
     var added = 0;
     topicData.verses.forEach(function (v, idx) {
       if (!v || !v.arabic) return;
       var id = 'top_' + topicData.slug + '_' + (v.index || idx);
-      var k = String(v.arabic || '').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\s۝•،۔]/g, '').slice(0, 32);
+      var k = normAudioKey(v.arabic).slice(0, 36);
       if (seenIds[id] || (k && seenAr[k])) return;
       seenIds[id] = true;
       if (k) seenAr[k] = true;
@@ -1111,7 +1724,12 @@
         else if (/sick|market|moon|gathering/.test(tl)) cat = 'social';
         else if (/rain/.test(tl)) cat = 'protection';
         else cat = 'daily';
+      } else if (topicData.slug === 'morning-evening-masnoon-duas') {
+        cat = /morning|evening|sleep|wake/.test(tl) ? 'daily' : 'protection';
+      } else if (topicData.slug === 'salat-ul-hajat-and-isme-azam') {
+        cat = /salat|hajat/.test(tl) ? 'worship' : 'misc';
       }
+      var trVal = cleanDash(v.transliteration || '') || transliterateArabic(v.arabic);
       var obj = {
         id: id,
         cat: cat,
@@ -1119,18 +1737,42 @@
         titleEn: cleanDash(v.title || topicData.title),
         titleUr: cleanDash(v.title_ur || v.title || ''),
         ar: cleanDash(v.arabic),
-        tr: cleanDash(v.transliteration || ''),
+        tr: trVal,
         en: cleanDash(v.translation_en || ''),
         ur: cleanDash(v.translation_ur || ''),
         source: cleanDash(v.surah_name || topicData.title || 'Verified Sunnah Source'),
         repeat: typeof v.repeat === 'number' && v.repeat > 0 ? v.repeat : 1,
         audio: v.audio_url || ''
       };
-      obj.audio = inferAudioForDua(obj);
+      obj.audio = resolveAuthenticAudioByAr(obj.ar, obj.audio, obj.id);
       list.push(obj);
       added++;
     });
     return added;
+  }
+
+  function preloadAllDuaTopics() {
+    if (_duaTopicsPreloaded) return Promise.resolve(0);
+    if (_duaTopicsPreloadPromise) return _duaTopicsPreloadPromise;
+    _duaTopicsPreloadPromise = Promise.all([
+      ensureTaleemAudioMap(),
+      Promise.all(ALL_DUA_TOPIC_MAP.map(function (entry) {
+        return loadTopic(entry.slug).then(function (data) {
+          return mergeTopicIntoDuas(data, entry.cat);
+        });
+      }))
+    ]).then(function (res) {
+      _duaTopicsPreloaded = true;
+      // Re-resolve authentic Qari audio for all cached Duas now that TALEEM_AUDIO_MAP is guaranteed loaded
+      var all = buildAllDuas();
+      all.forEach(function (d) {
+        var resolved = resolveAuthenticAudioByAr(d.ar, d.audio || '', d.id);
+        if (resolved) d.audio = resolved;
+      });
+      var counts = res[1] || [];
+      return counts.reduce(function (a, b) { return a + (b || 0); }, 0);
+    }).catch(function () { return 0; });
+    return _duaTopicsPreloadPromise;
   }
 
   function getDuasForCat(catId) {
@@ -1178,16 +1820,22 @@
     var activeChip = '';
     var query = '';
     var savedCount = ensureState().duas.bookmarks.length;
-    var allDuas = buildAllDuas();
-    var counts = {};
-    DUA_CATEGORIES.forEach(function (c) { counts[c.id] = 0; });
-    allDuas.forEach(function (d) { if (counts[d.cat] !== undefined) counts[d.cat]++; });
+
+    function computeCounts() {
+      var allDuas = buildAllDuas();
+      var counts = {};
+      DUA_CATEGORIES.forEach(function (c) { counts[c.id] = 0; });
+      allDuas.forEach(function (d) { if (counts[d.cat] !== undefined) counts[d.cat]++; });
+      return counts;
+    }
+
+    var counts = computeCounts();
 
     // Mount static shell once so #dsm-dua-q NEVER loses focus on Android WebView IME
     var shellHtml = '<div class="dsm-wrap">';
     shellHtml += '<div class="dsm-search-box">';
     shellHtml += '<span style="color:var(--dsm-muted);display:inline-flex">' + ICONS.search + '</span>';
-    shellHtml += '<input id="dsm-dua-q" class="dsm-search-input" type="search" value="" placeholder="' + esc(tr('Need a dua? (Travel, Anxiety...)', 'دعا تلاش کریں (سفر، پریشانی، نیند...)')) + '" aria-label="' + esc(tr('Search Masnoon Duas', 'مسنون دعائیں تلاش کریں')) + '">';
+    shellHtml += '<input id="dsm-dua-q" data-dua-search="1" class="dsm-search-input" type="search" value="" placeholder="' + esc(tr('Need a dua? (Travel, Anxiety, Sleep...)', 'دعا تلاش کریں (سفر، پریشانی، نیند...)')) + '" aria-label="' + esc(tr('Search Masnoon Duas', 'مسنون دعائیں تلاش کریں')) + '">';
     shellHtml += '<button type="button" id="dsm-dua-clear" class="dsm-clear-btn" aria-label="' + esc(tr('Clear search', 'تلاش صاف کریں')) + '" hidden>✕</button>';
     shellHtml += '</div>';
     shellHtml += '<div id="dsm-dua-chips" class="dsm-chips" role="group" aria-label="' + esc(tr('Filter by need', 'ضرورت کے مطابق')) + '"></div>';
@@ -1198,7 +1846,7 @@
     DUA_CATEGORIES.forEach(function (c) {
       var extraBadge = c.id === 'misc' && savedCount > 0 ? (counts[c.id] + ' · ★' + savedCount) : counts[c.id];
       shellHtml += '<button type="button" class="dsm-tile" data-dua-cat="' + c.id + '">';
-      shellHtml += '<span class="dsm-tile-badge">' + esc(extraBadge) + '</span>';
+      shellHtml += '<span class="dsm-tile-badge" data-dua-badge="' + c.id + '">' + esc(extraBadge) + '</span>';
       shellHtml += '<span class="dsm-tile-icon">' + aeIcon(c.aeKey, c.icon) + '</span>';
       shellHtml += '<span class="dsm-tile-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(tr(c.en, c.ur)) + '</span>';
       shellHtml += '<span class="dsm-tile-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(tr(c.subEn, c.subUr)) + '</span>';
@@ -1210,7 +1858,7 @@
     shellHtml += '<div class="dsm-card" style="cursor:pointer;" id="dsm-karimah-spotlight" role="button" tabindex="0">';
     shellHtml += '<div class="dsm-row-between" style="margin-bottom:6px;"><span class="dsm-source-pill">' + esc(tr("Protection & Distress · Qur'an 21:87", 'حفاظت و پریشانی · قرآن ۲۱:۸۷')) + '</span><span class="dsm-muted">' + esc(tr('Open →', 'کھولیں ←')) + '</span></div>';
     shellHtml += '<div class="ae-ar" dir="rtl" lang="ar" style="font-size:1.45rem;text-align:center;margin:6px 0;">لَاۤ إِلٰهَ إِلَّاۤ أَنْتَ سُبْحَانَكَ إِنِّيْ كُنْتُ مِنَ الظَّالِمِيْنَ</div>';
-    shellHtml += '<div class="dsm-muted" style="text-align:center;">' + esc(tr('Ayat-e-Karimah - Relief from hardship & anxiety', 'آیتِ کریمہ - پریشانی اور مصیبت سے نجات')) + '</div>';
+    shellHtml += '<div class="dsm-muted' + (isUr() ? ' ae-ur' : '') + '" style="text-align:center;">' + esc(tr('Ayat-e-Karimah - Relief from hardship & anxiety', 'آیتِ کریمہ - پریشانی اور مصیبت سے نجات')) + '</div>';
     shellHtml += '</div>';
     shellHtml += '</div>';
 
@@ -1221,11 +1869,21 @@
     var chipsBox = root.querySelector('#dsm-dua-chips');
     var resBox = root.querySelector('#dsm-dua-results');
 
+    function updateBadges() {
+      var fresh = computeCounts();
+      DUA_CATEGORIES.forEach(function (c) {
+        var b = root.querySelector('[data-dua-badge="' + c.id + '"]');
+        if (b) {
+          b.textContent = (c.id === 'misc' && savedCount > 0) ? (fresh[c.id] + ' · ★' + savedCount) : String(fresh[c.id]);
+        }
+      });
+    }
+
     function updateChips() {
       if (!chipsBox) return;
       var chHtml = '';
       DUA_NEED_CHIPS.forEach(function (ch) {
-        chHtml += '<button type="button" class="dsm-chip' + (activeChip === ch.key ? ' is-active' : '') + '" data-chip="' + ch.key + '">' + esc(tr(ch.en, ch.ur)) + '</button>';
+        chHtml += '<button type="button" class="dsm-chip' + (activeChip === ch.key ? ' is-active' : '') + '" data-chip="' + ch.key + '" data-need-chip="' + ch.key + '">' + esc(tr(ch.en, ch.ur)) + '</button>';
       });
       if (savedCount > 0) {
         chHtml += '<button type="button" class="dsm-chip" data-open-saved="1">' + ICONS.bookmarkFill + ' ' + esc(tr('Saved', 'محفوظ')) + ' (' + savedCount + ')</button>';
@@ -1246,11 +1904,11 @@
       if (!matches.length) {
         rHtml += '<p class="dsm-muted" style="margin:6px 0;">' + esc(tr('No matching Duas found. Try Travel, Sleep, Peace, or Healing.', 'کوئی دعا نہیں ملی۔ سفر، نیند، سکون یا شفا تلاش کریں۔')) + '</p>';
       } else {
-        matches.slice(0, 14).forEach(function (d) {
+        matches.slice(0, 18).forEach(function (d) {
           rHtml += '<button type="button" class="dsm-result-item" data-jump-cat="' + esc(d.cat) + '" data-jump-id="' + esc(d.id) + '">';
-          rHtml += '<div class="dsm-row-between"><strong style="font-size:0.93rem;">' + esc(tr(d.titleEn, d.titleUr)) + '</strong><span class="dsm-source-pill">' + esc(d.cat) + '</span></div>';
+          rHtml += '<div class="dsm-row-between"><strong class="' + (isUr() ? 'ae-ur' : '') + '" style="font-size:' + (isUr() ? '1.12rem' : '0.93rem') + ';">' + esc(tr(d.titleEn, d.titleUr)) + '</strong><span class="dsm-source-pill">' + esc(getDuaCatLabel(d.cat)) + '</span></div>';
           rHtml += '<div class="ae-ar" dir="rtl" lang="ar" style="font-size:1.15rem;color:var(--dsm-text);text-align:right;width:100%;">' + esc(d.ar.slice(0, 72) + (d.ar.length > 72 ? '...' : '')) + '</div>';
-          rHtml += '<div class="dsm-muted" style="font-size:0.8rem;">' + esc(tr(d.en, d.ur).slice(0, 96)) + '</div>';
+          rHtml += '<div class="dsm-muted' + (isUr() ? ' ae-ur' : '') + '" style="font-size:' + (isUr() ? '1.02rem' : '0.8rem') + ';">' + esc(tr(d.en, d.ur).slice(0, 100)) + '</div>';
           rHtml += '</button>';
         });
       }
@@ -1260,6 +1918,14 @@
 
     updateChips();
     updateResults();
+
+    // Preload all 11 bundled offline Dua topics immediately so Hub badges & search cover 160+ Duas
+    preloadAllDuaTopics().then(function () {
+      if (document.body.contains(root)) {
+        updateBadges();
+        if (query || activeChip) updateResults();
+      }
+    });
 
     if (qInput) {
       qInput.addEventListener('input', function () {
@@ -1347,40 +2013,45 @@
 
     var listOpen = false;
     var savedOnly = (catId === 'saved');
-    var showBothLangs = false;
+    var showBothLangs = true; // Cleanly show English + Urdu Nastaliq together by default
     var activeIndex = 0;
 
     function getCurrentList() {
       var items = getDuasForCat(savedOnly ? 'saved' : catId);
-      if (catId === 'misc' && savedOnly) {
-        items = getDuasForCat('saved');
-      }
+      if (catId === 'misc' && savedOnly) items = getDuasForCat('saved');
       return items;
     }
 
-    // Jump to requested dua id if provided
-    if (jumpId) {
-      var initList = getCurrentList();
-      for (var i = 0; i < initList.length; i++) {
-        if (initList[i].id === jumpId) { activeIndex = i; break; }
+    function syncJumpIndex() {
+      if (!jumpId) return;
+      var list = getCurrentList();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === jumpId) { activeIndex = i; jumpId = ''; break; }
       }
     }
+    syncJumpIndex();
 
-    // Enrich asynchronously with bundled offline topic collections
-    if (catMeta.topics && catMeta.topics.length) {
-      Promise.all(catMeta.topics.map(function (slug) {
-        return loadTopic(slug).then(function (data) {
-          return mergeTopicIntoDuas(data, catId);
-        });
-      })).then(function (counts) {
-        var added = counts.reduce(function (a, b) { return a + (b || 0); }, 0);
-        if (added > 0 && document.body.contains(root)) {
-          draw();
-        }
-      });
-    }
+    // Subscribe to ae:audio-change so Play/Stop ALWAYS resets cleanly when audio finishes or errors
+    var onAudioChange = function (ev) {
+      var detail = ev && ev.detail ? ev.detail : (AE && AE.audioState ? AE.audioState : null);
+      if (detail && !detail.playing && _audioPlayingId !== null) {
+        _audioPlayingId = null;
+        if (document.body.contains(root)) draw();
+      }
+    };
+    document.addEventListener('ae:audio-change', onAudioChange);
+    addCleanup(function () {
+      document.removeEventListener('ae:audio-change', onAudioChange);
+      stopAnyAudio();
+    });
 
-    addCleanup(function () { stopAnyAudio(); });
+    // Ensure Qari audio map + topic Duas are loaded
+    preloadAllDuaTopics().then(function () {
+      if (document.body.contains(root)) {
+        syncJumpIndex();
+        draw();
+      }
+    });
 
     function draw() {
       var items = getCurrentList();
@@ -1391,6 +2062,7 @@
       var curCount = dua ? (st.duas.counts[dua.id] || 0) : 0;
       var targetCount = dua ? (dua.repeat || 3) : 3;
       var isPlaying = dua && _audioPlayingId === dua.id;
+      var hasAuthenticQari = dua ? !!resolveAuthenticAudioByAr(dua.ar, dua.audio || '', dua.id) : false;
 
       var html = '<div class="dsm-wrap">';
 
@@ -1404,17 +2076,17 @@
       if (catId === 'misc' && bmList.length > 0) {
         html += '<button type="button" class="dsm-chip' + (savedOnly ? ' is-active' : '') + '" id="dsm-dua-saved-toggle" style="min-height:42px;padding:6px 12px;">★ ' + esc(tr('Saved', 'محفوظ')) + ' (' + bmList.length + ')</button>';
       }
-      html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-dua-list-toggle" aria-expanded="' + (listOpen ? 'true' : 'false') + '">' + esc(tr('List', 'فہرست')) + (listOpen ? ' ▴' : ' ▾') + '</button>';
+      html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-dua-list-toggle" aria-expanded="' + (listOpen ? 'true' : 'false') + '">' + esc(tr('All', 'فہرست')) + ' (' + items.length + ')' + (listOpen ? ' ▴' : ' ▾') + '</button>';
       html += '</div>';
       html += '</div>';
 
-      // Quick Jump List Drawer
+      // Fast Scannable Category List Drawer
       if (listOpen && items.length) {
-        html += '<div class="dsm-card" style="max-height:260px;overflow-y:auto;padding:10px;margin-bottom:12px;">';
+        html += '<div class="dsm-card" style="max-height:280px;overflow-y:auto;padding:10px;margin-bottom:12px;">';
         items.forEach(function (it, idx) {
           var activeCls = idx === activeIndex ? ' style="border-color:var(--dsm-gold);background:var(--dsm-gold-soft);"' : '';
           html += '<button type="button" class="dsm-result-item" data-pick-idx="' + idx + '"' + activeCls + '>';
-          html += '<div class="dsm-row-between"><span style="font-weight:700;font-size:0.88rem;">' + (idx + 1) + '. ' + esc(tr(it.titleEn, it.titleUr)) + '</span>';
+          html += '<div class="dsm-row-between"><span class="' + (isUr() ? 'ae-ur' : '') + '" style="font-weight:700;font-size:' + (isUr() ? '1.1rem' : '0.88rem') + ';">' + (idx + 1) + '. ' + esc(tr(it.titleEn, it.titleUr)) + '</span>';
           if (bmList.indexOf(it.id) !== -1) html += '<span style="color:var(--dsm-gold);">★</span>';
           html += '</div></button>';
         });
@@ -1433,47 +2105,55 @@
         html += '<div class="dsm-row" style="gap:6px;flex-wrap:wrap;">';
         html += '<span class="dsm-source-pill">' + esc(tr(catMeta.en, catMeta.ur)) + '</span>';
         if (dua.en && dua.ur) {
-          html += '<button type="button" class="dsm-lang-toggle-pill' + (showBothLangs ? ' is-active' : '') + '" id="dsm-dua-both-lang" aria-pressed="' + (showBothLangs ? 'true' : 'false') + '">EN+اردو</button>';
+          html += '<button type="button" class="dsm-lang-toggle-pill' + (showBothLangs ? ' is-active' : '') + '" id="dsm-dua-both-lang" aria-pressed="' + (showBothLangs ? 'true' : 'false') + '">EN + اردو</button>';
         }
         html += '</div>';
-        html += '<div class="dsm-row">';
+        html += '<div class="dsm-row" style="gap:6px;">';
         html += '<button type="button" class="dsm-icon-btn' + (isBookmarked ? ' is-active' : '') + '" id="dsm-dua-bm" aria-label="' + esc(tr('Bookmark Dua', 'دعا محفوظ کریں')) + '">' + (isBookmarked ? ICONS.bookmarkFill : ICONS.bookmark) + '</button>';
+        html += '<button type="button" class="dsm-icon-btn" id="dsm-dua-share" aria-label="' + esc(tr('Share Dua', 'دعا شیئر کریں')) + '">' + ICONS.share + '</button>';
         html += '<button type="button" class="dsm-icon-btn" id="dsm-dua-copy" aria-label="' + esc(tr('Copy Dua', 'دعا کاپی کریں')) + '">' + ICONS.copy + '</button>';
         html += '</div>';
         html += '</div>';
 
-        if (isUr() && !showBothLangs) {
-          html += '<h2 class="dsm-title ae-ur" dir="rtl" lang="ur" style="margin-bottom:6px;font-size:1.3rem;">' + esc(dua.titleUr || dua.titleEn) + '</h2>';
+        if (isUr()) {
+          html += '<h2 class="dsm-title ae-ur" dir="rtl" lang="ur" style="margin-bottom:4px;font-size:1.34rem;">' + esc(dua.titleUr || dua.titleEn) + '</h2>';
+          if (showBothLangs && dua.titleEn && dua.titleEn !== dua.titleUr) {
+            html += '<div class="dsm-muted" style="font-size:0.86rem;margin-bottom:6px;">' + esc(dua.titleEn) + '</div>';
+          }
         } else {
           html += '<h2 class="dsm-title" style="margin-bottom:4px;">' + esc(dua.titleEn) + '</h2>';
           if (showBothLangs && dua.titleUr && dua.titleUr !== dua.titleEn) {
-            html += '<div class="ae-ur" dir="rtl" lang="ur" style="font-size:1.2rem;color:var(--dsm-muted);margin-bottom:6px;">' + esc(dua.titleUr) + '</div>';
+            html += '<div class="ae-ur" dir="rtl" lang="ur" style="font-size:1.18rem;color:var(--dsm-muted);margin-bottom:6px;">' + esc(dua.titleUr) + '</div>';
           }
         }
 
         // Strict Mandatory Arabic Font
         html += '<div class="dsm-dua-ar ae-ar" dir="rtl" lang="ar">' + esc(dua.ar) + '</div>';
 
-        if (dua.tr && (!isUr() || showBothLangs)) {
-          html += '<p class="dsm-dua-tr">' + esc(dua.tr) + '</p>';
+        var trText = dua.tr || transliterateArabic(dua.ar);
+        if (trText) {
+          html += '<p class="dsm-dua-tr">' + esc(trText) + '</p>';
         }
-        if (dua.en && (!isUr() || showBothLangs)) {
-          html += '<p class="dsm-dua-en">' + esc(dua.en) + '</p>';
-        }
-        if (dua.ur && (isUr() || showBothLangs)) {
-          html += '<p class="dsm-dua-ur ae-ur" dir="rtl" lang="ur">' + esc(dua.ur) + '</p>';
+
+        // Show Urdu first in Urdu mode, English first in English mode, both cleanly when EN + اردو is active
+        if (isUr()) {
+          if (dua.ur) html += '<p class="dsm-dua-ur ae-ur" dir="rtl" lang="ur">' + esc(dua.ur) + '</p>';
+          if (showBothLangs && dua.en) html += '<p class="dsm-dua-en" style="color:var(--dsm-muted);font-size:0.9rem;">' + esc(dua.en) + '</p>';
+        } else {
+          if (dua.en) html += '<p class="dsm-dua-en">' + esc(dua.en) + '</p>';
+          if (showBothLangs && dua.ur) html += '<p class="dsm-dua-ur ae-ur" dir="rtl" lang="ur">' + esc(dua.ur) + '</p>';
         }
 
         html += '<div class="dsm-row-between" style="margin-top:8px;">';
-        html += '<span class="dsm-source-pill">' + esc(dua.source || 'Verified Sunnah') + '</span>';
+        html += '<span class="dsm-source-pill">' + esc(localizeSource(dua.source || 'Verified Sunnah')) + (hasAuthenticQari ? ' · ' + esc(tr('Qari Audio', 'قاری آڈیو')) : '') + '</span>';
         if (curCount > 0) {
           html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-dua-reset-cnt" style="min-height:38px;padding:4px 10px;">' + esc(tr('Reset Count', 'گنتی ری سیٹ')) + '</button>';
         }
         html += '</div>';
 
-        // Single-Row Bottom Action Bar: Prev | Listen | Repetition Counter | Next
+        // Single-Row Bottom Action Bar (#dsm-dua-bar <= 58px at 390px): Prev | Listen | Repetition Counter | Next
         var doneCls = curCount >= targetCount ? ' is-done' : '';
-        html += '<div class="dsm-dua-bar">';
+        html += '<div id="dsm-dua-bar" class="dsm-dua-bar">';
         html += '<button type="button" class="dsm-btn" id="dsm-dua-prev"' + (activeIndex <= 0 ? ' disabled style="opacity:0.45;"' : '') + '>← ' + esc(tr('Prev', 'پچھلی')) + '</button>';
         html += '<button type="button" class="dsm-btn' + (isPlaying ? ' dsm-btn-gold' : '') + '" id="dsm-dua-play">' + (isPlaying ? ICONS.stop + ' ' + esc(tr('Stop', 'روکیں')) : ICONS.play + ' ' + esc(tr('Listen', 'سنیں'))) + '</button>';
         html += '<button type="button" class="dsm-btn dsm-count-pill' + doneCls + '" id="dsm-dua-count" aria-label="' + esc(tr('Tap to count repetition', 'تکرار گنیں')) + '">' + curCount + '/' + targetCount + (curCount >= targetCount ? ' ✓' : '') + '</button>';
@@ -1520,6 +2200,12 @@
           }
           saveState();
           draw();
+        });
+        var shBtn = root.querySelector('#dsm-dua-share');
+        if (shBtn) shBtn.addEventListener('click', function () {
+          haptic(10);
+          var out = [tr(dua.titleEn, dua.titleUr), dua.ar, dua.tr || '', dua.en || '', dua.ur || '', localizeSource(dua.source)].filter(Boolean).join('\n\n');
+          sharePlain(tr(dua.titleEn, dua.titleUr), out);
         });
         var cpBtn = root.querySelector('#dsm-dua-copy');
         if (cpBtn) cpBtn.addEventListener('click', function () {
@@ -1584,9 +2270,7 @@
                 duaCardEl.style.transform = '';
                 return;
               }
-              if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-                swHorizontal = true;
-              }
+              if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.25) swHorizontal = true;
             }
             if (swHorizontal) {
               swDx = dx;
@@ -1602,18 +2286,10 @@
               var isRtlDir = document.documentElement.dir === 'rtl';
               var goNext = isRtlDir ? (swDx > 0) : (swDx < 0);
               if (goNext && activeIndex < items.length - 1) {
-                haptic(8);
-                stopAnyAudio();
-                activeIndex++;
-                draw();
-                return;
+                haptic(8); stopAnyAudio(); activeIndex++; draw(); return;
               }
               if (!goNext && activeIndex > 0) {
-                haptic(8);
-                stopAnyAudio();
-                activeIndex--;
-                draw();
-                return;
+                haptic(8); stopAnyAudio(); activeIndex--; draw(); return;
               }
             }
             duaCardEl.style.transform = '';
@@ -1691,6 +2367,7 @@
     if (hMonth === 1 && hDay === 1) return { en: 'Islamic New Year', ur: 'اسلامی نیا سال' };
     if (hMonth === 1 && hDay === 9) return { en: "Tasu'a (Sunnah Fast)", ur: 'تاسوعاء (مسنون روزہ)' };
     if (hMonth === 1 && hDay === 10) return { en: 'Day of Ashura (Sunnah Fast)', ur: 'یومِ عاشوراء (مسنون روزہ)' };
+    if (hMonth === 3 && hDay === 12) return { en: "12th Rabi' al-Awwal (Seerah Day)", ur: '۱۲ ربیع الاول (سیرت النبی ﷺ)' };
     if (hMonth === 8 && hDay === 15) return { en: "15th Sha'ban (Shab-e-Bara'at)", ur: 'پندرہویں شعبان (شبِ براءت)' };
     if (hMonth === 9 && hDay === 1) return { en: '1st Ramadan (Fasting Begins)', ur: 'یکم رمضان المبارک' };
     if (hMonth === 9 && (hDay === 21 || hDay === 23 || hDay === 25 || hDay === 27 || hDay === 29)) {
@@ -1701,6 +2378,44 @@
     if (hMonth === 12 && hDay === 10) return { en: 'Eid-ul-Adha (Fasting Prohibited)', ur: 'عید الاضحیٰ (روزہ حرام ہے)' };
     if (hMonth === 12 && (hDay === 11 || hDay === 12 || hDay === 13)) return { en: 'Ayyam at-Tashriq (No Fast)', ur: 'ایامِ تشریق (روزہ منع)' };
     return null;
+  }
+
+  function getUpcomingIslamicEvents(todayDate, offsetDays) {
+    var d = todayDate || new Date();
+    var off = offsetDays || 0;
+    var todayJdn = gregorianToJdn(d.getFullYear(), d.getMonth() + 1, d.getDate());
+    var th = gregorianToHijri(d.getFullYear(), d.getMonth() + 1, d.getDate(), off);
+    var specs = [
+      { m: 9, d: 1, en: '1st Ramadan', ur: 'یکم رمضان المبارک' },
+      { m: 9, d: 27, en: '27th Ramadan (Laylatul Qadr)', ur: '۲۷ رمضان (لیلۃ القدر)' },
+      { m: 10, d: 1, en: 'Eid-ul-Fitr', ur: 'عید الفطر' },
+      { m: 12, d: 9, en: 'Day of Arafah', ur: 'یومِ عرفہ' },
+      { m: 12, d: 10, en: 'Eid-ul-Adha', ur: 'عید الاضحیٰ' },
+      { m: 1, d: 10, en: 'Day of Ashura', ur: 'یومِ عاشوراء' },
+      { m: 3, d: 12, en: "12th Rabi' al-Awwal", ur: '۱۲ ربیع الاول' },
+      { m: 8, d: 15, en: "15th Sha'ban (Shab-e-Bara'at)", ur: 'شبِ براءت (۱۵ شعبان)' }
+    ];
+    var out = specs.map(function (sp) {
+      var targetY = th.year;
+      var j = hijriToJdn(targetY, sp.m, sp.d) - off;
+      if (j < todayJdn) {
+        targetY += 1;
+        j = hijriToJdn(targetY, sp.m, sp.d) - off;
+      }
+      var g = jdnToGregorian(j);
+      var days = j - todayJdn;
+      return {
+        en: sp.en,
+        ur: sp.ur,
+        days: days,
+        hYear: targetY,
+        hMonth: sp.m,
+        hDay: sp.d,
+        gDate: g.year + '-' + pad2(g.month) + '-' + pad2(g.day)
+      };
+    });
+    out.sort(function (a, b) { return a.days - b.days; });
+    return out;
   }
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
@@ -1720,7 +2435,7 @@
       var h = parseInt(map.hour, 10) % 24;
       var m = parseInt(map.minute, 10);
       if (use24) return pad2(h) + ':' + pad2(m);
-      var suf = h >= 12 ? 'PM' : 'AM';
+      var suf = isUr() ? (h >= 12 ? 'شام' : 'صبح') : (h >= 12 ? 'PM' : 'AM');
       var h12 = h % 12 || 12;
       return h12 + ':' + pad2(m) + ' ' + suf;
     } catch (_) {
@@ -1728,7 +2443,8 @@
       var hh = dt.getHours();
       var mm = dt.getMinutes();
       if (use24) return pad2(hh) + ':' + pad2(mm);
-      return ((hh % 12) || 12) + ':' + pad2(mm) + ' ' + (hh >= 12 ? 'PM' : 'AM');
+      var suf2 = isUr() ? (hh >= 12 ? 'شام' : 'صبح') : (hh >= 12 ? 'PM' : 'AM');
+      return ((hh % 12) || 12) + ':' + pad2(mm) + ' ' + suf2;
     }
   }
 
@@ -1744,7 +2460,26 @@
     var min = Math.max(0, Math.round(ms / 60000));
     var h = Math.floor(min / 60);
     var m = min % 60;
+    if (isUr()) {
+      return h > 0 ? (h + ' گھنٹے ' + m + ' منٹ') : (m + ' منٹ');
+    }
     return h > 0 ? (h + 'h ' + m + 'm') : (m + 'm');
+  }
+
+  function localizeClockLabel(lbl) {
+    if (!isUr()) return cleanDash(lbl || '');
+    return String(lbl || '').replace(/(\d+)\s*o'clock/gi, '$1 بجے');
+  }
+
+  function localizeCardinal(c) {
+    if (!isUr()) return c || '';
+    var map = {
+      N: 'شمال', NNE: 'شمال مشرق', NE: 'شمال مشرق', ENE: 'مشرق شمال',
+      E: 'مشرق', ESE: 'مشرق جنوب', SE: 'جنوب مشرق', SSE: 'جنوب مشرق',
+      S: 'جنوب', SSW: 'جنوب مغرب', SW: 'جنوب مغرب', WSW: 'مغرب جنوب',
+      W: 'مغرب', WNW: 'مغرب شمال', NW: 'شمال مغرب', NNW: 'شمال مغرب'
+    };
+    return map[c] || c || '';
   }
 
   var PRAYER_LABELS = {
@@ -1798,12 +2533,38 @@
     return { today: today, live: live, city: c, sl: sl };
   }
 
+  function checkForegroundPrayerAlert(info) {
+    if (!info || !info.today || !info.sl) return;
+    var nowMs = Date.now();
+    var dateKey = (info.today.meta && info.today.meta.dateKey) || new Date().toISOString().slice(0, 10);
+    var bells = info.sl.bells || {};
+    ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (pk) {
+      if (!bells[pk]) return;
+      var tMs = info.today[pk];
+      if (!tMs) return;
+      var diff = nowMs - tMs;
+      var alertKey = dateKey + ':' + pk;
+      if (diff >= 0 && diff <= 5000 && _lastPrayerAlertKey !== alertKey) {
+        _lastPrayerAlertKey = alertKey;
+        var title = tr('Time for ' + PRAYER_LABELS[pk].en + ' Salah', PRAYER_LABELS[pk].ur + ' کی نماز کا وقت ہو گیا');
+        playPrayerAlertSound(title, false);
+        toast(title);
+        if (typeof global.Notification !== 'undefined' && global.Notification.permission === 'granted') {
+          try {
+            new global.Notification(title, { body: info.city.name + ' · Al-Ehsan' });
+          } catch (_) {}
+        }
+      }
+    });
+  }
+
   // =========================================================================
   // 6. PRODUCT 5: SALAT CONTEXTUAL SHEET & HUB ('salat')
   // =========================================================================
 
   function renderSalatSettingsSheet(bodyEl) {
     var st = ensureState();
+    ensureTaleemAudioMap();
     var cityQ = '';
 
     function drawSheet(target) {
@@ -1825,8 +2586,8 @@
       // Time format toggle
       html += '<div><div class="dsm-muted" style="margin-bottom:6px;font-weight:700;">' + esc(tr('Time Format', 'وقت کا انداز')) + '</div>';
       html += '<div class="dsm-seg">';
-      html += '<button type="button" data-set-fmt="12h" class="' + (!sl.format24 ? 'is-active' : '') + '">12h (AM / PM)</button>';
-      html += '<button type="button" data-set-fmt="24h" class="' + (sl.format24 ? 'is-active' : '') + '">24h (00:00)</button>';
+      html += '<button type="button" data-set-fmt="12h" class="' + (!sl.format24 ? 'is-active' : '') + '">' + esc(tr('12h (AM / PM)', '۱۲ گھنٹے (صبح/شام)')) + '</button>';
+      html += '<button type="button" data-set-fmt="24h" class="' + (sl.format24 ? 'is-active' : '') + '">' + esc(tr('24h (00:00)', '۲۴ گھنٹے (00:00)')) + '</button>';
       html += '</div></div>';
 
       // Calculation Method (14 authorities)
@@ -1839,24 +2600,32 @@
       });
       html += '</select></div>';
 
-      // City Picker (static input + dedicated #dsm-sl-city-results so mobile IME never loses focus)
-      var isAndroidApk = !!(global.AndroidBridge);
+      // City Picker + GPS Auto-Detect cleanly available on BOTH Web & Android
       html += '<div><div class="dsm-row-between" style="margin-bottom:6px;gap:8px;flex-wrap:wrap;"><span class="dsm-muted" style="font-weight:700;">' + esc(tr('City', 'شہر')) + ': ' + esc(sl.city.name) + '</span>';
-      if (isAndroidApk) {
-        html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-sl-offline-hint" style="font-size:0.76rem;min-height:38px;padding:4px 10px;">' + ICONS.pin + ' ' + esc(tr('385+ Offline Cities', '۳۸۵+ آف لائن شہر')) + '</button>';
-      } else {
-        html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-sl-gps">' + ICONS.pin + ' ' + esc(tr('Use GPS', 'جی پی ایس')) + '</button>';
-      }
+      html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-sl-gps">' + ICONS.pin + ' ' + esc(tr('Auto-Detect GPS', 'جی پی ایس مقام')) + '</button>';
       html += '</div>';
       html += '<input type="search" id="dsm-sl-city-q" class="dsm-input" value="' + esc(cityQ) + '" placeholder="' + esc(tr('Search 385+ offline cities (London, Makkah, Karachi...)', 'شہر تلاش کریں (لندن، مکہ، کراچی...)')) + '">';
-      if (isAndroidApk) {
-        html += '<div class="dsm-muted" style="font-size:0.76rem;margin-top:4px;">' + esc(tr('Instant offline city picker (no GPS permission required).', 'فوری آف لائن شہر منتخب کریں (جی پی ایس کی ضرورت نہیں)۔')) + '</div>';
-      }
       html += '<div id="dsm-sl-city-results" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;"></div>';
       html += '</div>';
 
-      // Per-Prayer Bells
-      html += '<div><div class="dsm-muted" style="margin-bottom:6px;font-weight:700;">' + esc(tr('Prayer Alerts (Bells)', 'نماز کی یاددہانی')) + '</div>';
+      // Manual Minute Offsets (-5..+5 min)
+      html += '<div><div class="dsm-muted" style="margin-bottom:6px;font-weight:700;">' + esc(tr('Manual Minute Offsets (-5 to +5 min)', 'دستی منٹ تبدیلی (-۵ تا +۵ منٹ)')) + '</div>';
+      html += '<div class="dsm-col" style="gap:6px;">';
+      ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (pk) {
+        var curOff = st.prayerOffsets[pk] || 0;
+        html += '<div class="dsm-row-between" style="padding:6px 10px;border-radius:12px;border:1px solid var(--dsm-border);background:var(--dsm-surface-2);">';
+        html += '<strong style="font-size:0.86rem;">' + esc(prayerLabel(pk)) + '</strong>';
+        html += '<div class="dsm-row" style="gap:6px;">';
+        html += '<button type="button" class="dsm-btn dsm-btn-sm" data-off-pk="' + pk + '" data-off-d="-1" style="min-width:40px;min-height:38px;padding:4px 8px;" aria-label="' + esc(tr('Decrease offset for ', 'کم کریں ') + prayerLabel(pk)) + '">-</button>';
+        html += '<span style="min-width:46px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;">' + (curOff > 0 ? '+' : '') + curOff + esc(tr('m', ' منٹ')) + '</span>';
+        html += '<button type="button" class="dsm-btn dsm-btn-sm" data-off-pk="' + pk + '" data-off-d="1" style="min-width:40px;min-height:38px;padding:4px 8px;" aria-label="' + esc(tr('Increase offset for ', 'بڑھائیں ') + prayerLabel(pk)) + '">+</button>';
+        html += '</div></div>';
+      });
+      html += '</div></div>';
+
+      // Per-Prayer Bells + Test Alert Sound
+      html += '<div><div class="dsm-row-between" style="margin-bottom:6px;"><span class="dsm-muted" style="font-weight:700;">' + esc(tr('Prayer Alerts & Azan Preview', 'نماز کی یاددہانی اور اذان')) + '</span>';
+      html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-test-alert-sound">' + ICONS.volume + ' ' + esc(tr('Test Alert Sound', 'آواز ٹیسٹ کریں')) + '</button></div>';
       html += '<div class="dsm-chips">';
       ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (pk) {
         var on = !!st.prayerBells[pk];
@@ -1891,33 +2660,17 @@
       renderCityResults();
 
       target.querySelectorAll('[data-set-madhab]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          haptic(10);
-          st.madhab = b.getAttribute('data-set-madhab');
-          refreshView();
-        });
+        b.addEventListener('click', function () { haptic(10); st.madhab = b.getAttribute('data-set-madhab'); refreshView(); });
       });
       target.querySelectorAll('[data-set-fmt]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          haptic(10);
-          st.timeFormat = b.getAttribute('data-set-fmt');
-          refreshView();
-        });
+        b.addEventListener('click', function () { haptic(10); st.timeFormat = b.getAttribute('data-set-fmt'); refreshView(); });
       });
       var mSel = target.querySelector('#dsm-sl-method');
-      if (mSel) {
-        mSel.addEventListener('change', function () {
-          st.calcMethod = mSel.value;
-          refreshView();
-        });
-      }
+      if (mSel) mSel.addEventListener('change', function () { st.calcMethod = mSel.value; refreshView(); });
+
       var cInp = target.querySelector('#dsm-sl-city-q');
-      if (cInp) {
-        cInp.addEventListener('input', function () {
-          cityQ = cInp.value;
-          renderCityResults();
-        });
-      }
+      if (cInp) cInp.addEventListener('input', function () { cityQ = cInp.value; renderCityResults(); });
+
       if (cityResEl) {
         cityResEl.addEventListener('click', function (ev) {
           var b = ev.target.closest('[data-pick-city]');
@@ -1937,20 +2690,13 @@
           }
         });
       }
-      var offlineHintBtn = target.querySelector('#dsm-sl-offline-hint');
-      if (offlineHintBtn) {
-        offlineHintBtn.addEventListener('click', function () {
-          haptic(8);
-          if (cInp) { cInp.focus(); }
-          toast(tr('Type any city name for instant offline lookup (385+ cities)', 'فوری آف لائن تلاش کے لیے کسی بھی شہر کا نام لکھیں'));
-        });
-      }
+
       var gpsBtn = target.querySelector('#dsm-sl-gps');
       if (gpsBtn) {
         gpsBtn.addEventListener('click', function () {
-          if (global.AndroidBridge || !navigator.geolocation) {
+          if (!navigator.geolocation) {
             if (cInp) cInp.focus();
-            toast(tr('Use the instant 385+ offline city search below (no GPS needed)', 'نیچے ۳۸۵+ شہروں کی فوری آف لائن تلاش استعمال کریں'));
+            toast(tr('GPS unavailable on this device - pick from 385+ offline cities below', 'اس ڈیوائس پر جی پی ایس دستیاب نہیں - نیچے آف لائن شہر منتخب کریں'));
             return;
           }
           toast(tr('Locating via GPS...', 'مقام تلاش کیا جا رہا ہے...'));
@@ -1967,15 +2713,36 @@
             refreshView();
           }, function () {
             if (cInp) cInp.focus();
-            toast(tr('GPS off - pick your city instantly from 385+ offline cities below', 'جی پی ایس دستیاب نہیں - نیچے آف لائن شہر منتخب کریں'));
+            toast(tr('GPS permission unavailable - search 385+ offline cities below', 'جی پی ایس کی اجازت نہیں ملی - نیچے آف لائن شہر منتخب کریں'));
           }, { timeout: 8000 });
         });
       }
+
+      target.querySelectorAll('[data-off-pk]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          haptic(8);
+          var pk = b.getAttribute('data-off-pk');
+          var d = parseInt(b.getAttribute('data-off-d'), 10) || 0;
+          var next = Math.max(-5, Math.min(5, (st.prayerOffsets[pk] || 0) + d));
+          st.prayerOffsets[pk] = next;
+          refreshView();
+        });
+      });
+
+      var testSndBtn = target.querySelector('#dsm-test-alert-sound');
+      if (testSndBtn) {
+        testSndBtn.addEventListener('click', function () {
+          haptic(12);
+          playPrayerAlertSound(tr('Takbir / Prayer Alert Preview', 'تکبیر / نماز الرٹ آواز'), false);
+        });
+      }
+
       target.querySelectorAll('[data-toggle-bell]').forEach(function (b) {
         b.addEventListener('click', function () {
           haptic(10);
           var pk = b.getAttribute('data-toggle-bell');
           st.prayerBells[pk] = !st.prayerBells[pk];
+          if (st.prayerBells[pk]) requestPrayerNotificationPermission();
           refreshView();
         });
       });
@@ -1992,10 +2759,10 @@
 
   var SALAT_TILES = [
     { view: 'salat-timings', en: 'Prayer Timings', ur: 'اوقاتِ نماز', subEn: 'Timetable & Alerts', subUr: 'جدول اور اوقات', icon: 'clock', aeKey: 'timings' },
-    { view: 'salat-inflight', en: 'In-Flight Namaz', ur: 'دورانِ پرواز', subEn: 'Offline Cabin Times', subUr: 'ہوائی سفر کے اوقات', icon: 'travel', aeKey: 'inflight' },
+    { view: 'salat-inflight', en: 'In-Flight Namaz', ur: 'دورانِ پرواز', subEn: 'World Map & Cabin', subUr: 'عالمی نقشہ و پرواز', icon: 'travel', aeKey: 'inflight' },
     { view: 'salat-qibla', en: 'Qibla Compass', ur: 'قبلہ کمپاس', subEn: 'Live Celestial Dial', subUr: 'لائیو قبلہ رخ', icon: 'compass', aeKey: 'qibla' },
-    { view: 'salat-masjid', en: 'Masjid Near Me', ur: 'قریبی مساجد', subEn: "Nearby & Jumu'ah", subUr: 'مساجد اور جمعہ', icon: 'mosque', aeKey: 'masjid' },
-    { view: 'salat-hijri', en: 'Hijri Calendar', ur: 'ہجری کیلنڈر', subEn: 'Fasting & Dates', subUr: 'مسنون روزے اور تاریخ', icon: 'calendar', aeKey: 'hijri' },
+    { view: 'salat-masjid', en: 'Masjid Near Me', ur: 'قریبی مساجد', subEn: "Nearby & Iqamah", subUr: 'مساجد اور جماعت', icon: 'mosque', aeKey: 'masjid' },
+    { view: 'salat-hijri', en: 'Hijri Calendar', ur: 'ہجری کیلنڈر', subEn: 'Fasting & Events', subUr: 'روزے اور اسلامی دن', icon: 'calendar', aeKey: 'hijri' },
     { view: 'salat-qaza', en: 'Qaza-e-Umri', ur: 'قضائے عمری', subEn: 'Private Tracker', subUr: 'قضا نمازوں کا حساب', icon: 'qaza', aeKey: 'qaza' }
   ];
 
@@ -2003,7 +2770,7 @@
   function renderSalatHub(arg1, arg2) {
     runCleanups();
     injectStyles();
-    var st = ensureState();
+    ensureState();
     var ctx = resolveRenderArgs(arg1, arg2);
     var root = ctx.el;
     if (!root) return;
@@ -2012,7 +2779,7 @@
     function draw() {
       var info = computeTodayLive();
       var sl = getSalatCfg();
-      var nextName = info && info.live ? prayerLabel(info.live.nextPrayer) : 'Fajr';
+      var nextName = info && info.live ? prayerLabel(info.live.nextPrayer) : prayerLabel('fajr');
       var nextTime = info && info.live ? formatMsInTz(info.live.nextMs, sl.city.tz, sl.format24) : '--:--';
       var remStr = info && info.live ? formatDurationHM(info.live.remainingMs) : '--';
       var madhabLbl = sl.madhab === 'hanafi' ? tr('Hanafi', 'حنفی') : tr('Shafi', 'شافعی');
@@ -2030,7 +2797,7 @@
       html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-salat-gear" style="background:rgba(255,255,255,0.12);border-color:rgba(240,207,125,0.42);color:#f6f3ea;border-radius:999px;padding:6px 12px;min-height:44px;white-space:nowrap;" aria-label="' + esc(tr('Salat Settings', 'اوقاتِ نماز کی ترتیبات')) + '">' + ICONS.gear + ' <span>' + esc(tr('City', 'شہر')) + '</span></button>';
       html += '</div></div>';
 
-      // Signature 6-Tile Sanctuary Grid (2x3 centered)
+      // Signature 6-Tile Sanctuary Grid
       html += '<div class="dsm-grid-6 dsm-tile-grid">';
       SALAT_TILES.forEach(function (t) {
         html += '<button type="button" class="dsm-tile" data-salat-view="' + t.view + '">';
@@ -2063,13 +2830,13 @@
     return function () { runCleanups(); };
   }
 
-  // --- View: 'salat-timings' (Plate 10 Right - Pillars-Inspired) ---
+  // --- View: 'salat-timings' (Atmospheric Dusk Hero + 7d/30d Ramadan Timetable + Alerts) ---
   function exportMonthlyIcs() {
     if (!Astro) { toast(tr('Astronomical engine unavailable', 'انجن دستیاب نہیں')); return; }
     var sl = getSalatCfg();
     var c = sl.city;
     var sched = Astro.computePrayerSchedule(new Date(), 30, c.lat, c.lon, {
-      timeZone: c.tz, method: sl.method, madhab: sl.madhab
+      timeZone: c.tz, method: sl.method, madhab: sl.madhab, userOffsets: sl.offsets
     });
     function toIcsUtc(ms) {
       var d = new Date(ms);
@@ -2125,6 +2892,7 @@
   function renderSalatTimings(arg1, arg2) {
     runCleanups();
     injectStyles();
+    ensureTaleemAudioMap();
     var st = ensureState();
     var ctx = resolveRenderArgs(arg1, arg2);
     var root = ctx.el;
@@ -2132,19 +2900,90 @@
     setTopbar(tr('Prayer Timings', 'اوقاتِ نماز'), { back: 'salat', product: 'salat', showSearch: false });
 
     var showExtra = false;
+    var activeTab = 'today'; // 'today' | '7d' | '30d'
 
-    function buildSolarArcSvg(progress) {
-      var p = Math.max(0, Math.min(1, progress || 0));
+    function buildAtmosphericSolarSvg(today, nowMs) {
+      var isDay = today && today.sunrise && today.maghrib && nowMs >= today.sunrise && nowMs <= today.maghrib;
+      var p = 0.5;
+      if (isDay) {
+        p = Math.max(0, Math.min(1, (nowMs - today.sunrise) / Math.max(1, today.maghrib - today.sunrise)));
+      } else if (today && today.maghrib) {
+        var nightLen = 12 * 3600000;
+        var elap = nowMs > today.maghrib ? (nowMs - today.maghrib) : Math.max(0, nightLen - (today.sunrise - nowMs));
+        p = Math.max(0.05, Math.min(0.95, elap / nightLen));
+      }
+      var cx = 160, cy = 88, r = 74;
       var angle = Math.PI * (1 - p);
-      var cx = 140, cy = 76, r = 60;
       var sx = (cx + r * Math.cos(angle)).toFixed(1);
       var sy = (cy - r * Math.sin(angle)).toFixed(1);
-      return '<svg viewBox="0 0 280 90" style="width:100%;max-width:280px;height:auto;display:block;margin:2px auto 6px;" aria-hidden="true">' +
-        '<path d="M 80 76 A 60 60 0 0 1 200 76" fill="none" stroke="rgba(242,210,130,0.28)" stroke-width="2.5" stroke-dasharray="4 4"/>' +
-        '<line x1="56" y1="76" x2="224" y2="76" stroke="rgba(246,243,234,0.25)" stroke-width="1.2"/>' +
-        '<circle cx="' + sx + '" cy="' + sy + '" r="8" fill="#f2d282"/>' +
-        '<circle cx="' + sx + '" cy="' + sy + '" r="14" fill="rgba(242,210,130,0.22)"/>' +
+      var arcX0 = (cx - r).toFixed(1), arcX1 = (cx + r).toFixed(1);
+      var progressPath = 'M ' + arcX0 + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + sx + ' ' + sy;
+
+      return '<svg viewBox="0 0 320 104" style="width:100%;max-width:320px;height:auto;display:block;margin:2px auto 6px;" aria-hidden="true">' +
+        '<defs>' +
+        '<linearGradient id="dsmSkyGlow" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="#f2d282" stop-opacity="0.22"/><stop offset="100%" stop-color="#f2d282" stop-opacity="0"/>' +
+        '</linearGradient>' +
+        '<radialGradient id="dsmOrbHalo"><stop offset="0%" stop-color="#fff4c4" stop-opacity="0.95"/><stop offset="55%" stop-color="#f2d282" stop-opacity="0.38"/><stop offset="100%" stop-color="#f2d282" stop-opacity="0"/></radialGradient>' +
+        '</defs>' +
+        /* Twinkling dusk stars */
+        '<circle cx="48" cy="24" r="1.2" fill="#f8f5ec" opacity="0.65"/><circle cx="76" cy="14" r="1" fill="#f2d282" opacity="0.55"/>' +
+        '<circle cx="262" cy="20" r="1.4" fill="#f8f5ec" opacity="0.7"/><circle cx="286" cy="34" r="1" fill="#f2d282" opacity="0.5"/>' +
+        /* Horizon glow & mosque silhouette */
+        '<ellipse cx="160" cy="88" rx="135" ry="24" fill="url(#dsmSkyGlow)"/>' +
+        '<path d="M 16 96 L 16 88 L 46 88 Q 54 78 62 88 L 96 88 L 98 76 L 100 88 L 132 88 Q 148 72 164 88 L 218 88 L 220 75 L 222 88 L 258 88 Q 266 80 274 88 L 304 88 L 304 96 Z" fill="rgba(5,18,22,0.48)"/>' +
+        /* Full dashed trajectory arc */
+        '<path d="M ' + arcX0 + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + arcX1 + ' ' + cy + '" fill="none" stroke="rgba(242,210,130,0.26)" stroke-width="2.2" stroke-dasharray="4 4"/>' +
+        /* Luminous elapsed progress arc */
+        '<path d="' + progressPath + '" fill="none" stroke="' + (isDay ? '#f2d282' : '#7ee3be') + '" stroke-width="3" stroke-linecap="round"/>' +
+        '<line x1="28" y1="88" x2="292" y2="88" stroke="rgba(246,243,234,0.24)" stroke-width="1"/>' +
+        /* Sun or Crescent Orb with halo */
+        '<circle cx="' + sx + '" cy="' + sy + '" r="18" fill="url(#dsmOrbHalo)"/>' +
+        (isDay
+          ? '<circle cx="' + sx + '" cy="' + sy + '" r="7.5" fill="#fff3c4" stroke="#f2d282" stroke-width="1.5"/>'
+          : '<circle cx="' + sx + '" cy="' + sy + '" r="7" fill="#d9f7ec"/><circle cx="' + (parseFloat(sx) + 3).toFixed(1) + '" cy="' + (parseFloat(sy) - 2).toFixed(1) + '" r="5.5" fill="#123c42"/>') +
         '</svg>';
+    }
+
+    function renderScheduleTable(daysCount) {
+      var sl = getSalatCfg();
+      var c = sl.city;
+      var sched = Astro.computePrayerSchedule(new Date(), daysCount, c.lat, c.lon, {
+        timeZone: c.tz, method: sl.method, madhab: sl.madhab, userOffsets: sl.offsets
+      });
+      var fmtShort = function (ms) { return formatMsInTz(ms, c.tz, sl.format24); };
+      var off = sl.hijriOffset || 0;
+      var h = '<div class="dsm-card" style="padding:12px;">';
+      h += '<div class="dsm-row-between" style="margin-bottom:8px;"><strong>' + esc(daysCount === 7 ? tr('7-Day Prayer Timetable', '۷ دن کا جدولِ نماز') : tr('30-Day & Ramadan Timetable', '۳۰ دن اور رمضان جدولِ نماز')) + '</strong>';
+      h += '<span class="dsm-muted">' + esc(c.name) + '</span></div>';
+      h += '<div class="dsm-table-wrap"><table class="dsm-table"><thead><tr>';
+      h += '<th>' + esc(tr('Date', 'تاریخ')) + '</th>';
+      ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (pk) {
+        h += '<th>' + esc(prayerLabel(pk)) + '</th>';
+      });
+      h += '</tr></thead><tbody>';
+      sched.forEach(function (day, idx) {
+        var dk = (day.meta && day.meta.dateKey) || '';
+        var p = dk.split('-');
+        var hi = p.length === 3 ? gregorianToHijri(+p[0], +p[1], +p[2], off) : null;
+        var isRam = hi && hi.month === 9;
+        var rowCls = (idx === 0 ? 'is-today ' : '') + (isRam ? 'is-ramadan' : '');
+        var dateLbl = p.length === 3 ? (p[2] + '/' + p[1]) : ('D' + (idx + 1));
+        var hLbl = hi ? (hi.day + ' ' + (isUr() ? HIJRI_MONTHS_UR[hi.month] : HIJRI_MONTHS_EN[hi.month]).slice(0, 5)) : '';
+        h += '<tr class="' + rowCls.trim() + '">';
+        h += '<td><div>' + esc(dateLbl) + '</div><div style="font-size:0.68rem;opacity:0.78;">' + esc(hLbl) + (isRam ? ' ☾' : '') + '</div></td>';
+        h += '<td>' + esc(fmtShort(day.fajr)) + '</td>';
+        h += '<td>' + esc(fmtShort(day.sunrise)) + '</td>';
+        h += '<td>' + esc(fmtShort(day.dhuhr)) + '</td>';
+        h += '<td>' + esc(fmtShort(day.asr)) + '</td>';
+        h += '<td>' + esc(fmtShort(day.maghrib)) + '</td>';
+        h += '<td>' + esc(fmtShort(day.isha)) + '</td>';
+        h += '</tr>';
+      });
+      h += '</tbody></table></div>';
+      h += '<div class="dsm-muted" style="font-size:0.76rem;margin-top:8px;">' + esc(tr('Suhoor ends at Fajr · Iftar begins at Maghrib · Ramadan days marked with ☾', 'سحری فجر پر ختم · افطار مغرب پر شروع · رمضان کے دن ☾ سے نمایاں ہیں')) + '</div>';
+      h += '</div>';
+      return h;
     }
 
     function draw() {
@@ -2162,69 +3001,82 @@
 
       var html = '<div class="dsm-wrap">';
 
-      // Dusk Solar-Arc Hero
+      // Atmospheric Dusk Sky Solar-Arc Hero
       html += '<div class="dsm-solar-hero">';
       html += '<div class="dsm-row-between" style="margin-bottom:4px;">';
-      html += '<span style="font-size:0.84rem;opacity:0.86;">' + esc(sl.city.name) + ' · ' + esc(hijriStr) + '</span>';
-      html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-go-qibla" style="background:rgba(242,210,130,0.16);border-color:rgba(242,210,130,0.45);color:#f8f5ec;min-height:40px;">' + ICONS.compass + ' ' + esc(tr('Qibla', 'قبلہ')) + '</button>';
+      html += '<span style="font-size:0.84rem;opacity:0.9;">' + esc(sl.city.name) + ' · ' + esc(hijriStr) + '</span>';
+      html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-go-qibla" style="background:rgba(242,210,130,0.18);border-color:rgba(242,210,130,0.52);color:#fff8e6;min-height:40px;">' + ICONS.compass + ' ' + esc(tr('Qibla', 'قبلہ')) + '</button>';
       html += '</div>';
 
-      html += buildSolarArcSvg(live ? live.progress : 0.45);
+      html += buildAtmosphericSolarSvg(today, nowMs);
 
       html += '<div style="text-align:center;">';
-      html += '<div style="font-size:0.86rem;opacity:0.9;">' + esc(prayerLabel(live.currentPrayer)) + ' · ' + esc(tr('until', 'تا')) + ' ' + esc(prayerLabel(live.nextPrayer)) + '</div>';
+      html += '<div style="font-size:0.86rem;opacity:0.92;">' + esc(prayerLabel(live.currentPrayer)) + ' · ' + esc(tr('until', 'تا')) + ' ' + esc(prayerLabel(live.nextPrayer)) + '</div>';
       html += '<div class="dsm-solar-countdown" id="dsm-live-cd">' + esc(formatDurationHMS(live.remainingMs)) + '</div>';
-      html += '<div style="font-size:0.78rem;opacity:0.8;margin-top:2px;">' + esc(today.meta.methodName) + ' · ' + esc(sl.madhab === 'hanafi' ? tr('Hanafi', 'حنفی') : tr('Shafi', 'شافعی')) + '</div>';
+      html += '<div style="font-size:0.78rem;opacity:0.84;margin-top:2px;">' + esc(today.meta.methodName) + ' · ' + esc(sl.madhab === 'hanafi' ? tr('Hanafi', 'حنفی') : tr('Shafi', 'شافعی')) + '</div>';
       if (live.activeMakruh) {
-        html += '<div style="margin-top:8px;display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(180,60,60,0.28);border:1px solid rgba(255,150,150,0.5);font-size:0.78rem;font-weight:700;">' + esc(tr('Makruh Time Active: ', 'مکروہ وقت: ')) + esc(live.activeMakruh.label) + '</div>';
+        html += '<div style="margin-top:8px;display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(180,60,60,0.34);border:1px solid rgba(255,150,150,0.55);font-size:0.78rem;font-weight:700;">' + esc(tr('Makruh Time Active: ', 'مکروہ وقت: ')) + esc(live.activeMakruh.label) + '</div>';
       }
       html += '</div></div>';
 
-      // Clean 6-row Timetable
-      var rows = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
-      rows.forEach(function (pk) {
-        var ms = today[pk];
-        var isCur = live.currentPrayer === pk;
-        var isPast = !isCur && ms < nowMs;
-        var bellOn = !!sl.bells[pk];
-        html += '<div class="dsm-prayer-row' + (isCur ? ' is-current' : (isPast ? ' is-past' : '')) + '">';
-        html += '<div class="dsm-row">';
-        html += '<strong style="font-size:1.02rem;">' + esc(prayerLabel(pk)) + '</strong>';
-        if (isCur) html += '<span class="dsm-now-tag">' + esc(tr('Now', 'جاری')) + '</span>';
-        html += '</div>';
-        html += '<div class="dsm-row">';
-        html += '<span class="dsm-prayer-time">' + esc(fmt(ms)) + '</span>';
-        html += '<button type="button" class="dsm-icon-btn' + (bellOn ? ' is-active' : '') + '" data-bell="' + pk + '" aria-label="' + esc(tr('Toggle alert for ', 'الرٹ تبدیل کریں ') + prayerLabel(pk)) + '">' + (bellOn ? ICONS.bellOn : ICONS.bellOff) + '</button>';
-        html += '</div></div>';
-      });
+      // View Switcher: Today | 7 Days | 30 Days / Ramadan
+      html += '<div class="dsm-seg dsm-seg-3" style="margin-bottom:12px;">';
+      html += '<button type="button" data-sl-tab="today" class="' + (activeTab === 'today' ? 'is-active' : '') + '">' + esc(tr('Today', 'آج')) + '</button>';
+      html += '<button type="button" data-sl-tab="7d" class="' + (activeTab === '7d' ? 'is-active' : '') + '">' + esc(tr('7 Days', '۷ دن')) + '</button>';
+      html += '<button type="button" data-sl-tab="30d" class="' + (activeTab === '30d' ? 'is-active' : '') + '">' + esc(tr('30-Day / Ramadan', '۳۰ دن / رمضان')) + '</button>';
+      html += '</div>';
 
-      // Progressive Disclosure: Tahajjud & Makruh Times
-      html += '<button type="button" class="dsm-btn" id="dsm-toggle-makruh" style="width:100%;margin:8px 0 10px;" aria-expanded="' + (showExtra ? 'true' : 'false') + '">' +
-        esc(tr('Show Tahajjud & Makruh Times', 'تہجد اور مکروہ اوقات دیکھیں')) + (showExtra ? ' ▴' : ' ▾') + '</button>';
-
-      if (showExtra) {
-        html += '<div class="dsm-card">';
-        var extras = [
-          [tr('Imsak (Suhoor Caution)', 'امساک (احتیاطِ سحری)'), fmt(today.imsak)],
-          [tr('Sunrise Makruh (Prohibited)', 'طلوع مکروہ (ممنوع)'), fmt(today.makruh.sunrise[0]) + ' - ' + fmt(today.makruh.sunrise[1])],
-          [tr('Ishraq / Duha Window', 'اشراق و چاشت'), fmt(today.ishraq) + ' - ' + fmt(today.duhaEnd)],
-          [tr('Zawal / Istiwa (Makruh)', 'زوال / استواء (مکروہ)'), fmt(today.makruh.istiwa[0]) + ' - ' + fmt(today.makruh.istiwa[1])],
-          [tr('Sunset Makruh (Prohibited)', 'غروب مکروہ (ممنوع)'), fmt(today.makruh.sunset[0]) + ' - ' + fmt(today.makruh.sunset[1])],
-          [tr('Islamic Midnight', 'نصف شب شرعی'), fmt(today.islamicMidnight)],
-          [tr('Last Third / Tahajjud', 'آخری تہائی / تہجد'), fmt(today.tahajjudLastThird)]
-        ];
-        extras.forEach(function (pair, i) {
-          html += '<div class="dsm-row-between" style="padding:8px 0;' + (i > 0 ? 'border-top:1px solid var(--dsm-border);' : '') + '">';
-          html += '<span class="dsm-muted" style="font-weight:600;">' + esc(pair[0]) + '</span>';
-          html += '<strong style="font-variant-numeric:tabular-nums;">' + esc(pair[1]) + '</strong>';
+      if (activeTab === 'today') {
+        // Clean 6-row Timetable
+        var rows = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+        rows.forEach(function (pk) {
+          var ms = today[pk];
+          var isCur = live.currentPrayer === pk;
+          var isPast = !isCur && ms < nowMs;
+          var bellOn = !!sl.bells[pk];
+          var offVal = (sl.offsets && sl.offsets[pk]) || 0;
+          html += '<div class="dsm-prayer-row' + (isCur ? ' is-current' : (isPast ? ' is-past' : '')) + '">';
+          html += '<div class="dsm-row">';
+          html += '<strong style="font-size:1.02rem;">' + esc(prayerLabel(pk)) + '</strong>';
+          if (isCur) html += '<span class="dsm-now-tag">' + esc(tr('Now', 'جاری')) + '</span>';
+          if (offVal) html += '<span class="dsm-muted" style="font-size:0.74rem;">(' + (offVal > 0 ? '+' : '') + offVal + esc(tr('m', 'م')) + ')</span>';
           html += '</div>';
+          html += '<div class="dsm-row">';
+          html += '<span class="dsm-prayer-time">' + esc(fmt(ms)) + '</span>';
+          html += '<button type="button" class="dsm-icon-btn' + (bellOn ? ' is-active' : '') + '" data-bell="' + pk + '" aria-label="' + esc(tr('Toggle alert for ', 'الرٹ تبدیل کریں ') + prayerLabel(pk)) + '">' + (bellOn ? ICONS.bellOn : ICONS.bellOff) + '</button>';
+          html += '</div></div>';
         });
-        html += '</div>';
+
+        // Progressive Disclosure: Tahajjud & Makruh Times
+        html += '<button type="button" class="dsm-btn" id="dsm-toggle-makruh" style="width:100%;margin:8px 0 10px;" aria-expanded="' + (showExtra ? 'true' : 'false') + '">' +
+          esc(tr('Show Tahajjud & Makruh Times', 'تہجد اور مکروہ اوقات دیکھیں')) + (showExtra ? ' ▴' : ' ▾') + '</button>';
+
+        if (showExtra) {
+          html += '<div class="dsm-card">';
+          var extras = [
+            [tr('Imsak (Suhoor Caution)', 'امساک (احتیاطِ سحری)'), fmt(today.imsak)],
+            [tr('Sunrise Makruh (Prohibited)', 'طلوع مکروہ (ممنوع)'), fmt(today.makruh.sunrise[0]) + ' - ' + fmt(today.makruh.sunrise[1])],
+            [tr('Ishraq / Duha Window', 'اشراق و چاشت'), fmt(today.ishraq) + ' - ' + fmt(today.duhaEnd)],
+            [tr('Zawal / Istiwa (Makruh)', 'زوال / استواء (مکروہ)'), fmt(today.makruh.istiwa[0]) + ' - ' + fmt(today.makruh.istiwa[1])],
+            [tr('Sunset Makruh (Prohibited)', 'غروب مکروہ (ممنوع)'), fmt(today.makruh.sunset[0]) + ' - ' + fmt(today.makruh.sunset[1])],
+            [tr('Islamic Midnight', 'نصف شب شرعی'), fmt(today.islamicMidnight)],
+            [tr('Last Third / Tahajjud', 'آخری تہائی / تہجد'), fmt(today.tahajjudLastThird)]
+          ];
+          extras.forEach(function (pair, i) {
+            html += '<div class="dsm-row-between" style="padding:8px 0;' + (i > 0 ? 'border-top:1px solid var(--dsm-border);' : '') + '">';
+            html += '<span class="dsm-muted" style="font-weight:600;">' + esc(pair[0]) + '</span>';
+            html += '<strong style="font-variant-numeric:tabular-nums;">' + esc(pair[1]) + '</strong>';
+            html += '</div>';
+          });
+          html += '</div>';
+        }
+      } else {
+        html += renderScheduleTable(activeTab === '7d' ? 7 : 30);
       }
 
-      // Bottom Row: City Quick Change + Export Monthly .ics
+      // Bottom Row: City & Offsets Settings + Export Monthly .ics
       html += '<div class="dsm-row" style="flex-wrap:wrap;margin-top:8px;">';
-      html += '<button type="button" class="dsm-btn" id="dsm-city-change" style="flex:1;min-width:140px;">' + ICONS.pin + ' ' + esc(tr('City Quick Change', 'شہر تبدیل کریں')) + '</button>';
+      html += '<button type="button" class="dsm-btn" id="dsm-city-change" style="flex:1;min-width:140px;">' + ICONS.pin + ' ' + esc(tr('City & Offsets', 'شہر اور ترتیبات')) + '</button>';
       html += '<button type="button" class="dsm-btn dsm-btn-primary" id="dsm-export-ics" style="flex:1;min-width:160px;">' + esc(tr('Export Monthly .ics', 'ماہانہ .ics کیلنڈر')) + '</button>';
       html += '</div>';
 
@@ -2233,11 +3085,15 @@
 
       var qBtn = root.querySelector('#dsm-go-qibla');
       if (qBtn) qBtn.addEventListener('click', function () { haptic(10); navigate('salat-qibla'); });
+      root.querySelectorAll('[data-sl-tab]').forEach(function (b) {
+        b.addEventListener('click', function () { haptic(8); activeTab = b.getAttribute('data-sl-tab'); draw(); });
+      });
       root.querySelectorAll('[data-bell]').forEach(function (b) {
         b.addEventListener('click', function () {
           haptic(10);
           var pk = b.getAttribute('data-bell');
           st.prayerBells[pk] = !st.prayerBells[pk];
+          if (st.prayerBells[pk]) requestPrayerNotificationPermission();
           saveState();
           toast(prayerLabel(pk) + ': ' + (st.prayerBells[pk] ? tr('Alert On', 'الرٹ آن') : tr('Alert Off', 'الرٹ آف')));
           draw();
@@ -2257,17 +3113,18 @@
         clearInterval(secTimer);
         return;
       }
-      var cdEl = root.querySelector('#dsm-live-cd');
       var info = computeTodayLive();
-      if (cdEl && info && info.live) {
-        cdEl.textContent = formatDurationHMS(info.live.remainingMs);
+      if (info && info.live) {
+        var cdEl = root.querySelector('#dsm-live-cd');
+        if (cdEl) cdEl.textContent = formatDurationHMS(info.live.remainingMs);
+        checkForegroundPrayerAlert(info);
       }
     }, 1000);
     addCleanup(function () { clearInterval(secTimer); });
     return function () { runCleanups(); };
   }
 
-  // --- View: 'salat-inflight' (Plate 11 Left - Offline Cabin Mode) ---
+  // --- View: 'salat-inflight' (Interactive World Map + Date/Time Picker + 15 Presets) ---
   function renderSalatInflight(arg1, arg2) {
     runCleanups();
     injectStyles();
@@ -2284,34 +3141,73 @@
     if (!inf.altFt) inf.altFt = 37000;
     if (typeof inf.delayMin !== 'number') inf.delayMin = 0;
 
-    var baseDepMs = Date.now();
+    function getDefaultDateStr() {
+      var d = new Date();
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    }
+    function getDefaultTimeStr() {
+      var d = new Date();
+      return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    }
+
+    if (!inf.depDate) inf.depDate = getDefaultDateStr();
+    if (!inf.depTime) inf.depTime = getDefaultTimeStr();
+
     var pickingField = null; // 'from' | 'to' | null
     var apQuery = '';
     var progressFrac = 0.5;
     var showFiqh = false;
+    var flightMapInst = null;
+
+    addCleanup(function () {
+      if (flightMapInst && typeof flightMapInst.destroy === 'function') {
+        try { flightMapInst.destroy(); } catch (_) {}
+      }
+      flightMapInst = null;
+    });
+
+    function computeDepartureMs() {
+      if (inf.depDate && inf.depTime) {
+        var dp = inf.depDate.split('-');
+        var tp = inf.depTime.split(':');
+        if (dp.length === 3 && tp.length >= 2) {
+          var dt = new Date(+dp[0], (+dp[1]) - 1, +dp[2], +tp[0], +tp[1], 0);
+          if (isFinite(dt.getTime())) return dt.getTime();
+        }
+      }
+      return Date.now();
+    }
 
     function cabinSvg(relDeg) {
       var r = (typeof relDeg === 'number' && isFinite(relDeg)) ? relDeg : 0;
       return '<svg viewBox="0 0 120 120" style="width:92px;height:92px;flex-shrink:0;" aria-hidden="true">' +
         '<circle cx="60" cy="60" r="54" fill="rgba(217,181,97,0.08)" stroke="rgba(217,181,97,0.35)" stroke-width="1.5"/>' +
-        '<text x="60" y="16" text-anchor="middle" fill="rgba(245,242,232,0.7)" font-size="9" font-weight="700">NOSE</text>' +
-        /* Aircraft silhouette pointing UP (0 deg) */
-        '<path d="M60 28 L64 46 L86 58 L86 64 L64 58 L64 78 L73 86 L73 91 L60 87 L47 91 L47 86 L56 78 L56 58 L34 64 L34 58 L56 46 Z" fill="rgba(245,242,232,0.82)"/>' +
-        /* Golden Qibla arrow rotated to relDeg */
-        '<g transform="rotate(' + r.toFixed(1) + ' 60 60)">' +
+        '<text x="60" y="16" text-anchor="middle" fill="rgba(245,242,232,0.78)" font-size="8.5" font-weight="700">' + esc(tr('NOSE', 'آگے')) + '</text>' +
+        '<path d="M60 28 L64 46 L86 58 L86 64 L64 58 L64 78 L73 86 L73 91 L60 87 L47 91 L47 86 L56 78 L56 58 L34 64 L34 58 L56 46 Z" fill="rgba(245,242,232,0.84)"/>' +
+        '<g id="dsm-cabin-arrow" transform="rotate(' + r.toFixed(1) + ' 60 60)">' +
         '<line x1="60" y1="60" x2="60" y2="12" stroke="#f2d282" stroke-width="3" stroke-linecap="round"/>' +
         '<polygon points="60,6 54,18 66,18" fill="#f2d282"/>' +
         '</g>' +
         '</svg>';
     }
 
+    // Ensure MyQuranFlightMap script is loaded
+    ensureFlightMap().then(function (lib) {
+      if (lib && document.body.contains(root) && !flightMapInst) draw();
+    });
+
     function draw() {
+      if (flightMapInst && typeof flightMapInst.destroy === 'function') {
+        try { flightMapInst.destroy(); } catch (_) {}
+      }
+      flightMapInst = null;
+
       var orig = (Airports && Airports.get) ? (Airports.get(inf.from) || Airports.get('LHR')) : { iata: 'LHR', name: 'London Heathrow', lat: 51.47, lon: -0.45, tz: 'Europe/London' };
       var dest = (Airports && Airports.get) ? (Airports.get(inf.to) || Airports.get('DXB')) : { iata: 'DXB', name: 'Dubai', lat: 25.25, lon: 55.36, tz: 'Asia/Dubai' };
       if (orig.iata === dest.iata && Airports) dest = Airports.get(orig.iata === 'DXB' ? 'LHR' : 'DXB') || dest;
 
       var durMin = (Airports && Airports.estimateDurationMin) ? Math.max(45, Airports.estimateDurationMin(orig, dest) || 410) : 410;
-      var tStart = baseDepMs + (inf.delayMin || 0) * 60000;
+      var tStart = computeDepartureMs() + (inf.delayMin || 0) * 60000;
       var tEnd = tStart + durMin * 60000;
       var altM = (inf.altFt || 37000) * 0.3048;
 
@@ -2333,84 +3229,102 @@
         }
       } catch (_) {}
 
-      // Compute cabin Qibla at chosen progress slider point
-      var snapIdx = solved && solved.snapshots && solved.snapshots.length
-        ? Math.min(solved.snapshots.length - 1, Math.max(0, Math.round(progressFrac * (solved.snapshots.length - 1))))
-        : 0;
-      var snap = solved && solved.snapshots ? solved.snapshots[snapIdx] : null;
-      var callout = (snap && Astro && Astro.getCabinQiblaCallout)
-        ? Astro.getCabinQiblaCallout(snap.qiblaDeg, snap.trackDeg)
-        : { relDeg: 0, clockLabel: "12 o'clock", sectorEn: 'Straight Ahead', sectorUr: 'بالکل سامنے' };
-      var signedRel = callout.relDeg > 180 ? Math.round(360 - callout.relDeg) : Math.round(callout.relDeg);
-      var relDirStr = callout.relDeg === 0 ? tr('Straight Ahead', 'بالکل سامنے') :
-        (callout.relDeg <= 180 ? (signedRel + '° ' + tr('Right of Nose', 'جہاز کی ناک کے دائیں')) : (signedRel + '° ' + tr('Left of Nose', 'جہاز کی ناک کے بائیں')));
+      function computeCalloutForFrac(fracVal) {
+        var snapIdx = solved && solved.snapshots && solved.snapshots.length
+          ? Math.min(solved.snapshots.length - 1, Math.max(0, Math.round(fracVal * (solved.snapshots.length - 1))))
+          : 0;
+        var snap = solved && solved.snapshots ? solved.snapshots[snapIdx] : null;
+        var co = (snap && Astro && Astro.getCabinQiblaCallout)
+          ? Astro.getCabinQiblaCallout(snap.qiblaDeg, snap.trackDeg)
+          : { relDeg: 0, clockLabel: "12 o'clock", sectorEn: 'Straight Ahead', sectorUr: 'بالکل سامنے' };
+        var signedRel = co.relDeg > 180 ? Math.round(360 - co.relDeg) : Math.round(co.relDeg);
+        var relStr = co.relDeg === 0 ? tr('Straight Ahead', 'بالکل سامنے') :
+          (co.relDeg <= 180 ? (signedRel + '° ' + tr('Right of Nose', 'جہاز کی ناک کے دائیں')) : (signedRel + '° ' + tr('Left of Nose', 'جہاز کی ناک کے بائیں')));
+        return { callout: co, relDirStr: relStr };
+      }
+
+      var curCo = computeCalloutForFrac(progressFrac);
+      var presets = (Airports && typeof Airports.presets === 'function') ? Airports.presets() : [];
 
       var html = '<div class="dsm-wrap">';
 
-      // Header Offline Ready Badge & Route Selector
+      // Header Offline Ready Badge
       html += '<div class="dsm-row-between" style="margin-bottom:10px;">';
       html += '<span class="dsm-source-pill" style="background:var(--dsm-emerald-soft);color:var(--dsm-emerald);">' + esc(tr('Offline Ready ✓', 'آف لائن تیار ✓')) + '</span>';
-      html += '<span class="dsm-muted">' + esc(Math.round(inf.altFt).toLocaleString()) + ' ft · ' + esc(sl.madhab === 'hanafi' ? tr('Hanafi', 'حنفی') : tr('Shafi', 'شافعی')) + '</span>';
+      html += '<span class="dsm-muted">' + esc(Math.round(inf.altFt).toLocaleString()) + ' ' + esc(tr('ft', 'فٹ')) + ' · ' + esc(sl.madhab === 'hanafi' ? tr('Hanafi', 'حنفی') : tr('Shafi', 'شافعی')) + '</span>';
       html += '</div>';
 
-      // Origin / Destination Airport Buttons
+      // 15 Quick Route Presets (Horizontal scrollable chip strip)
+      if (presets.length) {
+        html += '<div class="dsm-chips-scroll" role="group" aria-label="' + esc(tr('Quick International Flight Presets', 'مقبول بین الاقوامی پروازیں')) + '">';
+        presets.forEach(function (pr) {
+          var isAct = pr.from.iata === orig.iata && pr.to.iata === dest.iata;
+          html += '<button type="button" class="dsm-chip' + (isAct ? ' is-active' : '') + '" data-preset-from="' + esc(pr.from.iata) + '" data-preset-to="' + esc(pr.to.iata) + '" style="min-height:40px;padding:6px 12px;">' + esc(pr.from.iata + ' → ' + pr.to.iata) + '</button>';
+        });
+        html += '</div>';
+      }
+
+      // Origin / Destination Airport Buttons (preserving #dsm-if-from & #dsm-if-to + [data-pick-ap])
       html += '<div class="dsm-row" style="margin-bottom:10px;">';
-      html += '<button type="button" class="dsm-btn" data-pick-ap="from" style="flex:1;flex-direction:column;gap:2px;padding:8px;">' +
+      html += '<button type="button" id="dsm-if-from" class="dsm-btn" data-pick-ap="from" style="flex:1;flex-direction:column;gap:2px;padding:8px;">' +
         '<span style="font-size:1.15rem;font-weight:800;">' + esc(orig.iata) + '</span>' +
         '<span class="dsm-muted" style="font-size:0.74rem;">' + esc(orig.name) + '</span></button>';
       html += '<button type="button" class="dsm-icon-btn" id="dsm-swap-ap" aria-label="' + esc(tr('Swap airports', 'ایئرپورٹ بدلیں')) + '">⇄</button>';
-      html += '<button type="button" class="dsm-btn" data-pick-ap="to" style="flex:1;flex-direction:column;gap:2px;padding:8px;">' +
+      html += '<button type="button" id="dsm-if-to" class="dsm-btn" data-pick-ap="to" style="flex:1;flex-direction:column;gap:2px;padding:8px;">' +
         '<span style="font-size:1.15rem;font-weight:800;">' + esc(dest.iata) + '</span>' +
         '<span class="dsm-muted" style="font-size:0.74rem;">' + esc(dest.name) + '</span></button>';
       html += '</div>';
 
-      // Searchable 246-Airport Picker Panel (updates ONLY #dsm-ap-results on input)
+      // Searchable 246-Airport Picker Panel
       if (pickingField) {
         html += '<div class="dsm-card">';
         html += '<div class="dsm-row-between" style="margin-bottom:8px;"><strong>' + esc(pickingField === 'from' ? tr('Select Origin Airport (246 IATA Hubs)', 'روانگی کا ایئرپورٹ منتخب کریں') : tr('Select Destination Airport', 'منزل کا ایئرپورٹ منتخب کریں')) + '</strong>';
-        html += '<button type="button" class="dsm-clear-btn" id="dsm-ap-close" aria-label="Close">✕</button></div>';
+        html += '<button type="button" class="dsm-clear-btn" id="dsm-ap-close" aria-label="' + esc(tr('Close', 'بند کریں')) + '">✕</button></div>';
         html += '<input type="search" id="dsm-ap-q" class="dsm-input" value="' + esc(apQuery) + '" placeholder="' + esc(tr('Type IATA or city (LHR, DXB, JED, JFK, KHI...)', 'کوڈ یا شہر لکھیں (LHR, DXB, JED, KHI...)')) + '">';
         html += '<div id="dsm-ap-results" class="dsm-chips" style="margin-top:8px;margin-bottom:0;"></div></div>';
       }
 
-      // SVG Curved Flight Route Hero
+      // Flight Date & Departure Time Picker
+      html += '<div class="dsm-card" style="padding:12px;">';
+      html += '<div class="dsm-row-between" style="margin-bottom:8px;"><strong style="font-size:0.88rem;">' + esc(tr('Flight Date & Departure Time', 'پرواز کی تاریخ اور وقتِ روانگی')) + '</strong>';
+      html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-if-now" style="min-height:36px;padding:4px 10px;">' + esc(tr('Now', 'ابھی')) + '</button></div>';
+      html += '<div class="dsm-row" style="flex-wrap:wrap;">';
+      html += '<input type="date" id="dsm-if-date" class="dsm-input" value="' + esc(inf.depDate) + '" style="flex:1;min-width:130px;" aria-label="' + esc(tr('Departure Date', 'روانگی کی تاریخ')) + '">';
+      html += '<input type="time" id="dsm-if-time" class="dsm-input" value="' + esc(inf.depTime) + '" style="flex:1;min-width:110px;" aria-label="' + esc(tr('Departure Time', 'روانگی کا وقت')) + '">';
+      html += '</div></div>';
+
+      // Dark Cabin Hero with REAL Interactive MyQuranFlightMap Great-Circle World Trajectory Map!
       var distKm = solved ? Math.round(solved.distKm) : 5497;
-      var durH = Math.floor(durMin / 60), durM = durMin % 60;
-      var px = 30 + progressFrac * 220;
-      var py = 62 - Math.sin(progressFrac * Math.PI) * 38;
+      var durStr = formatDurationHM(durMin * 60000);
       html += '<div class="dsm-route-hero">';
-      html += '<div class="dsm-row-between" style="font-weight:800;font-size:1.1rem;"><span>' + esc(orig.iata) + '</span><span style="color:#f2d282;">✈ ' + durH + 'h ' + durM + 'm · ' + distKm.toLocaleString() + ' km</span><span>' + esc(dest.iata) + '</span></div>';
-      html += '<svg viewBox="0 0 280 78" style="width:100%;height:auto;display:block;margin:6px 0;" aria-hidden="true">' +
-        '<path d="M 30 62 Q 140 -10 250 62" fill="none" stroke="rgba(242,210,130,0.45)" stroke-width="2" stroke-dasharray="5 4"/>' +
-        '<circle cx="30" cy="62" r="4.5" fill="#f2d282"/>' +
-        '<circle cx="250" cy="62" r="4.5" fill="#29c79b"/>' +
-        '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="7" fill="#f2d282"/>' +
-        '</svg>';
-      html += '<div class="dsm-row-between" style="font-size:0.8rem;opacity:0.86;"><span>' + esc(tr('Dep: ', 'روانگی: ')) + esc(formatMsInTz(tStart, orig.tz, sl.format24)) + ' (' + esc(orig.iata) + ')</span>' +
+      html += '<div class="dsm-row-between" style="font-weight:800;font-size:1.06rem;"><span>' + esc(orig.iata) + '</span><span style="color:#f2d282;">✈ ' + esc(durStr) + ' · ' + distKm.toLocaleString() + ' ' + esc(tr('km', 'کلومیٹر')) + '</span><span>' + esc(dest.iata) + '</span></div>';
+      html += '<div id="dsm-if-map-wrap" class="dsm-fmap-host" aria-label="' + esc(tr('Great-Circle Flight & Solar Terminator Map', 'پرواز کا عالمی نقشہ اور قبلہ رخ')) + '"></div>';
+      html += '<div class="dsm-row-between" style="font-size:0.78rem;opacity:0.88;"><span>' + esc(tr('Dep: ', 'روانگی: ')) + esc(formatMsInTz(tStart, orig.tz, sl.format24)) + ' (' + esc(orig.iata) + ')</span>' +
         '<span>' + esc(tr('Arr: ', 'آمد: ')) + esc(formatMsInTz(tEnd, dest.tz, sl.format24)) + ' (' + esc(dest.iata) + ')</span></div>';
       html += '</div>';
 
       // Interactive Flight Delayed? Shift Time Stepper
+      var delayLbl = inf.delayMin === 0 ? tr('On Time', 'بر وقت') : ((inf.delayMin > 0 ? '+' : '') + inf.delayMin + tr('m', ' منٹ'));
       html += '<div class="dsm-card" style="padding:12px;">';
       html += '<div class="dsm-row-between" style="margin-bottom:8px;"><strong style="font-size:0.9rem;">' + esc(tr('Flight Delayed? Shift Time', 'پرواز میں تاخیر؟ وقت تبدیل کریں')) + '</strong>';
-      html += '<span class="dsm-source-pill">' + (inf.delayMin === 0 ? tr('On Time', 'بر وقت') : ((inf.delayMin > 0 ? '+' : '') + inf.delayMin + 'm')) + '</span></div>';
+      html += '<span class="dsm-source-pill">' + esc(delayLbl) + '</span></div>';
       html += '<div class="dsm-chips" style="margin-bottom:0;">';
-      [[-30, '-30m'], [15, '+15m'], [30, '+30m'], [60, '+1h'], [0, tr('Reset', 'ری سیٹ')]].forEach(function (step) {
+      [[-30, tr('-30m', '-۳۰م')], [15, tr('+15m', '+۱۵م')], [30, tr('+30m', '+۳۰م')], [60, tr('+1h', '+۱گھنٹہ')], [0, tr('Reset', 'ری سیٹ')]].forEach(function (step) {
         html += '<button type="button" class="dsm-chip" data-delay="' + step[0] + '" style="min-height:42px;flex:1;justify-content:center;">' + esc(step[1]) + '</button>';
       });
       html += '</div></div>';
 
-      // Relative Aircraft-Nose Qibla Card
+      // Relative Aircraft-Nose Qibla Card + Smooth Flight Progress Slider
       html += '<div class="dsm-route-hero" style="background:linear-gradient(145deg,#0d2e29 0%,#081f1c 100%);">';
       html += '<div class="dsm-row">';
-      html += cabinSvg(callout.relDeg);
+      html += cabinSvg(curCo.callout.relDeg);
       html += '<div style="min-width:0;flex:1;">';
       html += '<div style="font-size:0.78rem;color:#9cf5da;font-weight:700;text-transform:uppercase;">' + esc(tr('Cabin Qibla Direction', 'کابینہ میں قبلہ رخ')) + '</div>';
-      html += '<div style="font-size:1.15rem;font-weight:800;color:#f2d282;margin:3px 0;">' + esc(tr('Qibla: ', 'قبلہ: ')) + esc(callout.clockLabel) + '</div>';
-      html += '<div style="font-size:0.86rem;opacity:0.92;">' + esc(relDirStr) + '</div>';
-      html += '<div style="font-size:0.82rem;opacity:0.82;margin-top:2px;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(tr(callout.sectorEn, callout.sectorUr)) + '</div>';
+      html += '<div id="dsm-cabin-clock" style="font-size:1.15rem;font-weight:800;color:#f2d282;margin:3px 0;">' + esc(tr('Qibla: ', 'قبلہ: ')) + esc(localizeClockLabel(curCo.callout.clockLabel)) + '</div>';
+      html += '<div id="dsm-cabin-rel" style="font-size:0.86rem;opacity:0.92;">' + esc(curCo.relDirStr) + '</div>';
+      html += '<div id="dsm-cabin-sec" style="font-size:0.82rem;opacity:0.84;margin-top:2px;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(tr(curCo.callout.sectorEn, curCo.callout.sectorUr)) + '</div>';
       html += '</div></div>';
-      html += '<div style="margin-top:10px;"><label for="dsm-flt-prog" style="display:flex;justify-content:space-between;font-size:0.76rem;opacity:0.82;"><span>' + esc(tr('Takeoff', 'اڑان')) + '</span><span>' + esc(tr('Flight Progress: ', 'پرواز: ')) + Math.round(progressFrac * 100) + '%</span><span>' + esc(tr('Landing', 'آمد')) + '</span></label>';
+      html += '<div style="margin-top:10px;"><label for="dsm-flt-prog" style="display:flex;justify-content:space-between;font-size:0.76rem;opacity:0.84;"><span>' + esc(tr('Takeoff', 'اڑان')) + '</span><span id="dsm-prog-lbl">' + esc(tr('Flight Progress: ', 'پرواز: ')) + Math.round(progressFrac * 100) + '%</span><span>' + esc(tr('Landing', 'آمد')) + '</span></label>';
       html += '<input id="dsm-flt-prog" type="range" min="0" max="100" value="' + Math.round(progressFrac * 100) + '" style="width:100%;accent-color:#f2d282;margin-top:4px;"></div>';
       html += '</div>';
 
@@ -2438,13 +3352,13 @@
         evs.forEach(function (ev) {
           var elapsedMs = Math.max(0, ev.timeMs - tStart);
           var elapStr = '+' + formatDurationHM(elapsedMs);
-          var evCallout = ev.cabinQibla ? ev.cabinQibla.clockLabel : '';
+          var evCallout = ev.cabinQibla ? localizeClockLabel(ev.cabinQibla.clockLabel) : '';
           html += '<div style="padding:10px 0;border-top:1px solid var(--dsm-border);">';
           html += '<div class="dsm-row-between"><strong>' + esc(prayerLabel(ev.prayer)) + '</strong><span class="dsm-source-pill">' + esc(tr('Qibla: ', 'قبلہ: ')) + esc(evCallout) + '</span></div>';
           html += '<div class="dsm-triple-grid">';
           html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(orig.iata) + '</div><div class="dsm-triple-val">' + esc(formatMsInTz(ev.timeMs, orig.tz, sl.format24)) + '</div></div>';
           html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(dest.iata) + '</div><div class="dsm-triple-val">' + esc(formatMsInTz(ev.timeMs, dest.tz, sl.format24)) + '</div></div>';
-          html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(tr('Elapsed', 'پرواز')) + '</div><div class="dsm-triple-val">' + esc(elapStr) + '</div></div>';
+          html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(tr('Elapsed', 'دورانیہ')) + '</div><div class="dsm-triple-val">' + esc(elapStr) + '</div></div>';
           html += '</div></div>';
         });
       }
@@ -2456,9 +3370,9 @@
 
       if (showFiqh) {
         html += '<div class="dsm-card" style="margin-top:8px;">';
-        html += '<ul style="margin:0;padding-inline-start:18px;line-height:1.65;font-size:0.9rem;">';
+        html += '<ul style="margin:0;padding-inline-start:18px;line-height:1.7;font-size:0.9rem;">';
         html += '<li><strong>' + esc(tr('Hanafi Safar Distance:', 'شرعی سفر کی مسافت:')) + '</strong> ' + esc(tr('77.25 km (48 miles) from city boundary with intent to stay less than 15 days.', 'شہر کی آبادی سے ۷۷.۲۵ کلومیٹر (۴۸ میل) اور ۱۵ دن سے کم قیام کی نیت۔')) + '</li>';
-        html += '<li><strong>' + esc(tr('Qasr Shortening:', 'قصر نماز:')) + '</strong> ' + esc(tr('4-rak\'ah Fard prayers (Dhuhr, Asr, Isha) are shortened to 2 rak\'ahs. Fajr (2), Maghrib (3), and Witr (3) remain unchanged.', 'چار رکعت والی فرض نمازیں (ظہر، عصر، عشاء) دو رکعت قصر پڑھی جائیں گی۔ فجر، مغرب اور وتر پورے ہوں گے۔')) + '</li>';
+        html += '<li><strong>' + esc(tr('Qasr Shortening:', 'قصر نماز:')) + '</strong> ' + esc(tr("4-rak'ah Fard prayers (Dhuhr, Asr, Isha) are shortened to 2 rak'ahs. Fajr (2), Maghrib (3), and Witr (3) remain unchanged.", 'چار رکعت والی فرض نمازیں (ظہر، عصر، عشاء) دو رکعت قصر پڑھی جائیں گی۔ فجر، مغرب اور وتر پورے ہوں گے۔')) + '</li>';
         html += '<li><strong>' + esc(tr('In-Flight Standing vs. Seated:', 'جہاز میں کھڑے یا بیٹھ کر نماز:')) + '</strong> ' + esc(tr('If the cabin crew permits praying standing in a safe open galley facing Qibla, pray standing. If seatbelt signs or space prevent standing, perform Fard prayer seated with gestures (Ishaarah) before the prayer time expires, facing Qibla as best as possible.', 'اگر کھڑے ہو کر قبلہ رخ نماز کی گنجائش ہو تو کھڑے ہو کر پڑھیں؛ اگر سیٹ بیلٹ یا جگہ کی مجبوری ہو تو وقت نکلنے سے پہلے سیٹ پر اشارے سے نماز ادا کر لیں۔')) + '</li>';
         html += '</ul></div>';
       }
@@ -2466,6 +3380,80 @@
       html += '</div>';
       root.innerHTML = html;
 
+      // Mount real interactive MyQuranFlightMap inside #dsm-if-map-wrap
+      var mapWrap = root.querySelector('#dsm-if-map-wrap');
+      var mapPrayers = evs.map(function (ev, i) {
+        var frac = (tEnd > tStart) ? Math.max(0, Math.min(1, (ev.timeMs - tStart) / (tEnd - tStart))) : 0.5;
+        return {
+          id: ev.prayer + '_' + i,
+          key: ev.prayer,
+          name: prayerLabel(ev.prayer),
+          lat: ev.lat,
+          lon: ev.lon,
+          frac: frac,
+          timeStr: formatMsInTz(ev.timeMs, orig.tz, sl.format24)
+        };
+      });
+
+      function updateMapForFrac(f) {
+        if (!flightMapInst) return;
+        var curMs = tStart + f * (tEnd - tStart);
+        flightMapInst.render({
+          origin: orig,
+          dest: dest,
+          progress: f,
+          timeUtc: new Date(curMs),
+          miqat: solved && solved.miqat ? { lat: solved.miqat.lat, lon: solved.miqat.lon, name: tr(solved.miqat.name, solved.miqat.nameUr) } : null,
+          prayers: mapPrayers,
+          includeMakkah: true
+        });
+      }
+
+      if (mapWrap && global.MyQuranFlightMap && typeof global.MyQuranFlightMap.createFlightMap === 'function') {
+        flightMapInst = global.MyQuranFlightMap.createFlightMap(mapWrap, {
+          onSelectPrayer: function (pr) {
+            if (!pr) return;
+            haptic(8);
+            if (typeof pr.frac === 'number' && isFinite(pr.frac)) {
+              progressFrac = pr.frac;
+              var slider = root.querySelector('#dsm-flt-prog');
+              if (slider) slider.value = Math.round(progressFrac * 100);
+              syncSliderDom(progressFrac);
+            }
+            toast((pr.name || '') + (pr.timeStr ? (' · ' + pr.timeStr) : ''));
+          }
+        });
+        updateMapForFrac(progressFrac);
+      } else if (mapWrap) {
+        mapWrap.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#f2d282;font-size:0.84rem;">' + esc(tr('Loading Great-Circle World Map...', 'عالمی نقشہ لوڈ ہو رہا ہے...')) + '</div>';
+      }
+
+      function syncSliderDom(f) {
+        var cObj = computeCalloutForFrac(f);
+        var arr = root.querySelector('#dsm-cabin-arrow');
+        if (arr) arr.setAttribute('transform', 'rotate(' + ((cObj.callout.relDeg || 0).toFixed(1)) + ' 60 60)');
+        var clk = root.querySelector('#dsm-cabin-clock');
+        if (clk) clk.textContent = tr('Qibla: ', 'قبلہ: ') + localizeClockLabel(cObj.callout.clockLabel);
+        var rel = root.querySelector('#dsm-cabin-rel');
+        if (rel) rel.textContent = cObj.relDirStr;
+        var sec = root.querySelector('#dsm-cabin-sec');
+        if (sec) sec.textContent = tr(cObj.callout.sectorEn, cObj.callout.sectorUr);
+        var pl = root.querySelector('#dsm-prog-lbl');
+        if (pl) pl.textContent = tr('Flight Progress: ', 'پرواز: ') + Math.round(f * 100) + '%';
+        updateMapForFrac(f);
+      }
+
+      // Bindings
+      root.querySelectorAll('[data-preset-from]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          haptic(10);
+          inf.from = b.getAttribute('data-preset-from');
+          inf.to = b.getAttribute('data-preset-to');
+          pickingField = null;
+          saveState();
+          draw();
+        });
+      });
       root.querySelectorAll('[data-pick-ap]').forEach(function (b) {
         b.addEventListener('click', function () {
           haptic(10);
@@ -2498,10 +3486,7 @@
       }
       renderApResults();
       var apInp = root.querySelector('#dsm-ap-q');
-      if (apInp) apInp.addEventListener('input', function () {
-        apQuery = apInp.value;
-        renderApResults();
-      });
+      if (apInp) apInp.addEventListener('input', function () { apQuery = apInp.value; renderApResults(); });
       if (apResEl) {
         apResEl.addEventListener('click', function (ev) {
           var b = ev.target.closest('[data-choose-ap]');
@@ -2513,6 +3498,23 @@
           draw();
         });
       }
+      var dateInp = root.querySelector('#dsm-if-date');
+      if (dateInp) dateInp.addEventListener('change', function () {
+        if (dateInp.value) { inf.depDate = dateInp.value; saveState(); draw(); }
+      });
+      var timeInp = root.querySelector('#dsm-if-time');
+      if (timeInp) timeInp.addEventListener('change', function () {
+        if (timeInp.value) { inf.depTime = timeInp.value; saveState(); draw(); }
+      });
+      var nowBtn = root.querySelector('#dsm-if-now');
+      if (nowBtn) nowBtn.addEventListener('click', function () {
+        haptic(8);
+        inf.depDate = getDefaultDateStr();
+        inf.depTime = getDefaultTimeStr();
+        inf.delayMin = 0;
+        saveState();
+        draw();
+      });
       root.querySelectorAll('[data-delay]').forEach(function (b) {
         b.addEventListener('click', function () {
           haptic(10);
@@ -2525,7 +3527,7 @@
       var progSlider = root.querySelector('#dsm-flt-prog');
       if (progSlider) progSlider.addEventListener('input', function () {
         progressFrac = parseInt(progSlider.value, 10) / 100;
-        draw();
+        syncSliderDom(progressFrac);
       });
       var fiqhBtn = root.querySelector('#dsm-toggle-fiqh');
       if (fiqhBtn) fiqhBtn.addEventListener('click', function () { haptic(10); showFiqh = !showFiqh; draw(); });
@@ -2535,7 +3537,7 @@
     return function () { runCleanups(); };
   }
 
-  // --- View: 'salat-qibla' (Plate 03 Right - Live Qibla Compass) ---
+  // --- View: 'salat-qibla' (High-Contrast Glass Pill + Sensor Status + Rasd al-Qibla + Moon) ---
   function renderSalatQibla(arg1, arg2) {
     runCleanups();
     injectStyles();
@@ -2546,19 +3548,22 @@
     if (!root) return;
     setTopbar(tr('Qibla Compass', 'قبلہ کمپاس'), { back: 'salat', product: 'salat', showSearch: false });
 
+    var nowDt = new Date();
     var qibla = Astro ? Astro.computeQibla(c.lat, c.lon) : { bearing: 118.9, distKm: 4795, distMi: 2979, cardinal16: 'ESE' };
-    var wmm = Astro ? Astro.wmm2025(c.lat, c.lon, new Date()) : { declination: 0, compassReliability: 'good' };
-    var sun = Astro ? Astro.sunPosition(new Date(), c.lat, c.lon) : { az: 180, alt: 10 };
-    var shadow = Astro ? Astro.qiblaShadowTimes(new Date(), c.lat, c.lon, qibla.bearing, c.tz) : { events: [] };
+    var wmm = Astro ? Astro.wmm2025(c.lat, c.lon, nowDt) : { declination: 0, compassReliability: 'good' };
+    var sun = Astro ? Astro.sunPosition(nowDt, c.lat, c.lon) : { az: 180, alt: 10 };
+    var moon = (Astro && typeof Astro.moonPosition === 'function') ? Astro.moonPosition(nowDt, c.lat, c.lon) : null;
+    var rasd = (Astro && typeof Astro.getNextRasdAlQibla === 'function') ? Astro.getNextRasdAlQibla(nowDt) : null;
+    var nextRasd = (rasd && rasd.next) || (Array.isArray(rasd) ? rasd[0] : (rasd && rasd.timeMs ? rasd : null));
+    var shadow = Astro ? Astro.qiblaShadowTimes(nowDt, c.lat, c.lon, qibla.bearing, c.tz) : { events: [] };
 
-    var heading = 0; // Device true heading in degrees (0 = North)
+    var heading = 0;
     var sensorLive = false;
     var alignedNotified = false;
     var simHoldUntil = 0;
 
     function diffAngle(a, b) {
-      var d = ((a - b + 540) % 360) - 180;
-      return d;
+      return ((a - b + 540) % 360) - 180;
     }
 
     function onOrientation(ev) {
@@ -2595,6 +3600,8 @@
       }
       var sunDot = '<g transform="rotate(' + sun.az.toFixed(1) + ' 130 130)" opacity="' + (sun.alt > -2 ? '0.95' : '0.35') + '">' +
         '<circle cx="130" cy="40" r="6" fill="#ffcf5c"/><circle cx="130" cy="40" r="10" fill="rgba(255,207,92,0.22)"/></g>';
+      var moonDot = moon ? ('<g transform="rotate(' + moon.az.toFixed(1) + ' 130 130)" opacity="' + (moon.alt > -2 ? '0.92' : '0.32') + '">' +
+        '<circle cx="130" cy="54" r="4.5" fill="#d2ecff"/></g>') : '';
 
       var kaabaRim = '<g transform="rotate(' + qibla.bearing.toFixed(1) + ' 130 130)">' +
         '<rect x="122" y="4" width="16" height="16" rx="2" fill="#141414" stroke="#f2d282" stroke-width="2"/>' +
@@ -2607,17 +3614,21 @@
         '<circle cx="130" cy="130" r="7" fill="#0d6650" stroke="#f2d282" stroke-width="2.5"/>' +
         '</g>';
 
+      var nLbl = isUr() ? 'ش' : 'N';
+      var eLbl = isUr() ? 'م' : 'E';
+      var sLbl = isUr() ? 'ج' : 'S';
+      var wLbl = isUr() ? 'غ' : 'W';
+
       return '<svg viewBox="0 0 260 260" class="dsm-qibla-svg" role="img" aria-label="' + esc(tr('Qibla Compass Dial', 'قبلہ کمپاس ڈائل')) + '">' +
         '<circle cx="130" cy="130" r="120" fill="rgba(255,255,255,0.03)" stroke="rgba(217,181,97,0.38)" stroke-width="2"/>' +
-        /* Fixed top lubber line */
         '<polygon points="130,2 125,10 135,10" fill="#29c79b"/>' +
         '<g id="dsm-qibla-rotor" transform="rotate(' + (-heading).toFixed(1) + ' 130 130)">' +
         ticks +
-        '<text x="130" y="46" text-anchor="middle" fill="#ff7d7d" font-size="13" font-weight="800">N</text>' +
-        '<text x="214" y="135" text-anchor="middle" fill="#f6f3ea" font-size="12" font-weight="700">E</text>' +
-        '<text x="130" y="224" text-anchor="middle" fill="#f6f3ea" font-size="12" font-weight="700">S</text>' +
-        '<text x="46" y="135" text-anchor="middle" fill="#f6f3ea" font-size="12" font-weight="700">W</text>' +
-        sunDot + kaabaRim + needle +
+        '<text x="130" y="46" text-anchor="middle" fill="#ff8585" font-size="13" font-weight="800">' + nLbl + '</text>' +
+        '<text x="214" y="135" text-anchor="middle" fill="#f6f3ea" font-size="12" font-weight="700">' + eLbl + '</text>' +
+        '<text x="130" y="224" text-anchor="middle" fill="#f6f3ea" font-size="12" font-weight="700">' + sLbl + '</text>' +
+        '<text x="46" y="135" text-anchor="middle" fill="#f6f3ea" font-size="12" font-weight="700">' + wLbl + '</text>' +
+        sunDot + moonDot + kaabaRim + needle +
         '</g></svg>';
     }
 
@@ -2634,10 +3645,16 @@
           if (!alignedNotified) { alignedNotified = true; haptic(20); }
         } else {
           alignedNotified = false;
-          badge.className = 'dsm-source-pill';
+          badge.className = 'dsm-qibla-turn-pill';
           badge.textContent = tr('Turn ', 'گھومیں ') + Math.round(delta) + '° ' +
             (diffAngle(qibla.bearing, heading) > 0 ? tr('right', 'دائیں') : tr('left', 'بائیں'));
         }
+      }
+      var sensorEl = root.querySelector('#dsm-qibla-sensor-status');
+      if (sensorEl) {
+        sensorEl.textContent = sensorLive
+          ? tr('Live Magnetometer Active ✓', 'لائیو کمپاس سینسر فعال ✓')
+          : tr('Static Preview · Use Calibrate / Test Dial or open on phone', 'ساکن پیش نظارہ · کیلیبریشن / سمیلیٹر استعمال کریں یا فون پر کھولیں');
       }
       var hRead = root.querySelector('#dsm-hdg-readout');
       if (hRead) hRead.textContent = Math.round(heading) + '°';
@@ -2675,15 +3692,28 @@
       ? formatMsInTz(shadow.events[0].timeMs, c.tz, sl.format24)
       : tr('No direct shadow crossing today', 'آج براہ راست سایہ کراسنگ نہیں');
 
+    var rasdStr = tr('Annual May 28 / Jul 15', 'سالانہ ۲۸ مئی / ۱۵ جولائی');
+    if (nextRasd && nextRasd.timeMs) {
+      var rDt = new Date(nextRasd.timeMs);
+      var rDateFmt = rDt.toLocaleDateString(isUr() ? 'ur-PK' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      var rDays = Math.max(0, Math.round(nextRasd.daysUntil || 0));
+      rasdStr = rDateFmt + ' · ' + formatMsInTz(nextRasd.timeMs, c.tz, sl.format24) + ' (' + rDays + ' ' + tr('days', 'دن') + ')';
+    }
+
+    var moonStr = moon
+      ? (Math.round(moon.az) + '° · ' + Math.round((moon.illum || 0) * 100) + '%')
+      : '--';
+
     var html = '<div class="dsm-wrap">';
     html += '<div class="dsm-qibla-stage">';
-    html += '<div id="dsm-qibla-status" class="dsm-source-pill" style="margin-bottom:10px;">' + esc(tr('Align Kaaba marker to top', 'کعبہ نشان کو اوپر لائیں')) + '</div>';
+    html += '<div id="dsm-qibla-status" class="dsm-qibla-turn-pill">' + esc(tr('Align Kaaba marker to top', 'کعبہ نشان کو اوپر لائیں')) + '</div>';
     html += buildDialSvg();
-    html += '<div style="font-size:1.55rem;font-weight:800;color:#f2d282;margin-top:6px;">' + qibla.bearing.toFixed(1) + '° ' + esc(qibla.cardinal16) + '</div>';
-    html += '<div style="font-size:0.86rem;opacity:0.86;margin-top:2px;">' + esc(c.name) + ' · ' + Math.round(qibla.distKm).toLocaleString() + ' km (' + Math.round(qibla.distMi).toLocaleString() + ' mi) ' + esc(tr('to Makkah', 'مکہ مکرمہ تک')) + '</div>';
+    html += '<div style="font-size:1.55rem;font-weight:800;color:#f2d282;margin-top:6px;">' + qibla.bearing.toFixed(1) + '° ' + esc(localizeCardinal(qibla.cardinal16)) + '</div>';
+    html += '<div style="font-size:0.86rem;opacity:0.9;margin-top:2px;">' + esc(c.name) + ' · ' + Math.round(qibla.distKm).toLocaleString() + ' ' + esc(tr('km', 'کلومیٹر')) + ' (' + Math.round(qibla.distMi).toLocaleString() + ' ' + esc(tr('mi', 'میل')) + ') ' + esc(tr('to Makkah', 'مکہ مکرمہ تک')) + '</div>';
+    html += '<div><span id="dsm-qibla-sensor-status" class="dsm-qibla-sensor-pill"></span></div>';
     html += '</div>';
 
-    // Telemetry & Quick Heading Simulator Card
+    // Celestial Telemetry Card (Heading, WMM Declination, Sun Azimuth, Moon Azimuth, Shadow & Next Rasd al-Qibla)
     html += '<div class="dsm-card">';
     html += '<div class="dsm-triple-grid" style="margin-top:0;">';
     html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(tr('Heading', 'سمت')) + '</div><div class="dsm-triple-val" id="dsm-hdg-readout">' + Math.round(heading) + '°</div></div>';
@@ -2691,7 +3721,13 @@
     html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(tr('Sun Azimuth', 'سورج کی سمت')) + '</div><div class="dsm-triple-val">' + Math.round(sun.az) + '°</div></div>';
     html += '</div>';
     html += '<div class="dsm-row-between" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--dsm-border);">';
+    html += '<span class="dsm-muted">' + esc(tr('Moon Azimuth & Phase:', 'چاند کی سمت اور روشنی:')) + '</span><strong>' + esc(moonStr) + '</strong>';
+    html += '</div>';
+    html += '<div class="dsm-row-between" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--dsm-border);">';
     html += '<span class="dsm-muted">' + esc(tr('Qibla Shadow Time:', 'قبلہ سایہ وقت:')) + '</span><strong>' + esc(shadowStr) + '</strong>';
+    html += '</div>';
+    html += '<div class="dsm-row-between" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--dsm-border);">';
+    html += '<span class="dsm-muted">' + esc(tr('Next Rasd al-Qibla:', 'اگلا رصدُ القبلہ:')) + '</span><strong style="font-size:0.86rem;">' + esc(rasdStr) + '</strong>';
     html += '</div></div>';
 
     html += '<div class="dsm-row" style="flex-wrap:wrap;">';
@@ -2717,7 +3753,7 @@
     return function () { runCleanups(); };
   }
 
-  // --- View: 'salat-masjid' (Masjid Near Me + Saved Local Masjids) ---
+  // --- View: 'salat-masjid' (Online OSM Live Search + Full 5 Jama'at Times Offline) ---
   function renderSalatMasjid(arg1, arg2) {
     runCleanups();
     injectStyles();
@@ -2729,6 +3765,57 @@
 
     var filterTag = 'all';
     var showForm = false;
+    var osmLoading = false;
+    var osmError = '';
+    var osmResults = [];
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      var R = 6371, rad = Math.PI / 180;
+      var dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+      var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function queryOverpassMasjids(lat, lon) {
+      if (osmLoading) return;
+      osmLoading = true;
+      osmError = '';
+      draw();
+      var q = '[out:json][timeout:10];(node["amenity"="place_of_worship"]["religion"="muslim"](around:6000,' + lat + ',' + lon + ');way["amenity"="place_of_worship"]["religion"="muslim"](around:6000,' + lat + ',' + lon + '););out center 20;';
+      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 8500) : null;
+      fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q), ctrl ? { signal: ctrl.signal } : {})
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (json) {
+          if (timer) clearTimeout(timer);
+          var els = (json && Array.isArray(json.elements)) ? json.elements : [];
+          var seen = {};
+          osmResults = els.map(function (el) {
+            var eLat = typeof el.lat === 'number' ? el.lat : (el.center && el.center.lat);
+            var eLon = typeof el.lon === 'number' ? el.lon : (el.center && el.center.lon);
+            var tags = el.tags || {};
+            var name = tags.name || tags['name:en'] || tags['name:ur'] || tr('Local Masjid', 'مقامی مسجد');
+            var area = [tags['addr:street'], tags['addr:suburb'], tags['addr:city']].filter(Boolean).join(', ');
+            var dist = (typeof eLat === 'number' && typeof eLon === 'number') ? haversineKm(lat, lon, eLat, eLon) : 99;
+            return { id: 'osm_' + el.id, name: name, area: area, lat: eLat, lon: eLon, distKm: dist };
+          }).filter(function (x) {
+            if (!x.name || seen[x.name]) return false;
+            seen[x.name] = true;
+            return true;
+          }).sort(function (a, b) { return a.distKm - b.distKm; }).slice(0, 12);
+          osmLoading = false;
+          if (!osmResults.length) {
+            osmError = tr('No Masjids mapped in OpenStreetMap within 6 km. Use Maps or add your local Masjid below.', '۶ کلومیٹر میں کوئی مسجد نہیں ملی۔ گوگل میپس استعمال کریں یا نیچے خود شامل کریں۔');
+          }
+          if (document.body.contains(root)) draw();
+        })
+        .catch(function () {
+          if (timer) clearTimeout(timer);
+          osmLoading = false;
+          osmError = tr('Offline or OSM busy. Open Google Maps above or manage your saved offline Masjids below.', 'آف لائن ہونے کی وجہ سے لائیو تلاش ممکن نہیں۔ نقشہ کھولیں یا نیچے محفوظ مساجد دیکھیں۔');
+          if (document.body.contains(root)) draw();
+        });
+    }
 
     function draw() {
       var c = getSalatCfg().city;
@@ -2743,9 +3830,34 @@
       var html = '<div class="dsm-wrap">';
       html += '<div class="dsm-banner-emerald">';
       html += '<div style="font-weight:700;font-size:1.05rem;margin-bottom:4px;">' + esc(tr('Find Nearby Masjids', 'قریبی مساجد تلاش کریں')) + '</div>';
-      html += '<div class="dsm-banner-sub" style="margin-bottom:12px;">' + esc(c.name) + ' · ' + esc(tr('Opens Maps app with nearby Masjids', 'قریبی مساجد نقشے میں کھولیں')) + '</div>';
-      html += '<a class="dsm-btn dsm-btn-gold" href="' + esc(mapsUrl) + '" target="_blank" rel="noopener noreferrer" style="width:100%;">' + ICONS.pin + ' ' + esc(tr('Open Nearby Masjids in Maps', 'قریبی مساجد نقشے میں کھولیں')) + '</a>';
-      html += '</div>';
+      html += '<div class="dsm-banner-sub" style="margin-bottom:12px;">' + esc(c.name) + ' · ' + esc(tr('Live OSM discovery or Maps directions', 'لائیو قریبی مساجد یا نقشے میں راستہ')) + '</div>';
+      html += '<div class="dsm-row" style="flex-wrap:wrap;">';
+      html += '<button type="button" class="dsm-btn dsm-btn-gold" id="dsm-osm-masjids" style="flex:1;min-width:170px;"' + (osmLoading ? ' disabled' : '') + '>' + ICONS.search + ' ' + esc(osmLoading ? tr('Searching OSM...', 'تلاش جاری ہے...') : tr('Find Live Nearby Masjids (Online OSM)', 'لائیو قریبی مساجد تلاش کریں')) + '</button>';
+      html += '<a class="dsm-btn" href="' + esc(mapsUrl) + '" target="_blank" rel="noopener noreferrer" style="flex:1;min-width:140px;background:rgba(255,255,255,0.12);border-color:rgba(240,207,125,0.45);color:#f6f3ea;">' + ICONS.pin + ' ' + esc(tr('Open in Maps', 'نقشے میں کھولیں')) + '</a>';
+      html += '</div></div>';
+
+      // Live OSM Results Panel
+      if (osmError) {
+        html += '<div class="dsm-card" style="padding:12px;"><div class="dsm-muted">' + esc(osmError) + '</div></div>';
+      }
+      if (osmResults.length) {
+        html += '<div class="dsm-card" style="padding:12px;">';
+        html += '<div class="dsm-row-between" style="margin-bottom:8px;"><strong>' + esc(tr('Nearby Masjids (OpenStreetMap)', 'قریبی مساجد (لائیو)')) + ' (' + osmResults.length + ')</strong>';
+        html += '<button type="button" class="dsm-clear-btn" id="dsm-osm-clear" aria-label="' + esc(tr('Close', 'بند کریں')) + '">✕</button></div>';
+        osmResults.forEach(function (r, idx) {
+          var dirUrl = (typeof r.lat === 'number' && typeof r.lon === 'number')
+            ? ('https://www.google.com/maps/search/?api=1&query=' + r.lat + ',' + r.lon)
+            : ('https://www.google.com/maps/search/' + encodeURIComponent(r.name + ' ' + c.name));
+          html += '<div style="padding:10px 0;' + (idx > 0 ? 'border-top:1px solid var(--dsm-border);' : '') + '">';
+          html += '<div class="dsm-row-between"><strong style="font-size:0.94rem;">' + esc(r.name) + '</strong><span class="dsm-source-pill">' + r.distKm.toFixed(1) + ' ' + esc(tr('km', 'کلومیٹر')) + '</span></div>';
+          if (r.area) html += '<div class="dsm-muted" style="font-size:0.8rem;margin:2px 0 6px;">' + esc(r.area) + '</div>';
+          html += '<div class="dsm-row" style="margin-top:6px;">';
+          html += '<button type="button" class="dsm-btn dsm-btn-primary dsm-btn-sm" data-save-osm="' + idx + '">' + esc(tr('+ Save Offline', '+ محفوظ کریں')) + '</button>';
+          html += '<a class="dsm-btn dsm-btn-sm" href="' + esc(dirUrl) + '" target="_blank" rel="noopener noreferrer">' + ICONS.pin + ' ' + esc(tr('Directions', 'راستہ')) + '</a>';
+          html += '</div></div>';
+        });
+        html += '</div>';
+      }
 
       // Filter Tags
       html += '<div class="dsm-chips">';
@@ -2762,7 +3874,15 @@
         html += '<form id="dsm-masjid-form" class="dsm-card dsm-col">';
         html += '<input type="text" id="dsm-m-name" class="dsm-input" required placeholder="' + esc(tr('Masjid Name (e.g. East London Mosque)', 'مسجد کا نام')) + '">';
         html += '<input type="text" id="dsm-m-area" class="dsm-input" placeholder="' + esc(tr('Area / Street (optional)', 'علاقہ / پتہ')) + '">';
-        html += '<input type="text" id="dsm-m-jumuah" class="dsm-input" placeholder="' + esc(tr("Jumu'ah Khutbah Time (e.g. 1:15 PM)", 'جمعہ کا وقت (مثلاً 1:15 PM)')) + '">';
+        html += '<div class="dsm-muted" style="font-size:0.8rem;font-weight:700;margin-top:2px;">' + esc(tr("Jama'at / Iqamah Times (Optional)", 'جماعت کے اوقات (اختیاری)')) + '</div>';
+        html += '<div class="dsm-iqamah-grid">';
+        html += '<input type="text" id="dsm-m-fajr" class="dsm-input" style="min-height:42px;padding:6px 8px;font-size:0.84rem;" placeholder="' + esc(tr('Fajr', 'فجر')) + '">';
+        html += '<input type="text" id="dsm-m-dhuhr" class="dsm-input" style="min-height:42px;padding:6px 8px;font-size:0.84rem;" placeholder="' + esc(tr('Dhuhr', 'ظہر')) + '">';
+        html += '<input type="text" id="dsm-m-asr" class="dsm-input" style="min-height:42px;padding:6px 8px;font-size:0.84rem;" placeholder="' + esc(tr('Asr', 'عصر')) + '">';
+        html += '<input type="text" id="dsm-m-maghrib" class="dsm-input" style="min-height:42px;padding:6px 8px;font-size:0.84rem;" placeholder="' + esc(tr('Maghrib', 'مغرب')) + '">';
+        html += '<input type="text" id="dsm-m-isha" class="dsm-input" style="min-height:42px;padding:6px 8px;font-size:0.84rem;" placeholder="' + esc(tr('Isha', 'عشاء')) + '">';
+        html += '<input type="text" id="dsm-m-jumuah" class="dsm-input" style="min-height:42px;padding:6px 8px;font-size:0.84rem;" placeholder="' + esc(tr("Jumu'ah", 'جمعہ')) + '">';
+        html += '</div>';
         html += '<div class="dsm-row" style="flex-wrap:wrap;">';
         html += '<label class="dsm-chip" style="cursor:pointer;"><input type="checkbox" id="dsm-m-wudu" checked> ' + esc(tr('Wudu Facility', 'وضو خانہ')) + '</label>';
         html += '<label class="dsm-chip" style="cursor:pointer;"><input type="checkbox" id="dsm-m-women"> ' + esc(tr("Women's Section", 'خواتین کا حصہ')) + '</label>';
@@ -2773,17 +3893,27 @@
 
       if (!list.length) {
         html += '<div class="dsm-card" style="text-align:center;padding:24px 14px;">';
-        html += '<p class="dsm-muted" style="margin:0;">' + esc(tr('No saved local Masjids match this filter yet. Tap "+ Add Masjid" to store your neighbourhood Masjid & Jumu\'ah times offline.', 'ابھی کوئی مقامی مسجد محفوظ نہیں۔ اپنی قریبی مسجد اور جمعہ کا وقت محفوظ کرنے کے لیے "+ مسجد شامل کریں" دبائیں۔')) + '</p>';
+        html += '<p class="dsm-muted" style="margin:0;">' + esc(tr('No saved local Masjids yet. Use "Find Live Nearby Masjids" above or tap "+ Add Masjid" to save your Masjid\'s 5 Jama\'at & Jumu\'ah times offline.', 'ابھی کوئی مقامی مسجد محفوظ نہیں۔ اوپر لائیو تلاش استعمال کریں یا "+ مسجد شامل کریں" سے پانچوں نمازوں اور جمعہ کی جماعت کے اوقات محفوظ کریں۔')) + '</p>';
         html += '</div>';
       } else {
         list.forEach(function (m) {
           var qMap = 'https://www.google.com/maps/search/' + encodeURIComponent(m.name + ' ' + (m.area || c.name));
+          var iq = m.iqamah || {};
+          var hasIq = iq.fajr || iq.dhuhr || iq.asr || iq.maghrib || iq.isha || m.jumuah;
           html += '<div class="dsm-card">';
           html += '<div class="dsm-row-between"><strong style="font-size:1.02rem;">' + esc(m.name) + '</strong>';
           html += '<button type="button" class="dsm-clear-btn" data-del-masjid="' + esc(m.id) + '" aria-label="' + esc(tr('Delete Masjid', 'حذف کریں')) + '">✕</button></div>';
           if (m.area) html += '<div class="dsm-muted" style="margin:2px 0 8px;">' + esc(m.area) + '</div>';
+          if (hasIq) {
+            html += '<div class="dsm-iqamah-grid">';
+            [['fajr', iq.fajr], ['dhuhr', iq.dhuhr], ['asr', iq.asr], ['maghrib', iq.maghrib], ['isha', iq.isha], ['jumuah', m.jumuah]].forEach(function (pair) {
+              if (!pair[1]) return;
+              var lbl = pair[0] === 'jumuah' ? tr("Jumu'ah", 'جمعہ') : prayerLabel(pair[0]);
+              html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(lbl) + '</div><div class="dsm-triple-val" style="font-size:0.84rem;">' + esc(pair[1]) + '</div></div>';
+            });
+            html += '</div>';
+          }
           html += '<div class="dsm-chips" style="margin-bottom:10px;">';
-          if (m.jumuah) html += '<span class="dsm-source-pill">' + esc(tr("Jumu'ah: ", 'جمعہ: ')) + esc(m.jumuah) + '</span>';
           if (m.wudu) html += '<span class="dsm-hukm dsm-hukm-fard">' + esc(tr('Wudu ✓', 'وضو ✓')) + '</span>';
           if (m.women) html += '<span class="dsm-hukm dsm-hukm-sunnah">' + esc(tr("Women's Section ✓", 'خواتین ✓')) + '</span>';
           html += '</div>';
@@ -2795,6 +3925,29 @@
       html += '</div>';
       root.innerHTML = html;
 
+      var osmBtn = root.querySelector('#dsm-osm-masjids');
+      if (osmBtn) osmBtn.addEventListener('click', function () { haptic(10); queryOverpassMasjids(c.lat, c.lon); });
+      var osmClr = root.querySelector('#dsm-osm-clear');
+      if (osmClr) osmClr.addEventListener('click', function () { osmResults = []; osmError = ''; draw(); });
+      root.querySelectorAll('[data-save-osm]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var item = osmResults[parseInt(b.getAttribute('data-save-osm'), 10)];
+          if (!item) return;
+          st.masjids.unshift({
+            id: 'msj_' + Date.now(),
+            name: item.name,
+            area: item.area || c.name,
+            jumuah: '',
+            iqamah: {},
+            wudu: true,
+            women: false
+          });
+          saveState();
+          haptic(14);
+          toast(tr('Saved offline: ', 'آف لائن محفوظ ہو گئی: ') + item.name);
+          draw();
+        });
+      });
       root.querySelectorAll('[data-mf]').forEach(function (b) {
         b.addEventListener('click', function () { haptic(10); filterTag = b.getAttribute('data-mf'); draw(); });
       });
@@ -2810,6 +3963,13 @@
           name: name,
           area: (root.querySelector('#dsm-m-area').value || '').trim(),
           jumuah: (root.querySelector('#dsm-m-jumuah').value || '').trim(),
+          iqamah: {
+            fajr: (root.querySelector('#dsm-m-fajr').value || '').trim(),
+            dhuhr: (root.querySelector('#dsm-m-dhuhr').value || '').trim(),
+            asr: (root.querySelector('#dsm-m-asr').value || '').trim(),
+            maghrib: (root.querySelector('#dsm-m-maghrib').value || '').trim(),
+            isha: (root.querySelector('#dsm-m-isha').value || '').trim()
+          },
           wudu: !!root.querySelector('#dsm-m-wudu').checked,
           women: !!root.querySelector('#dsm-m-women').checked
         });
@@ -2834,7 +3994,7 @@
     return function () { runCleanups(); };
   }
 
-  // --- View: 'salat-hijri' (Hijri Calendar & Sunnah Fasting) ---
+  // --- View: 'salat-hijri' (Hijri Calendar + Upcoming Countdowns + Selected Day Suhoor/Iftar) ---
   function renderSalatHijri(arg1, arg2) {
     runCleanups();
     injectStyles();
@@ -2852,13 +4012,15 @@
     var selectedKey = todayKey;
 
     function draw() {
+      var sl = getSalatCfg();
+      var c = sl.city;
       var off = st.hijriOffset || 0;
       var startJdn = hijriToJdn(viewYear, viewMonth, 1) - off;
       var nextM = viewMonth === 12 ? 1 : viewMonth + 1;
       var nextY = viewMonth === 12 ? viewYear + 1 : viewYear;
       var nextStartJdn = hijriToJdn(nextY, nextM, 1) - off;
       var daysInMonth = Math.max(29, Math.min(30, nextStartJdn - startJdn));
-      var firstDow = (startJdn + 1) % 7; // 0 = Sunday
+      var firstDow = (startJdn + 1) % 7;
 
       var mTitle = (isUr() ? HIJRI_MONTHS_UR[viewMonth] : HIJRI_MONTHS_EN[viewMonth]) + ' ' + viewYear + (isUr() ? ' ہجری' : ' AH');
       var fastedTotal = st.hijri.fastedDays.length;
@@ -2875,7 +4037,8 @@
       html += '<div class="dsm-row" style="margin-top:10px;flex-wrap:wrap;">';
       html += '<span class="dsm-banner-sub">' + esc(tr('Moon Sighting Adj:', 'چاند کی تاریخ:')) + '</span>';
       [-1, 0, 1].forEach(function (d) {
-        html += '<button type="button" class="dsm-btn dsm-btn-sm' + (off === d ? ' dsm-btn-gold' : '') + '" data-hoff="' + d + '" style="min-height:36px;padding:4px 10px;">' + (d > 0 ? '+' + d : d) + 'd</button>';
+        var dLbl = isUr() ? ((d > 0 ? '+' : '') + d + ' دن') : ((d > 0 ? '+' + d : d) + 'd');
+        html += '<button type="button" class="dsm-btn dsm-btn-sm' + (off === d ? ' dsm-btn-gold' : '') + '" data-hoff="' + d + '" style="min-height:36px;padding:4px 10px;">' + esc(dLbl) + '</button>';
       });
       html += '</div></div>';
 
@@ -2892,7 +4055,6 @@
       dows.forEach(function (w) { html += '<div class="dsm-cal-dow">' + esc(w) + '</div>'; });
       for (var e = 0; e < firstDow; e++) html += '<div class="dsm-cal-cell is-empty"></div>';
 
-      var selectedInfo = null;
       for (var hd = 1; hd <= daysInMonth; hd++) {
         var j = startJdn + (hd - 1);
         var g = jdnToGregorian(j);
@@ -2907,9 +4069,6 @@
           (gKey === selectedKey ? ' is-selected' : '') +
           (isFasted ? ' is-fasted' : '') +
           (isBeed ? ' is-beed' : '');
-        if (gKey === selectedKey) {
-          selectedInfo = { hd: hd, g: g, gKey: gKey, dow: dow, isMonThu: isMonThu, isBeed: isBeed, occ: occ, isFasted: isFasted };
-        }
         html += '<button type="button" class="' + cls + '" data-cal-day="' + gKey + '">';
         html += '<span>' + hd + '</span>';
         html += '<span class="dsm-cal-sub">' + g.day + '/' + g.month + '</span>';
@@ -2925,7 +4084,7 @@
       html += '<span style="padding:2px 8px;border-radius:8px;background:var(--dsm-emerald);color:#fff;">' + esc(tr('Fasted ✓', 'روزہ رکھا ✓')) + '</span>';
       html += '</div></div>';
 
-      // Selected Day & Hijri <-> Gregorian Date Inspector
+      // Selected Day Suhoor (Fajr) & Iftar (Maghrib) + Date Inspector
       var selParts = selectedKey.split('-');
       var sg = { year: +selParts[0], month: +selParts[1], day: +selParts[2] };
       var sh = gregorianToHijri(sg.year, sg.month, sg.day, off);
@@ -2938,12 +4097,31 @@
       if (sh.day >= 13 && sh.day <= 15) sSunnah.push(tr('Ayyam al-Beed (White Days)', 'ایامِ بیض (۱۳-۱۵)'));
       if (sOcc) sSunnah.push(tr(sOcc.en, sOcc.ur));
 
+      var selPrayerDay = null;
+      try {
+        if (Astro && typeof Astro.computePrayerDay === 'function') {
+          selPrayerDay = Astro.computePrayerDay({
+            year: sg.year, month: sg.month, day: sg.day,
+            lat: c.lat, lon: c.lon, timeZone: c.tz,
+            method: sl.method, madhab: sl.madhab, userOffsets: sl.offsets
+          });
+        }
+      } catch (_) {}
+
       html += '<div class="dsm-card">';
       html += '<div class="dsm-row-between" style="margin-bottom:8px;">';
       html += '<div><strong>' + sh.day + ' ' + esc(isUr() ? HIJRI_MONTHS_UR[sh.month] : HIJRI_MONTHS_EN[sh.month]) + ' ' + sh.year + (isUr() ? ' ہجری' : ' AH') + '</strong>';
       html += '<div class="dsm-muted">' + esc(selectedKey) + '</div></div>';
       html += '<button type="button" class="dsm-btn ' + (sFasted ? 'dsm-btn-primary' : '') + ' dsm-btn-sm" id="dsm-toggle-fast">' + (sFasted ? esc(tr('Fasted ✓', 'روزہ رکھا ✓')) : esc(tr('Mark Fasted', 'روزہ درج کریں'))) + '</button>';
       html += '</div>';
+
+      if (selPrayerDay) {
+        html += '<div class="dsm-seg" style="margin-bottom:10px;padding:8px;text-align:center;">';
+        html += '<div><div class="dsm-triple-lbl">' + esc(tr('Suhoor Ends (Fajr)', 'سحری ختم (فجر)')) + '</div><div class="dsm-triple-val">' + esc(formatMsInTz(selPrayerDay.fajr, c.tz, sl.format24)) + '</div></div>';
+        html += '<div><div class="dsm-triple-lbl">' + esc(tr('Iftar Time (Maghrib)', 'افطار (مغرب)')) + '</div><div class="dsm-triple-val">' + esc(formatMsInTz(selPrayerDay.maghrib, c.tz, sl.format24)) + '</div></div>';
+        html += '</div>';
+      }
+
       if (sSunnah.length) {
         html += '<div class="dsm-chips" style="margin-bottom:10px;">';
         sSunnah.forEach(function (s) { html += '<span class="dsm-source-pill">' + esc(s) + '</span>'; });
@@ -2953,6 +4131,20 @@
       html += '<label for="dsm-date-inspect" class="dsm-muted" style="display:block;margin-bottom:6px;font-weight:700;">' + esc(tr('Gregorian ↔ Hijri Date Inspector', 'عیسوی ↔ ہجری تاریخ تبدیل کریں')) + '</label>';
       html += '<input type="date" id="dsm-date-inspect" class="dsm-input" value="' + esc(selectedKey) + '">';
       html += '</div></div>';
+
+      // Upcoming Islamic Events & Countdowns Card
+      var upcoming = getUpcomingIslamicEvents(today, off);
+      html += '<div class="dsm-card">';
+      html += '<strong style="display:block;margin-bottom:8px;">' + esc(tr('Upcoming Islamic Events & Countdowns', 'آنے والے اہم اسلامی ایام')) + '</strong>';
+      upcoming.forEach(function (ev, i) {
+        var cdTxt = ev.days === 0 ? tr('Today', 'آج') : (ev.days === 1 ? tr('Tomorrow', 'کل') : (ev.days + ' ' + tr('days', 'دن')));
+        html += '<div class="dsm-row-between" style="padding:8px 0;' + (i > 0 ? 'border-top:1px solid var(--dsm-border);' : '') + '">';
+        html += '<div><strong class="' + (isUr() ? 'ae-ur' : '') + '" style="font-size:' + (isUr() ? '1.08rem' : '0.9rem') + ';">' + esc(tr(ev.en, ev.ur)) + '</strong>';
+        html += '<div class="dsm-muted" style="font-size:0.76rem;">' + esc(ev.gDate) + '</div></div>';
+        html += '<span class="dsm-source-pill">' + esc(cdTxt) + '</span>';
+        html += '</div>';
+      });
+      html += '</div>';
 
       html += '</div>';
       root.innerHTML = html;
@@ -3011,7 +4203,7 @@
     return function () { runCleanups(); };
   }
 
-  // --- View: 'salat-qaza' (Plate 11 Right - Compassionate Qaza-e-Umri Tracker) ---
+  // --- View: 'salat-qaza' (Compassionate Qaza-e-Umri Tracker: Clear Prayed/Undo + Pace + History) ---
   function renderSalatQaza(arg1, arg2) {
     runCleanups();
     injectStyles();
@@ -3022,12 +4214,27 @@
     if (!root) return;
     setTopbar(tr('Qaza-e-Umri', 'قضائے عمری'), { back: 'salat', product: 'salat', showSearch: false });
 
-    var showSetup = (qz.totalInitial === 0 && (qz.fajr + qz.dhuhr + qz.asr + qz.maghrib + qz.isha + qz.witr) === 0);
-    var showPinBox = false;
     var PRAYERS_6 = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'witr'];
+    var showSetup = (qz.totalInitial === 0 && PRAYERS_6.reduce(function (s, k) { return s + (qz[k] || 0); }, 0) === 0);
+    var showPinBox = false;
+
+    function recordQazaHistory(labelEn, labelUr, count) {
+      if (!Array.isArray(qz.history)) qz.history = [];
+      qz.history.unshift({
+        ts: Date.now(),
+        en: labelEn,
+        ur: labelUr,
+        count: count || 1
+      });
+      if (qz.history.length > 25) qz.history.length = 25;
+    }
+
+    function totalManualCompleted() {
+      var mc = qz.manualCompleted || {};
+      return PRAYERS_6.reduce(function (s, k) { return s + (mc[k] || 0); }, 0);
+    }
 
     function draw() {
-      // Respect optional Private PIN Lock (Qaza PIN or shared Mamulat Private PIN)
       var activePin = qz.pin || (st.mamulat && st.mamulat.privatePin) || '';
       if (activePin && !_qazaSessionUnlocked) {
         var lockHtml = '<div class="dsm-wrap"><div class="dsm-card" style="text-align:center;padding:28px 18px;">' +
@@ -3041,9 +4248,7 @@
         var pInp = root.querySelector('#dsm-pin-unlock');
         var tryUnlock = function () {
           if (pInp && pInp.value === activePin) {
-            _qazaSessionUnlocked = true;
-            haptic(15);
-            draw();
+            _qazaSessionUnlocked = true; haptic(15); draw();
           } else {
             toast(tr('Incorrect PIN', 'غلط پن'));
           }
@@ -3054,12 +4259,14 @@
       }
 
       var remaining = PRAYERS_6.reduce(function (sum, k) { return sum + (qz[k] || 0); }, 0);
+      var manualDone = totalManualCompleted();
       var baseTotal = Math.max(qz.totalInitial || 0, remaining);
-      var completed = Math.max(0, baseTotal - remaining);
-      var pct = baseTotal > 0 ? Math.min(100, Math.round((completed / baseTotal) * 100)) : 0;
+      var planDone = Math.max(0, baseTotal - remaining);
+      var totalCompleted = planDone + manualDone;
+      var pct = baseTotal > 0 ? Math.min(100, Math.round((planDone / baseTotal) * 100)) : (manualDone > 0 ? 100 : 0);
 
-      // Est. Finish date at 1 full Qaza day (6 prayers) per day
-      var daysLeft = Math.ceil(remaining / 6);
+      var pace = Math.max(1, qz.paceDaysPerDay || 1);
+      var daysLeft = Math.ceil(remaining / (6 * pace));
       var finishDt = new Date(Date.now() + daysLeft * 86400000);
       var estFinishStr = remaining === 0
         ? tr('All Set / Complete', 'مکمل')
@@ -3082,7 +4289,7 @@
       if (showPinBox) {
         html += '<div class="dsm-card">';
         html += '<div class="dsm-row-between" style="margin-bottom:8px;"><strong>' + esc(tr('Private Device PIN Lock', 'ذاتی پن لاک')) + '</strong>';
-        html += '<button type="button" class="dsm-clear-btn" id="dsm-pin-close" aria-label="Close">✕</button></div>';
+        html += '<button type="button" class="dsm-clear-btn" id="dsm-pin-close" aria-label="' + esc(tr('Close', 'بند کریں')) + '">✕</button></div>';
         html += '<div class="dsm-row">';
         html += '<input type="password" inputmode="numeric" maxlength="6" id="dsm-pin-new" class="dsm-input" placeholder="' + esc(tr('4-digit PIN (blank to remove)', '۴ ہندسوں کا پن')) + '" value="' + esc(qz.pin) + '">';
         html += '<button type="button" class="dsm-btn dsm-btn-primary" id="dsm-pin-save">' + esc(tr('Save', 'محفوظ')) + '</button>';
@@ -3096,7 +4303,6 @@
       var isFreshEmpty = (remaining === 0 && (qz.totalInitial || 0) === 0);
 
       if (isFreshEmpty) {
-        // Serene Welcoming Setup Card (no misleading 0% ring or 6 bulky zeroed cards)
         html += '<div class="dsm-card">';
         html += '<div style="text-align:center;margin-bottom:14px;">';
         html += '<span class="dsm-tile-icon" style="margin:0 auto 8px;">' + aeIcon('qaza', 'qaza') + '</span>';
@@ -3111,29 +4317,44 @@
         html += '<button type="button" class="dsm-btn dsm-btn-primary" id="dsm-qz-apply" style="width:100%;min-height:52px;">' + esc(tr('Calculate & Start Tracking', 'حساب لگائیں اور شروع کریں')) + '</button>';
         html += '</div>';
 
-        // Compact Quick Manual Controls (keeps #dsm-qz-log-day & [data-qz-done] accessible without bulky zeroed cards)
+        // Quick Manual Log (works cleanly even from 0!)
         html += '<div class="dsm-card" style="padding:12px 14px;">';
-        html += '<div class="dsm-row-between" style="margin-bottom:8px;"><span class="dsm-muted" style="font-size:0.82rem;font-weight:700;">' + esc(tr('Quick Manual Log', 'فوری دستی اندراج')) + '</span>';
-        html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-qz-log-day">' + esc(tr('+ Log 1 Full Qaza Day', '+ ۱ مکمل قضا دن')) + '</button></div>';
+        html += '<div class="dsm-row-between" style="margin-bottom:8px;"><div><span style="font-size:0.88rem;font-weight:700;">' + esc(tr('Quick Manual Log', 'فوری دستی اندراج')) + '</span>';
+        if (manualDone > 0) html += '<div class="dsm-muted" style="font-size:0.76rem;">' + esc(tr('Completed: ', 'ادا شدہ: ')) + manualDone.toLocaleString() + '</div>';
+        html += '</div>';
+        html += '<button type="button" class="dsm-btn dsm-btn-primary dsm-btn-sm" id="dsm-qz-log-day">' + esc(tr('+ Log 1 Full Qaza Day', '+ ۱ مکمل قضا دن')) + '</button></div>';
         html += '<div class="dsm-qz-mini-grid">';
         PRAYERS_6.forEach(function (pk) {
-          html += '<button type="button" class="dsm-qz-mini-btn" data-qz-done="' + pk + '" aria-label="' + esc(tr('Log 1 prayed ', 'ادا درج کریں ') + prayerLabel(pk)) + '">' + esc(prayerLabel(pk)) + ' · ' + (qz[pk] || 0) + '</button>';
+          var mcVal = (qz.manualCompleted && qz.manualCompleted[pk]) || 0;
+          html += '<button type="button" class="dsm-qz-mini-btn" data-qz-done="' + pk + '" aria-label="' + esc(tr('Log 1 prayed ', 'ادا درج کریں ') + prayerLabel(pk)) + '">' + esc(prayerLabel(pk)) + ' ✓ ' + mcVal + '</button>';
         });
         html += '</div></div>';
       } else {
         // Calm SVG Progress Ring Hero
         html += '<div class="dsm-card" style="text-align:center;">';
-        html += '<svg viewBox="0 0 130 130" style="width:136px;height:136px;display:block;margin:0 auto 8px;" aria-label="' + pct + '% Complete">' +
+        html += '<svg viewBox="0 0 130 130" style="width:136px;height:136px;display:block;margin:0 auto 8px;" aria-label="' + pct + '% ' + esc(tr('Complete', 'مکمل')) + '">' +
           '<circle cx="65" cy="65" r="52" fill="none" stroke="var(--dsm-surface-2)" stroke-width="10"/>' +
           '<circle cx="65" cy="65" r="52" fill="none" stroke="var(--dsm-emerald)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + dashOffset.toFixed(1) + '" transform="rotate(-90 65 65)"/>' +
           '<text x="65" y="62" text-anchor="middle" fill="var(--dsm-text)" font-size="22" font-weight="800">' + pct + '%</text>' +
           '<text x="65" y="80" text-anchor="middle" fill="var(--dsm-muted)" font-size="10" font-weight="600">' + esc(tr('Complete', 'مکمل')) + '</text>' +
           '</svg>';
-        html += '<div style="font-weight:700;font-size:0.96rem;">' + esc(tr('Remaining: ', 'باقی نمازیں: ')) + remaining.toLocaleString() + ' · ' + esc(tr('Logged Days: ', 'ادا شدہ دن: ')) + (qz.loggedDays || 0) + '</div>';
-        html += '<div class="dsm-muted" style="margin-top:4px;">' + esc(tr('At 1 full Qaza day/day · Est. Finish: ', 'روزانہ ۱ مکمل قضا دن کے حساب سے · متوقع تکمیل: ')) + '<strong>' + esc(estFinishStr) + '</strong></div>';
+        html += '<div class="dsm-triple-grid" style="margin:8px 0;">';
+        html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(tr('Remaining', 'باقی')) + '</div><div class="dsm-triple-val">' + remaining.toLocaleString() + '</div></div>';
+        html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(tr('Completed', 'ادا شدہ')) + '</div><div class="dsm-triple-val" style="color:var(--dsm-emerald);">' + totalCompleted.toLocaleString() + '</div></div>';
+        html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(tr('Est. Finish', 'متوقع تکمیل')) + '</div><div class="dsm-triple-val">' + esc(estFinishStr) + '</div></div>';
         html += '</div>';
 
-        // Collapsible Setup / Calculator Card (with Female Exemption Days/Month)
+        // Daily Pace Target (1 / 2 / 3 / 5 days per day)
+        html += '<div class="dsm-row-between" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--dsm-border);">';
+        html += '<span class="dsm-muted" style="font-size:0.8rem;font-weight:700;">' + esc(tr('Daily Pace Target:', 'روزانہ ہدف:')) + '</span>';
+        html += '<div class="dsm-row" style="gap:5px;">';
+        [1, 2, 3, 5].forEach(function (n) {
+          html += '<button type="button" class="dsm-chip' + (pace === n ? ' is-active' : '') + '" data-qz-pace="' + n + '" style="min-height:34px;padding:3px 10px;font-size:0.76rem;">' + n + esc(tr('d/day', ' دن')) + '</button>';
+        });
+        html += '</div></div>';
+        html += '</div>';
+
+        // Collapsible Setup / Calculator Card
         if (showSetup) {
           html += '<div class="dsm-card">';
           html += '<strong style="display:block;margin-bottom:8px;">' + esc(tr('Qaza-e-Umri Calculator', 'قضائے عمری کیلکولیٹر')) + '</strong>';
@@ -3150,17 +4371,34 @@
         html += '<button type="button" class="dsm-btn dsm-btn-primary" id="dsm-qz-log-day" style="width:100%;font-size:1rem;min-height:54px;">' +
           esc(tr('+ Log 1 Full Qaza Day (6 Prayers)', '+ ۱ مکمل قضا دن درج کریں (۶ نمازیں)')) + '</button>';
 
-        // 2x3 Per-Prayer Cards
+        // 2x3 Per-Prayer Cards with CLEAR Prayed ✓ & Undo Labels!
+        var initPerPrayer = Math.round((qz.totalInitial || 0) / 6);
         html += '<div class="dsm-qaza-grid">';
         PRAYERS_6.forEach(function (pk) {
-          var val = qz[pk] || 0;
+          var remVal = qz[pk] || 0;
+          var doneVal = Math.max(0, initPerPrayer - remVal) + ((qz.manualCompleted && qz.manualCompleted[pk]) || 0);
           html += '<div class="dsm-qaza-card">';
           html += '<strong style="font-size:0.95rem;">' + esc(prayerLabel(pk)) + '</strong>';
-          html += '<div class="dsm-qaza-num">' + val.toLocaleString() + '</div>';
-          html += '<div class="dsm-row" style="width:100%;">';
-          html += '<button type="button" class="dsm-btn dsm-btn-sm" data-qz-undo="' + pk + '" style="flex:1;" aria-label="' + esc(tr('Undo 1 ', 'واپس کریں ') + prayerLabel(pk)) + '">-1</button>';
-          html += '<button type="button" class="dsm-btn dsm-btn-primary dsm-btn-sm" data-qz-done="' + pk + '" style="flex:1;" aria-label="' + esc(tr('Log 1 prayed ', 'ادا درج کریں ') + prayerLabel(pk)) + '">+1</button>';
+          html += '<div class="dsm-qaza-num">' + remVal.toLocaleString() + '</div>';
+          html += '<div class="dsm-muted" style="font-size:0.72rem;">' + esc(tr('Remaining', 'باقی')) + ' · ' + esc(tr('Done: ', 'ادا: ')) + doneVal.toLocaleString() + '</div>';
+          html += '<div class="dsm-row" style="width:100%;gap:6px;">';
+          html += '<button type="button" class="dsm-btn dsm-btn-primary dsm-btn-sm" data-qz-done="' + pk + '" style="flex:1.25;padding:6px 8px;font-size:0.78rem;" aria-label="' + esc(tr('Mark 1 prayed ', 'ادا درج کریں ') + prayerLabel(pk)) + '">' + esc(tr('Prayed ✓', 'ادا ✓')) + '</button>';
+          html += '<button type="button" class="dsm-btn dsm-btn-sm" data-qz-undo="' + pk + '" style="flex:0.85;padding:6px 8px;font-size:0.78rem;" aria-label="' + esc(tr('Undo 1 ', 'واپس کریں ') + prayerLabel(pk)) + '">' + esc(tr('Undo', 'واپس')) + '</button>';
           html += '</div></div>';
+        });
+        html += '</div>';
+      }
+
+      // Recent Completion Log
+      if (qz.history && qz.history.length) {
+        html += '<div class="dsm-card" style="padding:12px 14px;">';
+        html += '<strong style="display:block;margin-bottom:6px;font-size:0.9rem;">' + esc(tr('Recent Qaza Log', 'حالیہ قضا اندراجات')) + '</strong>';
+        qz.history.slice(0, 6).forEach(function (entry, i) {
+          var dt = new Date(entry.ts);
+          var tm = dt.toLocaleDateString(isUr() ? 'ur-PK' : 'en-GB', { day: 'numeric', month: 'short' }) + ' · ' + formatMsInTz(entry.ts, getSalatCfg().city.tz, getSalatCfg().format24);
+          html += '<div class="dsm-row-between" style="padding:6px 0;' + (i > 0 ? 'border-top:1px solid var(--dsm-border);' : '') + 'font-size:0.82rem;">';
+          html += '<span>' + esc(tr(entry.en, entry.ur)) + '</span><span class="dsm-muted" style="font-size:0.74rem;">' + esc(tm) + '</span>';
+          html += '</div>';
         });
         html += '</div>';
       }
@@ -3192,6 +4430,14 @@
       var pinLockNow = root.querySelector('#dsm-pin-locknow');
       if (pinLockNow) pinLockNow.addEventListener('click', function () { _qazaSessionUnlocked = false; draw(); });
 
+      root.querySelectorAll('[data-qz-pace]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          haptic(8);
+          qz.paceDaysPerDay = parseInt(b.getAttribute('data-qz-pace'), 10) || 1;
+          saveState(); draw();
+        });
+      });
+
       var applyBtn = root.querySelector('#dsm-qz-apply');
       if (applyBtn) applyBtn.addEventListener('click', function () {
         var yrs = Math.max(0, parseInt(root.querySelector('#dsm-qz-yrs').value, 10) || 0);
@@ -3214,19 +4460,19 @@
 
       var logDayBtn = root.querySelector('#dsm-qz-log-day');
       if (logDayBtn) logDayBtn.addEventListener('click', function () {
-        var any = false;
+        var decremented = false;
         PRAYERS_6.forEach(function (pk) {
-          if (qz[pk] > 0) { qz[pk]--; any = true; }
+          if (qz[pk] > 0) { qz[pk]--; decremented = true; }
+          else { qz.manualCompleted[pk] = (qz.manualCompleted[pk] || 0) + 1; }
         });
-        if (any) {
-          qz.loggedDays = (qz.loggedDays || 0) + 1;
-          saveState();
-          haptic(18);
-          toast(tr('MashaAllah! 1 full Qaza day logged.', 'ماشاء اللہ! ۱ مکمل قضا دن درج ہو گیا۔'));
-          draw();
-        } else {
-          toast(tr('Set initial missed counts in Calculator first.', 'پہلے کیلکولیٹر میں قضا کی تعداد درج کریں۔'));
-        }
+        qz.loggedDays = (qz.loggedDays || 0) + 1;
+        recordQazaHistory('1 Full Qaza Day (6 Prayers)', '۱ مکمل قضا دن (۶ نمازیں)', 6);
+        saveState();
+        haptic(18);
+        toast(decremented
+          ? tr('MashaAllah! 1 full Qaza day logged.', 'ماشاء اللہ! ۱ مکمل قضا دن درج ہو گیا۔')
+          : tr('MashaAllah! 1 manual Qaza day recorded.', 'ماشاء اللہ! ۱ دستی قضا دن درج ہو گیا۔'));
+        draw();
       });
 
       root.querySelectorAll('[data-qz-done]').forEach(function (b) {
@@ -3234,17 +4480,26 @@
           var pk = b.getAttribute('data-qz-done');
           if (qz[pk] > 0) {
             qz[pk]--;
-            saveState();
-            haptic(12);
-            draw();
+          } else {
+            qz.manualCompleted[pk] = (qz.manualCompleted[pk] || 0) + 1;
           }
+          recordQazaHistory('Prayed 1 Qaza ' + PRAYER_LABELS[pk].en, '۱ قضا ' + PRAYER_LABELS[pk].ur + ' ادا کی', 1);
+          saveState();
+          haptic(12);
+          toast(prayerLabel(pk) + ' ' + tr('logged ✓', 'درج ہو گئی ✓'));
+          draw();
         });
       });
       root.querySelectorAll('[data-qz-undo]').forEach(function (b) {
         b.addEventListener('click', function () {
           var pk = b.getAttribute('data-qz-undo');
-          qz[pk] = (qz[pk] || 0) + 1;
-          if (qz.totalInitial < qz[pk] * 6) qz.totalInitial = Math.max(qz.totalInitial, PRAYERS_6.reduce(function (s, k) { return s + qz[k]; }, 0));
+          if (qz.manualCompleted && qz.manualCompleted[pk] > 0 && qz[pk] === 0 && qz.totalInitial === 0) {
+            qz.manualCompleted[pk]--;
+          } else {
+            qz[pk] = (qz[pk] || 0) + 1;
+            var sumRem = PRAYERS_6.reduce(function (s, k) { return s + (qz[k] || 0); }, 0);
+            if (qz.totalInitial < sumRem) qz.totalInitial = sumRem;
+          }
           saveState();
           haptic(10);
           draw();
@@ -3257,84 +4512,109 @@
   }
 
   // =========================================================================
-  // 7. PRODUCT 6: MASAAIL DATA & VIEWS ('masaail', 'masaail-cat')
+  // 7. PRODUCT 6: ILLUSTRATED MASAAIL & EXPANDED HANAFI FIQH ('masaail', 'masaail-cat')
   // =========================================================================
 
   var MASAAIL_CATEGORIES = [
-    { id: 'aqaaid', en: 'Aqaaid', ur: 'عقائد و ایمان', subEn: 'Beliefs & Foundations', subUr: 'توحید، رسالت و ایمان', icon: 'book', aeKey: 'aqaaid' },
-    { id: 'taharat', en: 'Taharat', ur: 'طہارت و پاکی', subEn: 'Wudu, Ghusl & Purity', subUr: 'وضو، غسل اور تیمم', icon: 'drop', aeKey: 'taharat', hasVisual: true },
-    { id: 'salat', en: 'Salat', ur: 'مسائلِ نماز', subEn: '51 Sunnahs & Rulings', subUr: '۵۱ سنتیں اور احکام', icon: 'mosque', aeKey: 'salat', hasVisual: true },
-    { id: 'tijarat', en: 'Tijarat & Mulazimat', ur: 'تجارت و ملازمت', subEn: 'Halal Trade & Work', subUr: 'حلال روزی و معاملات', icon: 'scale', aeKey: 'tijarat' },
-    { id: 'fasting', en: 'Fasting', ur: 'روزہ و اعتکاف', subEn: "Ramadan & I'tikaf", subUr: 'رمضان، قضا اور اعتکاف', icon: 'crescent', aeKey: 'fasting' },
-    { id: 'misc', en: 'Misc. Masaail', ur: 'متفرق مسائل', subEn: 'Zakat, Hajj & Nikah', subUr: 'زکوٰۃ، حج اور نکاح', icon: 'layers', aeKey: 'misc' }
+    { id: 'aqaaid', en: 'Aqaaid', ur: 'عقائد و ایمان', subEn: 'Beliefs & Foundations', subUr: 'توحید، رسالت و ایمان', icon: 'book', aeKey: 'aqaaid', art: 'art/taleem/world_iman.webp' },
+    { id: 'taharat', en: 'Taharat', ur: 'طہارت و پاکی', subEn: 'Wudu, Ghusl & Purity', subUr: 'وضو، غسل اور تیمم', icon: 'drop', aeKey: 'taharat', hasVisual: true, art: 'art/taleem/world_wudu.webp' },
+    { id: 'salat', en: 'Salat', ur: 'مسائلِ نماز', subEn: 'How to Pray & 51 Sunnahs', subUr: 'طریقۂ نماز اور ۵۱ سنتیں', icon: 'mosque', aeKey: 'salat', hasVisual: true, art: 'art/taleem/world_prayers5.webp' },
+    { id: 'tijarat', en: 'Tijarat & Mulazimat', ur: 'تجارت و ملازمت', subEn: 'Halal Trade & Work', subUr: 'حلال روزی و معاملات', icon: 'scale', aeKey: 'tijarat', art: 'art/taleem/world_zakah.webp' },
+    { id: 'fasting', en: 'Fasting', ur: 'روزہ و اعتکاف', subEn: "Ramadan & I'tikaf", subUr: 'رمضان، قضا اور اعتکاف', icon: 'crescent', aeKey: 'fasting', art: 'art/taleem/world_ramadan.webp' },
+    { id: 'misc', en: 'Misc. Masaail', ur: 'متفرق مسائل', subEn: 'Zakat, Hajj & Nikah', subUr: 'زکوٰۃ، حج اور نکاح', icon: 'layers', aeKey: 'misc', art: 'art/taleem/world_duas.webp' }
   ];
 
-  // Supplemental curated Tijarat items to enrich Tijarat & Mulazimat alongside AE_EXTRA_MASAAIL
-  var EXTRA_TIJARAT_CURATED = [
+  // 8-Step Illustrated "How to Pray Salah" using ALL 8 Editorial WebP Plates in art/taleem/
+  var SALAH_8_STEPS = [
     {
-      id: 'tij_06',
+      num: 1,
+      img: 'art/taleem/salah_01_takbir.webp',
       hukm: 'Fard',
-      source: 'Sahih al-Bukhari · Kitab al-Buyu',
-      qEn: 'Is giving full weight and measure obligatory in trade?',
-      qUr: 'کیا تجارت میں ناپ تول پورا کرنا فرض ہے؟',
-      aEn: "Yes. Fulfilling weights and measures honestly is strictly obligatory (Qur'an 83:1-3). Short-changing customers or altering product quantities without disclosure is a major sin and invalidates barakah in earnings.",
-      aUr: 'جی ہاں، ناپ تول پورا کرنا فرض ہے (سورۃ المطففین ۱-۳)۔ ناپ تول میں کمی کرنا یا مقدار چھپا کر کم دینا کبیرہ گناہ اور رزق کی بے برکتی کا سبب ہے۔'
+      titleEn: '1. Takbir-e-Tahrimah (Opening Takbir)',
+      titleUr: '۱۔ تکبیرِ تحریمہ',
+      descEn: 'Stand facing Qiblah with feet ~4 fingers apart. Raise hands to earlobes (men) or shoulders (women), palms facing Qiblah, and say Allahu Akbar without bowing the head.',
+      descUr: 'قبلہ رخ سیدھے کھڑے ہوں، دونوں پاؤں میں تقریباً چار انگل کا فاصلہ ہو۔ مرد کانوں کی لو تک اور عورتیں کندھوں تک ہاتھ اٹھا کر اللہ اکبر کہیں۔',
+      ar: 'اَللّٰهُ أَكْبَرُ'
     },
     {
-      id: 'tij_07',
+      num: 2,
+      img: 'art/taleem/salah_02_qiyam.webp',
+      hukm: 'Fard',
+      titleEn: '2. Qiyam (Standing & Recitation)',
+      titleUr: '۲۔ قیام اور قراءت',
+      descEn: 'Fold right hand over left below the navel (men) or on the chest (women), gaze at the place of Sajdah, recite Sana, Ta\'awwuz, Tasmiyah, Surah Al-Fatihah, and another Surah.',
+      descUr: 'مرد ناف کے نیچے اور عورتیں سینے پر ہاتھ باندھ کر سجدے کی جگہ نگاہ رکھیں؛ ثناء، تعوذ، تسمیہ، سورۃ الفاتحہ اور کوئی سورت تلاوت کریں۔',
+      ar: 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ'
+    },
+    {
+      num: 3,
+      img: 'art/taleem/salah_03_ruku.webp',
+      hukm: 'Fard',
+      titleEn: '3. Ruku (Bowing)',
+      titleUr: '۳۔ رکوع',
+      descEn: 'Say Allahu Akbar and bow down, grasping knees firmly with fingers spread (men) and back level with head. Gaze at the tops of your feet and recite the Ruku tasbih 3 times.',
+      descUr: 'اللہ اکبر کہتے ہوئے رکوع میں جھکیں، گھٹنوں کو مضبوطی سے پکڑیں، پیٹھ اور سر سیدھے رکھیں، پاؤں کی پشت پر نظر رکھیں اور کم از کم تین بار تسبیح پڑھیں۔',
+      ar: 'سُبْحَانَ رَبِّيَ الْعَظِيْمِ'
+    },
+    {
+      num: 4,
+      img: 'art/taleem/salah_04_qawmah.webp',
       hukm: 'Wajib',
-      source: 'Al-Hidayah · Kitab al-Qard',
-      qEn: 'What is the Hanafi ruling on delaying repayment of debt when able to pay?',
-      qUr: 'استطاعت کے باوجود قرض کی واپسی میں ٹال مٹول کرنے کا کیا حکم ہے؟',
-      aEn: 'Delaying debt repayment despite having the financial ability is Zulm (oppression) and sinful. Paying debts promptly on or before the agreed date is Wajib, and showing leniency to a genuinely struggling debtor is highly rewarded.',
-      aUr: 'وسعت اور استطاعت کے باوجود قرض واپس کرنے میں ٹال مٹول کرنا ظلم اور گناہ ہے۔ مقررہ وقت پر قرض ادا کرنا واجب ہے، اور تنگدست مقروض کو مہلت دینا بڑے اجر کا کام ہے۔'
+      titleEn: '4. Qawmah (Rising Upright)',
+      titleUr: '۴۔ قومہ (رکوع سے سیدھا کھڑا ہونا)',
+      descEn: 'Rise completely upright saying Sami\'Allahu liman hamidah (Imam/individual) and then Rabbana lakal hamd calmly before moving into Sajdah.',
+      descUr: 'سمع اللہ لمن حمدہ کہتے ہوئے بالکل سیدھے کھڑے ہو جائیں اور اطمینان سے ربنا لک الحمد کہیں۔',
+      ar: 'سَمِعَ اللّٰهُ لِمَنْ حَمِدَهُ'
     },
     {
-      id: 'tij_08',
-      hukm: 'Sunnah',
-      source: 'Radd al-Muhtar · Kitab al-Sharikah',
-      qEn: 'How should Islamic business partnerships (Sharikah / Mudarabah) be structured?',
-      qUr: 'اسلامی شراکت داری (مضاربت و شرکت) میں نفع و نقصان کا اصول کیا ہے؟',
-      aEn: 'Profit shares must be agreed upon as a clear percentage ratio (e.g. 50/50 or 60/40) rather than a fixed guaranteed monetary sum. Financial loss is borne strictly in proportion to each partner\'s invested capital.',
-      aUr: 'نفع کی تقسیم طے شدہ فیصد (مثلاً ۵۰/۵۰ یا ۶۰/۴۰) پر ہونی چاہیے، نہ کہ متعین ماہانہ رقم پر۔ اور مالی نقصان ہر شریک کے سرمائے کے تناسب سے برداشت کیا جائے گا۔'
+      num: 5,
+      img: 'art/taleem/salah_05_sujood.webp',
+      hukm: 'Fard',
+      titleEn: '5. Sujood (Prostration)',
+      titleUr: '۵۔ سجدہ',
+      descEn: 'Descend saying Allahu Akbar: knees first, then palms, then nose and forehead between the hands. Keep toes pointed to Qiblah, elbows raised off the floor (men), and recite 3 times.',
+      descUr: 'اللہ اکبر کہتے ہوئے پہلے گھٹنے، پھر ہاتھ، پھر ناک اور پیشانی زمین پر رکھیں، پاؤں کی انگلیاں قبلہ رو رکھیں اور کم از کم تین بار تسبیح پڑھیں۔',
+      ar: 'سُبْحَانَ رَبِّيَ الْأَعْلٰى'
+    },
+    {
+      num: 6,
+      img: 'art/taleem/salah_06_jalsah.webp',
+      hukm: 'Wajib',
+      titleEn: '6. Jalsah (Sitting Between Two Sujood)',
+      titleUr: '۶۔ جلسہ (دونوں سجدوں کے درمیان بیٹھنا)',
+      descEn: 'Sit calmly upright between the two prostrations with hands resting on thighs, recite the Jalsah supplication softly, then perform the second Sajdah.',
+      descUr: 'پہلے سجدے سے اٹھ کر دونوں سجدوں کے درمیان اطمینان سے بیٹھیں، ہاتھ رانوں پر رکھیں، مغفرت کی دعا پڑھیں اور پھر دوسرا سجدہ کریں۔',
+      ar: 'رَبِّ اغْفِرْ لِيْ وَارْحَمْنِيْ وَاهْدِنِيْ وَارْزُقْنِيْ'
+    },
+    {
+      num: 7,
+      img: 'art/taleem/salah_07_qadah.webp',
+      hukm: 'Fard',
+      titleEn: "7. Qa'dah (Tashahhud, Durood & Dua)",
+      titleUr: '۷۔ قعدہ (تشہد، درود اور دعا)',
+      descEn: 'Sit on the spread left foot with right foot upright (men) or both feet to the right (women). Recite At-Tahiyyat raising the right index finger at La ilaha; in final Qa\'dah recite Durood Ibrahimi & Masnoon Dua.',
+      descUr: 'بایاں پاؤں بچھا کر اس پر بیٹھیں اور دایاں کھڑا رکھیں (عورتیں دونوں پاؤں دائیں نکالیں)۔ تشہد میں لا الہ پر شہادت کی انگلی اٹھائیں اور قعدہ اخیرہ میں درود ابراہیمی و دعا پڑھیں۔',
+      ar: 'اَلتَّحِيَّاتُ لِلّٰهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ، اَلسَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ، اَلسَّلَامُ عَلَيْنَا وَعَلٰى عِبَادِ اللّٰهِ الصَّالِحِيْنَ؛ أَشْهَدُ أَنْ لَّا إِلٰهَ إِلَّا اللّٰهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُوْلُهُ'
+    },
+    {
+      num: 8,
+      img: 'art/taleem/salah_08_salaam.webp',
+      hukm: 'Wajib',
+      titleEn: '8. Salaam (Concluding Prayer)',
+      titleUr: '۸۔ سلام پھیرنا',
+      descEn: 'Turn your face first over the right shoulder saying Assalamu Alaikum wa Rahmatullah, then over the left shoulder slightly softer, intending peace upon angels and believers.',
+      descUr: 'پہلے دائیں کندھے اور پھر بائیں کندھے کی طرف چہرہ پھیر کر السلام علیکم ورحمۃ اللہ کہیں، اور فرشتوں و نمازیوں پر سلامتی کی نیت کریں۔',
+      ar: 'اَلسَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ'
     }
   ];
 
-  // Interactive Visual Steps data for Taharat
-  var TAHARAT_VISUAL_SECTIONS = [
-    {
-      titleEn: 'Wudu (Ablution) - 4 Fard & Complete Sunnah Sequence',
-      titleUr: 'وضو کا مسنون طریقہ - ۴ فرائض اور مکمل سنتیں',
-      steps: [
-        { num: 1, hukm: 'Sunnah', en: 'Make Niyyah (intention) and recite Bismillah', ur: 'نیت کریں اور بسم اللہ پڑھیں', ar: 'بِسْمِ اللّٰهِ الْعَظِيْمِ وَالْحَمْدُ لِلّٰهِ عَلٰى دِيْنِ الْإِسْلَامِ' },
-        { num: 2, hukm: 'Sunnah', en: 'Wash both hands up to the wrists 3 times (interlacing fingers)', ur: 'دونوں ہاتھ گٹوں تک ۳ مرتبہ دھوئیں اور انگلیوں کا خلال کریں' },
-        { num: 3, hukm: 'Sunnah', en: 'Rinse the mouth 3 times thoroughly (use Miswak if available)', ur: '۳ مرتبہ کلی کریں اور مسواک کریں' },
-        { num: 4, hukm: 'Sunnah', en: 'Sniff water into nostrils 3 times and clean with left hand', ur: 'ناک میں ۳ مرتبہ پانی چڑھائیں اور بائیں ہاتھ سے صاف کریں' },
-        { num: 5, hukm: 'Fard', en: 'FARD 1: Wash entire face from hairline to chin and ear to ear (3x)', ur: 'فرض ۱: پورا چہرہ پیشانی کے بالوں سے ٹھوڑی کے نیچے تک اور ایک کان کی لو سے دوسرے کان تک ۳ بار دھوئیں' },
-        { num: 6, hukm: 'Fard', en: 'FARD 2: Wash both arms including elbows thoroughly (right then left, 3x)', ur: 'فرض ۲: دونوں ہاتھ کہنیوں سمیت ۳ بار دھوئیں (پہلے دایاں پھر بایاں)' },
-        { num: 7, hukm: 'Fard', en: 'FARD 3: Masah (wipe) over at least one-fourth of the head (Sunnah: full head + ears + nape once)', ur: 'فرض ۳: کم از کم چوتھائی سر کا مسح (سنت: پورے سر، کانوں اور گردن کا مسح)' },
-        { num: 8, hukm: 'Fard', en: 'FARD 4: Wash both feet including ankles thoroughly (right then left, 3x, interlacing toes)', ur: 'فرض ۴: دونوں پاؤں ٹخنوں سمیت ۳ بار دھوئیں اور انگلیوں کا خلال کریں' },
-        { num: 9, hukm: 'Sunnah', en: 'Recite the Masnoon Dua after Wudu', ur: 'وضو کے بعد کی مسنون دعا پڑھیں', ar: 'أَشْهَدُ أَنْ لَّاۤ إِلٰهَ إِلَّا اللّٰهُ وَحْدَهٗ لَا شَرِيْكَ لَهٗ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهٗ وَرَسُوْلُهٗ ۝ اَللّٰهُمَّ اجْعَلْنِيْ مِنَ التَّوَّابِيْنَ وَاجْعَلْنِيْ مِنَ الْمُتَطَهِّرِيْنَ' }
-      ]
-    },
-    {
-      titleEn: 'Ghusl (Ritual Bath) - 3 Fard Essentials (Hanafi)',
-      titleUr: 'غسل کے ۳ فرائض (فقہ حنفی)',
-      steps: [
-        { num: 1, hukm: 'Fard', en: 'FARD 1 (Madmadah): Rinse the mouth thoroughly so water reaches every part', ur: 'فرض ۱: کلی کرنا کہ پورے منہ میں پانی پہنچ جائے' },
-        { num: 2, hukm: 'Fard', en: 'FARD 2 (Istinshaq): Draw water into the nostrils up to the soft bone', ur: 'فرض ۲: ناک کی نرم ہڈی تک پانی پہنچانا' },
-        { num: 3, hukm: 'Fard', en: 'FARD 3: Pour water over the entire body so not even a hair-breadth remains dry', ur: 'فرض ۳: پورے جسم پر اس طرح پانی بہانا کہ بال برابر جگہ بھی خشک نہ رہے' }
-      ]
-    },
-    {
-      titleEn: 'Tayammum (Dry Ablution When Water Is Unavailable)',
-      titleUr: 'تیمم کا طریقہ (پانی نہ ملنے یا عذر کی صورت میں)',
-      steps: [
-        { num: 1, hukm: 'Fard', en: 'FARD 1: Make Niyyah (intention) of Tayammum for purity/Salah', ur: 'فرض ۱: پاکی یا نماز کے لیے تیمم کی نیت کرنا' },
-        { num: 2, hukm: 'Fard', en: 'FARD 2: Strike both palms on pure earth/stone, shake off excess, and wipe the entire face', ur: 'فرض ۲: پاک مٹی یا پتھر پر دونوں ہاتھ مار کر جھاڑیں اور پورے چہرے کا مسح کریں' },
-        { num: 3, hukm: 'Fard', en: 'FARD 3: Strike palms a second time and wipe both arms completely including the elbows', ur: 'فرض ۳: دوسری بار ہاتھ مار کر دونوں بازوؤں کا کہنیوں سمیت مسح کریں' }
-      ]
-    }
+  // Fallback Taharat Visual Steps if TALEEM_GUIDES hasn't loaded yet
+  var FALLBACK_TAHARAT_WUDU = [
+    { num: 1, ruling: 'Sunnah', titleEn: 'Intention (Niyyah) & Bismillah', titleUr: 'نیت اور بسم اللہ پڑھنا', descEn: 'Make sincere intention for Wudu and begin with Bismillah.', descUr: 'وضو کی نیت کر کے بسم اللہ پڑھیں۔', ar: 'بِسْمِ اللّٰهِ الْعَظِيْمِ وَالْحَمْدُ لِلّٰهِ عَلٰى دِيْنِ الْإِسْلَامِ' },
+    { num: 5, ruling: 'Fard', titleEn: 'Wash Entire Face (3x) - Fard #1', titleUr: 'پورا چہرہ دھونا (فرض ۱)', descEn: 'Wash from hairline to below chin and earlobe to earlobe.', descUr: 'پیشانی کے بالوں سے ٹھوڑی تک اور ایک کان سے دوسرے کان تک پورا چہرہ دھوئیں۔' },
+    { num: 6, ruling: 'Fard', titleEn: 'Wash Both Arms Including Elbows - Fard #2', titleUr: 'دونوں بازو کہنیوں سمیت دھونا (فرض ۲)', descEn: 'Wash right arm then left arm thoroughly including elbows.', descUr: 'پہلے دایاں اور پھر بایاں ہاتھ کہنیوں سمیت دھوئیں۔' },
+    { num: 7, ruling: 'Fard', titleEn: 'Masah of Head & Ears - Fard #3', titleUr: 'سر کا مسح (فرض ۳)', descEn: 'Wiping 1/4 of head is Fard; entire head and ears once is Sunnah.', descUr: 'چوتھائی سر کا مسح فرض اور پورے سر و کانوں کا مسح سنت ہے۔' },
+    { num: 8, ruling: 'Fard', titleEn: 'Wash Both Feet Including Ankles - Fard #4', titleUr: 'دونوں پاؤں ٹخنوں سمیت دھونا (فرض ۴)', descEn: 'Wash right then left foot including ankles and between toes.', descUr: 'پہلے دایاں پھر بایاں پاؤں ٹخنوں سمیت دھوئیں اور خلال کریں۔' }
   ];
 
   var _masaailCache = null;
@@ -3348,18 +4628,29 @@
       if (/salah|prayer|qiblah|adhan|iqamah|congregation|ruku|sajdah|wazifah/.test(t)) return 'salat';
       return 'aqaaid';
     }
-    // ibadat chapters
     if (/fasting|roza|ramadan|moon sighting|i'tikaf|kaffarah|missed fasts|niyyah.*fast/.test(t)) return 'fasting';
     if (/zakah|nisab|sadaqah|vow|nadhr|hajj|nikah/.test(t)) return 'misc';
     if (/wudu|ghusl|masah|impurity|najasat|istinja|water|wells|tayammum|first condition|purity of clothes|purity of the place/.test(t)) return 'taharat';
     return 'salat';
   }
 
-  function detectHukm(chTitle, qEn, aEn) {
-    var s = ((chTitle || '') + ' ' + (qEn || '') + ' ' + (aEn || '')).toLowerCase();
-    if (/\bfard\b|\bfara['’]?id\b|\bobligatory\b|\bpillar\b|\barkan\b|\bcondition\b/.test(s)) return 'Fard';
-    if (/\bwajib\b|\bwajibat\b|\bnecessary\b|\bwitr\b|\bkaffarah\b|\bsadaqah al-fitr\b|\bsajdah sahw\b/.test(s)) return 'Wajib';
-    if (/\bsunnah\b|\bmustahabb\b|\brecommended\b|\bdesirable\b|\bnafl\b|\btarawih\b/.test(s)) return 'Sunnah';
+  // Fixed detectHukm(): never misclassifies "not obligatory" or Aqaaid entries as FARD!
+  function detectHukm(cat, chTitle, qEn, aEn) {
+    if (cat === 'aqaaid') return 'Aqidah';
+    var raw = ((chTitle || '') + ' ' + (qEn || '') + ' ' + (aEn || '')).toLowerCase();
+    // Remove negated obligations before keyword detection
+    var s = raw
+      .replace(/\bnot\s+(be\s+)?(fard|obligatory|wajib|necessary|compulsory|required|a\s+condition|a\s+pillar)\b/g, ' ')
+      .replace(/\bneither\s+fard\s+nor\s+wajib\b/g, ' ')
+      .replace(/\bno\s+obligation\b/g, ' ')
+      .replace(/\bwithout\s+being\s+(fard|obligatory|wajib)\b/g, ' ');
+    var chLow = (chTitle || '').toLowerCase();
+    if (/\bfard\b|\bfara['’]?id\b|\barkan\b|\bconditions?\s+of\b/.test(chLow)) return 'Fard';
+    if (/\bwajib\b|\bwajibat\b|\bsajdah\s+sahw\b|\bwitr\b|\bkaffarah\b|\bsadaqah\s+al-fitr\b/.test(chLow)) return 'Wajib';
+    if (/\bsunnah\b|\bmustahabb\b|\bnafl\b|\btarawih\b/.test(chLow)) return 'Sunnah';
+    if (/\b(is|are)\s+(fard|obligatory)\b|\bfara['’]?id\b/.test(s)) return 'Fard';
+    if (/\b(is|are)\s+(wajib|necessary)\b|\bwajibat\b|\bsajdah\s+sahw\b/.test(s)) return 'Wajib';
+    if (/\b(is|are)\s+(sunnah|mustahabb|recommended|desirable)\b|\bsunnah\b/.test(s)) return 'Sunnah';
     return 'Ruling';
   }
 
@@ -3367,7 +4658,7 @@
     if (_masaailCache) return _masaailCache;
     var out = [];
 
-    // 1. All 684 Taleem-ul-Islam Q&As
+    // 1. All 684 Taleem-ul-Islam Q&As (preserving Part, Chapter ID & Book Page for Footnotes!)
     var tc = global.TALEEM_CURRICULUM;
     if (tc && Array.isArray(tc.chapters)) {
       tc.chapters.forEach(function (ch) {
@@ -3380,10 +4671,15 @@
           var ptsUr = Array.isArray(it.pointsUr) ? it.pointsUr : [];
           var fullAEn = cleanDash(it.aEn || '') + (ptsEn.length ? ('\n' + ptsEn.map(function (p, i) { return (i + 1) + '. ' + cleanDash(p); }).join('\n')) : '');
           var fullAUr = cleanDash(it.aUr || '') + (ptsUr.length ? ('\n' + ptsUr.map(function (p, i) { return (i + 1) + '. ' + cleanDash(p); }).join('\n')) : '');
+          var partNum = it.part || ch.part || 1;
+          var pageNum = it.bookPage || ch.pageStart || 0;
           out.push({
             id: it.id || ('qa_' + out.length),
             cat: cat,
-            hukm: detectHukm(ch.titleEn, it.qEn, it.aEn),
+            hukm: detectHukm(cat, ch.titleEn, it.qEn, it.aEn),
+            part: partNum,
+            chapterId: ch.id || '',
+            bookPage: pageNum,
             chapterEn: cleanDash(ch.titleEn || ''),
             chapterUr: cleanDash(ch.titleUr || ''),
             qEn: cleanDash(it.qEn || ''),
@@ -3391,31 +4687,15 @@
             aEn: fullAEn.trim(),
             aUr: fullAUr.trim(),
             arBlocks: arList,
-            source: 'Taleem-ul-Islam · Part ' + (it.part || ch.part || 1) + (it.bookPage ? (' (p. ' + it.bookPage + ')') : '')
+            source: 'Taleem-ul-Islam · Part ' + partNum + (pageNum ? (' (p. ' + pageNum + ')') : ''),
+            sourceUr: 'تعلیم الاسلام · حصہ ' + partNum + (pageNum ? (' (صفحہ ' + pageNum + ')') : '')
           });
         });
       });
     }
 
-    // 2. Merge 51 Hanafi Sunnahs of Salah into 'salat'
-    var s51 = Array.isArray(global.AE_SUNNAHS_51) ? global.AE_SUNNAHS_51 : [];
-    s51.forEach(function (s) {
-      out.push({
-        id: 'sunnah51_' + s.num,
-        cat: 'salat',
-        hukm: s.hukm || 'Sunnah',
-        chapterEn: '51 Sunnahs of Salah · ' + cleanDash(s.stage || ''),
-        chapterUr: 'نماز کی ۵۱ سنتیں',
-        qEn: 'Salah Sunnah #' + s.num + ' (' + cleanDash(s.stage || '') + ')',
-        qUr: 'نماز کی سنت #' + s.num,
-        aEn: cleanDash(s.en || ''),
-        aUr: cleanDash(s.ur || ''),
-        arBlocks: [],
-        source: '51 Verified Hanafi Sunnahs of Salah · Classical Fiqh'
-      });
-    });
-
-    // 3. Merge AE_EXTRA_MASAAIL (tijarat, fasting, misc) + curated Tijarat
+    // 2. Merge AE_EXTRA_MASAAIL (30 Tijarat, 7 Fasting, 33 Misc incl. Hajj & Nikah)
+    // NOTE: 51 Sunnahs are kept cleanly in Salat Visual Steps (no synthetic "Salah Sunnah #1" fake Q&As!)
     var ext = global.AE_EXTRA_MASAAIL || {};
     ['tijarat', 'fasting', 'misc'].forEach(function (k) {
       var arr = Array.isArray(ext[k]) ? ext[k] : [];
@@ -3424,30 +4704,19 @@
           id: it.id,
           cat: k,
           hukm: it.hukm || 'Ruling',
-          chapterEn: k.charAt(0).toUpperCase() + k.slice(1),
-          chapterUr: '',
+          part: 0,
+          chapterId: '',
+          bookPage: 0,
+          chapterEn: cleanDash(it.chapterEn || (k.charAt(0).toUpperCase() + k.slice(1))),
+          chapterUr: cleanDash(it.chapterUr || ''),
           qEn: cleanDash(it.qEn || ''),
           qUr: cleanDash(it.qUr || ''),
           aEn: cleanDash(it.aEn || ''),
           aUr: cleanDash(it.aUr || ''),
           arBlocks: [],
-          source: cleanDash(it.source || 'Classical Hanafi Fiqh')
+          source: cleanDash(it.source || 'Classical Hanafi Fiqh'),
+          sourceUr: cleanDash(it.sourceUr || localizeSource(it.source || 'کلاسیکی فقہ حنفی'))
         });
-      });
-    });
-    EXTRA_TIJARAT_CURATED.forEach(function (it) {
-      out.push({
-        id: it.id,
-        cat: 'tijarat',
-        hukm: it.hukm,
-        chapterEn: 'Tijarat & Mulazimat',
-        chapterUr: 'تجارت اور ملازمت',
-        qEn: cleanDash(it.qEn),
-        qUr: cleanDash(it.qUr),
-        aEn: cleanDash(it.aEn),
-        aUr: cleanDash(it.aUr),
-        arBlocks: [],
-        source: cleanDash(it.source)
       });
     });
 
@@ -3455,14 +4724,45 @@
     return out;
   }
 
+  function findFootnotesForItem(it) {
+    var guides = global.TALEEM_GUIDES;
+    if (!guides || !Array.isArray(guides.footnotes) || !it || !it.chapterId) return [];
+    var exact = guides.footnotes.filter(function (fn) {
+      return fn.chapterId === it.chapterId && (!it.bookPage || !fn.bookPage || fn.bookPage === it.bookPage);
+    });
+    if (exact.length) return exact;
+    return guides.footnotes.filter(function (fn) { return fn.chapterId === it.chapterId; }).slice(0, 2);
+  }
+
   function hukmBadgeHtml(hukm) {
     var h = (hukm || 'Ruling').toLowerCase();
-    var cls = h === 'fard' ? 'dsm-hukm-fard' : (h === 'wajib' ? 'dsm-hukm-wajib' : (h === 'sunnah' ? 'dsm-hukm-sunnah' : 'dsm-hukm-ruling'));
-    var lbl = h === 'fard' ? tr('FARD', 'فرض') : (h === 'wajib' ? tr('WAJIB', 'واجب') : (h === 'sunnah' ? tr('SUNNAH', 'سنت') : tr('RULING', 'مسئلہ')));
+    var cls = h === 'fard' ? 'dsm-hukm-fard'
+      : (h === 'wajib' ? 'dsm-hukm-wajib'
+      : (h === 'sunnah' || h === 'mustahab' ? 'dsm-hukm-sunnah'
+      : (h === 'aqidah' ? 'dsm-hukm-aqidah' : 'dsm-hukm-ruling')));
+    var lbl = h === 'fard' ? tr('FARD', 'فرض')
+      : (h === 'wajib' ? tr('WAJIB', 'واجب')
+      : (h === 'sunnah' ? tr('SUNNAH', 'سنت')
+      : (h === 'mustahab' ? tr('MUSTAHAB', 'مستحب')
+      : (h === 'aqidah' ? tr('AQIDAH', 'عقیدہ') : tr('RULING', 'مسئلہ')))));
     return '<span class="dsm-hukm ' + cls + '">' + esc(lbl) + '</span>';
   }
 
-  // --- View: 'masaail' (Product 6 Hub) ---
+  function localizeSunnahStage(stageEn) {
+    if (!isUr()) return cleanDash(stageEn || '');
+    var map = {
+      'Qiyam & Takbir': 'قیام و تکبیر',
+      'Ruku': 'رکوع',
+      'Qawmah': 'قومہ',
+      'Sajdah': 'سجدہ',
+      'Jalsah': 'جلسہ',
+      "Qa'dah & Tashahhud": 'قعدہ و تشہد',
+      'Salam': 'سلام'
+    };
+    return map[stageEn] || stageEn;
+  }
+
+  // --- View: 'masaail' (Product 6 Hub + 8-Tier Rulings Ladder & 24-Term Fiqh Glossary) ---
   function renderMasaailHub(arg1, arg2) {
     runCleanups();
     injectStyles();
@@ -3475,20 +4775,26 @@
     var allItems = buildAllMasaail();
     var query = '';
     var expandedId = '';
+    var refTab = ''; // '' | 'ladder' | 'glossary'
+    var glossQ = '';
     var counts = {};
     MASAAIL_CATEGORIES.forEach(function (c) { counts[c.id] = 0; });
     allItems.forEach(function (it) { if (counts[it.cat] !== undefined) counts[it.cat]++; });
+
+    ensureTaleemGuides().then(function () {
+      if (document.body.contains(root) && refTab) updateRefPanel();
+    });
 
     // Mount static shell once so #dsm-ms-q NEVER loses focus on Android WebView IME
     var shellHtml = '<div class="dsm-wrap">';
     shellHtml += '<div class="dsm-search-box">';
     shellHtml += '<span style="color:var(--dsm-muted);display:inline-flex">' + ICONS.search + '</span>';
-    shellHtml += '<input id="dsm-ms-q" class="dsm-search-input" type="search" value="" placeholder="' + esc(tr('Search rulings, Wudu, Salah, Fasting...', 'مسائل تلاش کریں (وضو، نماز، روزہ، زکوٰۃ...)')) + '" aria-label="' + esc(tr('Search Hanafi Masaail', 'مسائل تلاش کریں')) + '">';
-    shellHtml += '<button type="button" id="dsm-ms-clear" class="dsm-clear-btn" aria-label="Clear" hidden>✕</button>';
+    shellHtml += '<input id="dsm-ms-q" data-ms-search="1" class="dsm-search-input" type="search" value="" placeholder="' + esc(tr('Search rulings, Wudu, Salah, Hajj, Nikah, Riba...', 'مسائل تلاش کریں (وضو، نماز، حج، نکاح، سود...)')) + '" aria-label="' + esc(tr('Search Hanafi Masaail', 'مسائل تلاش کریں')) + '">';
+    shellHtml += '<button type="button" id="dsm-ms-clear" class="dsm-clear-btn" aria-label="' + esc(tr('Clear', 'صاف کریں')) + '" hidden>✕</button>';
     shellHtml += '</div>';
     shellHtml += '<div id="dsm-ms-results"></div>';
 
-    // Signature 6-Tile Sanctuary Grid (2x3 centered)
+    // Signature 6-Tile Sanctuary Grid
     shellHtml += '<div class="dsm-grid-6 dsm-tile-grid">';
     MASAAIL_CATEGORIES.forEach(function (c) {
       shellHtml += '<button type="button" class="dsm-tile" data-ms-cat="' + c.id + '">';
@@ -3498,6 +4804,17 @@
       shellHtml += '<span class="dsm-tile-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(tr(c.subEn, c.subUr)) + '</span>';
       shellHtml += '</button>';
     });
+    shellHtml += '</div>';
+
+    // Fiqh Reference Hub: 8-Tier Hanafi Rulings Ladder & 24-Term Fiqh Glossary
+    shellHtml += '<div class="dsm-card" style="padding:14px;">';
+    shellHtml += '<div class="dsm-row-between" style="margin-bottom:10px;"><strong style="font-size:0.96rem;">' + esc(tr('Hanafi Fiqh Reference Library', 'فقہ حنفی حوالہ جات')) + '</strong>';
+    shellHtml += '<span class="dsm-muted" style="font-size:0.76rem;">' + esc(tr('Rulings & Glossary', 'احکام اور اصطلاحات')) + '</span></div>';
+    shellHtml += '<div class="dsm-row" style="flex-wrap:wrap;">';
+    shellHtml += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-ref-ladder" style="flex:1;min-width:140px;">' + esc(tr('8-Tier Rulings Ladder', 'احکام کے ۸ درجات')) + '</button>';
+    shellHtml += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-ref-glossary" style="flex:1;min-width:140px;">' + esc(tr('24-Term Fiqh Glossary', '۲۴ فقہی اصطلاحات')) + '</button>';
+    shellHtml += '</div>';
+    shellHtml += '<div id="dsm-ref-panel" style="margin-top:10px;"></div>';
     shellHtml += '</div>';
 
     // Footer Attribution
@@ -3511,6 +4828,75 @@
     var qInp = root.querySelector('#dsm-ms-q');
     var clr = root.querySelector('#dsm-ms-clear');
     var resBox = root.querySelector('#dsm-ms-results');
+    var refPanel = root.querySelector('#dsm-ref-panel');
+    var ladderBtn = root.querySelector('#dsm-ref-ladder');
+    var glossBtn = root.querySelector('#dsm-ref-glossary');
+
+    function updateRefPanel() {
+      if (ladderBtn) ladderBtn.className = 'dsm-btn dsm-btn-sm' + (refTab === 'ladder' ? ' dsm-btn-primary' : '');
+      if (glossBtn) glossBtn.className = 'dsm-btn dsm-btn-sm' + (refTab === 'glossary' ? ' dsm-btn-primary' : '');
+      if (!refPanel) return;
+      if (!refTab) { refPanel.innerHTML = ''; return; }
+      var guides = global.TALEEM_GUIDES;
+      if (!guides) {
+        refPanel.innerHTML = '<div class="dsm-muted">' + esc(tr('Loading Fiqh reference...', 'حوالہ جات لوڈ ہو رہے ہیں...')) + '</div>';
+        return;
+      }
+      if (refTab === 'ladder') {
+        var rows = Array.isArray(guides.rulingsLadder) ? guides.rulingsLadder : [];
+        refPanel.innerHTML = rows.map(function (r, idx) {
+          var badgeTone = r.tone === 'fard' ? 'Fard' : (r.tone === 'wajib' ? 'Wajib' : 'Sunnah');
+          return '<div style="padding:10px 0;' + (idx > 0 ? 'border-top:1px solid var(--dsm-border);' : '') + '">' +
+            '<div class="dsm-row-between" style="margin-bottom:4px;"><strong>' + esc(cleanDash(r.term)) + '</strong>' + hukmBadgeHtml(badgeTone) + '</div>' +
+            (isUr()
+              ? '<div class="ae-ur" dir="rtl" lang="ur" style="font-size:1.15rem;">' + esc(cleanDash(r.ur)) + '</div><div class="dsm-muted" style="font-size:0.82rem;margin-top:2px;">' + esc(cleanDash(r.en)) + '</div>'
+              : '<div style="font-size:0.88rem;line-height:1.55;">' + esc(cleanDash(r.en)) + '</div><div class="ae-ur" dir="rtl" lang="ur" style="font-size:1.12rem;color:var(--dsm-muted);margin-top:2px;">' + esc(cleanDash(r.ur)) + '</div>') +
+            '</div>';
+        }).join('');
+      } else if (refTab === 'glossary') {
+        var gl = Array.isArray(guides.glossary) ? guides.glossary : [];
+        var qg = glossQ.trim().toLowerCase();
+        var shown = gl.filter(function (g) {
+          return !qg || (g.term + ' ' + g.ur + ' ' + g.en).toLowerCase().indexOf(qg) !== -1;
+        });
+        var gHtml = '<input type="search" id="dsm-gloss-q" class="dsm-input" style="min-height:42px;margin-bottom:8px;" value="' + esc(glossQ) + '" placeholder="' + esc(tr('Filter 24 Fiqh terms...', 'اصطلاح تلاش کریں...')) + '">';
+        gHtml += '<div id="dsm-gloss-list">' + shown.map(function (g, idx) {
+          return '<div style="padding:8px 0;' + (idx > 0 ? 'border-top:1px solid var(--dsm-border);' : '') + '">' +
+            '<div class="dsm-row-between"><strong>' + esc(cleanDash(g.term)) + '</strong><span class="ae-ur" dir="rtl" lang="ur" style="font-size:1.14rem;color:var(--dsm-gold);">' + esc(cleanDash(g.ur)) + '</span></div>' +
+            '<div class="dsm-muted" style="font-size:0.84rem;line-height:1.5;margin-top:2px;">' + esc(cleanDash(g.en)) + '</div></div>';
+        }).join('') + '</div>';
+        refPanel.innerHTML = gHtml;
+        var gInp = refPanel.querySelector('#dsm-gloss-q');
+        if (gInp) {
+          gInp.addEventListener('input', function () {
+            glossQ = gInp.value;
+            var listEl = refPanel.querySelector('#dsm-gloss-list');
+            var q2 = glossQ.trim().toLowerCase();
+            var flt = gl.filter(function (g) { return !q2 || (g.term + ' ' + g.ur + ' ' + g.en).toLowerCase().indexOf(q2) !== -1; });
+            if (listEl) {
+              listEl.innerHTML = flt.map(function (g, idx) {
+                return '<div style="padding:8px 0;' + (idx > 0 ? 'border-top:1px solid var(--dsm-border);' : '') + '">' +
+                  '<div class="dsm-row-between"><strong>' + esc(cleanDash(g.term)) + '</strong><span class="ae-ur" dir="rtl" lang="ur" style="font-size:1.14rem;color:var(--dsm-gold);">' + esc(cleanDash(g.ur)) + '</span></div>' +
+                  '<div class="dsm-muted" style="font-size:0.84rem;line-height:1.5;margin-top:2px;">' + esc(cleanDash(g.en)) + '</div></div>';
+              }).join('') || '<div class="dsm-muted">' + esc(tr('No terms matched.', 'کوئی اصطلاح نہیں ملی۔')) + '</div>';
+            }
+          });
+        }
+      }
+    }
+
+    if (ladderBtn) ladderBtn.addEventListener('click', function () {
+      haptic(8);
+      refTab = refTab === 'ladder' ? '' : 'ladder';
+      ensureTaleemGuides().then(updateRefPanel);
+      updateRefPanel();
+    });
+    if (glossBtn) glossBtn.addEventListener('click', function () {
+      haptic(8);
+      refTab = refTab === 'glossary' ? '' : 'glossary';
+      ensureTaleemGuides().then(updateRefPanel);
+      updateRefPanel();
+    });
 
     function updateMsResults() {
       if (clr) clr.hidden = !query;
@@ -3518,24 +4904,27 @@
       var q = query.trim().toLowerCase();
       if (!q) { resBox.innerHTML = ''; return; }
       var matches = allItems.filter(function (it) {
-        return (it.qEn + ' ' + it.qUr + ' ' + it.aEn + ' ' + it.aUr + ' ' + it.chapterEn + ' ' + it.source).toLowerCase().indexOf(q) !== -1;
+        return (it.qEn + ' ' + it.qUr + ' ' + it.aEn + ' ' + it.aUr + ' ' + it.chapterEn + ' ' + it.chapterUr + ' ' + it.source).toLowerCase().indexOf(q) !== -1;
       });
       var rHtml = '<div class="dsm-card" style="padding:12px;">';
       rHtml += '<div class="dsm-row-between" style="margin-bottom:8px;"><strong>' + esc(tr('Matching Rulings', 'متعلقہ مسائل')) + ' (' + matches.length + ')</strong></div>';
       if (!matches.length) {
-        rHtml += '<p class="dsm-muted" style="margin:4px 0;">' + esc(tr('No rulings matched your search. Try Wudu, Riba, Qasr, Zakat, or Sunnah.', 'کوئی مسئلہ نہیں ملا۔ وضو، نماز، سود، قصر یا زکوٰۃ تلاش کریں۔')) + '</p>';
+        rHtml += '<p class="dsm-muted" style="margin:4px 0;">' + esc(tr('No rulings matched your search. Try Wudu, Riba, Qasr, Hajj, Nikah, or Zakat.', 'کوئی مسئلہ نہیں ملا۔ وضو، نماز، سود، حج، نکاح یا زکوٰۃ تلاش کریں۔')) + '</p>';
       } else {
-        matches.slice(0, 15).forEach(function (it) {
+        matches.slice(0, 16).forEach(function (it) {
           var isOpen = expandedId === it.id;
           rHtml += '<div style="border:1px solid var(--dsm-border);border-radius:14px;padding:12px;margin-bottom:8px;background:var(--dsm-surface-2);">';
           rHtml += '<button type="button" data-ms-exp="' + esc(it.id) + '" style="width:100%;border:0;background:transparent;text-align:start;color:var(--dsm-text);cursor:pointer;padding:0;">';
-          rHtml += '<div class="dsm-row-between" style="margin-bottom:4px;">' + hukmBadgeHtml(it.hukm) + '<span class="dsm-muted" style="font-size:0.75rem;">' + esc(it.source) + '</span></div>';
+          rHtml += '<div class="dsm-row-between" style="margin-bottom:4px;">' + hukmBadgeHtml(it.hukm) + '<span class="dsm-muted" style="font-size:0.75rem;">' + esc(isUr() ? (it.sourceUr || localizeSource(it.source)) : it.source) + '</span></div>';
           rHtml += '<strong class="' + (isUr() ? 'ae-ur' : '') + '" style="display:block;font-size:' + (isUr() ? '1.18rem' : '0.95rem') + ';">' + esc(tr(it.qEn, it.qUr)) + '</strong>';
+          if (!isOpen) {
+            rHtml += '<div class="dsm-qa-preview' + (isUr() ? ' ae-ur' : '') + '">' + esc(tr(it.aEn, it.aUr)) + '</div>';
+          }
           rHtml += '</button>';
           if (isOpen) {
             rHtml += '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--dsm-border);">';
             rHtml += '<div class="' + (isUr() ? 'ae-ur' : '') + '" style="white-space:pre-line;line-height:1.7;font-size:' + (isUr() ? '1.22rem' : '0.92rem') + ';">' + esc(tr(it.aEn, it.aUr)) + '</div>';
-            rHtml += '<button type="button" class="dsm-btn dsm-btn-sm" data-ms-open-cat="' + esc(it.cat) + '" style="margin-top:8px;">' + esc(tr('Open in Category →', 'زمرے میں دیکھیں')) + '</button>';
+            rHtml += '<button type="button" class="dsm-btn dsm-btn-sm" data-ms-open-cat="' + esc(it.cat) + '" data-ms-open-id="' + esc(it.id) + '" style="margin-top:8px;">' + esc(tr('Open in Category →', 'زمرے میں دیکھیں')) + '</button>';
             rHtml += '</div>';
           }
           rHtml += '</div>';
@@ -3545,10 +4934,7 @@
       resBox.innerHTML = rHtml;
     }
 
-    if (qInp) qInp.addEventListener('input', function () {
-      query = qInp.value;
-      updateMsResults();
-    });
+    if (qInp) qInp.addEventListener('input', function () { query = qInp.value; updateMsResults(); });
     if (clr) clr.addEventListener('click', function () {
       query = ''; expandedId = '';
       if (qInp) { qInp.value = ''; qInp.focus(); }
@@ -3558,7 +4944,7 @@
       resBox.addEventListener('click', function (ev) {
         var openCat = ev.target.closest('[data-ms-open-cat]');
         if (openCat) {
-          navigate('masaail-cat', { cat: openCat.getAttribute('data-ms-open-cat') });
+          navigate('masaail-cat', { cat: openCat.getAttribute('data-ms-open-cat'), qaId: openCat.getAttribute('data-ms-open-id') || '' });
           return;
         }
         var exp = ev.target.closest('[data-ms-exp]');
@@ -3579,7 +4965,7 @@
     return function () { runCleanups(); };
   }
 
-  // --- View: 'masaail-cat' (Plate 12 Right - Scholarly Hanafi Q&A Reader) ---
+  // --- View: 'masaail-cat' (Illustrated Visual Steps + Chapter/Part Filter + Roman Urdu + Footnotes) ---
   function renderMasaailCat(arg1, arg2) {
     runCleanups();
     injectStyles();
@@ -3609,50 +4995,183 @@
     setTopbar(tr(catMeta.en, catMeta.ur), { back: 'masaail', product: 'masaail', showSearch: false, showLang: true });
 
     var allCatItems = allMasaailList.filter(function (it) { return it.cat === catId; });
-    var activeFilter = openVisualInit ? 'visual' : 'all'; // 'all' | 'Fard' | 'Wajib' | 'Sunnah' | 'visual'
+    var activeFilter = openVisualInit ? 'visual' : 'all';
+    var partFilter = 0; // 0 = all parts, 1..4 = Taleem part
+    var chapterFilter = '';
     var innerQ = (ctx.params && ctx.params.q && !openVisualInit) ? String(ctx.params.q) : '';
     var pageLimit = 30;
     var openCards = {};
     if (jumpQaId) openCards[jumpQaId] = true;
     var langOverride = {}; // cardId -> 'en' | 'ur'
+    var romanOpen = {};    // cardId -> bool
     var sunnahStage = 'all';
+
+    // Load TALEEM_GUIDES + TALEEM_AUDIO_MAP for Illustrated Visual Steps, Footnotes & Qari Audio
+    Promise.all([ensureTaleemGuides(), ensureTaleemAudioMap()]).then(function () {
+      if (document.body.contains(root)) draw();
+    });
+
+    var onAudioChange = function (ev) {
+      var detail = ev && ev.detail ? ev.detail : (AE && AE.audioState ? AE.audioState : null);
+      if (detail && !detail.playing && _audioPlayingId !== null) {
+        _audioPlayingId = null;
+        if (document.body.contains(root)) draw();
+      }
+    };
+    document.addEventListener('ae:audio-change', onAudioChange);
+    addCleanup(function () {
+      document.removeEventListener('ae:audio-change', onAudioChange);
+      stopAnyAudio();
+    });
+
+    // Collect distinct parts & chapters in this category
+    var availParts = [];
+    var availChapters = [];
+    var seenCh = {};
+    allCatItems.forEach(function (it) {
+      if (it.part && availParts.indexOf(it.part) === -1) availParts.push(it.part);
+      var chKey = it.chapterEn || '';
+      if (chKey && !seenCh[chKey]) {
+        seenCh[chKey] = true;
+        availChapters.push({ en: it.chapterEn, ur: it.chapterUr || it.chapterEn });
+      }
+    });
+    availParts.sort(function (a, b) { return a - b; });
+
+    function renderStepDualText(enTitle, urTitle, enDesc, urDesc) {
+      if (isUr()) {
+        return '<div class="ae-ur" dir="rtl" lang="ur" style="font-size:1.22rem;color:var(--dsm-text);">' + esc(cleanDash(urTitle || enTitle)) + '</div>' +
+          (urDesc ? '<div class="ae-ur" dir="rtl" lang="ur" style="font-size:1.12rem;color:var(--dsm-muted);margin-top:2px;">' + esc(cleanDash(urDesc)) + '</div>' : '') +
+          '<div style="font-size:0.84rem;font-weight:600;color:var(--dsm-muted);margin-top:4px;">' + esc(cleanDash(enTitle)) + '</div>' +
+          (enDesc ? '<div class="dsm-muted" style="font-size:0.8rem;line-height:1.48;margin-top:2px;">' + esc(cleanDash(enDesc)) + '</div>' : '');
+      }
+      return '<div style="font-weight:700;font-size:0.95rem;line-height:1.45;">' + esc(cleanDash(enTitle)) + '</div>' +
+        (enDesc ? '<div class="dsm-muted" style="font-size:0.86rem;line-height:1.55;margin-top:2px;">' + esc(cleanDash(enDesc)) + '</div>' : '') +
+        (urTitle ? '<div class="ae-ur" dir="rtl" lang="ur" style="font-size:1.16rem;color:var(--dsm-muted);margin-top:4px;">' + esc(cleanDash(urTitle)) + '</div>' : '');
+    }
 
     function drawVisualSteps() {
       var h = '';
+      var guides = global.TALEEM_GUIDES || null;
+
       if (catId === 'taharat') {
-        TAHARAT_VISUAL_SECTIONS.forEach(function (sec) {
+        // Editorial Art Plates for Wudu & Tayammum
+        h += '<div class="dsm-plate-grid">';
+        h += '<div class="dsm-plate-card"><img src="art/taleem/world_wudu.webp" alt="' + esc(tr('Wudu Ablution Guide', 'وضو کا تصویری طریقہ')) + '" loading="lazy" onerror="this.style.display=\'none\'"><div style="padding:8px 10px;font-weight:700;font-size:0.84rem;">' + esc(tr('Wudu (Ablution)', 'وضو کا مسنون طریقہ')) + '</div></div>';
+        h += '<div class="dsm-plate-card"><img src="art/taleem/world_tayammum.webp" alt="' + esc(tr('Tayammum Dry Ablution', 'تیمم کا طریقہ')) + '" loading="lazy" onerror="this.style.display=\'none\'"><div style="padding:8px 10px;font-weight:700;font-size:0.84rem;">' + esc(tr('Tayammum (Dry Ablution)', 'تیمم کا طریقہ')) + '</div></div>';
+        h += '</div>';
+
+        var wuduSteps = (guides && Array.isArray(guides.wuduSteps)) ? guides.wuduSteps : FALLBACK_TAHARAT_WUDU;
+        var ghuslFaraid = (guides && Array.isArray(guides.ghuslFaraid)) ? guides.ghuslFaraid : [];
+        var tayammumFaraid = (guides && Array.isArray(guides.tayammumFaraid)) ? guides.tayammumFaraid : [];
+
+        // Wudu Structured Step Cards
+        h += '<div class="dsm-card">';
+        h += '<h3 class="dsm-title" style="margin-bottom:10px;font-size:1.02rem;">' + esc(tr('Wudu (Ablution) - 4 Fard & Complete Sunnah Sequence', 'وضو کا مسنون طریقہ - ۴ فرائض اور مکمل سنتیں')) + '</h3>';
+        wuduSteps.forEach(function (step) {
+          var stepAudioId = 'wudu_step_' + step.num;
+          var isPlay = _audioPlayingId === stepAudioId;
+          h += '<div style="padding:10px 0;border-top:1px solid var(--dsm-border);">';
+          h += '<div class="dsm-row" style="align-items:flex-start;">';
+          h += '<span class="dsm-source-pill" style="min-width:30px;justify-content:center;">' + step.num + '</span>';
+          h += '<div style="flex:1;min-width:0;">';
+          h += '<div style="margin-bottom:4px;">' + hukmBadgeHtml(step.ruling || 'Sunnah') + '</div>';
+          h += renderStepDualText(step.titleEn, step.titleUr, step.descEn, step.descUr);
+          if (step.ar) {
+            h += '<div class="ae-ar" dir="rtl" lang="ar" style="font-size:1.35rem;margin-top:8px;padding:10px;background:var(--dsm-surface-2);border-radius:12px;text-align:center;">' + esc(cleanDash(step.ar)) + '</div>';
+            h += '<button type="button" class="dsm-btn dsm-btn-sm' + (isPlay ? ' dsm-btn-gold' : '') + '" data-vis-play="' + esc(stepAudioId) + '" data-vis-ar="' + esc(step.ar) + '" data-vis-lbl="' + esc(tr(step.titleEn, step.titleUr)) + '" style="margin-top:6px;">' + (isPlay ? ICONS.stop + ' ' + esc(tr('Stop', 'روکیں')) : ICONS.play + ' ' + esc(tr('Listen Qari', 'قاری آڈیو سنیں'))) + '</button>';
+          }
+          h += '</div></div></div>';
+        });
+        h += '</div>';
+
+        // Ghusl 3 Faraid Card
+        if (ghuslFaraid.length) {
           h += '<div class="dsm-card">';
-          h += '<h3 class="dsm-title" style="margin-bottom:10px;font-size:1.02rem;">' + esc(tr(sec.titleEn, sec.titleUr)) + '</h3>';
-          sec.steps.forEach(function (step) {
+          h += '<h3 class="dsm-title" style="margin-bottom:10px;font-size:1.02rem;">' + esc(tr('Ghusl (Ritual Bath) - 3 Fard Essentials', 'غسل کے ۳ فرائض (فقہ حنفی)')) + '</h3>';
+          ghuslFaraid.forEach(function (step) {
             h += '<div style="padding:10px 0;border-top:1px solid var(--dsm-border);">';
             h += '<div class="dsm-row" style="align-items:flex-start;">';
             h += '<span class="dsm-source-pill" style="min-width:30px;justify-content:center;">' + step.num + '</span>';
-            h += '<div style="flex:1;min-width:0;">';
-            h += '<div style="margin-bottom:4px;">' + hukmBadgeHtml(step.hukm) + '</div>';
-            h += '<div style="font-weight:600;line-height:1.5;">' + esc(step.en) + '</div>';
-            h += '<div class="ae-ur" dir="rtl" lang="ur" style="font-size:1.18rem;color:var(--dsm-muted);margin-top:2px;">' + esc(step.ur) + '</div>';
-            if (step.ar) {
-              h += '<div class="ae-ar" dir="rtl" lang="ar" style="font-size:1.35rem;margin-top:8px;padding:10px;background:var(--dsm-surface-2);border-radius:12px;text-align:center;">' + esc(step.ar) + '</div>';
-            }
+            h += '<div style="flex:1;min-width:0;"><div style="margin-bottom:4px;">' + hukmBadgeHtml('Fard') + '</div>';
+            h += renderStepDualText(step.titleEn, step.titleUr, step.descEn, step.descUr);
             h += '</div></div></div>';
           });
           h += '</div>';
-        });
+        }
+
+        // Tayammum 3 Faraid Card
+        if (tayammumFaraid.length) {
+          h += '<div class="dsm-card">';
+          h += '<h3 class="dsm-title" style="margin-bottom:10px;font-size:1.02rem;">' + esc(tr('Tayammum (Dry Ablution) - 3 Fard Steps', 'تیمم کے ۳ فرائض')) + '</h3>';
+          tayammumFaraid.forEach(function (step) {
+            h += '<div style="padding:10px 0;border-top:1px solid var(--dsm-border);">';
+            h += '<div class="dsm-row" style="align-items:flex-start;">';
+            h += '<span class="dsm-source-pill" style="min-width:30px;justify-content:center;">' + step.num + '</span>';
+            h += '<div style="flex:1;min-width:0;"><div style="margin-bottom:4px;">' + hukmBadgeHtml('Fard') + '</div>';
+            h += renderStepDualText(step.titleEn, step.titleUr, step.descEn, step.descUr);
+            h += '</div></div></div>';
+          });
+          h += '</div>';
+        }
       } else if (catId === 'salat') {
+        // 1. 8-Step Illustrated "How to Pray Salah" Gallery (ALL 8 WebP Plates + Qari Audio!)
+        h += '<div class="dsm-banner-emerald" style="margin-bottom:12px;">';
+        h += '<div class="dsm-row-between"><strong>' + esc(tr('8-Step Illustrated Guide: How to Pray Salah', 'نماز پڑھنے کا ۸ مرحلہ تصویری طریقہ')) + '</strong>';
+        h += '<span class="dsm-banner-gold">' + esc(tr('Hanafi Method', 'حنفی طریقہ')) + '</span></div>';
+        h += '<div class="dsm-banner-sub" style="margin-top:4px;">' + esc(tr('From Takbir-e-Tahrimah to Salaam with Arabic recitation & authentic Qari audio.', 'تکبیر تحریمہ سے سلام تک عربی اذکار اور مستند قاری آڈیو کے ساتھ۔')) + '</div>';
+        h += '</div>';
+
+        SALAH_8_STEPS.forEach(function (step) {
+          var audId = 'salah_plate_' + step.num;
+          var isPlay = _audioPlayingId === audId;
+          h += '<article class="dsm-salah-plate">';
+          h += '<img src="' + esc(step.img) + '" alt="' + esc(tr(step.titleEn, step.titleUr)) + '" class="dsm-salah-plate-img" loading="lazy" onerror="this.style.display=\'none\'">';
+          h += '<div style="padding:14px;">';
+          h += '<div class="dsm-row-between" style="margin-bottom:6px;">' + hukmBadgeHtml(step.hukm) + '<span class="dsm-source-pill">' + esc(tr('Step ', 'مرحلہ ')) + step.num + ' / 8</span></div>';
+          h += renderStepDualText(step.titleEn, step.titleUr, step.descEn, step.descUr);
+          h += '<div class="ae-ar" dir="rtl" lang="ar" style="font-size:1.35rem;margin-top:10px;padding:10px;background:var(--dsm-surface-2);border-radius:12px;text-align:center;">' + esc(step.ar) + '</div>';
+          h += '<button type="button" class="dsm-btn dsm-btn-sm' + (isPlay ? ' dsm-btn-gold' : '') + '" data-vis-play="' + esc(audId) + '" data-vis-ar="' + esc(step.ar) + '" data-vis-lbl="' + esc(tr(step.titleEn, step.titleUr)) + '" style="margin-top:8px;">' + (isPlay ? ICONS.stop + ' ' + esc(tr('Stop', 'روکیں')) : ICONS.play + ' ' + esc(tr('Listen Recitation', 'تلاوت سنیں'))) + '</button>';
+          h += '</div></article>';
+        });
+
+        // 2. Raka'at Matrix Table (from TALEEM_GUIDES.rakaatMatrix)
+        var matrix = (guides && Array.isArray(guides.rakaatMatrix)) ? guides.rakaatMatrix : [];
+        if (matrix.length) {
+          h += '<div class="dsm-card" style="padding:12px;">';
+          h += '<strong style="display:block;margin-bottom:8px;">' + esc(tr("Daily Raka'at Matrix (Hanafi)", 'روزانہ نمازوں کی رکعتوں کا نقشہ (حنفی)')) + '</strong>';
+          h += '<div class="dsm-table-wrap"><table class="dsm-table"><thead><tr>';
+          h += '<th>' + esc(tr('Prayer', 'نماز')) + '</th><th>' + esc(tr('Sunnah Pre', 'سنت پہلے')) + '</th><th>' + esc(tr('Fard', 'فرض')) + '</th><th>' + esc(tr('Sunnah Post', 'سنت بعد')) + '</th><th>' + esc(tr('Wajib', 'واجب')) + '</th><th>' + esc(tr('Nafl', 'نفل')) + '</th><th>' + esc(tr('Total', 'کل')) + '</th>';
+          h += '</tr></thead><tbody>';
+          matrix.forEach(function (r) {
+            h += '<tr><td><strong>' + esc(isUr() ? r.ur : r.prayer) + '</strong></td>' +
+              '<td>' + esc(cleanDash(r.sunnahPre)) + '</td>' +
+              '<td><strong>' + esc(cleanDash(r.fard)) + '</strong></td>' +
+              '<td>' + esc(cleanDash(r.sunnahPost)) + '</td>' +
+              '<td>' + esc(cleanDash(r.wajib)) + '</td>' +
+              '<td>' + esc(cleanDash(r.nafl)) + '</td>' +
+              '<td><strong>' + esc(r.total) + '</strong></td></tr>';
+          });
+          h += '</tbody></table></div>';
+          h += '<div class="dsm-muted" style="font-size:0.74rem;margin-top:6px;">' + esc(tr("M = Sunnah Mu'akkadah · GM = Ghayr Mu'akkadah · W = Witr Wajib", 'M = سنتِ مؤکدہ · GM = غیر مؤکدہ · W = وتر واجب')) + '</div>';
+          h += '</div>';
+        }
+
+        // 3. 51 Verified Hanafi Sunnahs of Salah Checklist
         var s51 = Array.isArray(global.AE_SUNNAHS_51) ? global.AE_SUNNAHS_51 : [];
         var stages = ['all'];
         s51.forEach(function (s) { if (stages.indexOf(s.stage) === -1) stages.push(s.stage); });
         var doneCount = Object.keys(st.sunnahsDone).filter(function (k) { return st.sunnahsDone[k]; }).length;
 
         h += '<div class="dsm-banner-emerald" style="margin-bottom:12px;">';
-        h += '<div class="dsm-row-between"><strong>' + esc(tr('51 Hanafi Sunnahs of Salah', 'نماز کی ۵۱ حنفی سنتیں')) + '</strong>';
+        h += '<div class="dsm-row-between"><strong>' + esc(tr('51 Verified Hanafi Sunnahs of Salah', 'نماز کی ۵۱ مستند حنفی سنتیں')) + '</strong>';
         h += '<span class="dsm-banner-gold">' + doneCount + ' / ' + s51.length + ' ' + esc(tr('Practiced', 'معمول')) + '</span></div>';
         h += '<div class="dsm-banner-sub" style="margin-top:4px;">' + esc(tr('Grouped by posture from Takbir-e-Tahrimah to Salam. Tap any Sunnah to check it off.', 'تکبیر تحریمہ سے سلام تک ترتیب وار۔ عمل میں لانے پر چیک لگائیں۔')) + '</div>';
         h += '</div>';
 
         h += '<div class="dsm-chips">';
         stages.forEach(function (sg) {
-          h += '<button type="button" class="dsm-chip' + (sunnahStage === sg ? ' is-active' : '') + '" data-sg="' + esc(sg) + '" style="min-height:40px;padding:6px 12px;">' + esc(sg === 'all' ? tr('All Stages (51)', 'تمام مراحل (۵۱)') : sg) + '</button>';
+          h += '<button type="button" class="dsm-chip' + (sunnahStage === sg ? ' is-active' : '') + '" data-sg="' + esc(sg) + '" style="min-height:40px;padding:6px 12px;">' + esc(sg === 'all' ? tr('All Stages (51)', 'تمام مراحل (۵۱)') : localizeSunnahStage(sg)) + '</button>';
         });
         h += '</div>';
 
@@ -3661,11 +5180,16 @@
           var isDone = !!st.sunnahsDone[s.num];
           h += '<button type="button" class="dsm-result-item" data-toggle-s51="' + s.num + '" style="' + (isDone ? 'border-color:var(--dsm-emerald);background:var(--dsm-emerald-soft);' : '') + '">';
           h += '<div class="dsm-row-between" style="width:100%;">';
-          h += '<div class="dsm-row"><span class="dsm-source-pill">#' + pad2(s.num) + '</span><span class="dsm-muted" style="font-size:0.78rem;font-weight:700;">' + esc(s.stage) + '</span></div>';
+          h += '<div class="dsm-row"><span class="dsm-source-pill">#' + pad2(s.num) + '</span><span class="dsm-muted" style="font-size:0.78rem;font-weight:700;">' + esc(localizeSunnahStage(s.stage)) + '</span></div>';
           h += '<span style="font-weight:800;color:' + (isDone ? 'var(--dsm-emerald)' : 'var(--dsm-muted)') + ';">' + (isDone ? '✓' : '○') + '</span>';
           h += '</div>';
-          h += '<div style="font-weight:600;line-height:1.5;margin-top:4px;">' + esc(s.en) + '</div>';
-          h += '<div class="ae-ur" dir="rtl" lang="ur" style="font-size:1.18rem;color:var(--dsm-muted);width:100%;text-align:right;">' + esc(s.ur) + '</div>';
+          if (isUr()) {
+            h += '<div class="ae-ur" dir="rtl" lang="ur" style="font-size:1.22rem;color:var(--dsm-text);width:100%;text-align:right;margin-top:4px;">' + esc(s.ur) + '</div>';
+            h += '<div class="dsm-muted" style="font-size:0.82rem;line-height:1.45;margin-top:2px;">' + esc(s.en) + '</div>';
+          } else {
+            h += '<div style="font-weight:600;line-height:1.5;margin-top:4px;">' + esc(s.en) + '</div>';
+            h += '<div class="ae-ur" dir="rtl" lang="ur" style="font-size:1.18rem;color:var(--dsm-muted);width:100%;text-align:right;">' + esc(s.ur) + '</div>';
+          }
           h += '</button>';
         });
       }
@@ -3677,8 +5201,10 @@
       var q = innerQ.trim().toLowerCase();
       var filtered = allCatItems.filter(function (it) {
         var okF = activeFilter === 'all' || it.hukm === activeFilter;
-        var okQ = !q || (it.qEn + ' ' + it.qUr + ' ' + it.aEn + ' ' + it.aUr + ' ' + it.chapterEn).toLowerCase().indexOf(q) !== -1;
-        return okF && okQ;
+        var okP = !partFilter || it.part === partFilter;
+        var okCh = !chapterFilter || it.chapterEn === chapterFilter;
+        var okQ = !q || (it.qEn + ' ' + it.qUr + ' ' + it.aEn + ' ' + it.aUr + ' ' + it.chapterEn + ' ' + it.chapterUr).toLowerCase().indexOf(q) !== -1;
+        return okF && okP && okCh && okQ;
       });
       if (!filtered.length) {
         return '<div class="dsm-card" style="text-align:center;padding:24px;"><p class="dsm-muted" style="margin:0;">' + esc(tr('No rulings match this filter.', 'اس فلٹر میں کوئی مسئلہ نہیں ملا۔')) + '</p></div>';
@@ -3689,31 +5215,69 @@
         var isOpen = !!openCards[it.id];
         var cardLang = langOverride[it.id] || (isUr() ? 'ur' : 'en');
         var useUr = cardLang === 'ur';
+        var showRoman = !!romanOpen[it.id];
         var isBm = bmList.indexOf(it.id) !== -1;
+        var chLbl = useUr ? (it.chapterUr || it.chapterEn) : (it.chapterEn || it.chapterUr);
+        var srcLbl = useUr ? (it.sourceUr || localizeSource(it.source)) : it.source;
 
         rHtml += '<article class="dsm-card" style="padding:14px;">';
         rHtml += '<div class="dsm-row-between" style="margin-bottom:6px;">';
-        rHtml += '<div class="dsm-row" style="flex-wrap:wrap;">' + hukmBadgeHtml(it.hukm) + '<span class="dsm-muted" style="font-size:0.76rem;">' + esc(it.source) + '</span></div>';
+        rHtml += '<div class="dsm-row" style="flex-wrap:wrap;gap:6px;">' + hukmBadgeHtml(it.hukm);
+        if (chLbl) rHtml += '<span class="dsm-source-pill' + (useUr ? ' ae-ur' : '') + '" style="font-size:' + (useUr ? '0.9rem' : '0.72rem') + ';">' + esc(chLbl) + '</span>';
+        rHtml += '</div>';
         rHtml += '<span class="dsm-muted" style="font-weight:700;">' + (isOpen ? '▴' : '▾') + '</span>';
         rHtml += '</div>';
 
         rHtml += '<button type="button" data-toggle-qa="' + esc(it.id) + '" style="width:100%;border:0;background:transparent;text-align:' + (useUr ? 'right' : 'start') + ';color:var(--dsm-text);cursor:pointer;padding:4px 0;">';
         rHtml += '<strong class="' + (useUr ? 'ae-ur' : '') + '" style="display:block;font-size:' + (useUr ? '1.25rem' : '0.98rem') + ';line-height:' + (useUr ? '2' : '1.45') + ';">' + esc(useUr ? (it.qUr || it.qEn) : (it.qEn || it.qUr)) + '</strong>';
+        if (!isOpen) {
+          rHtml += '<div class="dsm-qa-preview' + (useUr ? ' ae-ur' : '') + '" dir="' + (useUr ? 'rtl' : 'ltr') + '">' + esc(useUr ? (it.aUr || it.aEn) : (it.aEn || it.aUr)) + '</div>';
+        }
         rHtml += '</button>';
 
         if (isOpen) {
           rHtml += '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--dsm-border);">';
           rHtml += '<div class="' + (useUr ? 'ae-ur' : '') + '" dir="' + (useUr ? 'rtl' : 'ltr') + '" style="white-space:pre-line;font-size:' + (useUr ? '1.24rem' : '0.94rem') + ';line-height:' + (useUr ? '2.05' : '1.65') + ';margin-bottom:10px;">' + esc(useUr ? (it.aUr || it.aEn) : (it.aEn || it.aUr)) + '</div>';
 
+          if (showRoman && it.aUr) {
+            var romTxt = getRomanUrdu(it.aUr);
+            if (romTxt) {
+              rHtml += '<div style="padding:10px 12px;border-radius:12px;background:var(--dsm-surface-2);font-size:0.86rem;line-height:1.58;color:var(--dsm-muted);margin-bottom:10px;"><strong style="color:var(--dsm-gold);display:block;margin-bottom:3px;">' + esc(tr('Roman Urdu', 'رومن اردو')) + '</strong>' + esc(romTxt) + '</div>';
+            }
+          }
+
           if (it.arBlocks && it.arBlocks.length) {
-            it.arBlocks.forEach(function (ab) {
-              rHtml += '<div class="ae-ar" dir="rtl" lang="ar" style="font-size:1.35rem;padding:10px;background:var(--dsm-surface-2);border-radius:12px;margin-bottom:8px;text-align:center;">' + esc(ab) + '</div>';
+            it.arBlocks.forEach(function (ab, bi) {
+              var abId = 'qa_ar_' + it.id + '_' + bi;
+              var abPlay = _audioPlayingId === abId;
+              rHtml += '<div class="ae-ar" dir="rtl" lang="ar" style="font-size:1.35rem;padding:10px;background:var(--dsm-surface-2);border-radius:12px;margin-bottom:6px;text-align:center;">' + esc(ab) + '</div>';
+              if (resolveAuthenticAudioByAr(ab, '', abId)) {
+                rHtml += '<button type="button" class="dsm-btn dsm-btn-sm' + (abPlay ? ' dsm-btn-gold' : '') + '" data-vis-play="' + esc(abId) + '" data-vis-ar="' + esc(ab) + '" data-vis-lbl="' + esc(tr(it.qEn, it.qUr)) + '" style="margin-bottom:8px;">' + (abPlay ? ICONS.stop + ' ' + esc(tr('Stop', 'روکیں')) : ICONS.play + ' ' + esc(tr('Listen Qari', 'قاری آڈیو'))) + '</button>';
+              }
             });
           }
 
+          // Scholarly Footnotes from TALEEM_GUIDES.footnotes
+          var fns = findFootnotesForItem(it);
+          if (fns.length) {
+            rHtml += '<div class="dsm-footnote-box">';
+            rHtml += '<strong style="display:block;color:var(--dsm-gold);margin-bottom:4px;">' + esc(tr('Scholarly Footnote', 'علمی حاشیہ')) + '</strong>';
+            fns.forEach(function (fn) {
+              rHtml += '<div class="' + (useUr ? 'ae-ur' : '') + '" dir="' + (useUr ? 'rtl' : 'ltr') + '" style="margin-top:4px;line-height:' + (useUr ? '1.95' : '1.55') + ';">' + esc(cleanDash(useUr ? (fn.ur || fn.en) : (fn.en || fn.ur))) + '</div>';
+            });
+            rHtml += '</div>';
+          }
+
+          rHtml += '<div class="dsm-muted" style="font-size:0.76rem;margin-top:8px;">' + esc(srcLbl) + '</div>';
+
           rHtml += '<div class="dsm-row-between" style="margin-top:8px;">';
-          rHtml += '<button type="button" class="dsm-btn dsm-btn-sm" data-qa-lang="' + esc(it.id) + '">' + (useUr ? 'Switch to EN' : 'اردو میں پڑھیں') + '</button>';
-          rHtml += '<div class="dsm-row">';
+          rHtml += '<div class="dsm-row" style="gap:6px;flex-wrap:wrap;">';
+          rHtml += '<button type="button" class="dsm-btn dsm-btn-sm" data-qa-lang="' + esc(it.id) + '">' + (useUr ? esc(tr('Switch to EN', 'انگریزی میں پڑھیں')) : 'اردو میں پڑھیں') + '</button>';
+          if (it.aUr && (global.RomanUrduEngine || global.ROMAN_URDU_ENGINE)) {
+            rHtml += '<button type="button" class="dsm-btn dsm-btn-sm' + (showRoman ? ' dsm-btn-primary' : '') + '" data-qa-roman="' + esc(it.id) + '">' + esc(tr('Roman Urdu', 'رومن اردو')) + '</button>';
+          }
+          rHtml += '</div>';
+          rHtml += '<div class="dsm-row" style="gap:6px;">';
           rHtml += '<button type="button" class="dsm-icon-btn' + (isBm ? ' is-active' : '') + '" data-qa-bm="' + esc(it.id) + '" aria-label="' + esc(tr('Bookmark ruling', 'مسئلہ محفوظ کریں')) + '">' + (isBm ? ICONS.bookmarkFill : ICONS.bookmark) + '</button>';
           rHtml += '<button type="button" class="dsm-icon-btn" data-qa-copy="' + esc(it.id) + '" aria-label="' + esc(tr('Copy ruling', 'مسئلہ کاپی کریں')) + '">' + ICONS.copy + '</button>';
           rHtml += '</div></div>';
@@ -3732,19 +5296,27 @@
     function draw() {
       var html = '<div class="dsm-wrap">';
 
-      // Top back + count row
-      html += '<div class="dsm-row-between" style="margin-bottom:10px;">';
-      html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-ms-back">← ' + esc(tr('All Masaail', 'تمام مسائل')) + '</button>';
-      html += '<span class="dsm-source-pill">' + allCatItems.length + ' ' + esc(tr('Rulings', 'مسائل')) + '</span>';
+      // Subtle Editorial World Banner Header
+      html += '<div class="dsm-cat-banner">';
+      if (catMeta.art) {
+        html += '<img src="' + esc(catMeta.art) + '" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display=\'none\'">';
+      }
+      html += '<div class="dsm-cat-banner-inner">';
+      html += '<div class="dsm-row-between">';
+      html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-ms-back" style="background:rgba(255,255,255,0.14);border-color:rgba(242,210,130,0.42);color:#fff8e6;min-height:38px;">← ' + esc(tr('All Masaail', 'تمام مسائل')) + '</button>';
+      html += '<span class="dsm-source-pill" style="background:rgba(242,210,130,0.22);color:#fff4d2;">' + allCatItems.length + ' ' + esc(tr('Rulings', 'مسائل')) + '</span>';
       html += '</div>';
+      html += '<div style="margin-top:8px;"><strong class="' + (isUr() ? 'ae-ur' : '') + '" style="font-size:' + (isUr() ? '1.35rem' : '1.1rem') + ';">' + esc(tr(catMeta.en, catMeta.ur)) + '</strong>';
+      html += '<div style="font-size:0.8rem;opacity:0.88;">' + esc(tr(catMeta.subEn, catMeta.subUr)) + '</div></div>';
+      html += '</div></div>';
 
       // Filter Chips: All | Fard | Wajib | Sunnah | Visual Steps (Taharat & Salat)
-      var filters = [
-        ['all', tr('All', 'سب')],
-        ['Fard', tr('Fard', 'فرض')],
-        ['Wajib', tr('Wajib', 'واجب')],
-        ['Sunnah', tr('Sunnah', 'سنت')]
-      ];
+      var filters = [['all', tr('All', 'سب')]];
+      if (catId !== 'aqaaid') {
+        filters.push(['Fard', tr('Fard', 'فرض')]);
+        filters.push(['Wajib', tr('Wajib', 'واجب')]);
+        filters.push(['Sunnah', tr('Sunnah', 'سنت')]);
+      }
       if (catMeta.hasVisual) filters.push(['visual', tr('Visual Steps', 'تصویری و ترتیب وار')]);
 
       html += '<div class="dsm-chips">';
@@ -3756,11 +5328,29 @@
       if (activeFilter === 'visual') {
         html += drawVisualSteps();
       } else {
-        // In-category search (mounted once; updates ONLY #dsm-cat-results on input!)
+        // Part 1-4 Filter Pills & Chapter Dropdown (when Taleem chapters/parts exist)
+        if (availParts.length > 1) {
+          html += '<div class="dsm-chips-scroll" style="margin-bottom:8px;">';
+          html += '<button type="button" class="dsm-chip' + (partFilter === 0 ? ' is-active' : '') + '" data-part="0" style="min-height:38px;padding:5px 12px;">' + esc(tr('All Parts', 'تمام حصے')) + '</button>';
+          availParts.forEach(function (p) {
+            html += '<button type="button" class="dsm-chip' + (partFilter === p ? ' is-active' : '') + '" data-part="' + p + '" style="min-height:38px;padding:5px 12px;">' + esc(tr('Part ' + p, 'حصہ ' + p)) + '</button>';
+          });
+          html += '</div>';
+        }
+        if (availChapters.length > 1) {
+          html += '<select id="dsm-ch-select" class="dsm-select" style="margin-bottom:10px;min-height:44px;" aria-label="' + esc(tr('Filter by Chapter', 'باب منتخب کریں')) + '">';
+          html += '<option value="">' + esc(tr('All Chapters (' + availChapters.length + ')', 'تمام ابواب (' + availChapters.length + ')')) + '</option>';
+          availChapters.forEach(function (ch) {
+            html += '<option value="' + esc(ch.en) + '"' + (chapterFilter === ch.en ? ' selected' : '') + '>' + esc(tr(ch.en, ch.ur)) + '</option>';
+          });
+          html += '</select>';
+        }
+
+        // In-category search
         html += '<div class="dsm-search-box">';
         html += '<span style="color:var(--dsm-muted);display:inline-flex">' + ICONS.search + '</span>';
         html += '<input id="dsm-cat-q" class="dsm-search-input" type="search" value="' + esc(innerQ) + '" placeholder="' + esc(tr('Filter in ' + catMeta.en + '...', catMeta.ur + ' میں تلاش کریں...')) + '">';
-        html += '<button type="button" id="dsm-cat-clr" class="dsm-clear-btn" aria-label="Clear"' + (innerQ ? '' : ' hidden') + '>✕</button>';
+        html += '<button type="button" id="dsm-cat-clr" class="dsm-clear-btn" aria-label="' + esc(tr('Clear', 'صاف کریں')) + '"' + (innerQ ? '' : ' hidden') + '>✕</button>';
         html += '</div>';
         html += '<div id="dsm-cat-results">' + renderCatResultsHtml() + '</div>';
       }
@@ -3778,6 +5368,20 @@
           draw();
         });
       });
+      root.querySelectorAll('[data-part]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          haptic(8);
+          partFilter = parseInt(b.getAttribute('data-part'), 10) || 0;
+          pageLimit = 30;
+          draw();
+        });
+      });
+      var chSel = root.querySelector('#dsm-ch-select');
+      if (chSel) chSel.addEventListener('change', function () {
+        chapterFilter = chSel.value;
+        pageLimit = 30;
+        updateCatResults();
+      });
 
       var catResEl = root.querySelector('#dsm-cat-results');
       var cClr = root.querySelector('#dsm-cat-clr');
@@ -3786,10 +5390,7 @@
         if (cClr) cClr.hidden = !innerQ;
         if (catResEl) catResEl.innerHTML = renderCatResultsHtml();
       }
-      if (cq) cq.addEventListener('input', function () {
-        innerQ = cq.value;
-        updateCatResults();
-      });
+      if (cq) cq.addEventListener('input', function () { innerQ = cq.value; updateCatResults(); });
       if (cClr) cClr.addEventListener('click', function () {
         innerQ = '';
         if (cq) { cq.value = ''; cq.focus(); }
@@ -3798,6 +5399,18 @@
 
       if (catResEl) {
         catResEl.addEventListener('click', function (ev) {
+          var visPlay = ev.target.closest('[data-vis-play]');
+          if (visPlay) {
+            haptic(10);
+            playArabicSnippet(
+              visPlay.getAttribute('data-vis-play'),
+              visPlay.getAttribute('data-vis-ar'),
+              visPlay.getAttribute('data-vis-lbl'),
+              '',
+              function () { if (document.body.contains(root)) updateCatResults(); }
+            );
+            return;
+          }
           var moreBtn = ev.target.closest('#dsm-ms-more');
           if (moreBtn) { pageLimit += 30; updateCatResults(); return; }
           var tgl = ev.target.closest('[data-toggle-qa]');
@@ -3813,6 +5426,14 @@
             var lid = lng.getAttribute('data-qa-lang');
             var cur = langOverride[lid] || (isUr() ? 'ur' : 'en');
             langOverride[lid] = cur === 'ur' ? 'en' : 'ur';
+            updateCatResults();
+            return;
+          }
+          var rom = ev.target.closest('[data-qa-roman]');
+          if (rom) {
+            haptic(8);
+            var rid = rom.getAttribute('data-qa-roman');
+            romanOpen[rid] = !romanOpen[rid];
             updateCatResults();
             return;
           }
@@ -3834,14 +5455,27 @@
             var found = allCatItems.filter(function (x) { return x.id === cid; })[0];
             if (found) {
               var useUr = (langOverride[cid] || (isUr() ? 'ur' : 'en')) === 'ur';
-              var txt = [useUr ? found.qUr : found.qEn, useUr ? found.aUr : found.aEn, found.source].filter(Boolean).join('\n\n');
+              var txt = [useUr ? found.qUr : found.qEn, useUr ? found.aUr : found.aEn, useUr ? (found.sourceUr || found.source) : found.source].filter(Boolean).join('\n\n');
               copyPlain(txt, tr('Ruling copied', 'مسئلہ کاپی ہو گیا'));
             }
           }
         });
       }
 
-      // Visual Steps 51 Sunnahs handlers
+      // Visual Steps Qari Audio & 51 Sunnahs handlers
+      root.querySelectorAll('[data-vis-play]').forEach(function (b) {
+        if (catResEl && catResEl.contains(b)) return;
+        b.addEventListener('click', function () {
+          haptic(10);
+          playArabicSnippet(
+            b.getAttribute('data-vis-play'),
+            b.getAttribute('data-vis-ar'),
+            b.getAttribute('data-vis-lbl'),
+            '',
+            function () { if (document.body.contains(root)) draw(); }
+          );
+        });
+      });
       root.querySelectorAll('[data-sg]').forEach(function (b) {
         b.addEventListener('click', function () { haptic(8); sunnahStage = b.getAttribute('data-sg'); draw(); });
       });

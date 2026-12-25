@@ -329,7 +329,13 @@ html[lang="ur"] .ae-btn,
 html[lang="ur"] .ae-badge,
 html[lang="ur"] .ae-chip,
 html[lang="ur"] .ae-section-title,
-html[lang="ur"] .ae-list-item-title {
+html[lang="ur"] .ae-list-item-title,
+html[lang="ur"] .ae-home-greeting-text,
+html[lang="ur"] .ae-ctx-city-pill,
+html[lang="ur"] .ae-tile-metric,
+html[lang="ur"] .ae-prog-label,
+html[lang="ur"] .ae-prog-val,
+html[lang="ur"] .ae-daily-kicker {
   font-weight: 400 !important;
 }
 
@@ -2401,7 +2407,12 @@ html[data-senior="on"] .ae-ar {
 
 @media (min-width: 768px) {
   .ae-main {
-    padding: 18px 20px calc(36px + env(safe-area-inset-bottom, 0px));
+    max-width: 960px;
+    padding: 18px 24px calc(36px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ae-mushaf-dock {
+    max-width: 820px;
   }
 
   .ae-tile-grid {
@@ -2409,7 +2420,474 @@ html[data-senior="on"] .ae-ar {
   }
 
   .ae-tile {
-    min-height: 128px;
+    min-height: 136px;
+  }
+}
+
+@media (min-width: 840px) {
+  #ae-home-grid,
+  .ae-tile-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .ae-tile {
+    min-height: 146px;
+    padding: 18px 14px;
+  }
+}
+
+@media (min-width: 980px) {
+  header.ae-topbar,
+  .ae-topbar {
+    padding-left: calc((100% - 960px) / 2 + 24px);
+    padding-right: calc((100% - 960px) / 2 + 24px);
+  }
+
+  .ae-brand-menu {
+    left: calc((100% - 960px) / 2 + 24px);
+  }
+
+  html[dir="rtl"] .ae-brand-menu {
+    left: auto;
+    right: calc((100% - 960px) / 2 + 24px);
+  }
+}
+
+@media (min-width: 1100px) {
+  .ae-main {
+    max-width: 1080px;
+  }
+
+  header.ae-topbar,
+  .ae-topbar {
+    padding-left: calc((100% - 1080px) / 2 + 24px);
+    padding-right: calc((100% - 1080px) / 2 + 24px);
+  }
+
+  .ae-brand-menu {
+    left: calc((100% - 1080px) / 2 + 24px);
+  }
+
+  html[dir="rtl"] .ae-brand-menu {
+    left: auto;
+    right: calc((100% - 1080px) / 2 + 24px);
+  }
+}
+
+/* ==========================================================================
+   11. FLAGSHIP SANCTUARY HOME, PILLAR ACCENTS, PROGRESS, WHISPER & PLATE 13 WUDU
+   ========================================================================== */
+
+.ae-home-greeting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 4px 10px;
+  min-width: 0;
+}
+
+.ae-home-greeting-text {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ae-home-greeting-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: block;
+  margin-top: 1px;
+}
+
+.ae-home-greeting-callig {
+  flex: 0 0 auto;
+  font-family: 'AlQuran Neo v5x1', serif;
+  font-size: 1.32rem;
+  line-height: 1.4;
+  color: var(--accent);
+  opacity: 0.92;
+}
+
+.ae-context-strip {
+  position: relative;
+  overflow: hidden;
+}
+
+.ae-context-strip::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent-emerald), var(--accent), var(--accent-emerald));
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.ae-ctx-top-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 2px;
+}
+
+.ae-ctx-city-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ae-ctx-city-pill:hover {
+  border-color: var(--accent);
+}
+
+/* Rich Multi-Tone Pillar Tile Icon Badges & Subtle Warm Accents */
+.ae-tile-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+}
+
+.ae-tile::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 2px;
+  border-radius: 0 0 4px 4px;
+  background: var(--pillar-accent, var(--accent));
+  opacity: 0.24;
+  transition: opacity 0.16s ease, left 0.16s ease, right 0.16s ease;
+}
+
+.ae-tile:hover::before {
+  opacity: 0.72;
+  left: 10%;
+  right: 10%;
+}
+
+.ae-tile[data-pillar="quran"] {
+  --pillar-accent: #0c5e44;
+  --pillar-tint: rgba(12, 94, 68, 0.11);
+}
+.ae-tile[data-pillar="mamulat"] {
+  --pillar-accent: #8c5a08;
+  --pillar-tint: rgba(182, 137, 52, 0.13);
+}
+.ae-tile[data-pillar="zikr"] {
+  --pillar-accent: #0f685a;
+  --pillar-tint: rgba(15, 104, 90, 0.11);
+}
+.ae-tile[data-pillar="duas"] {
+  --pillar-accent: #9a4a16;
+  --pillar-tint: rgba(180, 92, 34, 0.11);
+}
+.ae-tile[data-pillar="salat"] {
+  --pillar-accent: #1d4e6e;
+  --pillar-tint: rgba(29, 78, 110, 0.11);
+}
+.ae-tile[data-pillar="masaail"] {
+  --pillar-accent: #6c4610;
+  --pillar-tint: rgba(112, 73, 4, 0.12);
+}
+
+[data-theme="dark-luxury"] .ae-tile[data-pillar="quran"] {
+  --pillar-accent: #34d399;
+  --pillar-tint: rgba(52, 211, 153, 0.14);
+}
+[data-theme="dark-luxury"] .ae-tile[data-pillar="mamulat"] {
+  --pillar-accent: #e5b863;
+  --pillar-tint: rgba(229, 184, 99, 0.15);
+}
+[data-theme="dark-luxury"] .ae-tile[data-pillar="zikr"] {
+  --pillar-accent: #2dd4bf;
+  --pillar-tint: rgba(45, 212, 191, 0.13);
+}
+[data-theme="dark-luxury"] .ae-tile[data-pillar="duas"] {
+  --pillar-accent: #f3b267;
+  --pillar-tint: rgba(243, 178, 103, 0.14);
+}
+[data-theme="dark-luxury"] .ae-tile[data-pillar="salat"] {
+  --pillar-accent: #7dd3fc;
+  --pillar-tint: rgba(125, 211, 252, 0.13);
+}
+[data-theme="dark-luxury"] .ae-tile[data-pillar="masaail"] {
+  --pillar-accent: #e8c476;
+  --pillar-tint: rgba(232, 196, 118, 0.14);
+}
+
+.ae-tile[data-pillar] .ae-tile-icon {
+  background: radial-gradient(circle at 30% 25%, var(--pillar-tint), var(--tile-icon-bg));
+  border-color: var(--tile-icon-border);
+  color: var(--pillar-accent, var(--accent));
+}
+
+.ae-tile-metric {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: var(--pillar-tint, var(--accent-soft));
+  color: var(--pillar-accent, var(--accent));
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Today's Sanctuary Progress Strip */
+.ae-sanctuary-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ae-prog-pill {
+  min-width: 0;
+  min-height: 54px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--card-grad);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  text-align: start;
+  transition: border-color 0.16s ease, transform 0.12s ease;
+}
+
+.ae-prog-pill:hover {
+  border-color: var(--border-hover);
+}
+
+.ae-prog-pill:active {
+  transform: scale(0.985);
+}
+
+.ae-prog-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ae-prog-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ae-prog-val {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.ae-progress-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+
+.ae-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-emerald), var(--accent));
+  transition: width 0.25s ease;
+}
+
+/* Serene Ayah / Dua of the Day Card */
+.ae-daily-whisper {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--card-grad);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  position: relative;
+  overflow: hidden;
+}
+
+.ae-daily-whisper::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--accent-emerald), transparent);
+  opacity: 0.55;
+}
+
+.ae-daily-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.ae-daily-kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.ae-daily-ar {
+  font-family: 'AlQuran Neo v5x1', serif;
+  font-size: clamp(22px, 5.4vw, 28px);
+  line-height: 2.05;
+  text-align: center;
+  direction: rtl;
+  color: var(--text);
+  margin: 4px 0 8px;
+  overflow-wrap: break-word;
+}
+
+.ae-daily-tr {
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+  text-align: center;
+  margin: 0 0 10px;
+}
+
+.ae-daily-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Full-Screen Atmospheric Wudu Gate (Plate 13) */
+.ae-modal-overlay.ae-wudu-atmos {
+  background: radial-gradient(circle at 50% 24%, rgba(16, 78, 62, 0.72) 0%, rgba(5, 13, 15, 0.96) 72%);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.ae-wudu-atmos .ae-wudu-card {
+  background: linear-gradient(175deg, #0d2023 0%, #071214 100%);
+  color: #f5efe0;
+  border: 1.5px solid rgba(229, 184, 99, 0.42);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(229, 184, 99, 0.25);
+  max-width: 460px;
+}
+
+.ae-wudu-medallion {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  margin: 6px auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ae-wudu-medallion::before,
+.ae-wudu-medallion::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(229, 184, 99, 0.34);
+  pointer-events: none;
+}
+
+.ae-wudu-medallion::before {
+  inset: 0;
+  box-shadow: 0 0 28px rgba(229, 184, 99, 0.20);
+}
+
+.ae-wudu-medallion::after {
+  inset: 10px;
+  border-color: rgba(229, 184, 99, 0.50);
+  background: radial-gradient(circle, rgba(229, 184, 99, 0.18) 0%, rgba(19, 84, 67, 0.24) 68%, transparent 100%);
+}
+
+.ae-wudu-medallion-core {
+  position: relative;
+  z-index: 1;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(229, 184, 99, 0.30), rgba(12, 74, 56, 0.65));
+  border: 1.5px solid rgba(229, 184, 99, 0.72);
+  color: #f3d796;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 18px rgba(229, 184, 99, 0.35);
+}
+
+html.senior-mode .ae-sanctuary-progress,
+html[data-senior="on"] .ae-sanctuary-progress {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html.senior-mode .ae-prog-pill,
+html[data-senior="on"] .ae-prog-pill {
+  border: 2px solid var(--accent);
+}
+
+html.senior-mode .ae-daily-whisper,
+html[data-senior="on"] .ae-daily-whisper {
+  border: 2px solid var(--accent);
+}
+
+@media (max-width: 380px) {
+  .ae-sanctuary-progress {
+    gap: 6px;
+  }
+
+  .ae-prog-pill {
+    padding: 7px 7px;
+  }
+
+  .ae-prog-label {
+    font-size: 0.66rem;
+  }
+
+  .ae-prog-val {
+    font-size: 0.76rem;
   }
 }
 

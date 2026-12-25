@@ -58,33 +58,34 @@
   ];
 
   var SURAH_ALIASES = {
-    'ayatul kursi': { surah: 2, ayah: 255, label: 'Ayat-ul-Kursi (2:255)' },
-    'ayat ul kursi': { surah: 2, ayah: 255, label: 'Ayat-ul-Kursi (2:255)' },
-    'kursi': { surah: 2, ayah: 255, label: 'Ayat-ul-Kursi (2:255)' },
-    'ayat e karimah': { surah: 21, ayah: 87, label: 'Ayat-e-Karimah (21:87)' },
-    'ayate karima': { surah: 21, ayah: 87, label: 'Ayat-e-Karimah (21:87)' },
-    'yaseen': { surah: 36, ayah: 1, label: 'Surah Yaseen (36)' },
-    'yasin': { surah: 36, ayah: 1, label: 'Surah Yaseen (36)' },
-    'ya sin': { surah: 36, ayah: 1, label: 'Surah Yaseen (36)' },
-    'mulk': { surah: 67, ayah: 1, label: 'Surah Al-Mulk (67)' },
-    'al mulk': { surah: 67, ayah: 1, label: 'Surah Al-Mulk (67)' },
-    'rahman': { surah: 55, ayah: 1, label: 'Surah Ar-Rahman (55)' },
-    'ar rahman': { surah: 55, ayah: 1, label: 'Surah Ar-Rahman (55)' },
-    'waqiah': { surah: 56, ayah: 1, label: 'Surah Al-Waqiah (56)' },
-    'waqia': { surah: 56, ayah: 1, label: 'Surah Al-Waqiah (56)' },
-    'al waqiah': { surah: 56, ayah: 1, label: 'Surah Al-Waqiah (56)' },
-    'kahf': { surah: 18, ayah: 1, label: 'Surah Al-Kahf (18)' },
-    'al kahf': { surah: 18, ayah: 1, label: 'Surah Al-Kahf (18)' },
-    'fatiha': { surah: 1, ayah: 1, label: 'Surah Al-Fatihah (1)' },
-    'fatihah': { surah: 1, ayah: 1, label: 'Surah Al-Fatihah (1)' },
-    'al fatihah': { surah: 1, ayah: 1, label: 'Surah Al-Fatihah (1)' },
-    'ikhlas': { surah: 112, ayah: 1, label: 'Surah Al-Ikhlas (112)' },
-    'al ikhlas': { surah: 112, ayah: 1, label: 'Surah Al-Ikhlas (112)' },
-    'falaq': { surah: 113, ayah: 1, label: 'Surah Al-Falaq (113)' },
-    'nas': { surah: 114, ayah: 1, label: 'Surah An-Nas (114)' },
-    'baqarah': { surah: 2, ayah: 1, label: 'Surah Al-Baqarah (2)' },
-    'al baqarah': { surah: 2, ayah: 1, label: 'Surah Al-Baqarah (2)' },
-    'muzammil': { surah: 73, ayah: 1, label: 'Surah Al-Muzzammil (73)' }
+    'ayatul kursi': { surah: 2, ayah: 255, label: 'Ayat-ul-Kursi (2:255)', labelUr: 'آیت الکرسی (2:255)' },
+    'ayat ul kursi': { surah: 2, ayah: 255, label: 'Ayat-ul-Kursi (2:255)', labelUr: 'آیت الکرسی (2:255)' },
+    'kursi': { surah: 2, ayah: 255, label: 'Ayat-ul-Kursi (2:255)', labelUr: 'آیت الکرسی (2:255)' },
+    'ayat e karimah': { surah: 21, ayah: 87, label: 'Ayat-e-Karimah (21:87)', labelUr: 'آیتِ کریمہ (21:87)' },
+    'ayate karima': { surah: 21, ayah: 87, label: 'Ayat-e-Karimah (21:87)', labelUr: 'آیتِ کریمہ (21:87)' },
+    'yaseen': { surah: 36, ayah: 1, label: 'Surah Yaseen (36)', labelUr: 'سورۃ یٰسٓ (36)' },
+    'yasin': { surah: 36, ayah: 1, label: 'Surah Yaseen (36)', labelUr: 'سورۃ یٰسٓ (36)' },
+    'ya sin': { surah: 36, ayah: 1, label: 'Surah Yaseen (36)', labelUr: 'سورۃ یٰسٓ (36)' },
+    'mulk': { surah: 67, ayah: 1, label: 'Surah Al-Mulk (67)', labelUr: 'سورۃ الملک (67)' },
+    'al mulk': { surah: 67, ayah: 1, label: 'Surah Al-Mulk (67)', labelUr: 'سورۃ الملک (67)' },
+    'tabarak': { surah: 67, ayah: 1, label: 'Surah Al-Mulk (67)', labelUr: 'سورۃ الملک (67)' },
+    'rahman': { surah: 55, ayah: 1, label: 'Surah Ar-Rahman (55)', labelUr: 'سورۃ الرحمٰن (55)' },
+    'ar rahman': { surah: 55, ayah: 1, label: 'Surah Ar-Rahman (55)', labelUr: 'سورۃ الرحمٰن (55)' },
+    'waqiah': { surah: 56, ayah: 1, label: 'Surah Al-Waqiah (56)', labelUr: 'سورۃ الواقعہ (56)' },
+    'waqia': { surah: 56, ayah: 1, label: 'Surah Al-Waqiah (56)', labelUr: 'سورۃ الواقعہ (56)' },
+    'al waqiah': { surah: 56, ayah: 1, label: 'Surah Al-Waqiah (56)', labelUr: 'سورۃ الواقعہ (56)' },
+    'kahf': { surah: 18, ayah: 1, label: 'Surah Al-Kahf (18)', labelUr: 'سورۃ الکہف (18)' },
+    'al kahf': { surah: 18, ayah: 1, label: 'Surah Al-Kahf (18)', labelUr: 'سورۃ الکہف (18)' },
+    'fatiha': { surah: 1, ayah: 1, label: 'Surah Al-Fatihah (1)', labelUr: 'سورۃ الفاتحہ (1)' },
+    'fatihah': { surah: 1, ayah: 1, label: 'Surah Al-Fatihah (1)', labelUr: 'سورۃ الفاتحہ (1)' },
+    'al fatihah': { surah: 1, ayah: 1, label: 'Surah Al-Fatihah (1)', labelUr: 'سورۃ الفاتحہ (1)' },
+    'ikhlas': { surah: 112, ayah: 1, label: 'Surah Al-Ikhlas (112)', labelUr: 'سورۃ الاخلاص (112)' },
+    'al ikhlas': { surah: 112, ayah: 1, label: 'Surah Al-Ikhlas (112)', labelUr: 'سورۃ الاخلاص (112)' },
+    'falaq': { surah: 113, ayah: 1, label: 'Surah Al-Falaq (113)', labelUr: 'سورۃ الفلق (113)' },
+    'nas': { surah: 114, ayah: 1, label: 'Surah An-Nas (114)', labelUr: 'سورۃ الناس (114)' },
+    'baqarah': { surah: 2, ayah: 1, label: 'Surah Al-Baqarah (2)', labelUr: 'سورۃ البقرہ (2)' },
+    'al baqarah': { surah: 2, ayah: 1, label: 'Surah Al-Baqarah (2)', labelUr: 'سورۃ البقرہ (2)' },
+    'muzammil': { surah: 73, ayah: 1, label: 'Surah Al-Muzzammil (73)', labelUr: 'سورۃ المزمل (73)' }
   };
 
   function getDefaultState() {
@@ -124,7 +125,7 @@
         favSurahs: [36, 56, 67],
         bookmarks: [],
         notes: {},
-        khatmPagesRead: 12,
+        khatmPagesRead: 0,
         hifzBlur: false,
         hifzBlurMode: 'first-word'
       },
@@ -197,8 +198,11 @@
         quizBest: 0
       },
       profile: {
-        name: 'Seeker of Ihsan',
-        dailyAyahGoal: 10
+        name: '',
+        dailyAyahGoal: 10,
+        ayahsReadToday: 0,
+        ayahsReadDate: '',
+        goalNotifiedDate: ''
       }
     };
   }
@@ -290,20 +294,58 @@
   }
 
   // =========================================================================
-  // MINIMALIST GEOMETRIC LINE-ART SVG ICON PACK (48+ ICONS, 28x28)
+  // MULTI-TONE EDITORIAL PILLAR & GEOMETRIC LINE-ART SVG ICON PACK (48+ ICONS)
   // =========================================================================
   function svgWrap(inner, size) {
     var s = size || 28;
     return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
   }
 
+  function svgPillar(inner) {
+    return '<svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+  }
+
   var ICONS = {
-    quran: svgWrap('<path d="M5 7.5C8 6.5 11.5 6.8 14 8.5C16.5 6.8 20 6.5 23 7.5V21C20 20 16.5 20.3 14 22C11.5 20.3 8 20 5 21V7.5Z"/><path d="M14 8.5V22"/><path d="M8.5 11.5H11.5M16.5 11.5H19.5M8.5 15H11.5M16.5 15H19.5"/>'),
-    mamulat: svgWrap('<circle cx="14" cy="14" r="9.5"/><path d="M14 4.5L16.4 11.6L23.5 14L16.4 16.4L14 23.5L11.6 16.4L4.5 14L11.6 11.6Z"/><circle cx="14" cy="14" r="1.8"/>'),
-    zikr: svgWrap('<circle cx="14" cy="12" r="7.5" stroke-dasharray="1.5 3.6"/><circle cx="14" cy="4.5" r="1.4"/><circle cx="21.5" cy="12" r="1.4"/><circle cx="6.5" cy="12" r="1.4"/><path d="M14 19.5V24.5M11.5 22.5L14 24.5L16.5 22.5"/>'),
-    duas: svgWrap('<path d="M14 22.5V12.5C14 10.5 12.2 9.5 10.5 10.8L6 14.5C5 15.3 4.8 16.8 5.6 17.8L9.5 22.5H14Z"/><path d="M14 22.5V12.5C14 10.5 15.8 9.5 17.5 10.8L22 14.5C23 15.3 23.2 16.8 22.4 17.8L18.5 22.5H14Z"/><path d="M14 4.5V7.5M10 6L11.5 8M18 6L16.5 8"/>'),
-    salat: svgWrap('<path d="M6 23H22"/><path d="M8 23V14.5C8 10.5 11 8 14 5.5C17 8 20 10.5 20 14.5V23"/><path d="M11.5 23V17.5C11.5 16 12.6 15 14 15C15.4 15 16.5 16 16.5 17.5V23"/><path d="M14 3.5V5.5"/>'),
-    masaail: svgWrap('<path d="M14 5V22.5M9 22.5H19"/><path d="M6 9.5H22"/><path d="M6 9.5L4 15.5H8L6 9.5Z"/><path d="M22 9.5L20 15.5H24L22 9.5Z"/>'),
+    quran: svgPillar(
+      '<path d="M5.5 8.5C9 7.2 13 7.6 16 9.8C19 7.6 23 7.2 26.5 8.5V23.5C23 22.3 19 22.6 16 24.8C13 22.6 9 22.3 5.5 23.5V8.5Z" fill="currentColor" fill-opacity="0.14"/>' +
+      '<path d="M16 9.8V24.8"/>' +
+      '<path d="M9.5 13H13M19 13H22.5M9.5 17H13M19 17H22.5" stroke="var(--accent)" stroke-width="1.5"/>' +
+      '<path d="M16 4.2L17.4 6.2L16 8.2L14.6 6.2Z" fill="var(--accent)" stroke="var(--accent)" stroke-width="0.8"/>'
+    ),
+    mamulat: svgPillar(
+      '<circle cx="16" cy="16" r="10.8" fill="currentColor" fill-opacity="0.10"/>' +
+      '<path d="M16 5.2L18.8 13.2L26.8 16L18.8 18.8L16 26.8L13.2 18.8L5.2 16L13.2 13.2Z" fill="var(--accent)" fill-opacity="0.22" stroke="var(--accent)"/>' +
+      '<circle cx="16" cy="16" r="2.6" fill="currentColor" stroke="none"/>'
+    ),
+    zikr: svgPillar(
+      '<circle cx="16" cy="13.5" r="8.4" fill="currentColor" fill-opacity="0.10" stroke-dasharray="1.8 3.6"/>' +
+      '<circle cx="16" cy="5.1" r="1.8" fill="var(--accent)" stroke="var(--accent)"/>' +
+      '<circle cx="24.4" cy="13.5" r="1.6" fill="currentColor"/>' +
+      '<circle cx="7.6" cy="13.5" r="1.6" fill="currentColor"/>' +
+      '<circle cx="22" cy="7.6" r="1.4" fill="var(--accent)" stroke="none"/>' +
+      '<circle cx="10" cy="7.6" r="1.4" fill="var(--accent)" stroke="none"/>' +
+      '<path d="M16 21.8V27.4M13.2 25L16 27.6L18.8 25" stroke="var(--accent)"/>'
+    ),
+    duas: svgPillar(
+      '<path d="M16 25.5V14.2C16 12 14 10.9 12 12.3L7 16.5C5.9 17.4 5.7 19.1 6.6 20.2L11 25.5H16Z" fill="currentColor" fill-opacity="0.15"/>' +
+      '<path d="M16 25.5V14.2C16 12 18 10.9 20 12.3L25 16.5C26.1 17.4 26.3 19.1 25.4 20.2L21 25.5H16Z" fill="currentColor" fill-opacity="0.15"/>' +
+      '<path d="M16 4.8V8.5M11.2 6.5L13 9.2M20.8 6.5L19 9.2" stroke="var(--accent)" stroke-width="1.8"/>' +
+      '<circle cx="16" cy="10.8" r="1.3" fill="var(--accent)" stroke="none"/>'
+    ),
+    salat: svgPillar(
+      '<path d="M5.5 26.2H26.5"/>' +
+      '<path d="M8.5 26.2V16.2C8.5 11.6 12.2 8.8 16 6C19.8 8.8 23.5 11.6 23.5 16.2V26.2Z" fill="currentColor" fill-opacity="0.14"/>' +
+      '<path d="M13 26.2V19.6C13 17.9 14.3 16.6 16 16.6C17.7 16.6 19 17.9 19 19.6V26.2" fill="var(--accent)" fill-opacity="0.24" stroke="var(--accent)"/>' +
+      '<path d="M16 3.5V6" stroke="var(--accent)"/>' +
+      '<circle cx="16" cy="11.8" r="1.5" fill="var(--accent)" stroke="none"/>'
+    ),
+    masaail: svgPillar(
+      '<path d="M16 6V25.5M10 25.5H22" stroke="var(--accent)" stroke-width="1.8"/>' +
+      '<path d="M6.8 10.6H25.2"/>' +
+      '<path d="M6.8 10.6L4.2 17.6H9.4L6.8 10.6Z" fill="currentColor" fill-opacity="0.18"/>' +
+      '<path d="M25.2 10.6L22.6 17.6H27.8L25.2 10.6Z" fill="currentColor" fill-opacity="0.18"/>' +
+      '<circle cx="16" cy="6" r="1.7" fill="var(--accent)" stroke="none"/>'
+    ),
     star8: svgWrap('<rect x="6" y="6" width="16" height="16" rx="1.4"/><rect x="6" y="6" width="16" height="16" rx="1.4" transform="rotate(45 14 14)"/><circle cx="14" cy="14" r="2.2"/>'),
     surahs: svgWrap('<path d="M6 7H22M6 12H22M6 17H18M6 22H14"/><circle cx="21" cy="19.5" r="2.5"/>'),
     paras: svgWrap('<rect x="5.5" y="5.5" width="7.2" height="7.2" rx="1.4"/><rect x="15.3" y="5.5" width="7.2" height="7.2" rx="1.4"/><rect x="5.5" y="15.3" width="7.2" height="7.2" rx="1.4"/><rect x="15.3" y="15.3" width="7.2" height="7.2" rx="1.4"/>'),
@@ -363,9 +405,13 @@
   var productSheets = Object.create(null);
   var loadedScripts = Object.create(null);
   var tafsirCache = Object.create(null);
+  var tafsirUrduCache = Object.create(null);
+  var searchIndexPromise = null;
   var audioEl = null;
   var toastTimer = null;
   var homeRefreshTimer = null;
+  var reminderTimer = null;
+  var lastRemindedKey = '';
   var activeViewCleanup = null;
   var wuduCallback = null;
   var deepSearchState = { running: false, done: 0, total: 114, matches: [] };
@@ -448,7 +494,33 @@
       changed = true;
     }
 
+    if (!AE.state.profile) AE.state.profile = getDefaultState().profile;
+    if (AE.state.profile.ayahsReadDate !== today) {
+      if (AE.state.profile.ayahsReadDate) {
+        AE.state.profile.ayahsReadToday = 0;
+      }
+      AE.state.profile.ayahsReadDate = today;
+      changed = true;
+    }
+
     if (changed) AE.save();
+  };
+
+  AE.logAyahsRead = function (count) {
+    AE.checkDailyRollover();
+    var add = Math.max(1, parseInt(count, 10) || 1);
+    if (!AE.state.profile) AE.state.profile = getDefaultState().profile;
+    var prev = Number(AE.state.profile.ayahsReadToday) || 0;
+    var next = prev + add;
+    AE.state.profile.ayahsReadToday = next;
+    AE.state.profile.ayahsReadDate = todayIso();
+    var goal = Math.max(1, Number(AE.state.profile.dailyAyahGoal) || 10);
+    if (prev < goal && next >= goal && AE.state.profile.goalNotifiedDate !== todayIso()) {
+      AE.state.profile.goalNotifiedDate = todayIso();
+      AE.toast(AE.t('MashaAllah! Daily goal of ' + goal + ' Ayahs reached.', 'ماشاءاللہ! روزانہ ' + goal + ' آیات کا ہدف مکمل ہو گیا۔'));
+    }
+    AE.save();
+    return next;
   };
 
   // =========================================================================
@@ -723,6 +795,27 @@
     return loadedScripts[src];
   };
 
+  AE.loadScriptOnce = function (src) {
+    return AE.loadScript(src);
+  };
+
+  AE.loadSearchIndex = function () {
+    if (Array.isArray(global.AYAH_SEARCH_INDEX) && global.AYAH_SEARCH_INDEX.length) {
+      return Promise.resolve(global.AYAH_SEARCH_INDEX);
+    }
+    if (searchIndexPromise) return searchIndexPromise;
+    searchIndexPromise = AE.loadScriptOnce('data/ayah_search_index.js').then(function () {
+      if (Array.isArray(global.AYAH_SEARCH_INDEX)) {
+        return global.AYAH_SEARCH_INDEX;
+      }
+      return [];
+    }).catch(function (err) {
+      searchIndexPromise = null;
+      throw err;
+    });
+    return searchIndexPromise;
+  };
+
   AE.loadSurah = function (id) {
     var num = parseInt(id, 10);
     if (isNaN(num) || num < 1 || num > 114) {
@@ -766,6 +859,23 @@
       })
       .then(function (json) {
         tafsirCache[num] = json;
+        return json;
+      });
+  };
+
+  AE.loadTafsirUrdu = function (surahId) {
+    var num = parseInt(surahId, 10);
+    if (isNaN(num) || num < 1 || num > 114) {
+      return Promise.reject(new Error('Invalid Urdu tafsir surah id'));
+    }
+    if (tafsirUrduCache[num]) return Promise.resolve(tafsirUrduCache[num]);
+    return fetch('data/tafsir/ur-tafseer-ibn-e-kaseer/' + num + '.json')
+      .then(function (res) {
+        if (!res.ok) throw new Error('Urdu Tafsir HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (json) {
+        tafsirUrduCache[num] = json;
         return json;
       });
   };
@@ -1072,12 +1182,14 @@
       brandTrigger.dataset.home = isHome ? '1' : '0';
       brandTrigger.setAttribute('aria-label', isHome
         ? AE.t('Al-Ehsan Quick Menu', 'الاحسان فوری مینو')
-        : AE.session.activeTitle);
+        : AE.t('Return to Home', 'ہوم اسکرین پر جائیں'));
       if (isHome) {
         brandTrigger.setAttribute('aria-haspopup', 'menu');
+        brandTrigger.removeAttribute('title');
       } else {
         brandTrigger.removeAttribute('aria-haspopup');
         brandTrigger.setAttribute('aria-expanded', 'false');
+        brandTrigger.setAttribute('title', AE.t('Tap to return Home', 'ہوم اسکرین پر جانے کے لیے ٹیپ کریں'));
       }
     }
 
@@ -1144,7 +1256,11 @@
     AE.navigate('quran-mushaf', params || { page: AE.state.quran.lastPage || 562 });
   };
   AE.openSearch = function (params) {
-    AE.navigate('search', params || {});
+    var p = typeof params === 'string'
+      ? { q: params }
+      : (params && typeof params === 'object' ? Object.assign({}, params) : {});
+    if (p.query && !p.q) p.q = p.query;
+    AE.navigate('search', p);
   };
   AE.openTasbeeh = function (params) {
     AE.navigate('zikr-tasbeeh', params || {});
@@ -1302,6 +1418,12 @@
       );
     }).join('');
 
+    var rawProfName = AE.state.profile && typeof AE.state.profile.name === 'string' ? AE.state.profile.name.trim() : '';
+    var customProfName = (rawProfName && rawProfName !== 'Seeker of Ihsan') ? rawProfName : '';
+    var drawerSub = customProfName
+      ? AE.t('Assalamu Alaikum, ' + customProfName, 'السلام علیکم، ' + customProfName)
+      : AE.t('Offline Sanctuary · Private', 'آف لائن روحانی مرکز · محفوظ');
+
     drawer.innerHTML =
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 12px;">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
@@ -1311,7 +1433,7 @@
               '<span>' + AE.esc(AE.t('Al-Ehsan', 'الاحسان')) + '</span>' +
               '<span class="ae-ar" lang="ar" dir="rtl" style="font-size:1.1rem;line-height:1.2;color:var(--accent);">الْإِحْسَانُ</span>' +
             '</div>' +
-            '<div class="ae-muted" style="font-size:0.78rem;">' + AE.esc(AE.t('Offline Sanctuary · Private', 'آف لائن روحانی مرکز · محفوظ')) + '</div>' +
+            '<div class="ae-muted" style="font-size:0.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + AE.esc(drawerSub) + '</div>' +
           '</div>' +
         '</div>' +
         '<button type="button" class="ae-icon-btn" id="ae-drawer-close" aria-label="' + AE.esc(AE.t('Close Menu', 'مینو بند کریں')) + '">✕</button>' +
@@ -1458,17 +1580,21 @@
     var modal = document.getElementById('ae-wudu-modal');
     if (!modal) return;
     wuduCallback = typeof onAllow === 'function' ? onAllow : null;
+    modal.classList.add('ae-wudu-atmos');
 
     var renderGate = function () {
       modal.innerHTML =
-        '<div class="ae-wudu-card" data-theme="dark-luxury" style="background:#0c1719;color:#f5efe0;border-color:rgba(229,184,99,0.38);">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:14px;">' +
+        '<div class="ae-wudu-card" data-theme="dark-luxury">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px;">' +
             '<button type="button" class="ae-lang-pill" id="ae-wudu-lang" style="color:#e5b863;min-height:42px;" aria-label="' + AE.esc(AE.t('Switch Language', 'زبان تبدیل کریں')) + '">EN / اردو</button>' +
-            '<span class="ae-badge ae-badge-gold" style="font-size:0.7rem;">' + AE.esc(AE.t('Optional · Advanced Settings', 'اختیاری · مزید ترتیبات')) + '</span>' +
+            '<span class="ae-badge ae-badge-gold" style="font-size:0.7rem;">' + AE.esc(AE.t('Optional · Sacred Adab', 'اختیاری · ادبِ قرآن')) + '</span>' +
             '<button type="button" class="ae-icon-btn" id="ae-wudu-skip" style="color:#f5efe0;" aria-label="' + AE.esc(AE.t('Skip Wudu Gate', 'وضو گیٹ بند کریں')) + '">✕</button>' +
           '</div>' +
-          '<div style="width:56px;height:56px;margin:0 auto 10px;border-radius:18px;background:rgba(229,184,99,0.14);color:#e5b863;display:flex;align-items:center;justify-content:center;">' + ICONS.taharat + '</div>' +
-          '<div style="font-size:0.74rem;letter-spacing:0.1em;font-weight:700;color:#e5b863;text-transform:uppercase;margin-bottom:4px;">' + AE.esc(AE.t('SACRED ADAB', 'ادبِ قرآن و طہارت')) + '</div>' +
+          '<div class="ae-wudu-medallion" aria-hidden="true">' +
+            '<div class="ae-wudu-medallion-core">' + ICONS.taharat + '</div>' +
+          '</div>' +
+          '<div class="ae-ar" lang="ar" dir="rtl" style="font-size:1.55rem;line-height:1.8;color:#f3d796;margin-bottom:4px;">لَا يَمَسُّهٗۤ إِلَّا الْمُطَهَّرُوْنَ</div>' +
+          '<div style="font-size:0.72rem;letter-spacing:0.1em;font-weight:700;color:rgba(229,184,99,0.85);text-transform:uppercase;margin-bottom:4px;">' + AE.esc(AE.t('SURAH AL-WAQIAH 56:79', 'سورۃ الواقعہ 56:79')) + '</div>' +
           '<h2 style="margin:0 0 8px;font-size:1.35rem;color:#ffffff;">' + AE.esc(AE.t('Enter with Wudu', 'وضو کے ساتھ داخل ہوں')) + '</h2>' +
           '<p style="margin:0 0 14px;font-size:0.88rem;color:rgba(245,239,224,0.82);line-height:1.6;">' +
             AE.esc(AE.t(
@@ -1624,7 +1750,76 @@
   }
 
   // =========================================================================
-  // CORE VIEW 1: HOME (PLATE 01 & PLATE 13 RIGHT)
+  // DAILY AYAH / DUA WHISPER (7 VERIFIED HANAFI DUAL-MADD PASSAGES)
+  // =========================================================================
+  var DAILY_WHISPERS = [
+    {
+      kickerEn: 'Dua of the Day · Al-Anbiya 21:87',
+      kickerUr: 'آج کی دعا · سورۃ الانبیاء 21:87',
+      ar: 'لَاۤ إِلٰهَ إِلَّاۤ أَنْتَ سُبْحَانَكَ إِنِّيْ كُنْتُ مِنَ الظَّالِمِيْنَ',
+      en: 'There is no deity except You; exalted are You. Indeed, I have been of the wrongdoers.',
+      ur: 'تیرے سوا کوئی معبود نہیں، تو پاک ہے، بے شک میں ہی قصوروار ہوں۔',
+      route: 'quran-reader',
+      params: { surah: 21, ayah: 87 }
+    },
+    {
+      kickerEn: 'Ayah of the Day · Al-Baqarah 2:201',
+      kickerUr: 'آج کی آیت · سورۃ البقرہ 2:201',
+      ar: 'رَبَّنَاۤ اٰتِنَا فِي الدُّنْيَا حَسَنَةً وَّفِي الْاٰخِرَةِ حَسَنَةً وَّقِنَا عَذَابَ النَّارِ',
+      en: 'Our Lord, grant us good in this world and good in the Hereafter, and protect us from the punishment of the Fire.',
+      ur: 'اے ہمارے رب! ہمیں دنیا میں بھی بھلائی عطا فرما اور آخرت میں بھی بھلائی، اور ہمیں آگ کے عذاب سے بچا لے۔',
+      route: 'quran-reader',
+      params: { surah: 2, ayah: 201 }
+    },
+    {
+      kickerEn: 'Ayah of the Day · Ar-Ra\'d 13:28',
+      kickerUr: 'آج کی آیت · سورۃ الرعد 13:28',
+      ar: 'أَلَا بِذِكْرِ اللّٰهِ تَطْمَئِنُّ الْقُلُوْبُ',
+      en: 'Unquestionably, by the remembrance of Allah hearts are assured.',
+      ur: 'خبردار! اللہ کے ذکر ہی سے دلوں کو اطمینان نصیب ہوتا ہے۔',
+      route: 'quran-reader',
+      params: { surah: 13, ayah: 28 }
+    },
+    {
+      kickerEn: 'Ayah of the Day · Ash-Sharh 94:5-6',
+      kickerUr: 'آج کی آیت · سورۃ الم نشرح 94:5-6',
+      ar: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا',
+      en: 'For indeed, with hardship comes ease. Indeed, with hardship comes ease.',
+      ur: 'پس یقیناً مشکل کے ساتھ آسانی ہے۔ بے شک مشکل کے ساتھ آسانی ہے۔',
+      route: 'quran-reader',
+      params: { surah: 94, ayah: 5 }
+    },
+    {
+      kickerEn: 'Ayah of the Day · Al-Baqarah 2:152',
+      kickerUr: 'آج کی آیت · سورۃ البقرہ 2:152',
+      ar: 'فَاذْكُرُوْنِيْۤ أَذْكُرْكُمْ وَاشْكُرُوْا لِيْ وَلَا تَكْفُرُوْنِ',
+      en: 'So remember Me; I will remember you. And be grateful to Me and do not deny Me.',
+      ur: 'پس تم مجھے یاد کرو میں تمہیں یاد کروں گا، اور میرا شکر ادا کرو اور میری ناشکری نہ کرو۔',
+      route: 'quran-reader',
+      params: { surah: 2, ayah: 152 }
+    },
+    {
+      kickerEn: 'Ayah of the Day · Taha 20:114',
+      kickerUr: 'آج کی آیت · سورۃ طٰہٰ 20:114',
+      ar: 'وَقُلْ رَّبِّ زِدْنِيْ عِلْمًا',
+      en: 'And say: My Lord, increase me in knowledge.',
+      ur: 'اور دعا کرو کہ اے میرے رب! میرے علم میں اضافہ فرما۔',
+      route: 'quran-reader',
+      params: { surah: 20, ayah: 114 }
+    },
+    {
+      kickerEn: 'Dua of the Day · Al-Furqan 25:74',
+      kickerUr: 'آج کی دعا · سورۃ الفرقان 25:74',
+      ar: 'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيّٰتِنَا قُرَّةَ أَعْيُنٍ وَّاجْعَلْنَا لِلْمُتَّقِيْنَ إِمَامًا',
+      en: 'Our Lord, grant us from among our spouses and offspring comfort to our eyes, and make us a leader for the righteous.',
+      ur: 'اے ہمارے رب! ہمیں ہماری بیویوں اور اولاد کی طرف سے آنکھوں کی ٹھنڈک عطا فرما اور ہمیں پرہیزگاروں کا پیشوا بنا۔',
+      route: 'quran-reader',
+      params: { surah: 25, ayah: 74 }
+    }
+  ];
+
+  // =========================================================================
+  // CORE VIEW 1: FLAGSHIP SANCTUARY HOME (PLATE 01 & PLATE 13 RIGHT)
   // =========================================================================
   AE.registerView('home', function (container) {
     if (homeRefreshTimer) {
@@ -1654,16 +1849,69 @@
     var q = AE.state.quran || {};
     var lastSurah = getSurahMeta(q.lastSurah || 67);
     var resumeLabel = AE.isUr() ? (lastSurah.name_ur || lastSurah.name_en) : lastSurah.name_en;
+    var khatmPages = Number(q.khatmPagesRead) || 0;
+    var hasStartedQuran = khatmPages > 0 || (q.bookmarks && q.bookmarks.length > 0);
+    var resumeVerbEn = hasStartedQuran ? 'Resume ' : 'Read ';
+    var resumeVerbUr = hasStartedQuran ? 'جاری رکھیں · ' : 'تلاوت · ';
+
     var mamulatTitleEn = (AE.state.mamulatLabel && AE.state.mamulatLabel.trim()) || "Naqshbandi Ma'mulat";
     var mamulatTitleUr = (AE.state.mamulatLabel && AE.state.mamulatLabel.trim()) || 'نقشبندی معمولات';
 
+    var doneMap = (AE.state.mamulat && AE.state.mamulat.todayDone) || {};
+    var mamulatDone = Object.keys(doneMap).filter(function (k) { return doneMap[k]; }).length;
+    var tasbeehToday = Number((AE.state.zikr && AE.state.zikr.totalToday) || 0);
+    var ayahsToday = Number((AE.state.profile && AE.state.profile.ayahsReadToday) || 0);
+    var ayahGoal = Math.max(1, Number((AE.state.profile && AE.state.profile.dailyAyahGoal) || 10));
+
+    var rawName = AE.state.profile && typeof AE.state.profile.name === 'string' ? AE.state.profile.name.trim() : '';
+    var displayName = (rawName && rawName !== 'Seeker of Ihsan') ? rawName : '';
+    var greetingEn = displayName ? ('Assalamu Alaikum, ' + displayName) : 'Assalamu Alaikum';
+    var greetingUr = displayName ? ('السلام علیکم، ' + displayName) : 'السلام علیکم ورحمۃ اللہ';
+
     var tiles = [
-      { route: 'quran',   icon: 'quran',   en: 'Quran',         ur: 'قرآنِ کریم',     subEn: 'Mushaf, Tafsir & Qaidah', subUr: 'مصحف، تفسیر اور قاعدہ' },
-      { route: 'mamulat', icon: 'mamulat', en: mamulatTitleEn,  ur: mamulatTitleUr,  subEn: 'Daily Spiritual Path',    subUr: 'روزانہ معمولات و مراقبہ', hide: Boolean(AE.state.hideMamulat) },
-      { route: 'zikr',    icon: 'zikr',    en: 'Zikr & Wazaif', ur: 'ذکر و وظائف',     subEn: 'Tasbeeh, Azkar & Wird',   subUr: 'تسبیح، اذکار اور وظائف' },
-      { route: 'duas',    icon: 'duas',    en: 'Masnoon Duas',  ur: 'مسنون دعائیں',    subEn: 'Authentic Prophetic Duas', subUr: 'مستند مسنون دعائیں' },
-      { route: 'salat',   icon: 'salat',   en: 'Salat',         ur: 'نماز',            subEn: 'Timings, Qibla & Qaza',   subUr: 'اوقات، قبلہ اور قضا' },
-      { route: 'masaail', icon: 'masaail', en: 'Masaail',       ur: 'مسائل',           subEn: 'Verified Hanafi Fiqh',    subUr: 'مستند حنفی فقہ' }
+      {
+        route: 'quran', icon: 'quran',
+        en: 'Quran', ur: 'قرآنِ کریم',
+        subEn: 'Mushaf, Tafsir & Qaidah', subUr: 'مصحف، تفسیر اور قاعدہ',
+        metricEn: khatmPages > 0 ? (khatmPages + '/610p') : '114 Surahs',
+        metricUr: khatmPages > 0 ? (khatmPages + '/610 صفحات') : '114 سورتیں'
+      },
+      {
+        route: 'mamulat', icon: 'mamulat',
+        en: mamulatTitleEn, ur: mamulatTitleUr,
+        subEn: 'Daily Spiritual Path', subUr: 'روزانہ معمولات و مراقبہ',
+        metricEn: mamulatDone + '/6 Today',
+        metricUr: 'آج ' + mamulatDone + '/6',
+        hide: Boolean(AE.state.hideMamulat)
+      },
+      {
+        route: 'zikr', icon: 'zikr',
+        en: 'Zikr & Wazaif', ur: 'ذکر و وظائف',
+        subEn: 'Tasbeeh, Azkar & Wird', subUr: 'تسبیح، اذکار اور وظائف',
+        metricEn: tasbeehToday > 0 ? ('Tasbeeh · ' + tasbeehToday) : 'Tasbeeh',
+        metricUr: tasbeehToday > 0 ? ('تسبیح · ' + tasbeehToday) : 'تسبیح'
+      },
+      {
+        route: 'duas', icon: 'duas',
+        en: 'Masnoon Duas', ur: 'مسنون دعائیں',
+        subEn: 'Authentic Prophetic Duas', subUr: 'مستند مسنون دعائیں',
+        metricEn: '160+ Duas',
+        metricUr: '160+ دعائیں'
+      },
+      {
+        route: 'salat', icon: 'salat',
+        en: 'Salat', ur: 'نماز',
+        subEn: 'Timings, Qibla & Qaza', subUr: 'اوقات، قبلہ اور قضا',
+        metricEn: 'Timings & Qibla',
+        metricUr: 'اوقات و قبلہ'
+      },
+      {
+        route: 'masaail', icon: 'masaail',
+        en: 'Masaail', ur: 'مسائل',
+        subEn: 'Verified Hanafi Fiqh', subUr: 'مستند حنفی فقہ',
+        metricEn: '684+ Masaail',
+        metricUr: '684+ مسائل'
+      }
     ].filter(function (t) { return !t.hide; });
 
     var urCls = AE.isUr() ? ' ae-ur' : '';
@@ -1677,40 +1925,99 @@
 
     var tilesHtml = tiles.map(function (t) {
       return (
-        '<button type="button" class="ae-tile" data-route="' + t.route + '">' +
+        '<button type="button" class="ae-tile" data-route="' + t.route + '" data-pillar="' + t.route + '">' +
           '<span class="ae-tile-icon">' + (ICONS[t.icon] || '') + '</span>' +
           '<span class="ae-tile-title' + urCls + '">' + AE.esc(AE.t(t.en, t.ur)) + '</span>' +
           '<span class="ae-tile-sub' + urCls + '">' + AE.esc(AE.t(t.subEn, t.subUr)) + '</span>' +
+          '<span class="ae-tile-metric' + urCls + '">' + AE.esc(AE.t(t.metricEn, t.metricUr)) + '</span>' +
         '</button>'
       );
     }).join('');
 
+    var mamPct = Math.min(100, Math.round((mamulatDone / 6) * 100));
+    var tasPct = Math.min(100, Math.round((tasbeehToday / 100) * 100));
+    var goalPct = Math.min(100, Math.round((ayahsToday / ayahGoal) * 100));
+
+    var nowDay = Math.floor(Date.now() / 86400000);
+    var whisper = DAILY_WHISPERS[nowDay % DAILY_WHISPERS.length] || DAILY_WHISPERS[0];
+
     container.innerHTML =
       '<section>' +
+        '<div class="ae-home-greeting">' +
+          '<div style="min-width:0;flex:1 1 auto;">' +
+            '<div class="ae-home-greeting-text' + urCls + '">' + AE.esc(AE.t(greetingEn, greetingUr)) + '</div>' +
+          '</div>' +
+          '<span class="ae-home-greeting-callig" lang="ar" dir="rtl" aria-hidden="true">الْإِحْسَانُ</span>' +
+        '</div>' +
+
         '<div class="ae-context-strip">' +
-          '<button type="button" class="ae-context-info" id="ae-ctx-prayer-btn" style="text-align:start;flex:1 1 0;min-width:0;overflow:hidden;">' +
-            '<span class="ae-context-prayer' + urCls + '" id="ae-ctx-next-txt">' +
-              AE.esc(formatPrayerCountdownText(prayer)) +
-            '</span>' +
-            '<span class="ae-context-hijri' + urCls + '">' +
-              AE.esc(prayer.timeStr) + ' · ' + AE.esc(prayer.hijriStr) +
-            '</span>' +
-          '</button>' +
+          '<div class="ae-context-info" style="flex:1 1 0;min-width:0;overflow:hidden;">' +
+            '<div class="ae-ctx-top-meta">' +
+              '<button type="button" class="ae-ctx-city-pill' + urCls + '" id="ae-ctx-city-btn" aria-label="' + AE.esc(AE.t('Change city: ' + (AE.state.cityName || 'Melbourne'), 'شہر تبدیل کریں: ' + (AE.state.cityName || 'Melbourne'))) + '">' +
+                '<span aria-hidden="true">◉</span>' +
+                '<span>' + AE.esc(AE.state.cityName || 'Melbourne') + '</span>' +
+              '</button>' +
+            '</div>' +
+            '<button type="button" id="ae-ctx-prayer-btn" style="text-align:start;display:flex;flex-direction:column;gap:1px;min-width:0;max-width:100%;">' +
+              '<span class="ae-context-prayer' + urCls + '" id="ae-ctx-next-txt">' +
+                AE.esc(formatPrayerCountdownText(prayer)) +
+              '</span>' +
+              '<span class="ae-context-hijri' + urCls + '">' +
+                AE.esc(prayer.timeStr) + ' · ' + AE.esc(prayer.hijriStr) +
+              '</span>' +
+            '</button>' +
+          '</div>' +
           '<button type="button" class="ae-context-resume' + urCls + '" id="ae-ctx-resume-btn" style="flex-shrink:0;white-space:nowrap;">' +
             ICONS.play +
-            '<span>' + AE.esc(AE.t('Resume ' + resumeLabel, 'جاری رکھیں · ' + resumeLabel)) + '</span>' +
+            '<span>' + AE.esc(AE.t(resumeVerbEn + resumeLabel, resumeVerbUr + resumeLabel)) + '</span>' +
           '</button>' +
         '</div>' +
+
         seniorHero +
         '<div id="ae-home-grid" class="ae-tile-grid">' + tilesHtml + '</div>' +
+
+        '<div class="ae-sanctuary-progress" aria-label="' + AE.esc(AE.t("Today's Sanctuary Progress", 'آج کی روحانی پیش رفت')) + '">' +
+          '<button type="button" class="ae-prog-pill" id="ae-prog-mamulat">' +
+            '<div class="ae-prog-top">' +
+              '<span class="ae-prog-label' + urCls + '">' + AE.esc(AE.t("Ma'mulat", 'معمولات')) + '</span>' +
+              '<span class="ae-prog-val">' + mamulatDone + '/6</span>' +
+            '</div>' +
+            '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + mamPct + '%;"></div></div>' +
+          '</button>' +
+          '<button type="button" class="ae-prog-pill" id="ae-prog-tasbeeh">' +
+            '<div class="ae-prog-top">' +
+              '<span class="ae-prog-label' + urCls + '">' + AE.esc(AE.t('Tasbeeh', 'تسبیح')) + '</span>' +
+              '<span class="ae-prog-val">' + tasbeehToday + '</span>' +
+            '</div>' +
+            '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + tasPct + '%;"></div></div>' +
+          '</button>' +
+          '<button type="button" class="ae-prog-pill" id="ae-prog-goal">' +
+            '<div class="ae-prog-top">' +
+              '<span class="ae-prog-label' + urCls + '">' + AE.esc(AE.t('Ayah Goal', 'تلاوت ہدف')) + '</span>' +
+              '<span class="ae-prog-val">' + ayahsToday + '/' + ayahGoal + '</span>' +
+            '</div>' +
+            '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + goalPct + '%;"></div></div>' +
+          '</button>' +
+        '</div>' +
+
+        '<article class="ae-daily-whisper" aria-label="' + AE.esc(AE.t('Daily Inspiration', 'آج کی آیت و دعا')) + '">' +
+          '<div class="ae-daily-head">' +
+            '<span class="ae-daily-kicker' + urCls + '">' + AE.esc(AE.t(whisper.kickerEn, whisper.kickerUr)) + '</span>' +
+            '<span class="ae-badge ae-badge-gold">' + AE.esc(AE.t('Daily Reflection', 'روزانہ غور و فکر')) + '</span>' +
+          '</div>' +
+          '<div class="ae-daily-ar ae-ar" lang="ar" dir="rtl">' + AE.esc(whisper.ar) + '</div>' +
+          '<p class="ae-daily-tr' + urCls + '">' + AE.esc(AE.t(whisper.en, whisper.ur)) + '</p>' +
+          '<div class="ae-daily-actions">' +
+            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-daily-open-btn">' + AE.esc(AE.t('Read in Context', 'سیاق میں پڑھیں')) + '</button>' +
+            '<button type="button" class="ae-btn ae-btn-ghost ae-btn-sm" id="ae-daily-copy-btn">' + ICONS.copy + '<span>' + AE.esc(AE.t('Copy', 'کاپی')) + '</span></button>' +
+          '</div>' +
+        '</article>' +
+
         '<footer class="ae-footer-credo">' +
-          '<div style="margin-bottom:8px;">' + AE.esc(AE.t('Offline · No Ads · Private', 'آف لائن · بغیر اشتہارات · محفوظ')) + '</div>' +
+          '<div style="margin-bottom:6px;">' + AE.esc(AE.t('Offline · No Ads · Private', 'آف لائن · بغیر اشتہارات · محفوظ')) + '</div>' +
           '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">' +
             '<button type="button" class="ae-btn ae-btn-ghost ae-btn-sm" data-ae-open-help="1" id="ae-home-help-btn">' +
               AE.esc(AE.t('Help & Guide', 'مدد اور گائیڈ')) +
-            '</button>' +
-            '<button type="button" class="ae-btn ae-btn-ghost ae-btn-sm" id="ae-home-flag-btn">' +
-              AE.esc(AE.t('Flag Issue', 'مسئلے کی اطلاع')) +
             '</button>' +
           '</div>' +
         '</footer>' +
@@ -1727,6 +2034,8 @@
       });
     };
 
+    var cityBtn = document.getElementById('ae-ctx-city-btn');
+    if (cityBtn) cityBtn.addEventListener('click', function () { AE.openCitySchoolSheet(function () { AE.rerender(); }); });
     var prayerBtn = document.getElementById('ae-ctx-prayer-btn');
     if (prayerBtn) prayerBtn.addEventListener('click', function () { AE.navigate('salat-timings'); });
     var resBtn = document.getElementById('ae-ctx-resume-btn');
@@ -1734,14 +2043,27 @@
     var senBtn = document.getElementById('ae-senior-resume-btn');
     if (senBtn) senBtn.addEventListener('click', goResume);
 
+    var pMam = document.getElementById('ae-prog-mamulat');
+    if (pMam) pMam.addEventListener('click', function () { AE.navigate('mamulat'); });
+    var pTas = document.getElementById('ae-prog-tasbeeh');
+    if (pTas) pTas.addEventListener('click', function () { AE.navigate('zikr-tasbeeh'); });
+    var pGoal = document.getElementById('ae-prog-goal');
+    if (pGoal) pGoal.addEventListener('click', function () { AE.navigate('profile'); });
+
+    var dOpen = document.getElementById('ae-daily-open-btn');
+    if (dOpen) dOpen.addEventListener('click', function () { AE.navigate(whisper.route, whisper.params); });
+    var dCopy = document.getElementById('ae-daily-copy-btn');
+    if (dCopy) {
+      dCopy.addEventListener('click', function () {
+        AE.copyText(whisper.ar + '\n' + AE.t(whisper.en, whisper.ur), AE.t('Daily Reflection', 'آج کی آیت'));
+      });
+    }
+
     container.querySelectorAll('.ae-tile[data-route]').forEach(function (tile) {
       tile.addEventListener('click', function () {
         AE.navigate(tile.getAttribute('data-route'));
       });
     });
-
-    var flagBtn = document.getElementById('ae-home-flag-btn');
-    if (flagBtn) flagBtn.addEventListener('click', openReporter);
 
     homeRefreshTimer = setInterval(function () {
       var nextEl = document.getElementById('ae-ctx-next-txt');
@@ -1810,34 +2132,34 @@
   }
 
   var CURATED_TOPICS = [
-    { slug: 'manzil-sharif', group: 'zikr', badge: 'Quranic Wazaif', title: 'Manzil Sharif', titleUr: 'منزل شریف', sub: '33 Qur\'anic passages for protection & spiritual shield', kw: 'manzil sharif protection shield black magic sihr nazar evil eye 33 verses', route: 'zikr-quranic', params: { slug: 'manzil-sharif' } },
-    { slug: 'seven-munjiyat', group: 'zikr', badge: 'Quranic Wazaif', title: 'Seven Munjiyat', titleUr: 'آیاتِ منجیات (7 آیات)', sub: '7 verses of deliverance, relief & deep tawakkul', kw: 'seven munjiyat 7 ayat deliverance relief tawakkul hardship', route: 'zikr-quranic', params: { slug: 'seven-munjiyat' } },
-    { slug: 'forty-rabbana-duas', group: 'zikr', badge: 'Quranic Wazaif', title: '40 Rabbana Duas', titleUr: 'چالیس ربّنا دعائیں', sub: 'Complete 40 Qur\'anic supplications beginning with Rabbana', kw: '40 forty rabbana duas quranic supplications', route: 'zikr-quranic', params: { slug: 'forty-rabbana-duas' } },
-    { slug: 'ayat-e-shifa', group: 'zikr', badge: 'Quranic Wazaif', title: 'Ayat-e-Shifa', titleUr: 'آیاتِ شفا (6 آیات)', sub: '6 Qur\'anic verses of physical and spiritual healing', kw: 'ayat e shifa healing cure sick illness health 6 verses', route: 'zikr-quranic', params: { slug: 'ayat-e-shifa' } },
-    { slug: 'ayat-e-sakina', group: 'zikr', badge: 'Quranic Wazaif', title: 'Ayat-e-Sakina', titleUr: 'آیاتِ سکینہ', sub: 'Verses of divine tranquility and serenity of heart', kw: 'ayat e sakina sakeena tranquility calm peace anxiety heart', route: 'zikr-quranic', params: { slug: 'ayat-e-sakina' } },
-    { slug: 'ayat-e-hifazat', group: 'zikr', badge: 'Quranic Wazaif', title: 'Ayat-e-Hifazat', titleUr: 'آیاتِ حفاظت', sub: 'Verses invoking Allah\'s constant guardianship', kw: 'ayat e hifazat protection safety guard shield', route: 'zikr-quranic', params: { slug: 'ayat-e-hifazat' } },
-    { slug: 'ruqyah-shariah', group: 'zikr', badge: 'Quranic Wazaif', title: 'Ruqyah Shariah', titleUr: 'رقیہ شرعیہ', sub: 'Authentic Qur\'anic & Prophetic healing litany', kw: 'ruqyah ruqya shariah healing dam spiritual cure protection', route: 'zikr-quranic', params: { slug: 'ruqyah-shariah' } },
-    { slug: 'hizbul-bahr', group: 'zikr', badge: 'Classical Litany', title: 'Hizb-ul-Bahr', titleUr: 'حزب البحر الشریف', sub: 'Litany of the Sea by Imam Abul Hasan ash-Shadhili (RH)', kw: 'hizb ul bahr hizbul bahr shadhili litany sea travel protection', route: 'zikr-misc', params: { slug: 'hizbul-bahr' } },
-    { slug: 'dua-e-saifi', group: 'zikr', badge: 'Classical Litany', title: 'Dua-e-Saifi', titleUr: 'دعائے سیفی', sub: 'Classical litany of spiritual strength & refuge', kw: 'dua e saifi hirz yamani classical litany protection strength', route: 'zikr-misc', params: { slug: 'dua-e-saifi' } },
-    { slug: 'dua-ganjul-arsh', group: 'zikr', badge: 'Classical Litany', title: 'Dua Ganjul Arsh', titleUr: 'دعائے گنج العرش', sub: 'Devotional invocation of Divine Names & Tawhid', kw: 'dua ganjul arsh ganj ul arsh divine names tawhid', route: 'zikr-misc', params: { slug: 'dua-ganjul-arsh' } },
-    { slug: 'durood-sharif-collection', group: 'zikr', badge: 'Classical Litany', title: 'Durood Collection', titleUr: 'مجموعہ درود شریف', sub: '20 authentic & classical Salawat upon Prophet (SAW)', kw: 'durood darood sharif salawat ibrahimi taj tunajjina collection', route: 'zikr-misc', params: { slug: 'durood-sharif-collection' } },
-    { slug: 'jawami-azkar-and-istighfar', group: 'zikr', badge: 'Classical Litany', title: 'Jawami\' al-Azkar & Istighfar', titleUr: 'جوامع الاذکار و استغفار', sub: 'Multiplied prophetic praise & repentance formulas', kw: 'jawami azkar istighfar repentance tasbih praise', route: 'zikr-misc', params: { slug: 'jawami-azkar-and-istighfar' } },
-    { slug: 'khatm-khwajagan', group: 'zikr', badge: "Ma'mulat · Khatm", title: "Khatm-e-Jami' Khwajagan", titleUr: 'ختمِ جمیع خواجگان', sub: 'Naqshbandi Mujaddidi collective Khatm litany', kw: 'khatm khwajagan khawajgan naqshbandi mujaddidi jami mamulat', route: 'mamulat-tasbiyat', params: { tab: 'khatm-khwajagan' } },
-    { slug: 'khatmat-sharifah', group: 'zikr', badge: "Ma'mulat · Khatm", title: 'Khatmat-e-Sharifah', titleUr: 'ختماتِ شریفہ', sub: 'Blessed Khatmat & spiritual gatherings', kw: 'khatmat sharifah khatam naqshbandi wazifa mamulat', route: 'mamulat-tasbiyat', params: { tab: 'khatmat-sharifah' } },
-    { slug: 'shajrah-tayyibah', group: 'zikr', badge: "Ma'mulat · Rabt", title: 'Shajrah Tayyibah', titleUr: 'شجرہ طیبہ', sub: 'Blessed spiritual lineage & silsilah chain', kw: 'shajrah shajara tayyibah silsilah lineage naqshbandi rabt', route: 'mamulat-rabt', params: { slug: 'shajrah-tayyibah' } },
-    { slug: 'morning-evening-masnoon-duas', group: 'zikr', badge: 'Morning & Evening', title: 'Morning & Evening Masnoon Azkar', titleUr: 'صبح و شام کے مسنون اذکار', sub: 'Authentic subah wa sham daily remembrance', kw: 'morning evening subah sham masnoon azkar adhkar', route: 'zikr-morning', params: { slug: 'morning-evening-masnoon-duas' } },
-    { slug: 'masnoon-daily-duas', group: 'duas', badge: 'Daily Routines', title: 'Masnoon Daily Duas', titleUr: 'روزمرہ کی مسنون دعائیں', sub: 'Waking, eating, entering home, sleeping & daily sunnahs', kw: 'masnoon daily duas routine eating waking sleeping home', route: 'duas-cat', params: { cat: 'daily' } },
-    { slug: 'wudu-adhan-and-masjid-duas', group: 'duas', badge: 'Worship & Masjid', title: 'Wudu, Adhan & Masjid Duas', titleUr: 'وضو، اذان اور مسجد کی دعائیں', sub: 'Supplications for ablution, adhan & entering masjid', kw: 'wudu wudhu adhan azan masjid mosque duas ablution', route: 'duas-cat', params: { cat: 'worship' } },
-    { slug: 'complete-salah-namaz-duas', group: 'duas', badge: 'Worship & Masjid', title: 'Complete Salah & Namaz Duas', titleUr: 'نماز کی مکمل دعائیں', sub: 'Sana, ruku, sujood, tashahhud, qunoot & post-salah duas', kw: 'complete salah namaz prayer sana tashahhud qunoot dua', route: 'duas-cat', params: { cat: 'worship' } },
-    { slug: 'hisn-and-protection-duas', group: 'duas', badge: 'Protection & Distress', title: 'Hisn & Protection Duas', titleUr: 'حصن اور حفاظت کی دعائیں', sub: 'Fortress of the believer against harm, anxiety & fear', kw: 'hisn hisnul muslim protection refuge fortress distress anxiety', route: 'duas-cat', params: { cat: 'protection' } },
-    { slug: 'salat-ul-hajat-and-isme-azam', group: 'duas', badge: 'Protection & Distress', title: 'Salat-ul-Hajat & Ism-e-Azam', titleUr: 'صلاۃ الحاجت اور اسمِ اعظم', sub: 'Prayer of need and the Greatest Name supplications', kw: 'salat ul hajat hajah need isme azam ism e azam dua', route: 'duas-cat', params: { cat: 'protection' } },
-    { slug: 'hajj-guide', group: 'duas', badge: 'Worship · Pilgrimage', title: 'Hajj Guide & Manasik', titleUr: 'حج گائیڈ اور مناسک', sub: 'Step-by-step Hanafi Hajj rituals, Talbiyah & Arafah duas', kw: 'hajj guide manasik ihram mina arafah muzdalifah tawaf talbiyah makkah', route: 'duas-cat', params: { cat: 'worship' } },
-    { slug: 'umrah-guide', group: 'duas', badge: 'Worship · Pilgrimage', title: 'Umrah Guide & Talbiyah', titleUr: 'عمرہ گائیڈ اور تلبیہ', sub: 'Complete Umrah steps: Ihram, Tawaf, Sa\'i & Halq', kw: 'umrah umra guide ihram tawaf sai safa marwa talbiyah makkah', route: 'duas-cat', params: { cat: 'worship' } },
-    { slug: 'namaz-e-janazah-and-funeral', group: 'duas', badge: 'Social & Milestones', title: 'Namaz-e-Janazah & Funeral Duas', titleUr: 'نمازِ جنازہ اور تدفین کی دعائیں', sub: 'Complete Hanafi funeral prayer method & grave supplications', kw: 'namaz e janazah janaza funeral burial grave dua condolence', route: 'duas-cat', params: { cat: 'social' } },
-    { slug: 'six-kalimas-and-iman', group: 'duas', badge: 'Misc. Duas · Iman', title: 'Six Kalimas & Iman', titleUr: 'چھ کلمے اور ایمان', sub: 'All 6 Kalimas, Iman-e-Mujmal & Iman-e-Mufassal with translations', kw: 'six 6 kalimas kalima tayyibah shahadat tamjeed tawheed istighfar radde kufr iman', route: 'duas-cat', params: { cat: 'misc' } },
-    { slug: 'salat-ul-tasbih', group: 'masaail', badge: 'Nafl Salah', title: 'Salat-ul-Tasbih Guide', titleUr: 'صلاۃ التسبیح کا طریقہ', sub: 'Complete 4-rakah method & 300-tasbih sequence', kw: 'salat ul tasbih tasbeeh nafl prayer 300', route: 'masaail-cat', params: { cat: 'salat', q: 'tasbih' } },
-    { slug: 'jumuah-friday-sunnahs-and-virtues', group: 'masaail', badge: 'Jumuah · Sunnah', title: "Jumu'ah Friday Sunnahs & Virtues", titleUr: 'جمعہ کی سنتیں اور فضائل', sub: 'Surah Al-Kahf, Ghusl, Durood & Friday etiquette', kw: 'jumuah jumma friday sunnahs virtues kahf ghusl durood', route: 'masaail-cat', params: { cat: 'salat', q: 'jumuah' } },
-    { slug: 'ramadan-fasting-and-laylatul-qadr', group: 'masaail', badge: 'Fasting & Ramadan', title: 'Ramadan Fasting & Laylatul Qadr', titleUr: 'رمضان، روزے اور شبِ قدر', sub: 'Suhoor, Iftar, Taraweeh, Itikaf & Laylatul Qadr duas', kw: 'ramadan ramazan fasting roza sawm laylatul qadr shab e qadr taraweeh itikaf suhoor iftar', route: 'masaail-cat', params: { cat: 'fasting' } }
+    { slug: 'manzil-sharif', group: 'zikr', badge: 'Quranic Wazaif', badgeUr: 'قرآنی وظائف', title: 'Manzil Sharif', titleUr: 'منزل شریف', sub: '33 Qur\'anic passages for protection & spiritual shield', subUr: 'حفاظت اور روحانی حصار کی 33 قرآنی آیات', kw: 'manzil sharif protection shield black magic sihr nazar evil eye 33 verses', route: 'zikr-quranic', params: { slug: 'manzil-sharif' } },
+    { slug: 'seven-munjiyat', group: 'zikr', badge: 'Quranic Wazaif', badgeUr: 'قرآنی وظائف', title: 'Seven Munjiyat', titleUr: 'آیاتِ منجیات (7 آیات)', sub: '7 verses of deliverance, relief & deep tawakkul', subUr: 'نجات، راحت اور کامل توکل کی 7 قرآنی آیات', kw: 'seven munjiyat 7 ayat deliverance relief tawakkul hardship', route: 'zikr-quranic', params: { slug: 'seven-munjiyat' } },
+    { slug: 'forty-rabbana-duas', group: 'zikr', badge: 'Quranic Wazaif', badgeUr: 'قرآنی وظائف', title: '40 Rabbana Duas', titleUr: 'چالیس ربّنا دعائیں', sub: 'Complete 40 Qur\'anic supplications beginning with Rabbana', subUr: 'ربّنا سے شروع ہونے والی مکمل 40 قرآنی دعائیں', kw: '40 forty rabbana duas quranic supplications', route: 'zikr-quranic', params: { slug: 'forty-rabbana-duas' } },
+    { slug: 'ayat-e-shifa', group: 'zikr', badge: 'Quranic Wazaif', badgeUr: 'قرآنی وظائف', title: 'Ayat-e-Shifa', titleUr: 'آیاتِ شفا (6 آیات)', sub: '6 Qur\'anic verses of physical and spiritual healing', subUr: 'جسمانی اور روحانی شفا کی 6 قرآنی آیات', kw: 'ayat e shifa healing cure sick illness health 6 verses', route: 'zikr-quranic', params: { slug: 'ayat-e-shifa' } },
+    { slug: 'ayat-e-sakina', group: 'zikr', badge: 'Quranic Wazaif', badgeUr: 'قرآنی وظائف', title: 'Ayat-e-Sakina', titleUr: 'آیاتِ سکینہ', sub: 'Verses of divine tranquility and serenity of heart', subUr: 'قلبی اطمینان اور سکونِ باطن کی آیات', kw: 'ayat e sakina sakeena tranquility calm peace anxiety heart', route: 'zikr-quranic', params: { slug: 'ayat-e-sakina' } },
+    { slug: 'ayat-e-hifazat', group: 'zikr', badge: 'Quranic Wazaif', badgeUr: 'قرآنی وظائف', title: 'Ayat-e-Hifazat', titleUr: 'آیاتِ حفاظت', sub: 'Verses invoking Allah\'s constant guardianship', subUr: 'اللہ کی مسلسل حفاظت طلب کرنے کی آیات', kw: 'ayat e hifazat protection safety guard shield', route: 'zikr-quranic', params: { slug: 'ayat-e-hifazat' } },
+    { slug: 'ruqyah-shariah', group: 'zikr', badge: 'Quranic Wazaif', badgeUr: 'قرآنی وظائف', title: 'Ruqyah Shariah', titleUr: 'رقیہ شرعیہ', sub: 'Authentic Qur\'anic & Prophetic healing litany', subUr: 'مستند قرآنی و مسنون دم اور روحانی علاج', kw: 'ruqyah ruqya shariah healing dam spiritual cure protection', route: 'zikr-quranic', params: { slug: 'ruqyah-shariah' } },
+    { slug: 'hizbul-bahr', group: 'zikr', badge: 'Classical Litany', badgeUr: 'مستند وظائف', title: 'Hizb-ul-Bahr', titleUr: 'حزب البحر الشریف', sub: 'Litany of the Sea by Imam Abul Hasan ash-Shadhili (RH)', subUr: 'امام ابوالحسن شاذلیؒ کا مشہور وظیفہ', kw: 'hizb ul bahr hizbul bahr shadhili litany sea travel protection', route: 'zikr-misc', params: { tab: 'litanies', slug: 'hizbul-bahr' } },
+    { slug: 'dua-e-saifi', group: 'zikr', badge: 'Classical Litany', badgeUr: 'مستند وظائف', title: 'Dua-e-Saifi', titleUr: 'دعائے سیفی', sub: 'Classical litany of spiritual strength & refuge', subUr: 'روحانی قوت اور حفاظت کی مشہور دعا', kw: 'dua e saifi hirz yamani classical litany protection strength', route: 'zikr-misc', params: { tab: 'litanies', slug: 'dua-e-saifi' } },
+    { slug: 'dua-ganjul-arsh', group: 'zikr', badge: 'Classical Litany', badgeUr: 'مستند وظائف', title: 'Dua Ganjul Arsh', titleUr: 'دعائے گنج العرش', sub: 'Devotional invocation of Divine Names & Tawhid', subUr: 'اسماءِ الٰہی اور توحید کی بابرکت مناجات', kw: 'dua ganjul arsh ganj ul arsh divine names tawhid', route: 'zikr-misc', params: { tab: 'litanies', slug: 'dua-ganjul-arsh' } },
+    { slug: 'durood-sharif-collection', group: 'zikr', badge: 'Classical Litany', badgeUr: 'درود شریف', title: 'Durood Collection', titleUr: 'مجموعہ درود شریف', sub: '20 authentic & classical Salawat upon Prophet (SAW)', subUr: 'نبی کریم ﷺ پر 20 مستند و منتخب درود شریف', kw: 'durood darood sharif salawat ibrahimi taj tunajjina collection', route: 'zikr-misc', params: { tab: 'litanies', slug: 'durood-sharif-collection' } },
+    { slug: 'jawami-azkar-and-istighfar', group: 'zikr', badge: 'Classical Litany', badgeUr: 'اذکار و استغفار', title: 'Jawami\' al-Azkar & Istighfar', titleUr: 'جوامع الاذکار و استغفار', sub: 'Multiplied prophetic praise & repentance formulas', subUr: 'کثیر ثواب والے مسنون اذکار اور استغفار', kw: 'jawami azkar istighfar repentance tasbih praise', route: 'zikr-misc', params: { tab: 'litanies', slug: 'jawami-azkar-and-istighfar' } },
+    { slug: 'khatm-khwajagan', group: 'zikr', badge: "Ma'mulat · Khatm", badgeUr: 'معمولات · ختم', title: "Khatm-e-Jami' Khwajagan", titleUr: 'ختمِ جمیع خواجگان', sub: 'Naqshbandi Mujaddidi collective Khatm litany', subUr: 'سلسلہ نقشبندیہ مجددیہ کا بابرکت ختمِ خواجگان', kw: 'khatm khwajagan khawajgan naqshbandi mujaddidi jami mamulat', route: 'mamulat-tasbiyat', params: { tab: 'khatm-khwajagan' } },
+    { slug: 'khatmat-sharifah', group: 'zikr', badge: "Ma'mulat · Khatm", badgeUr: 'معمولات · ختمات', title: 'Khatmat-e-Sharifah', titleUr: 'ختماتِ شریفہ', sub: 'Blessed Khatmat & spiritual gatherings', subUr: 'بابرکت ختماتِ شریفہ اور مجالسِ ذکر', kw: 'khatmat sharifah khatam naqshbandi wazifa mamulat', route: 'mamulat-tasbiyat', params: { tab: 'khatmat-sharifah' } },
+    { slug: 'shajrah-tayyibah', group: 'zikr', badge: "Ma'mulat · Rabt", badgeUr: 'معمولات · ربط', title: 'Shajrah Tayyibah', titleUr: 'شجرہ طیبہ', sub: 'Blessed spiritual lineage & silsilah chain', subUr: 'مبارک سلسلہ نسب اور روحانی شجرہ طیبہ', kw: 'shajrah shajara tayyibah silsilah lineage naqshbandi rabt', route: 'mamulat-rabt', params: { slug: 'shajrah-tayyibah' } },
+    { slug: 'morning-evening-masnoon-duas', group: 'zikr', badge: 'Morning & Evening', badgeUr: 'صبح و شام', title: 'Morning & Evening Masnoon Azkar', titleUr: 'صبح و شام کے مسنون اذکار', sub: 'Authentic subah wa sham daily remembrance', subUr: 'صبح و شام کے مستند مسنون اذکار', kw: 'morning evening subah sham masnoon azkar adhkar', route: 'zikr-morning', params: { slug: 'morning-evening-masnoon-duas' } },
+    { slug: 'masnoon-daily-duas', group: 'duas', badge: 'Daily Routines', badgeUr: 'روزمرہ دعائیں', title: 'Masnoon Daily Duas', titleUr: 'روزمرہ کی مسنون دعائیں', sub: 'Waking, eating, entering home, sleeping & daily sunnahs', subUr: 'جاگنے، کھانے، گھر میں داخل ہونے اور سونے کی دعائیں', kw: 'masnoon daily duas routine eating waking sleeping home', route: 'duas-cat', params: { cat: 'daily' } },
+    { slug: 'wudu-adhan-and-masjid-duas', group: 'duas', badge: 'Worship & Masjid', badgeUr: 'عبادت و مسجد', title: 'Wudu, Adhan & Masjid Duas', titleUr: 'وضو، اذان اور مسجد کی دعائیں', sub: 'Supplications for ablution, adhan & entering masjid', subUr: 'وضو، اذان اور مسجد میں داخل ہونے کی دعائیں', kw: 'wudu wudhu adhan azan masjid mosque duas ablution', route: 'duas-cat', params: { cat: 'worship' } },
+    { slug: 'complete-salah-namaz-duas', group: 'duas', badge: 'Worship & Masjid', badgeUr: 'عبادت و نماز', title: 'Complete Salah & Namaz Duas', titleUr: 'نماز کی مکمل دعائیں', sub: 'Sana, ruku, sujood, tashahhud, qunoot & post-salah duas', subUr: 'ثناء، رکوع، سجود، تشہد، قنوت اور نماز کے بعد کی دعائیں', kw: 'complete salah namaz prayer sana tashahhud qunoot dua', route: 'duas-cat', params: { cat: 'worship' } },
+    { slug: 'hisn-and-protection-duas', group: 'duas', badge: 'Protection & Distress', badgeUr: 'حفاظت و پریشانی', title: 'Hisn & Protection Duas', titleUr: 'حصن اور حفاظت کی دعائیں', sub: 'Fortress of the believer against harm, anxiety & fear', subUr: 'خوف، پریشانی اور ہر آفت سے حفاظت کا قلعہ', kw: 'hisn hisnul muslim protection refuge fortress distress anxiety', route: 'duas-cat', params: { cat: 'protection' } },
+    { slug: 'salat-ul-hajat-and-isme-azam', group: 'duas', badge: 'Protection & Distress', badgeUr: 'حاجت و اسمِ اعظم', title: 'Salat-ul-Hajat & Ism-e-Azam', titleUr: 'صلاۃ الحاجت اور اسمِ اعظم', sub: 'Prayer of need and the Greatest Name supplications', subUr: 'نمازِ حاجت اور اسمِ اعظم کی مستند دعائیں', kw: 'salat ul hajat hajah need isme azam ism e azam dua', route: 'duas-cat', params: { cat: 'protection', slug: 'salat-ul-hajat-and-isme-azam' } },
+    { slug: 'hajj-guide', group: 'duas', badge: 'Worship · Pilgrimage', badgeUr: 'حج و مناسک', title: 'Hajj Guide & Manasik', titleUr: 'حج گائیڈ اور مناسک', sub: 'Step-by-step Hanafi Hajj rituals, Talbiyah & Arafah duas', subUr: 'حنفی مناسکِ حج، تلبیہ اور عرفات کی دعائیں', kw: 'hajj guide manasik ihram mina arafah muzdalifah tawaf talbiyah makkah', route: 'duas-cat', params: { cat: 'worship' } },
+    { slug: 'umrah-guide', group: 'duas', badge: 'Worship · Pilgrimage', badgeUr: 'عمرہ و تلبیہ', title: 'Umrah Guide & Talbiyah', titleUr: 'عمرہ گائیڈ اور تلبیہ', sub: 'Complete Umrah steps: Ihram, Tawaf, Sa\'i & Halq', subUr: 'احرام، طواف، سعی اور حلق کے مکمل مراحل', kw: 'umrah umra guide ihram tawaf sai safa marwa talbiyah makkah', route: 'duas-cat', params: { cat: 'worship' } },
+    { slug: 'namaz-e-janazah-and-funeral', group: 'duas', badge: 'Social & Milestones', badgeUr: 'جنازہ و تدفین', title: 'Namaz-e-Janazah & Funeral Duas', titleUr: 'نمازِ جنازہ اور تدفین کی دعائیں', sub: 'Complete Hanafi funeral prayer method & grave supplications', subUr: 'نمازِ جنازہ کا مکمل حنفی طریقہ اور قبرستان کی دعائیں', kw: 'namaz e janazah janaza funeral burial grave dua condolence', route: 'duas-cat', params: { cat: 'social' } },
+    { slug: 'six-kalimas-and-iman', group: 'duas', badge: 'Misc. Duas · Iman', badgeUr: 'ایمان و کلمے', title: 'Six Kalimas & Iman', titleUr: 'چھ کلمے اور ایمان', sub: 'All 6 Kalimas, Iman-e-Mujmal & Iman-e-Mufassal with translations', subUr: 'چھ کلمے، ایمانِ مجمل اور ایمانِ مفصل مع ترجمہ', kw: 'six 6 kalimas kalima tayyibah shahadat tamjeed tawheed istighfar radde kufr iman', route: 'duas-cat', params: { cat: 'misc' } },
+    { slug: 'salat-ul-tasbih', group: 'zikr', badge: 'Nafl Salah', badgeUr: 'نفل نماز', title: 'Salat-ul-Tasbih Guide', titleUr: 'صلاۃ التسبیح کا طریقہ', sub: 'Complete 4-rakah method & 300-tasbih sequence', subUr: 'چار رکعت اور 300 تسبیحات کا مکمل طریقہ', kw: 'salat ul tasbih tasbeeh nafl prayer 300', route: 'zikr-misc', params: { tab: 'litanies', slug: 'salat-ul-tasbih' } },
+    { slug: 'jumuah-friday-sunnahs-and-virtues', group: 'zikr', badge: 'Jumuah · Sunnah', badgeUr: 'جمعہ · سنتیں', title: "Jumu'ah Friday Sunnahs & Virtues", titleUr: 'جمعہ کی سنتیں اور فضائل', sub: 'Surah Al-Kahf, Ghusl, Durood & Friday etiquette', subUr: 'سورۃ الکہف، غسل، درود شریف اور جمعہ کے آداب', kw: 'jumuah jumma friday sunnahs virtues kahf ghusl durood', route: 'zikr-misc', params: { tab: 'litanies', slug: 'jumuah-friday-sunnahs-and-virtues' } },
+    { slug: 'ramadan-fasting-and-laylatul-qadr', group: 'masaail', badge: 'Fasting & Ramadan', badgeUr: 'رمضان اور روزے', title: 'Ramadan Fasting & Laylatul Qadr', titleUr: 'رمضان، روزے اور شبِ قدر', sub: 'Suhoor, Iftar, Taraweeh, Itikaf & Laylatul Qadr duas', subUr: 'سحری، افطار، تراویح، اعتکاف اور شبِ قدر کے مسائل و دعائیں', kw: 'ramadan ramazan fasting roza sawm laylatul qadr shab e qadr taraweeh itikaf suhoor iftar', route: 'masaail-cat', params: { cat: 'fasting' } }
   ];
 
   function verseMatchesQuery(fields, qRaw, qLow, qNorm, qArClean) {
@@ -1877,17 +2199,17 @@
         (qPhon.length >= 3 && tPhon.indexOf(qPhon) !== -1);
       if (tHit) {
         out[tp.group].push({
-          badge: stripEmDash(tp.badge),
+          badge: stripEmDash(AE.t(tp.badge, tp.badgeUr)),
           title: stripEmDash(tp.title),
           titleUr: stripEmDash(tp.titleUr),
-          sub: stripEmDash(tp.sub),
+          sub: stripEmDash(AE.t(tp.sub, tp.subUr)),
           route: tp.route,
           params: tp.params
         });
       }
     }
 
-    // 1. Quran: Direct Ayah jump, Aliases, 114 Surah names, Loaded Surahs
+    // 1. Quran: Direct Ayah jump, Aliases, 114 Surah names, Instant 6,236-Ayah Index, Loaded Surahs
     if (filter === 'all' || filter === 'quran') {
       var refMatch = q.match(/^(\d{1,3})\s*[:\s\-\/]\s*(\d{1,3})$/);
       if (refMatch) {
@@ -1900,7 +2222,7 @@
             badge: sNum + ':' + clampedAyah,
             title: 'Surah ' + sm.name_en + ' · Ayah ' + clampedAyah,
             titleUr: 'سورۃ ' + (sm.name_ur || sm.name_en) + ' · آیت ' + clampedAyah,
-            sub: sm.translation_en || '',
+            sub: AE.t(sm.translation_en || '', sm.translation_ur || sm.name_ur || ''),
             ar: sm.name_ar || '',
             route: 'quran-reader',
             params: { surah: sNum, ayah: clampedAyah }
@@ -1924,7 +2246,7 @@
               out.quran.push({
                 badge: al.surah + ':' + al.ayah,
                 title: al.label,
-                titleUr: al.label,
+                titleUr: al.labelUr || al.label,
                 sub: AE.t('Direct Qur\'an Jump', 'قرآنِ کریم کی براہِ راست آیت'),
                 route: 'quran-reader',
                 params: { surah: al.surah, ayah: al.ayah }
@@ -1955,7 +2277,7 @@
               badge: '#' + s.id,
               title: s.name_en + ' (' + s.translation_en + ')',
               titleUr: (s.name_ur || s.name_en) + ' (' + s.verses + ' آیات)',
-              sub: s.revelation + ' · ' + s.verses + ' Ayahs',
+              sub: AE.t(s.revelation + ' · ' + s.verses + ' Ayahs', (s.revelation === 'Meccan' ? 'مکی' : 'مدنی') + ' · ' + s.verses + ' آیات'),
               ar: s.name_ar,
               route: 'quran-reader',
               params: { surah: s.id, ayah: 1 }
@@ -1964,7 +2286,38 @@
         }
       }
 
-      if (global.SURAH_DATA && q.length >= 3) {
+      // Instant 6,236-Ayah Search via lazy-loaded AYAH_SEARCH_INDEX
+      if (Array.isArray(global.AYAH_SEARCH_INDEX) && global.AYAH_SEARCH_INDEX.length && q.length >= 2) {
+        var idxArr = global.AYAH_SEARCH_INDEX;
+        for (var xi = 0; xi < idxArr.length && out.quran.length < 40; xi++) {
+          var rec = idxArr[xi];
+          var enTxt = rec.en || '';
+          var urTxt = rec.ur || '';
+          var arcTxt = rec.arc || '';
+          var arTxt = rec.ar || '';
+          var hitIdx =
+            (enTxt && enTxt.toLowerCase().indexOf(qLow) !== -1) ||
+            (urTxt && (urTxt.indexOf(q) !== -1 || urTxt.toLowerCase().indexOf(qLow) !== -1)) ||
+            (qArClean.length >= 2 && arcTxt && arcTxt.indexOf(qArClean) !== -1) ||
+            (arTxt && arTxt.indexOf(q) !== -1);
+          if (hitIdx) {
+            var dupIdx = out.quran.some(function (x) { return x.params.surah === rec.s && x.params.ayah === rec.a; });
+            if (!dupIdx) {
+              var rMeta = getSurahMeta(rec.s);
+              var cleanAr = String(arTxt).replace(/[\uE000-\uF8FF]/g, '').trim();
+              out.quran.push({
+                badge: rec.s + ':' + rec.a,
+                title: (rMeta.name_en || rec.sn || ('Surah ' + rec.s)) + ' · Ayah ' + rec.a,
+                titleUr: (rMeta.name_ur || rMeta.name_en) + ' · آیت ' + rec.a,
+                sub: stripEmDash(AE.isUr() ? (urTxt || enTxt) : (enTxt || urTxt)).slice(0, 125),
+                ar: cleanAr.slice(0, 72),
+                route: 'quran-reader',
+                params: { surah: rec.s, ayah: rec.a }
+              });
+            }
+          }
+        }
+      } else if (global.SURAH_DATA && q.length >= 3) {
         var loadedIds = Object.keys(global.SURAH_DATA);
         for (var li = 0; li < loadedIds.length && out.quran.length < 35; li++) {
           var sd = global.SURAH_DATA[loadedIds[li]];
@@ -1996,56 +2349,56 @@
       var needDuas = [
         {
           id: 'cur_karimah', cat: 'protection',
-          kw: 'anxiety distress relief hardship worry stress fear grief sorrow karimah yunus peace calm',
-          badge: 'Protection & Distress',
+          kw: 'anxiety distress relief hardship worry stress fear grief sorrow karimah yunus peace calm پریشانی غم مشکل',
+          badge: 'Protection & Distress', badgeUr: 'حفاظت و پریشانی',
           title: 'Ayat-e-Karimah (Dua for Anxiety, Distress & Relief)',
           titleUr: 'آیتِ کریمہ (پریشانی، غم اور مشکل سے نجات کی دعا)',
-          sub: 'Al-Anbiya 21:87 · Sahih Tirmidhi',
+          sub: 'Al-Anbiya 21:87 · Sahih Tirmidhi', subUr: 'سورۃ الانبیاء 21:87 · جامع ترمذی',
           ar: 'لَاۤ إِلٰهَ إِلَّاۤ أَنْتَ سُبْحَانَكَ إِنِّيْ كُنْتُ مِنَ الظَّالِمِيْنَ'
         },
         {
           id: 'cur_sayyid', cat: 'protection',
-          kw: 'forgiveness istighfar repentance mercy peace calm morning evening protection',
-          badge: 'Protection & Distress',
+          kw: 'forgiveness istighfar repentance mercy peace calm morning evening protection استغفار معافی',
+          badge: 'Protection & Distress', badgeUr: 'حفاظت و استغفار',
           title: 'Sayyid-ul-Istighfar (Master Supplication for Forgiveness)',
           titleUr: 'سید الاستغفار',
-          sub: 'Sahih al-Bukhari 6306',
+          sub: 'Sahih al-Bukhari 6306', subUr: 'صحیح بخاری 6306',
           ar: 'اَللّٰهُمَّ أَنْتَ رَبِّيْ لَاۤ إِلٰهَ إِلَّاۤ أَنْتَ خَلَقْتَنِيْ'
         },
         {
           id: 'cur_travel', cat: 'travel',
-          kw: 'travel journey vehicle car flight safar trip returning',
-          badge: 'Travel & Movement',
+          kw: 'travel journey vehicle car flight safar trip returning سفر سواری',
+          badge: 'Travel & Movement', badgeUr: 'سفر و آمدورفت',
           title: 'Dua for Starting a Journey & Boarding',
           titleUr: 'سفر اور سواری کی مسنون دعا',
-          sub: 'Sahih Muslim 1342',
+          sub: 'Sahih Muslim 1342', subUr: 'صحیح مسلم 1342',
           ar: 'سُبْحٰنَ الَّذِيْ سَخَّرَ لَنَا هٰذَا وَمَا كُنَّا لَهٗ مُقْرِنِيْنَ'
         },
         {
           id: 'cur_sleep', cat: 'daily',
-          kw: 'sleep night bedtime waking peace rest insomnia',
-          badge: 'Daily Routines',
+          kw: 'sleep night bedtime waking peace rest insomnia سونا جاگنا',
+          badge: 'Daily Routines', badgeUr: 'روزمرہ دعائیں',
           title: 'Dua Before Sleeping & Waking Up',
           titleUr: 'سونے اور جاگنے کی مسنون دعا',
-          sub: 'Sahih al-Bukhari 6324',
+          sub: 'Sahih al-Bukhari 6324', subUr: 'صحیح بخاری 6324',
           ar: 'بِاسْمِكَ اللّٰهُمَّ أَمُوْتُ وَأَحْيَا'
         },
         {
           id: 'cur_shifa', cat: 'social',
-          kw: 'healing sick shifa illness health cure pain fever',
-          badge: 'Social & Milestones',
+          kw: 'healing sick shifa illness health cure pain fever شفا بیماری عیادت',
+          badge: 'Social & Milestones', badgeUr: 'معاشرتی دعائیں',
           title: 'Dua for Healing & Visiting the Sick',
           titleUr: 'شفاء اور عیادتِ مریض کی دعا',
-          sub: 'Sahih al-Bukhari 5675',
+          sub: 'Sahih al-Bukhari 5675', subUr: 'صحیح بخاری 5675',
           ar: 'أَذْهِبِ الْبَأْسَ رَبَّ النَّاسِ وَاشْفِ أَنْتَ الشَّافِيْ'
         },
         {
           id: 'cur_hidayat', cat: 'misc',
-          kw: 'guidance hidayat peace tawfiq light wisdom',
-          badge: 'Misc. Duas',
+          kw: 'guidance hidayat peace tawfiq light wisdom ہدایت توفیق',
+          badge: 'Misc. Duas', badgeUr: 'متفرق دعائیں',
           title: 'Dua for Guidance & Righteousness (Hidayat)',
           titleUr: 'ہدایت اور توفیقِ خیر کی دعا',
-          sub: 'Masnoon & Ma\'thur Duas',
+          sub: 'Masnoon & Ma\'thur Duas', subUr: 'مسنون و ماثور دعائیں',
           ar: 'اَللّٰهُمَّ اهْدِنَا وَاهْدِ بِنَا وَاجْعَلْنَا سَبَبًا لِمَنِ اهْتَدٰى'
         }
       ];
@@ -2054,10 +2407,10 @@
         var nHay = (nd.kw + ' ' + nd.title + ' ' + nd.titleUr + ' ' + nd.sub).toLowerCase();
         if (nHay.indexOf(qLow) !== -1 || nd.titleUr.indexOf(q) !== -1 || nd.ar.indexOf(q) !== -1) {
           out.duas.push({
-            badge: nd.badge,
+            badge: AE.t(nd.badge, nd.badgeUr),
             title: nd.title,
             titleUr: nd.titleUr,
-            sub: nd.sub,
+            sub: AE.t(nd.sub, nd.subUr),
             ar: nd.ar,
             route: 'duas-cat',
             params: { cat: nd.cat, duaId: nd.id, q: q }
@@ -2068,10 +2421,10 @@
       var duas = Array.isArray(global.TALEEM_DUAS) ? global.TALEEM_DUAS : [];
       for (var di = 0; di < duas.length && out.duas.length < 25; di++) {
         var d = duas[di];
-        var dHay = ((d.titleEn || '') + ' ' + (d.titleUr || '') + ' ' + (d.enTr || '') + ' ' + (d.urTr || '') + ' ' + (d.ar || '') + ' ' + (d.catEn || '')).toLowerCase();
+        var dHay = ((d.titleEn || '') + ' ' + (d.titleUr || '') + ' ' + (d.enTr || '') + ' ' + (d.urTr || '') + ' ' + (d.ar || '') + ' ' + (d.catEn || '') + ' ' + (d.catUr || '')).toLowerCase();
         if (dHay.indexOf(qLow) !== -1 || (d.ar && d.ar.indexOf(q) !== -1) || (d.titleUr && d.titleUr.indexOf(q) !== -1)) {
           out.duas.push({
-            badge: stripEmDash(d.catEn || 'Dua'),
+            badge: stripEmDash(AE.t(d.catEn || 'Dua', d.catUr || 'دعا')),
             title: stripEmDash(d.titleEn || d.titleUr),
             titleUr: stripEmDash(d.titleUr || d.titleEn),
             sub: stripEmDash(AE.isUr() ? (d.urTr || d.enTr || '') : (d.enTr || d.urTr || '')).slice(0, 120),
@@ -2085,6 +2438,7 @@
 
     // 3. Zikr (MASNOON_AZKAR + ASMA_UL_HUSNA_99)
     if (filter === 'all' || filter === 'zikr') {
+      var azBadgeUr = { morning: 'صبح کے اذکار', evening: 'شام کے اذکار', salah: 'نماز کے اذکار', jumuah: 'جمعہ کے اذکار', sleep: 'سونے کے اذکار' };
       var az = global.MASNOON_AZKAR || {};
       var azKeys = Object.keys(az);
       for (var zi = 0; zi < azKeys.length && out.zikr.length < 20; zi++) {
@@ -2094,9 +2448,11 @@
           var item = arr[ai];
           var aHay = ((item.title_en || '') + ' ' + (item.title_ur || '') + ' ' + (item.en || item.translation_en || '') + ' ' + (item.ur || item.translation_ur || '') + ' ' + (item.arabic || '') + ' ' + (item.ref || '')).toLowerCase();
           if (aHay.indexOf(qLow) !== -1 || (item.arabic && item.arabic.indexOf(q) !== -1)) {
-            var zRoute = catKey === 'morning' ? 'zikr-morning' : (catKey === 'evening' ? 'zikr-evening' : 'zikr-misc');
+            var zRoute = (catKey === 'morning' || catKey === 'salah' || catKey === 'jumuah')
+              ? 'zikr-morning'
+              : (catKey === 'evening' ? 'zikr-evening' : 'zikr-misc');
             out.zikr.push({
-              badge: stripEmDash(catKey.toUpperCase()),
+              badge: stripEmDash(AE.t(catKey.toUpperCase(), azBadgeUr[catKey] || 'اذکار')),
               title: stripEmDash(item.title_en || item.title_ur || catKey),
               titleUr: stripEmDash(item.title_ur || item.title_en || catKey),
               sub: stripEmDash(item.ref || ''),
@@ -2114,13 +2470,13 @@
         var asHay = (row[0] + ' ' + (row[1] || '') + ' ' + (row[2] || '') + ' ' + (row[3] || '') + ' ' + (row[4] || '')).toLowerCase();
         if (asHay.indexOf(qLow) !== -1 || (row[1] && row[1].indexOf(q) !== -1)) {
           out.zikr.push({
-            badge: 'Asma #' + row[0],
+            badge: AE.t('Asma #' + row[0], 'اسم #' + row[0]),
             title: stripEmDash(row[2] + ' - ' + row[3]),
             titleUr: stripEmDash(row[2] + ' - ' + row[4]),
-            sub: stripEmDash(row[5] ? ('Ref: ' + row[5]) : '99 Names of Allah'),
+            sub: stripEmDash(row[5] ? (AE.t('Ref: ', 'حوالہ: ') + row[5]) : AE.t('99 Names of Allah', 'اسماء الحسنیٰ')),
             ar: row[1],
             route: 'zikr-misc',
-            params: { tab: 'asma', num: row[0] }
+            params: { tab: 'names', num: row[0] }
           });
         }
       }
@@ -2198,7 +2554,8 @@
     });
 
     var activeFilter = (params && params.filter) || 'all';
-    var currentQuery = (params && params.q) || '';
+    var currentQuery = (params && (params.q || params.query)) || '';
+    var searchMounted = true;
 
     var filters = [
       { id: 'all',     en: 'All',     ur: 'سب' },
@@ -2212,7 +2569,7 @@
       '<section>' +
         '<div class="ae-search-bar">' +
           '<input id="ae-universal-search-input" class="ae-input" type="search" autocomplete="off" ' +
-            'placeholder="' + AE.esc(AE.t('Search 2:255, Yaseen, Manzil, Wudu, Duas, Masaail...', 'تلاش کریں: 2:255، یٰسٓ، منزل، وضو، دعائیں، مسائل...')) + '" ' +
+            'placeholder="' + AE.esc(AE.t('Search 6,236 Ayahs, 2:255, Yaseen, Manzil, Wudu, Duas...', '6,236 آیات، 2:255، یٰسٓ، منزل، وضو، دعائیں اور مسائل تلاش کریں...')) + '" ' +
             'value="' + AE.esc(currentQuery) + '">' +
           '<button type="button" id="ae-search-mic" class="ae-icon-btn" aria-label="' + AE.esc(AE.t('Voice Search', 'صوتی تلاش')) + '" title="' + AE.esc(AE.t('Voice Search', 'صوتی تلاش')) + '" aria-pressed="false">' + ICONS.mic + '</button>' +
           '<button type="button" id="ae-search-clear" class="ae-icon-btn" aria-label="' + AE.esc(AE.t('Clear search', 'تلاش صاف کریں')) + '" ' + (currentQuery ? '' : 'hidden') + '>✕</button>' +
@@ -2222,6 +2579,11 @@
             return '<button type="button" class="ae-chip' + (activeFilter === f.id ? ' active' : '') + '" data-filter="' + f.id + '">' + AE.esc(AE.t(f.en, f.ur)) + '</button>';
           }).join('') +
         '</div>' +
+        '<div id="ae-search-index-bar" class="ae-muted" style="font-size:0.75rem;margin:-4px 2px 8px;">' +
+          AE.esc(Array.isArray(global.AYAH_SEARCH_INDEX) && global.AYAH_SEARCH_INDEX.length
+            ? AE.t('Instant 6,236-Ayah offline search ready', 'تمام 6,236 آیات کی فوری آف لائن تلاش تیار ہے')
+            : AE.t('Loading 6,236-Ayah offline search index...', 'تمام 6,236 آیات کا آف لائن انڈیکس لوڈ ہو رہا ہے...')) +
+        '</div>' +
         '<div id="ae-search-results"></div>' +
       '</section>';
 
@@ -2229,6 +2591,7 @@
     var micBtn = document.getElementById('ae-search-mic');
     var clearBtn = document.getElementById('ae-search-clear');
     var resultsEl = document.getElementById('ae-search-results');
+    var indexBarEl = document.getElementById('ae-search-index-bar');
     var speechRec = null;
     var listening = false;
 
@@ -2237,19 +2600,28 @@
       if (clearBtn) clearBtn.hidden = !q;
 
       if (!q) {
-        var quickChips = ['2:255', 'Yaseen', 'Mulk', 'Wudu', 'Fasting', 'Travel', 'Morning'];
+        var quickChips = [
+          { q: '2:255', en: '2:255', ur: '2:255' },
+          { q: 'Yaseen', en: 'Yaseen', ur: 'یٰسٓ' },
+          { q: 'Mulk', en: 'Mulk', ur: 'الملک' },
+          { q: 'Wudu', en: 'Wudu', ur: 'وضو' },
+          { q: 'Fasting', en: 'Fasting', ur: 'روزہ' },
+          { q: 'Patience', en: 'Patience', ur: 'صبر' },
+          { q: 'Morning', en: 'Morning', ur: 'صبح کے اذکار' }
+        ];
         resultsEl.innerHTML =
           '<div class="ae-card">' +
             '<div class="ae-section-title" style="margin-top:0;">' + AE.esc(AE.t('Instant Offline Search', 'فوری آف لائن تلاش')) + '</div>' +
             '<p class="ae-muted" style="margin:0 0 12px;">' +
               AE.esc(AE.t(
-                'Jump straight to any Ayah (e.g. 2:255 or 18 65), all 114 Surahs, 87 Masnoon Duas, 99 Names, Azkar, and 684 verified Hanafi Masaail.',
-                'کسی بھی آیت (مثلاً 2:255)، تمام 114 سورتوں، 87 مسنون دعاؤں، اسماء الحسنیٰ، اذکار اور 684 حنفی مسائل میں فوری تلاش کریں۔'
+                'Search all 6,236 Ayahs in Arabic, English & Urdu (e.g. patience, mercy, 2:255), all 114 Surahs, 87+ Masnoon Duas, 99 Names, Azkar, and 684 verified Hanafi Masaail.',
+                'عربی، اردو اور انگریزی میں تمام 6,236 آیات (مثلاً صبر، رحمت، 2:255)، تمام 114 سورتیں، 87+ مسنون دعائیں، اسماء الحسنیٰ، اذکار اور 684 حنفی مسائل فوری تلاش کریں۔'
               )) +
             '</p>' +
             '<div class="ae-chip-row">' +
               quickChips.map(function (c) {
-                return '<button type="button" class="ae-chip ae-quick-q" data-qq="' + AE.esc(c) + '">' + AE.esc(c) + '</button>';
+                var val = AE.isUr() ? c.ur : c.q;
+                return '<button type="button" class="ae-chip ae-quick-q" data-qq="' + AE.esc(val) + '">' + AE.esc(AE.t(c.en, c.ur)) + '</button>';
               }).join('') +
             '</div>' +
           '</div>';
@@ -2299,7 +2671,8 @@
         html += '</div>';
       }
 
-      if (activeFilter === 'all' || activeFilter === 'quran') {
+      var hasFastIndex = Array.isArray(global.AYAH_SEARCH_INDEX) && global.AYAH_SEARCH_INDEX.length > 0;
+      if ((activeFilter === 'all' || activeFilter === 'quran') && !hasFastIndex) {
         html +=
           '<div class="ae-card" style="margin-top:14px;">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
@@ -2316,7 +2689,7 @@
       if (!total) {
         html =
           '<div class="ae-card">' +
-            '<p class="ae-muted" style="margin:0;">' + AE.esc(AE.t('No instant matches for "' + q + '". Try Deep Qur\'an Search below or another term.', '"' + q + '" کے لیے کوئی فوری نتیجہ نہیں ملا۔')) + '</p>' +
+            '<p class="ae-muted" style="margin:0;">' + AE.esc(AE.t('No instant matches for "' + q + '". Try another term or Surah:Ayah (e.g. 2:255).', '"' + q + '" کے لیے کوئی فوری نتیجہ نہیں ملا۔ کوئی دوسرا لفظ یا سورۃ:آیت (مثلاً 2:255) آزمائیں۔')) + '</p>' +
           '</div>' + html;
       }
 
@@ -2504,7 +2877,24 @@
 
     renderResults();
 
+    // Lazy-load the full 6,236-Ayah offline search index cleanly on Search open
+    AE.loadSearchIndex().then(function () {
+      if (!searchMounted) return;
+      if (indexBarEl) {
+        indexBarEl.textContent = AE.t('Instant 6,236-Ayah offline search ready', 'تمام 6,236 آیات کی فوری آف لائن تلاش تیار ہے');
+      }
+      if (input && input.value.trim()) {
+        renderResults();
+      }
+    }).catch(function () {
+      if (!searchMounted) return;
+      if (indexBarEl) {
+        indexBarEl.textContent = AE.t('Using Surah & Deep Scan offline search', 'سورتوں اور گہری تلاش کا آف لائن موڈ فعال ہے');
+      }
+    });
+
     return function () {
+      searchMounted = false;
       if (debounceTimer) {
         clearTimeout(debounceTimer);
         debounceTimer = null;
@@ -2799,7 +3189,7 @@
           '<div class="ae-setting-row">' +
             '<div class="ae-list-item-main">' +
               '<div class="ae-list-item-title">' + AE.esc(AE.t('Daily Reminders', 'روزانہ یاد دہانیاں')) + '</div>' +
-              '<div class="ae-list-item-sub">' + AE.esc(AE.t('Salah & Sunnah nudges', 'نماز اور سنت کی یاد دہانی')) + '</div>' +
+              '<div class="ae-list-item-sub" id="ae-rem-status">' + AE.esc(getReminderStatusText()) + '</div>' +
             '</div>' +
             buildSwitch('ae-sw-reminders', AE.state.reminders, AE.t('Toggle Daily Reminders', 'یاد دہانیاں تبدیل کریں')) +
           '</div>' +
@@ -2842,7 +3232,31 @@
     bindSwitch('ae-sw-reminders', function (on) {
       AE.state.reminders = on;
       AE.save();
-      AE.toast(on ? AE.t('Daily reminders enabled', 'روزانہ یاد دہانیاں آن ہو گئیں') : AE.t('Daily reminders paused', 'روزانہ یاد دہانیاں بند ہو گئیں'));
+      var stEl = document.getElementById('ae-rem-status');
+      if (!on) {
+        if (stEl) stEl.textContent = getReminderStatusText();
+        AE.toast(AE.t('Daily reminders paused', 'روزانہ یاد دہانیاں بند ہو گئیں'));
+        return;
+      }
+      if (!global.AndroidBridge && typeof global.Notification === 'function' && global.Notification.permission === 'default') {
+        try {
+          global.Notification.requestPermission().then(function (perm) {
+            if (stEl) stEl.textContent = getReminderStatusText();
+            if (perm === 'granted') {
+              AE.toast(AE.t('Daily reminders & notifications enabled', 'روزانہ یاد دہانیاں اور نوٹیفکیشنز آن ہو گئیں'));
+            } else {
+              AE.toast(AE.t('In-app reminders active (browser notifications blocked)', 'ایپ کے اندر یاد دہانی فعال ہے (براؤزر نوٹیفکیشن بند ہیں)'));
+            }
+          }).catch(function () {
+            if (stEl) stEl.textContent = getReminderStatusText();
+          });
+        } catch (_) {
+          if (stEl) stEl.textContent = getReminderStatusText();
+        }
+      } else {
+        if (stEl) stEl.textContent = getReminderStatusText();
+        AE.toast(AE.t('Daily reminders enabled', 'روزانہ یاد دہانیاں آن ہو گئیں'));
+      }
     });
 
     var locRow = document.getElementById('ae-set-loc-row');
@@ -3453,8 +3867,61 @@
     }
   });
 
+  function getReminderStatusText() {
+    if (!AE.state.reminders) {
+      return AE.t('Paused · Salah & Sunnah nudges off', 'بند · نماز اور سنت کی یاد دہانی موقوف ہے');
+    }
+    if (global.AndroidBridge) {
+      return AE.t('In-app prayer & Sunnah reminders active', 'ایپ کے اندر نماز و سنت یاد دہانی فعال ہے');
+    }
+    if (typeof global.Notification !== 'function') {
+      return AE.t('In-app reminders active (browser notifications unsupported)', 'ایپ کے اندر یاد دہانی فعال ہے');
+    }
+    if (global.Notification.permission === 'granted') {
+      return AE.t('Active · Browser & in-app prayer nudges enabled', 'فعال · براؤزر اور ایپ نوٹیفکیشنز آن ہیں');
+    }
+    if (global.Notification.permission === 'denied') {
+      return AE.t('In-app reminders only (notifications blocked in browser)', 'صرف ایپ یاد دہانی (براؤزر میں نوٹیفکیشن بند ہیں)');
+    }
+    return AE.t('Active in-app · Toggle off/on to enable system alerts', 'ایپ میں فعال · سسٹم الرٹس کے لیے آن کریں');
+  }
+
+  function checkForegroundReminders() {
+    if (!AE.state.reminders) return;
+    if (document.visibilityState === 'hidden') return;
+    var p = AE.getNextPrayerSummary();
+    if (!p || !p.schedule) return;
+    var nowMs = Date.now();
+    var bells = AE.state.prayerBells || {};
+    var pKeys = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+    var dayStr = todayIso();
+    for (var i = 0; i < pKeys.length; i++) {
+      var pk = pKeys[i];
+      if (bells[pk] === false) continue;
+      var tMs = p.schedule[pk];
+      if (!Number.isFinite(tMs)) continue;
+      var diff = nowMs - tMs;
+      if (diff >= 0 && diff < 120000) {
+        var rKey = dayStr + ':' + pk;
+        if (lastRemindedKey === rKey) return;
+        lastRemindedKey = rKey;
+        var nm = PRAYER_NAMES[pk] || { en: pk, ur: pk };
+        var title = AE.t(nm.en + ' Prayer Time', 'وقتِ نمازِ ' + nm.ur);
+        var body = AE.t(
+          'It is time for ' + nm.en + ' in ' + (AE.state.cityName || 'your city') + '.',
+          (AE.state.cityName || 'آپ کے شہر') + ' میں نمازِ ' + nm.ur + ' کا وقت شروع ہو گیا ہے۔'
+        );
+        AE.toast(title + ' · ' + AE.formatTime(tMs));
+        if (!global.AndroidBridge && typeof global.Notification === 'function' && global.Notification.permission === 'granted') {
+          try { new global.Notification(title, { body: body, icon: 'icons/icon-192.png' }); } catch (_) {}
+        }
+        return;
+      }
+    }
+  }
+
   // =========================================================================
-  // CORE VIEW 5: OFFLINE MANAGER
+  // CORE VIEW 5: REAL WORKING OFFLINE MANAGER
   // =========================================================================
   AE.registerView('offline-manager', function (container) {
     AE.setTopbar({
@@ -3463,59 +3930,297 @@
       showSearch: false
     });
 
+    var isApk = Boolean(global.AndroidBridge || location.hostname === 'appassets.androidplatform.net');
+    var mounted = true;
+    var downloading = false;
+
+    function buildPackUrls() {
+      var surahUrls = [];
+      var tafsirUrls = [];
+      for (var i = 1; i <= 114; i++) {
+        surahUrls.push('data/surahs/surah_' + i + '.js');
+        tafsirUrls.push('data/tafsir/en-tafsir-maarif-ul-quran/' + i + '.json');
+        tafsirUrls.push('data/tafsir/ur-tafseer-ibn-e-kaseer/' + i + '.json');
+      }
+      var topicUrls = CURATED_TOPICS.map(function (tp) { return 'data/topics/' + tp.slug + '.js'; });
+      var duaMp3Set = Object.create(null);
+      var duaAudioUrls = [
+        'audio/subhanallah.mp3', 'audio/alhamdulillah.mp3', 'audio/allahu_akbar.mp3',
+        'audio/durood_short.mp3', 'audio/durood_ibrahimi.mp3', 'audio/taawwuz.mp3',
+        'audio/tasmiyah.mp3', 'audio/audio_duwa_guidance.mp3'
+      ];
+      if (global.TALEEM_AUDIO_MAP && typeof global.TALEEM_AUDIO_MAP === 'object') {
+        var tKeys = Object.keys(global.TALEEM_AUDIO_MAP);
+        for (var k = 0; k < tKeys.length; k++) {
+          var h = global.TALEEM_AUDIO_MAP[tKeys[k]];
+          if (h && !duaMp3Set[h]) {
+            duaMp3Set[h] = true;
+            duaAudioUrls.push('audio/taleem/' + h + '.mp3');
+          }
+        }
+      }
+      var qaidaUrls = [
+        'data/qaida_chapter_guides.js', 'data/qaida_makharij.js', 'data/qaida_visuals.js',
+        'data/qaida_practice.js', 'data/taleem_quizzes.js', 'data/taleem_appendix.js',
+        'data/ayah_search_index.js'
+      ];
+      for (var p = 1; p <= 56; p++) {
+        qaidaUrls.push('art/qaida_pages/page-' + String(p).padStart(2, '0') + '.webp');
+      }
+      return {
+        core: ['./', 'al_ehsan.css', 'al_ehsan_app.js', 'data/mushaf15_indopak.js', 'data/quran_meta.js', 'data/taleem_curriculum.js', 'data/taleem_duas.js'],
+        surahs: surahUrls,
+        tafsirs: tafsirUrls,
+        topics: topicUrls,
+        audio: duaAudioUrls,
+        qaida: qaidaUrls
+      };
+    }
+
+    var packUrls = buildPackUrls();
     var packs = [
-      { icon: 'quran',   en: '114 Complete Surahs (IndoPak Hanafi)',   ur: 'مکمل 114 سورتیں (انڈوپاک حنفی)' },
-      { icon: 'mushaf',  en: '610-Page 15-Line Hifz Mushaf',           ur: '610 صفحات 15 سطری حفاظی مصحف' },
-      { icon: 'tafsir',  en: "114 Ma'ariful Qur'an Tafsirs",           ur: '114 معارف القرآن تفاسیر' },
-      { icon: 'qaida',   en: '29 Noorani Qaidah Lessons',              ur: '29 نورانی قاعدہ اسباق' },
-      { icon: 'masaail', en: '684 Taleem-ul-Islam Hanafi Masaail',     ur: '684 تعلیم الاسلام حنفی مسائل' },
-      { icon: 'duas',    en: '87+ Masnoon Duas & Azkar Vault',         ur: '87+ مسنون دعائیں اور اذکار' },
-      { icon: 'salat',   en: '350 Global Cities & 246 Aviation Hubs',  ur: '350 شہر اور 246 ایئرپورٹس' }
+      { id: 'core',    icon: 'mushaf',  en: 'Core App & 610p Mushaf',                ur: 'بنیادی ایپ اور 610 صفحات مصحف',     total: packUrls.core.length },
+      { id: 'surahs',  icon: 'quran',   en: '114 Complete Surahs (IndoPak Hanafi)',  ur: 'مکمل 114 سورتیں (انڈوپاک حنفی)',    total: packUrls.surahs.length },
+      { id: 'tafsirs', icon: 'tafsir',  en: "Ma'ariful & Urdu Ibn Kathir Tafsirs",   ur: 'معارف القرآن اور اردو ابنِ کثیر',   total: packUrls.tafsirs.length },
+      { id: 'topics',  icon: 'wazaif',  en: '28 Curated Wazaif & Duas',              ur: '28 مستند وظائف اور دعائیں',         total: packUrls.topics.length },
+      { id: 'audio',   icon: 'duas',    en: '163 Authentic Dua MP3s & Core Audio',   ur: '163 مستند دعا آڈیو اور بنیادی کلپس', total: packUrls.audio.length },
+      { id: 'qaida',   icon: 'qaida',   en: 'Noorani Qaidah 56 Book Pages & Search', ur: 'نورانی قاعدہ 56 صفحات اور انڈیکس',   total: packUrls.qaida.length }
     ];
 
     container.innerHTML =
       '<section>' +
         '<div class="ae-hub-banner">' +
           '<div class="ae-hub-banner-body">' +
-            '<div class="ae-hub-banner-eyebrow">' + AE.esc(AE.t('100% BUNDLED OFFLINE', 'مکمل آف لائن پیک')) + '</div>' +
-            '<h2 class="ae-hub-banner-title">' + AE.esc(AE.t('34 MB Ready · Zero Internet Needed', '34 ایم بی مکمل آف لائن تیار')) + '</h2>' +
-            '<p class="ae-hub-banner-sub" id="ae-sw-status">' + AE.esc(AE.t('Checking local offline cache...', 'آف لائن کیش کی جانچ جاری ہے...')) + '</p>' +
+            '<div class="ae-hub-banner-eyebrow">' + AE.esc(AE.t('100% OFFLINE SANCTUARY', 'مکمل آف لائن پیک')) + '</div>' +
+            '<h2 class="ae-hub-banner-title">' + AE.esc(AE.t('34 MB Ready · Offline Storage', '34 ایم بی تیار · آف لائن اسٹوریج')) + '</h2>' +
+            '<p class="ae-hub-banner-sub" id="ae-sw-status">' + AE.esc(AE.t('Inspecting device storage & caches...', 'ڈیوائس اسٹوریج اور کیش کی جانچ جاری ہے...')) + '</p>' +
           '</div>' +
           '<button type="button" class="ae-hub-banner-action" id="ae-sw-refresh">' + AE.esc(AE.t('Refresh Cache', 'کیش تازہ کریں')) + '</button>' +
         '</div>' +
+
+        '<div class="ae-card" style="margin-bottom:12px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+            '<div style="min-width:0;flex:1 1 200px;">' +
+              '<div class="ae-list-item-title">' + AE.esc(AE.t('Device Storage Usage', 'ڈیوائس اسٹوریج کا استعمال')) + '</div>' +
+              '<div class="ae-list-item-sub" id="ae-storage-est">' + AE.esc(isApk ? AE.t('Bundled inside Android APK · Zero downloads required', 'اینڈرائیڈ ایپ میں مکمل آف لائن محفوظ ہے') : AE.t('Measuring local browser storage...', 'اسٹوریج کا اندازہ لگایا جا رہا ہے...')) + '</div>' +
+            '</div>' +
+            '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-offline-download-all"' + (isApk ? ' disabled' : '') + '>' +
+              AE.esc(isApk ? AE.t('Ready Offline (APK)', 'ایپ میں تیار') : AE.t('Download / Cache All for 100% Offline', '100% آف لائن کے لیے سب محفوظ کریں')) +
+            '</button>' +
+          '</div>' +
+          '<div id="ae-offline-prog-wrap" style="margin-top:10px;" hidden>' +
+            '<div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:5px;">' +
+              '<span id="ae-offline-prog-lbl" class="ae-muted"></span>' +
+              '<span id="ae-offline-prog-pct" style="font-weight:700;color:var(--accent);">0%</span>' +
+            '</div>' +
+            '<div class="ae-progress-track" style="height:7px;"><div id="ae-offline-prog-fill" class="ae-progress-fill" style="width:0%;"></div></div>' +
+          '</div>' +
+        '</div>' +
+
         '<div class="ae-card">' +
           packs.map(function (p) {
             return (
               '<div class="ae-setting-row">' +
                 '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
                   '<span style="color:var(--accent);display:inline-flex;flex:0 0 auto;">' + (ICONS[p.icon] || '') + '</span>' +
-                  '<div class="ae-list-item-title">' + AE.esc(AE.t(p.en, p.ur)) + '</div>' +
+                  '<div class="ae-list-item-main">' +
+                    '<div class="ae-list-item-title">' + AE.esc(AE.t(p.en, p.ur)) + '</div>' +
+                    '<div class="ae-list-item-sub" id="ae-pack-sub-' + p.id + '">' + AE.esc(isApk ? AE.t('Bundled in APK · ' + p.total + ' files', 'ایپ میں محفوظ · ' + p.total + ' فائلیں') : AE.t('Checking cache...', 'کیش چیک ہو رہا ہے...')) + '</div>' +
+                  '</div>' +
                 '</div>' +
-                '<span class="ae-badge ae-badge-emerald">' + AE.esc(AE.t('Ready', 'تیار')) + '</span>' +
+                '<span class="ae-badge ae-badge-emerald" id="ae-pack-badge-' + p.id + '">' + AE.esc(isApk ? AE.t('Ready Offline', 'آف لائن تیار') : AE.t('Ready', 'تیار')) + '</span>' +
               '</div>'
             );
           }).join('') +
         '</div>' +
       '</section>';
 
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
+      if (bytes >= 1073741824) return (bytes / 1073741824).toFixed(2) + ' GB';
+      return (bytes / 1048576).toFixed(1) + ' MB';
+    }
+
+    function updateStorageEstimate() {
+      var estEl = document.getElementById('ae-storage-est');
+      if (!estEl || isApk) return;
+      if (navigator.storage && typeof navigator.storage.estimate === 'function') {
+        navigator.storage.estimate().then(function (est) {
+          if (!mounted || !estEl) return;
+          var used = formatBytes(est && est.usage);
+          var quota = formatBytes(est && est.quota);
+          estEl.textContent = AE.t(
+            'Cached on this device: ' + used + ' of ' + quota + ' available',
+            'اس ڈیوائس پر محفوظ کیش: ' + used + ' از ' + quota
+          );
+        }).catch(function () {
+          if (estEl) estEl.textContent = AE.t('Browser Cache Storage ready', 'براؤزر آف لائن اسٹوریج تیار ہے');
+        });
+      } else {
+        estEl.textContent = AE.t('Local browser storage ready', 'مقامی براؤزر اسٹوریج تیار ہے');
+      }
+    }
+
+    function auditCaches() {
+      if (isApk || typeof caches === 'undefined') return;
+      caches.keys().then(function (cacheNames) {
+        return Promise.all(cacheNames.map(function (name) {
+          return caches.open(name).then(function (c) { return c.keys(); });
+        }));
+      }).then(function (keyLists) {
+        if (!mounted) return;
+        var cachedPaths = Object.create(null);
+        for (var i = 0; i < keyLists.length; i++) {
+          var list = keyLists[i] || [];
+          for (var j = 0; j < list.length; j++) {
+            try {
+              var u = new URL(list[j].url);
+              cachedPaths[u.pathname] = true;
+            } catch (_) {}
+          }
+        }
+        var pathKeys = Object.keys(cachedPaths);
+        for (var pi = 0; pi < packs.length; pi++) {
+          var pk = packs[pi];
+          var urls = packUrls[pk.id] || [];
+          var hits = 0;
+          for (var ui = 0; ui < urls.length; ui++) {
+            var rel = urls[ui].replace(/^\.\//, '');
+            if (rel === '') {
+              if (pathKeys.some(function (k) { return k === '/' || /\/al-ehsan\/?$/.test(k) || k.endsWith('/index.html'); })) hits++;
+            } else if (pathKeys.some(function (k) { return k.endsWith('/' + rel) || k === '/' + rel; })) {
+              hits++;
+            }
+          }
+          var subEl = document.getElementById('ae-pack-sub-' + pk.id);
+          var badgeEl = document.getElementById('ae-pack-badge-' + pk.id);
+          if (subEl) {
+            subEl.textContent = AE.t(
+              hits + ' / ' + urls.length + ' files cached locally',
+              hits + ' / ' + urls.length + ' فائلیں کیش میں محفوظ'
+            );
+          }
+          if (badgeEl) {
+            if (hits >= urls.length && urls.length > 0) {
+              badgeEl.textContent = AE.t('Ready Offline', 'آف لائن تیار');
+              badgeEl.className = 'ae-badge ae-badge-emerald';
+            } else if (hits > 0) {
+              badgeEl.textContent = Math.round((hits / urls.length) * 100) + '%';
+              badgeEl.className = 'ae-badge ae-badge-gold';
+            } else {
+              badgeEl.textContent = AE.t('On-Demand', 'ضرورت پر');
+              badgeEl.className = 'ae-badge ae-badge-gold';
+            }
+          }
+        }
+      }).catch(function () {});
+    }
+
     var swStatus = document.getElementById('ae-sw-status');
-    if (global.AndroidBridge || location.hostname === 'appassets.androidplatform.net') {
-      if (swStatus) swStatus.textContent = AE.t('Bundled inside Android APK assets (zero network needed).', 'اینڈرائیڈ ایپ کے اندر مکمل آف لائن محفوظ ہے۔');
+    if (isApk) {
+      if (swStatus) swStatus.textContent = AE.t('Bundled inside Android APK assets (100% Ready Offline).', 'اینڈرائیڈ ایپ کے اندر مکمل آف لائن محفوظ ہے۔');
     } else if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistration().then(function (reg) {
-        if (!swStatus) return;
+        if (!mounted || !swStatus) return;
         swStatus.textContent = reg && reg.active
-          ? AE.t('PWA Service Worker active and caching offline assets.', 'آف لائن سروس ورکر فعال ہے۔')
-          : AE.t('All core data bundled locally (SW registers on HTTPS/localhost).', 'تمام بنیادی ڈیٹا مقامی طور پر موجود ہے۔');
+          ? AE.t('PWA Service Worker active · Tap Download All to pre-cache every Surah, Tafsir & Audio.', 'آف لائن سروس ورکر فعال ہے · مکمل آف لائن کے لیے نیچے ڈاؤن لوڈ بٹن دبائیں۔')
+          : AE.t('Core assets ready · Tap Download All to cache all offline packs.', 'بنیادی ڈیٹا تیار ہے · مکمل آف لائن پیک محفوظ کریں۔');
       }).catch(function () {});
     } else if (swStatus) {
       swStatus.textContent = AE.t('All core packs loaded locally.', 'تمام ڈیٹا مقامی طور پر دستیاب ہے۔');
     }
 
+    updateStorageEstimate();
+    auditCaches();
+
+    var dlBtn = document.getElementById('ae-offline-download-all');
+    if (dlBtn && !isApk) {
+      dlBtn.addEventListener('click', function () {
+        if (downloading) return;
+        if (typeof caches === 'undefined') {
+          AE.toast(AE.t('Cache Storage is unavailable in this browser context.', 'اس براؤزر میں آف لائن کیش دستیاب نہیں۔'));
+          return;
+        }
+        downloading = true;
+        dlBtn.disabled = true;
+        var progWrap = document.getElementById('ae-offline-prog-wrap');
+        var progLbl = document.getElementById('ae-offline-prog-lbl');
+        var progPct = document.getElementById('ae-offline-prog-pct');
+        var progFill = document.getElementById('ae-offline-prog-fill');
+        if (progWrap) progWrap.hidden = false;
+
+        var allUrls = []
+          .concat(packUrls.core)
+          .concat(packUrls.surahs)
+          .concat(packUrls.tafsirs)
+          .concat(packUrls.topics)
+          .concat(packUrls.audio)
+          .concat(packUrls.qaida);
+        var total = allUrls.length;
+        var done = 0;
+        var cachedOk = 0;
+
+        caches.open('al-ehsan-offline-packs-v1').then(function (cache) {
+          var cursor = 0;
+          function runBatch() {
+            if (!mounted) {
+              downloading = false;
+              return;
+            }
+            var slice = allUrls.slice(cursor, cursor + 8);
+            cursor += 8;
+            if (!slice.length) {
+              downloading = false;
+              if (dlBtn) {
+                dlBtn.disabled = false;
+                dlBtn.textContent = AE.t('All Packs Cached (' + cachedOk + ')', 'تمام پیک محفوظ (' + cachedOk + ')');
+              }
+              if (progLbl) progLbl.textContent = AE.t('100% offline cache complete (' + cachedOk + '/' + total + ' files)', 'آف لائن کیش مکمل ہو گیا (' + cachedOk + '/' + total + ')');
+              if (progPct) progPct.textContent = '100%';
+              if (progFill) progFill.style.width = '100%';
+              updateStorageEstimate();
+              auditCaches();
+              AE.toast(AE.t('Offline packs cached cleanly!', 'آف لائن پیک کامیابی سے محفوظ ہو گئے!'));
+              return;
+            }
+            Promise.all(slice.map(function (u) {
+              return cache.match(u, { ignoreVary: true }).then(function (hit) {
+                if (hit) {
+                  cachedOk++;
+                  return;
+                }
+                return fetch(u, { credentials: 'same-origin' }).then(function (res) {
+                  if (res && res.ok && res.status === 200) {
+                    cachedOk++;
+                    return cache.put(u, res);
+                  }
+                }).catch(function () {});
+              }).finally(function () {
+                done++;
+              });
+            })).then(function () {
+              var pct = Math.min(100, Math.round((done / total) * 100));
+              if (progLbl) progLbl.textContent = AE.t('Caching offline files: ' + done + ' / ' + total, 'فائلیں محفوظ ہو رہی ہیں: ' + done + ' / ' + total);
+              if (progPct) progPct.textContent = pct + '%';
+              if (progFill) progFill.style.width = pct + '%';
+              setTimeout(runBatch, 10);
+            });
+          }
+          runBatch();
+        }).catch(function () {
+          downloading = false;
+          if (dlBtn) dlBtn.disabled = false;
+          AE.toast(AE.t('Could not write to offline cache.', 'آف لائن کیش میں محفوظ نہ ہو سکا۔'));
+        });
+      });
+    }
+
     var refBtn = document.getElementById('ae-sw-refresh');
     if (refBtn) {
       refBtn.addEventListener('click', function () {
-        if ('serviceWorker' in navigator && !global.AndroidBridge) {
+        updateStorageEstimate();
+        auditCaches();
+        if ('serviceWorker' in navigator && !isApk) {
           navigator.serviceWorker.getRegistration().then(function (reg) {
             if (reg) {
               return reg.update().then(function () {
@@ -3531,6 +4236,10 @@
         }
       });
     }
+
+    return function () {
+      mounted = false;
+    };
   });
 
   // =========================================================================
@@ -3543,6 +4252,7 @@
       showSearch: false
     });
 
+    AE.checkDailyRollover();
     var doneMap = (AE.state.mamulat && AE.state.mamulat.todayDone) || {};
     var mamulatDone = Object.keys(doneMap).filter(function (k) { return doneMap[k]; }).length;
     var khatmPages = Number((AE.state.quran && AE.state.quran.khatmPagesRead) || 0);
@@ -3550,14 +4260,19 @@
     var tasbeehToday = Number((AE.state.zikr && AE.state.zikr.totalToday) || 0);
     var qz = AE.state.qaza || {};
     var qazaRemaining = (qz.fajr || 0) + (qz.dhuhr || 0) + (qz.asr || 0) + (qz.maghrib || 0) + (qz.isha || 0) + (qz.witr || 0);
-    var goal = Number((AE.state.profile && AE.state.profile.dailyAyahGoal) || 10);
+    var goal = Math.max(1, Number((AE.state.profile && AE.state.profile.dailyAyahGoal) || 10));
+    var ayahsToday = Number((AE.state.profile && AE.state.profile.ayahsReadToday) || 0);
+    var ayahGoalPct = Math.min(100, Math.round((ayahsToday / goal) * 100));
+    var rawProfName = (AE.state.profile && AE.state.profile.name) || '';
+    var profInputVal = rawProfName === 'Seeker of Ihsan' ? '' : rawProfName;
 
     container.innerHTML =
       '<section>' +
         '<div class="ae-card">' +
           '<div class="ae-section-title" style="margin-top:0;">' + AE.esc(AE.t('Local Profile · No Login Needed', 'مقامی پروفائل · بغیر لاگ اِن')) + '</div>' +
+          '<div class="ae-muted" style="font-size:0.8rem;margin-bottom:8px;">' + AE.esc(AE.t('Shown in your Home Salam greeting and Menu header.', 'ہوم اسکرین کے سلام اور مینو ہیڈر میں ظاہر ہوتا ہے۔')) + '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
-            '<input id="ae-prof-name" class="ae-input" style="flex:1 1 160px;" type="text" maxlength="40" value="' + AE.esc((AE.state.profile && AE.state.profile.name) || 'Seeker of Ihsan') + '">' +
+            '<input id="ae-prof-name" class="ae-input" style="flex:1 1 160px;" type="text" maxlength="40" value="' + AE.esc(profInputVal) + '" placeholder="' + AE.esc(AE.t('Your name (e.g. Hafiz Ahmad)', 'آپ کا نام (مثلاً حافظ احمد)')) + '">' +
             '<button type="button" class="ae-btn ae-btn-primary ae-btn-sm" id="ae-prof-save">' + AE.esc(AE.t('Save', 'محفوظ')) + '</button>' +
           '</div>' +
         '</div>' +
@@ -3585,13 +4300,18 @@
           '<div class="ae-setting-row">' +
             '<div class="ae-list-item-main">' +
               '<div class="ae-list-item-title">' + AE.esc(AE.t("Daily Qur'an Ayah Goal", 'روزانہ تلاوت کا ہدف (آیات)')) + '</div>' +
-              '<div class="ae-list-item-sub">' + AE.esc(AE.t('Consistent daily Istiqamah target', 'روزانہ استقامت کا ہدف')) + '</div>' +
+              '<div class="ae-list-item-sub" id="ae-goal-progress-txt">' + AE.esc(AE.t('Today: ' + ayahsToday + ' / ' + goal + ' Ayahs (' + ayahGoalPct + '%)', 'آج: ' + ayahsToday + ' / ' + goal + ' آیات (' + ayahGoalPct + '%)')) + '</div>' +
             '</div>' +
             '<div style="display:inline-flex;align-items:center;gap:8px;">' +
-              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-goal-dec" style="min-width:44px;padding:0;" aria-label="Decrease goal">-</button>' +
+              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-goal-dec" style="min-width:44px;padding:0;" aria-label="' + AE.esc(AE.t('Decrease goal', 'ہدف کم کریں')) + '">-</button>' +
               '<span style="min-width:34px;text-align:center;font-weight:700;" id="ae-goal-val">' + goal + '</span>' +
-              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-goal-inc" style="min-width:44px;padding:0;" aria-label="Increase goal">+</button>' +
+              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-goal-inc" style="min-width:44px;padding:0;" aria-label="' + AE.esc(AE.t('Increase goal', 'ہدف بڑھائیں')) + '">+</button>' +
             '</div>' +
+          '</div>' +
+          '<div class="ae-progress-track" style="height:7px;margin:10px 0 12px;"><div id="ae-goal-bar" class="ae-progress-fill" style="width:' + ayahGoalPct + '%;"></div></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-goal-log-btn">' + AE.esc(AE.t('+ Log 1 Ayah Read', '+ 1 آیت درج کریں')) + '</button>' +
+            '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-goal-read-btn">' + AE.esc(AE.t("Open Qur'an", 'قرآنِ کریم کھولیں')) + '</button>' +
           '</div>' +
         '</div>' +
       '</section>';
@@ -3600,10 +4320,22 @@
     if (saveBtn) {
       saveBtn.addEventListener('click', function () {
         var inp = document.getElementById('ae-prof-name');
-        AE.state.profile.name = (inp && inp.value.trim()) || 'Seeker of Ihsan';
+        AE.state.profile.name = (inp && inp.value.trim()) || '';
         AE.save();
         AE.toast(AE.t('Profile name updated.', 'نام محفوظ ہو گیا۔'));
       });
+    }
+
+    function syncGoalUi() {
+      var g = Math.max(1, Number(AE.state.profile.dailyAyahGoal) || 10);
+      var a = Number(AE.state.profile.ayahsReadToday) || 0;
+      var pct = Math.min(100, Math.round((a / g) * 100));
+      var el = document.getElementById('ae-goal-val');
+      if (el) el.textContent = String(g);
+      var txt = document.getElementById('ae-goal-progress-txt');
+      if (txt) txt.textContent = AE.t('Today: ' + a + ' / ' + g + ' Ayahs (' + pct + '%)', 'آج: ' + a + ' / ' + g + ' آیات (' + pct + '%)');
+      var bar = document.getElementById('ae-goal-bar');
+      if (bar) bar.style.width = pct + '%';
     }
 
     function updateGoal(delta) {
@@ -3611,14 +4343,27 @@
       var next = Math.max(1, Math.min(200, cur + delta));
       AE.state.profile.dailyAyahGoal = next;
       AE.save();
-      var el = document.getElementById('ae-goal-val');
-      if (el) el.textContent = String(next);
+      syncGoalUi();
     }
 
     var dec = document.getElementById('ae-goal-dec');
     var inc = document.getElementById('ae-goal-inc');
     if (dec) dec.addEventListener('click', function () { updateGoal(-5); });
     if (inc) inc.addEventListener('click', function () { updateGoal(5); });
+
+    var logBtn = document.getElementById('ae-goal-log-btn');
+    if (logBtn) {
+      logBtn.addEventListener('click', function () {
+        AE.logAyahsRead(1);
+        syncGoalUi();
+      });
+    }
+    var readBtn = document.getElementById('ae-goal-read-btn');
+    if (readBtn) {
+      readBtn.addEventListener('click', function () {
+        AE.navigate('quran-reader', { surah: (AE.state.quran && AE.state.quran.lastSurah) || 67, ayah: (AE.state.quran && AE.state.quran.lastAyah) || 1 });
+      });
+    }
   });
 
   // =========================================================================
@@ -3697,6 +4442,8 @@
       brandTrigger.addEventListener('click', function () {
         if (brandTrigger.dataset.home === '1') {
           AE.openBrandMenu();
+        } else {
+          AE.navigate('home');
         }
       });
     }
@@ -3798,6 +4545,10 @@
 
     if (AE.state.wuduGate === 'on-start' || AE.state.wuduGate === 'every-reopen') {
       AE.openWuduGate(AE.state.wuduGate);
+    }
+
+    if (!reminderTimer) {
+      reminderTimer = setInterval(checkForegroundReminders, 60000);
     }
   }
 

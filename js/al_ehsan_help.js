@@ -17,24 +17,28 @@
     const SEARCH_SHORTCUTS = Object.freeze([
         {
             q: '2:255',
+            labelUr: '2:255',
             desc: 'Jumps directly to Ayat-ul-Kursi (Surah Al-Baqarah, Ayah 255) with Hanafi script and Tafsir.',
             descUr: 'فوری طور پر سورۃ البقرہ کی آیت الکرسی (2:255) مع حنفی رسم الخط اور تفسیر کھولتا ہے۔',
             act: 'search-2-255'
         },
         {
             q: 'Yaseen',
+            labelUr: 'یٰسٓ',
             desc: 'Opens Surah Yaseen (36) or lets you jump straight into its 15-Line Mushaf pages.',
             descUr: 'سورۃ یٰسین (36) یا اس کے 15 سطری مصحف کے صفحات فوری کھولتا ہے۔',
             act: 'search-yaseen'
         },
         {
             q: 'Wudu',
+            labelUr: 'وضو',
             desc: 'Finds Hanafi Wudu Masaail, Faraiz, Sunan, Nullifiers, and Masnoon Wudu Duas.',
             descUr: 'حنفی وضو کے فرائض، سنتیں، نواقض اور وضو کی مسنون دعائیں فوری دکھاتا ہے۔',
             act: 'search-wudu'
         },
         {
             q: 'Anxiety',
+            labelUr: 'پریشانی',
             desc: 'Opens Masnoon Duas for anxiety, peace of heart, and Prophetic solace including Ayat-e-Karimah.',
             descUr: 'پریشانی، بے چینی اور قلبی سکون کی مسنون دعائیں بشمول آیتِ کریمہ کھولتا ہے۔',
             act: 'search-anxiety'
@@ -582,29 +586,29 @@
                         navigateAE('quran');
                         break;
                     case 'open-tafsir':
-                        navigateAE('tafsir');
+                        navigateAE('quran-tafsir');
                         break;
                     case 'open-qaidah':
-                        navigateAE('qaidah');
+                        navigateAE('quran-qaida');
                         break;
                     case 'open-worship':
-                        navigateAE('worship');
+                        navigateAE('mamulat');
                         break;
                     case 'open-tasbeeh':
                         if (global.AE && typeof global.AE.openTasbeeh === 'function') global.AE.openTasbeeh();
-                        else navigateAE('tasbeeh');
+                        else navigateAE('zikr-tasbeeh');
                         break;
                     case 'open-salat':
                         navigateAE('salat');
                         break;
                     case 'open-qibla':
-                        navigateAE('qibla');
+                        navigateAE('salat-qibla');
                         break;
                     case 'open-inflight':
-                        navigateAE('inflight');
+                        navigateAE('salat-inflight');
                         break;
                     case 'open-qaza':
-                        navigateAE('qaza');
+                        navigateAE('salat-qaza');
                         break;
                     case 'open-duas':
                         navigateAE('duas');
@@ -614,23 +618,23 @@
                         break;
                     case 'open-search':
                         if (global.AE && typeof global.AE.openSearch === 'function') global.AE.openSearch('');
-                        else navigateAE('search');
+                        else navigateAE('search', { q: '' });
                         break;
                     case 'search-2-255':
                         if (global.AE && typeof global.AE.openSearch === 'function') global.AE.openSearch('2:255');
-                        else navigateAE('search', { query: '2:255' });
+                        else navigateAE('search', { q: '2:255' });
                         break;
                     case 'search-yaseen':
                         if (global.AE && typeof global.AE.openSearch === 'function') global.AE.openSearch('Yaseen');
-                        else navigateAE('search', { query: 'Yaseen' });
+                        else navigateAE('search', { q: 'Yaseen' });
                         break;
                     case 'search-wudu':
                         if (global.AE && typeof global.AE.openSearch === 'function') global.AE.openSearch('Wudu');
-                        else navigateAE('search', { query: 'Wudu' });
+                        else navigateAE('search', { q: 'Wudu' });
                         break;
                     case 'search-anxiety':
                         if (global.AE && typeof global.AE.openSearch === 'function') global.AE.openSearch('Anxiety');
-                        else navigateAE('search', { query: 'Anxiety' });
+                        else navigateAE('search', { q: 'Anxiety' });
                         break;
                     case 'open-settings':
                         navigateAE('settings');
@@ -785,6 +789,7 @@
 
         if (kind === 'search-shortcuts') {
             const activeObj = SEARCH_SHORTCUTS.find((s) => s.q === state.demoShortcut) || SEARCH_SHORTCUTS[0];
+            const activeLbl = t(activeObj.q, activeObj.labelUr);
             return `
                 <div class="aeh-sandbox">
                     <div class="aeh-sandbox-head">
@@ -792,12 +797,12 @@
                     </div>
                     <div class="aeh-sandbox-stage">
                         <div class="aeh-shortcut-grid">
-                            ${SEARCH_SHORTCUTS.map((s) => `<button type="button" class="aeh-shortcut-chip${s.q === activeObj.q ? ' active' : ''}" data-aeh-demo-shortcut="${esc(s.q)}">${esc(s.q)}</button>`).join('')}
+                            ${SEARCH_SHORTCUTS.map((s) => `<button type="button" class="aeh-shortcut-chip${s.q === activeObj.q ? ' active' : ''}" data-aeh-demo-shortcut="${esc(s.q)}">${esc(t(s.q, s.labelUr))}</button>`).join('')}
                         </div>
                         <div class="aeh-shortcut-out">${esc(t(activeObj.desc, activeObj.descUr))}</div>
                         <div class="aeh-try-row" style="justify-content:center; margin-top:10px;">
                             <button type="button" class="aeh-try-btn" data-aeh-act="${esc(activeObj.act)}">
-                                <span>${esc(t(`Try "${activeObj.q}" in Search`, `"${activeObj.q}" تلاش کریں`))}</span>
+                                <span>${esc(t(`Try "${activeObj.q}" in Search`, `"${activeLbl}" تلاش کریں`))}</span>
                                 <span class="material-symbols-rounded aeh-flip-rtl" style="font-size:16px;" aria-hidden="true">arrow_forward</span>
                             </button>
                         </div>
@@ -1170,6 +1175,7 @@
         }
         state.open = true;
         ov.setAttribute('dir', isUr() ? 'rtl' : 'ltr');
+        ov.setAttribute('aria-label', t('Al-Ehsan Help Center', 'الاحسان رہنما سینٹر'));
         render();
         document.body.style.overflow = 'hidden';
         ov.classList.add('open');
