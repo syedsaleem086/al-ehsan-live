@@ -105,6 +105,7 @@
   <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152.png">
   <link rel="stylesheet" href="al_ehsan.css">
   <link rel="stylesheet" href="js/al_ehsan_help.css">
+  <link rel="stylesheet" href="js/al_ehsan_wazifa_studio.css">
 </head>
 <body>
   <header id="ae-topbar" class="ae-topbar" data-home="1">
@@ -181,6 +182,7 @@
   <script src="data/wbw_timestamps.js" defer></script>
   <script src="al_ehsan_app.js"></script>
   <script src="js/mod_quran.js"></script>
+  <script src="js/al_ehsan_wazifa_studio.js"></script>
   <script src="js/mod_mamulat_zikr.js"></script>
   <script src="js/mod_duas_salat_masaail.js"></script>
   <script src="js/al_ehsan_help.js"></script>
@@ -191,13 +193,51 @@
       if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
       if (window.AndroidBridge || location.hostname === 'appassets.androidplatform.net') return;
       if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloading = false;
+      function safeReloadForUpdate() {
+        if (reloading) return;
+        reloading = true;
+        try {
+          var now = Date.now();
+          var last = parseInt(sessionStorage.getItem('ae_sw_reloaded_at') || '0', 10);
+          if (now - last < 15000) return;
+          sessionStorage.setItem('ae_sw_reloaded_at', String(now));
+        } catch (_) {}
+        window.location.reload();
+      }
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController) {
+          hadController = true;
+          return;
+        }
+        safeReloadForUpdate();
+      });
+      function activateWaiting(reg) {
+        if (reg && reg.waiting) {
+          try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {}
+        }
+      }
       window.addEventListener('load', function () {
         navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
           .then(function (reg) {
-            if (!reg || typeof reg.update !== 'function') return;
+            if (!reg) return;
+            activateWaiting(reg);
+            reg.addEventListener('updatefound', function () {
+              var nw = reg.installing;
+              if (!nw) return;
+              nw.addEventListener('statechange', function () {
+                if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                  try { nw.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {}
+                }
+              });
+            });
+            if (typeof reg.update !== 'function') return;
+            try { reg.update().catch(function () {}); } catch (_) {}
             var lastCheck = Date.now();
-            var THROTTLE_MS = 30000;
+            var THROTTLE_MS = 15000;
             function triggerUpdate() {
+              if (!navigator.onLine) return;
               var now = Date.now();
               if (now - lastCheck < THROTTLE_MS) return;
               lastCheck = now;

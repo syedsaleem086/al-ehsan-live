@@ -15,9 +15,9 @@
 
 'use strict';
 
-const CORE_CACHE = 'al-ehsan-core-v3';
+const CORE_CACHE = 'al-ehsan-core-v4-20261225101024';
 const FONTS_CACHE = 'al-ehsan-fonts-v3';
-const DATA_CACHE = 'al-ehsan-data-v3';
+const DATA_CACHE = 'al-ehsan-data-v4';
 const AUDIO_CACHE = 'al-ehsan-audio-v3';
 const OFFLINE_PACKS_CACHE = 'al-ehsan-offline-packs-v1';
 const VALID_CACHES = new Set([CORE_CACHE, FONTS_CACHE, DATA_CACHE, AUDIO_CACHE, OFFLINE_PACKS_CACHE]);
@@ -41,6 +41,8 @@ const CORE_ASSETS = [
   './al_ehsan.css',
   './al_ehsan_app.js',
   './js/mod_quran.js',
+  './js/al_ehsan_wazifa_studio.js',
+  './js/al_ehsan_wazifa_studio.css',
   './js/mod_mamulat_zikr.js',
   './js/mod_duas_salat_masaail.js',
   './js/al_ehsan_help.js',
@@ -577,11 +579,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  if (p.indexOf('/art/') !== -1) {
+    event.respondWith(networkFirstAsset(event, req, DATA_CACHE, p));
+    return;
+  }
+
   if (
     p.indexOf('/data/surahs/') !== -1 ||
     p.indexOf('/data/tafsir/') !== -1 ||
-    p.indexOf('/data/topics/') !== -1 ||
-    p.indexOf('/art/') !== -1
+    p.indexOf('/data/topics/') !== -1
   ) {
     event.respondWith(cacheFirstWithRefresh(event, req, DATA_CACHE, p, DATA_REFRESH_TIMEOUT_MS));
     return;
