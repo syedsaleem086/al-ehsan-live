@@ -2,7 +2,6 @@
   "id": "./",
   "name": "Al-Ehsan",
   "short_name": "Al-Ehsan",
-  "version": "1.0.0",
   "description": "Al-Ehsan: 100% Offline Holy Qur'an, Mamulat, Zikr, Masnoon Duas, Salat Timings, Qibla, and Hanafi Masaail.",
   "start_url": "./",
   "scope": "./",
@@ -12,7 +11,7 @@
     "minimal-ui"
   ],
   "background_color": "#f8f4ea",
-  "theme_color": "#0c4a38",
+  "theme_color": "#f8f4ea",
   "orientation": "any",
   "icons": [
     {

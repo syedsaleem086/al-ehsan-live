@@ -15,7 +15,7 @@
 
 'use strict';
 
-const CORE_CACHE = 'al-ehsan-core-v4-20261225101024';
+const CORE_CACHE = 'al-ehsan-core-v5-20261225145911';
 const FONTS_CACHE = 'al-ehsan-fonts-v3';
 const DATA_CACHE = 'al-ehsan-data-v4';
 const AUDIO_CACHE = 'al-ehsan-audio-v3';
@@ -31,7 +31,9 @@ const MAX_AUDIO_ENTRIES = 200;
 const AUDIO_HOSTS = new Set([
   'everyayah.com',
   'verses.quran.foundation',
-  'cdn.islamic.network'
+  'cdn.islamic.network',
+  'mirrors.quranicaudio.com',
+  'verses.quran.com'
 ]);
 
 const CORE_ASSETS = [

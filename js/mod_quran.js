@@ -464,12 +464,23 @@
     const num = parseInt(surahId, 10);
     if (isNaN(num) || num < 1 || num > 114) return Promise.reject(new Error('Invalid surah id'));
     if (urduTafsirCache[num]) return Promise.resolve(urduTafsirCache[num]);
+    const AE = getAE();
+    if (AE && typeof AE.loadTafsirUrdu === 'function') {
+      return AE.loadTafsirUrdu(num).then(function (json) {
+        urduTafsirCache[num] = json;
+        return json;
+      });
+    }
     return fetch('data/tafsir/ur-tafseer-ibn-e-kaseer/' + num + '.json')
       .then(function (res) {
-        if (!res.ok) throw new Error('Urdu Tafsir HTTP ' + res.status);
-        return res.json();
+        if (!res || !res.ok) throw new Error('Urdu Tafsir HTTP ' + (res ? res.status : 0));
+        const ct = (res.headers && res.headers.get('content-type')) || '';
+        if (/text\/html|application\/xhtml/i.test(ct)) throw new Error('Urdu Tafsir unexpected HTML');
+        return res.text();
       })
-      .then(function (json) {
+      .then(function (txt) {
+        if (!txt || /^\s*</.test(txt)) throw new Error('Urdu Tafsir invalid payload');
+        const json = JSON.parse(txt);
         urduTafsirCache[num] = json;
         return json;
       });
@@ -1071,7 +1082,8 @@
               ok++;
             } else {
               const resp = await fetch(u, { mode: 'cors' });
-              if (resp && resp.ok) {
+              const ct = (resp && resp.headers && resp.headers.get('content-type')) || '';
+              if (resp && resp.ok && !/text\/html|application\/xhtml/i.test(ct)) {
                 await cache.put(u, resp.clone());
                 ok++;
               }
@@ -2117,7 +2129,8 @@
     const style = document.createElement('style');
     style.id = 'ae-mod-quran-css';
     style.textContent = [
-      '.ae-q-wrap{max-width:860px;margin:0 auto;padding:0 0 calc(28px + env(safe-area-inset-bottom,0px));box-sizing:border-box;width:100%;overflow-x:clip;}',
+      '.ae-q-wrap{max-width:var(--ae-content-max,860px);margin:0 auto;padding:0 0 calc(28px + env(safe-area-inset-bottom,0px));box-sizing:border-box;width:100%;overflow-x:clip;}',
+      '.ae-q-wrap.ae-q-read{max-width:var(--ae-read-max,820px);}',
       '.ae-q-wrap *,.ae-m15-shell *{box-sizing:border-box;}',
       '.aeq-callig{font-size:1.75rem;line-height:1.15;color:var(--accent-emerald);}',
       '.aeq-callig-fallback{font-size:1.35rem;color:var(--accent-emerald);}',
@@ -2185,7 +2198,7 @@
       '[data-theme="dark-luxury"] .aeq-fav-btn.is-fav{color:#f5cd68;background:rgba(245,205,104,0.14);}',
 
       /* 15-Line IndoPak Mushaf (Strictly 1 Single Line per Row, Edge-to-Edge Frame) */
-      '.ae-m15-shell{max-width:740px;margin:0 -8px;padding:0 0 calc(84px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;box-sizing:border-box;width:auto;}',
+      '.ae-m15-shell{max-width:var(--ae-mushaf-max,740px);margin:0 -8px;padding:0 0 calc(84px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;box-sizing:border-box;width:auto;}',
       '@media(min-width:680px){.ae-m15-shell{margin:0 auto;width:100%;}}',
       '.ae-m15-whisper{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;border-radius:13px;background:var(--surface);border:1px solid var(--border);transition:opacity 0.2s ease,transform 0.2s ease;}',
       '.ae-m15-whisper.ae-chrome-hidden{opacity:0;pointer-events:none;transform:translateY(-8px);height:0;padding:0;margin:0;border:none;overflow:hidden;}',
@@ -2237,7 +2250,7 @@
       '.ae-m15-footer{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 3px;font-size:0.76rem;color:var(--text-muted);}',
 
       /* Slim Single-Line Floating Dock (Mushaf & Reader + Top-Edge Audio Scrubber) */
-      '.ae-m15-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(calc(100% - 16px),660px);max-width:calc(100vw - 16px);display:flex;align-items:center;justify-content:space-between;gap:2px;padding:6px 6px 5px;border-radius:999px;background:var(--surface);border:1px solid var(--border-strong);box-shadow:var(--shadow-lg);z-index:45;overflow:hidden;transition:opacity 0.2s ease,transform 0.2s ease;}',
+      '.ae-m15-dock{position:fixed;left:calc(50% + var(--ae-rail-shift,0px));transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(calc(100% - 16px),660px);max-width:calc(100vw - var(--ae-rail-w,0px) - 24px);display:flex;align-items:center;justify-content:space-between;gap:2px;padding:6px 6px 5px;border-radius:999px;background:var(--surface);border:1px solid var(--border-strong);box-shadow:var(--shadow-lg);z-index:45;overflow:hidden;transition:opacity 0.2s ease,transform 0.2s ease,left 0.2s ease;}',
       '.ae-m15-dock.ae-chrome-hidden{opacity:0;pointer-events:none;transform:translate(-50%,24px);}',
       '.aeq-dock-row{display:flex;align-items:center;justify-content:space-between;gap:2px;width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;}',
       '.aeq-dock-row::-webkit-scrollbar{display:none;}',
@@ -2323,7 +2336,33 @@
       '.aeq-muted{color:var(--text-muted);}',
       '.aeq-accent{color:var(--accent);}',
       '.aeq-emerald{color:var(--accent-emerald);}',
-      '[data-theme="dark-luxury"] .aeq-emerald{color:var(--accent);}'
+      '[data-theme="dark-luxury"] .aeq-emerald{color:var(--accent);}',
+
+      /* Desktop Multi-Column Catalogs & Noorani Qaidah Split Studio */
+      '.aeq-qaida-book-split{display:flex;flex-direction:column;gap:12px;}',
+      '.aeq-qaida-book-pane,.aeq-qaida-guide-pane{min-width:0;}',
+      '@media (min-width:960px){' +
+        '#ae-surah-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}' +
+        '#ae-surah-list .aeq-surah-row{margin-bottom:0;}' +
+        '#ae-surah-list > .aeq-card{grid-column:1 / -1;margin-bottom:0;}' +
+        '#ae-paras-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start;}' +
+        '#ae-paras-body .aeq-surah-row{margin-bottom:0;}' +
+        '#ae-paras-body > .aeq-card{grid-column:1 / -1;margin-bottom:0;}' +
+        '.ae-qaida-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;}' +
+        'html.senior-mode .ae-qaida-grid{grid-template-columns:repeat(3,minmax(0,1fr));}' +
+        'html.senior-mode #ae-surah-list,html.senior-mode #ae-paras-body{grid-template-columns:minmax(0,1fr);}' +
+        '.aeq-qaida-book-split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start;}' +
+        '.aeq-qaida-book-pane{position:sticky;top:calc(var(--topbar-h,56px) + 18px);}' +
+        '.aeq-book-stage{max-height:80vh;}' +
+      '}',
+      '@media (min-width:1280px){' +
+        '.ae-qaida-grid{grid-template-columns:repeat(6,minmax(0,1fr));}' +
+        'html.senior-mode .ae-qaida-grid{grid-template-columns:repeat(3,minmax(0,1fr));}' +
+      '}',
+      '@media (min-width:1440px){' +
+        '#ae-surah-list{grid-template-columns:repeat(3,minmax(0,1fr));}' +
+        'html.senior-mode #ae-surah-list{grid-template-columns:repeat(2,minmax(0,1fr));}' +
+      '}'
     ].join('\n');
     document.head.appendChild(style);
   }
@@ -4182,7 +4221,7 @@
     }
 
     container.innerHTML =
-      '<div class="ae-q-wrap" style="padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));">' +
+      '<div class="ae-q-wrap ae-q-read" style="padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));">' +
         '<div class="aeq-sarlauh">' +
           '<div class="aeq-sarlauh-inner">' +
             getSurahCallig(sm) +
@@ -4820,7 +4859,7 @@
     ];
 
     container.innerHTML =
-      '<div class="ae-q-wrap">' +
+      '<div class="ae-q-wrap ae-q-read">' +
         '<div class="ae-seg" style="margin-bottom:12px;">' +
           tabs.map(function (t) {
             return '<button type="button" class="ae-seg-btn' + (rt.tafsirTab === t.id ? ' active' : '') + '" style="white-space:nowrap;" data-ttab="' + t.id + '" data-tafsir-tab="' + t.id + '" aria-pressed="' + (rt.tafsirTab === t.id) + '">' + esc(L(t.en, t.ur)) + '</button>';
@@ -5755,6 +5794,8 @@
         }
 
         body.innerHTML =
+          '<div class="aeq-qaida-book-split">' +
+          '<div class="aeq-qaida-book-pane">' +
           '<div class="aeq-card" style="padding:12px;">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">' +
               '<div class="aeq-accent' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.78rem;font-weight:700;">' + esc(L('Scanned Hardoi Noorani Qaidah Book', 'اصلی ہردوئی نورانی قاعدہ کتاب')) + '</div>' +
@@ -5780,7 +5821,9 @@
             '</div>' +
             '<div class="aeq-muted" style="text-align:center;font-size:0.74rem;margin-top:6px;">' + esc(L('Tap page image to zoom (100% / 150% / 200%)', 'بڑا کرنے کے لیے صفحے پر ٹیپ کریں')) + '</div>' +
           '</div>' +
+          '</div>' +
 
+          '<div class="aeq-qaida-guide-pane">' +
           '<div class="aeq-card">' +
             '<div class="aeq-accent' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.76rem;font-weight:700;text-transform:uppercase;margin-bottom:4px;">' + esc(L('Hardoi Edition Teacher Guidance (Hidayat)', 'ہدایاتِ معلم (ہردوئی ایڈیشن)')) + '</div>' +
             '<div class="' + (isUr() ? 'ae-ur' : '') + '" style="font-weight:700;font-size:1.05rem;margin-bottom:6px;">' + esc(L('Lesson ' + curT.id + ': ' + curT.titleEn, 'تختی ' + (curT.numUr || toArNum(curT.id)) + ': ' + curT.titleUr)) + '</div>' +
@@ -5816,6 +5859,8 @@
                 '<span class="ae-ar aeq-accent" lang="ar" dir="rtl" style="font-size:1.5rem;min-width:44px;text-align:center;">' + esc(w.unicodeSign || w.symbol) + '</span>' +
               '</div>';
             }).join('') +
+          '</div>' +
+          '</div>' +
           '</div>';
 
         const prevPgBtn = body.querySelector('#ae-qb-prev');

@@ -144,7 +144,7 @@
         todayDate: '',
         history: {},
         reflections: [],
-        muraqabaMin: 15,
+        muraqabaMin: 20,
         muraqabaSessions: 0,
         wuqufIntervalMin: 60
       },
@@ -721,6 +721,7 @@
 
     AE.save();
     syncOverlayThemeDots();
+    if (typeof AE.renderDesktopRail === 'function') AE.renderDesktopRail();
 
     if (!opts || opts.rerender !== false) {
       if (AE.navStack.length) AE.rerender();
@@ -738,12 +739,13 @@
 
     var langBtn = document.getElementById('ae-btn-lang');
     if (langBtn) {
-      langBtn.textContent = 'EN / اردو';
+      langBtn.innerHTML = 'EN / <span lang="ur" dir="rtl">اردو</span>';
       langBtn.setAttribute('data-active-lang', l);
-      langBtn.setAttribute('aria-label', l === 'ur' ? 'Switch to English' : 'اردو میں تبدیل کریں');
+      langBtn.setAttribute('aria-label', l === 'ur' ? 'EN / اردو - Switch to English' : 'EN / اردو - اردو میں تبدیل کریں');
     }
 
     AE.save();
+    if (typeof AE.renderDesktopRail === 'function') AE.renderDesktopRail();
     if (!opts || opts.rerender !== false) {
       if (AE.navStack.length) AE.rerender();
     }
@@ -779,8 +781,66 @@
   // =========================================================================
   // DYNAMIC OFFLINE ASSET LOADERS (SURAHS, TOPICS, TAFSIR)
   // =========================================================================
+  function isHtmlResponse(res) {
+    try {
+      var ct = (res && res.headers && res.headers.get('content-type')) || '';
+      return /text\/html|application\/xhtml/i.test(ct);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function isSameOriginUrl(src) {
+    try {
+      return new URL(src, global.location.href).origin === global.location.origin;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function fetchJsonSafe(url, label) {
+    return fetch(url, { credentials: 'same-origin' })
+      .then(function (res) {
+        if (!res || !res.ok) throw new Error(label + ' HTTP ' + (res ? res.status : 0));
+        if (isHtmlResponse(res)) throw new Error(label + ' unexpected HTML response');
+        return res.text();
+      })
+      .then(function (txt) {
+        if (!txt || /^\s*</.test(txt)) throw new Error(label + ' invalid payload');
+        return JSON.parse(txt);
+      });
+  }
+
   AE.loadScript = function (src) {
     if (loadedScripts[src]) return loadedScripts[src];
+    var canFetchVerify = (
+      typeof fetch === 'function' &&
+      (global.location.protocol === 'http:' || global.location.protocol === 'https:') &&
+      isSameOriginUrl(src)
+    );
+    if (canFetchVerify) {
+      loadedScripts[src] = fetch(src, { credentials: 'same-origin' })
+        .then(function (res) {
+          if (!res || !res.ok) throw new Error('Failed to load ' + src + ' (HTTP ' + (res ? res.status : 0) + ')');
+          if (isHtmlResponse(res)) throw new Error('Unexpected HTML response for ' + src);
+          return res.text();
+        })
+        .then(function (code) {
+          if (!code || /^\s*</.test(code)) {
+            throw new Error('Invalid script payload for ' + src);
+          }
+          var s = document.createElement('script');
+          s.textContent = code;
+          document.head.appendChild(s);
+          if (s.parentNode) s.parentNode.removeChild(s);
+          return true;
+        })
+        .catch(function (err) {
+          delete loadedScripts[src];
+          throw err;
+        });
+      return loadedScripts[src];
+    }
     loadedScripts[src] = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
       s.src = src;
@@ -852,11 +912,7 @@
       return Promise.reject(new Error('Invalid tafsir surah id'));
     }
     if (tafsirCache[num]) return Promise.resolve(tafsirCache[num]);
-    return fetch('data/tafsir/en-tafsir-maarif-ul-quran/' + num + '.json')
-      .then(function (res) {
-        if (!res.ok) throw new Error('Tafsir HTTP ' + res.status);
-        return res.json();
-      })
+    return fetchJsonSafe('data/tafsir/en-tafsir-maarif-ul-quran/' + num + '.json', 'Tafsir')
       .then(function (json) {
         tafsirCache[num] = json;
         return json;
@@ -869,11 +925,7 @@
       return Promise.reject(new Error('Invalid Urdu tafsir surah id'));
     }
     if (tafsirUrduCache[num]) return Promise.resolve(tafsirUrduCache[num]);
-    return fetch('data/tafsir/ur-tafseer-ibn-e-kaseer/' + num + '.json')
-      .then(function (res) {
-        if (!res.ok) throw new Error('Urdu Tafsir HTTP ' + res.status);
-        return res.json();
-      })
+    return fetchJsonSafe('data/tafsir/ur-tafseer-ibn-e-kaseer/' + num + '.json', 'Urdu Tafsir')
       .then(function (json) {
         tafsirUrduCache[num] = json;
         return json;
@@ -1182,7 +1234,7 @@
       brandTrigger.dataset.home = isHome ? '1' : '0';
       brandTrigger.setAttribute('aria-label', isHome
         ? AE.t('Al-Ehsan Quick Menu', 'الاحسان فوری مینو')
-        : AE.t('Return to Home', 'ہوم اسکرین پر جائیں'));
+        : (AE.session.activeTitle + ' - ' + AE.t('Return to Home', 'ہوم اسکرین پر جائیں')));
       if (isHome) {
         brandTrigger.setAttribute('aria-haspopup', 'menu');
         brandTrigger.removeAttribute('title');
@@ -1204,9 +1256,93 @@
     }
 
     if (btnLang) {
-      btnLang.hidden = c.showLang === false;
+      btnLang.hidden = false;
       btnLang.setAttribute('data-active-lang', AE.state.lang);
     }
+
+    AE.renderDesktopRail();
+  };
+
+  AE.renderDesktopRail = function () {
+    var rail = document.getElementById('ae-desktop-rail');
+    if (!rail) return;
+
+    var cur = AE.navStack.length ? AE.navStack[AE.navStack.length - 1] : { route: 'home' };
+    var curRoute = cur.route || 'home';
+    var primaryKey = curRoute.split('-')[0];
+    var urCls = AE.isUr() ? ' ae-ur' : '';
+
+    var mamulatTitleEn = (AE.state.mamulatLabel && AE.state.mamulatLabel.trim()) || "Ma'mulat";
+    var mamulatTitleUr = (AE.state.mamulatLabel && AE.state.mamulatLabel.trim()) || 'معمولات';
+
+    var primaryLinks = [
+      { route: 'home',    icon: 'star8',   en: 'Home',         ur: 'ہوم',          active: curRoute === 'home' },
+      { route: 'quran',   icon: 'quran',   en: "Qur'an",       ur: 'قرآنِ کریم',   active: primaryKey === 'quran' },
+      { route: 'mamulat', icon: 'mamulat', en: mamulatTitleEn, ur: mamulatTitleUr, active: primaryKey === 'mamulat', hide: Boolean(AE.state.hideMamulat) },
+      { route: 'zikr',    icon: 'zikr',    en: 'Zikr & Wazaif',ur: 'ذکر و وظائف',  active: primaryKey === 'zikr' },
+      { route: 'duas',    icon: 'duas',    en: 'Masnoon Duas', ur: 'مسنون دعائیں', active: primaryKey === 'duas' },
+      { route: 'salat',   icon: 'salat',   en: 'Salat',        ur: 'نماز',         active: primaryKey === 'salat' },
+      { route: 'masaail', icon: 'masaail', en: 'Masaail',      ur: 'مسائل',        active: primaryKey === 'masaail' }
+    ].filter(function (it) { return !it.hide; });
+
+    var utilLinks = [
+      { route: 'search',          icon: 'search',   en: 'Universal Search', ur: 'تلاش کریں',       active: curRoute === 'search', kbd: 'Ctrl+K' },
+      { route: 'profile',         icon: 'profile',  en: 'Profile & Goals',  ur: 'پروفائل و اہداف', active: curRoute === 'profile' },
+      { route: 'offline-manager', icon: 'offline',  en: 'Offline Manager',  ur: 'آف لائن مینیجر',  active: curRoute === 'offline-manager' },
+      { route: 'settings',        icon: 'settings', en: 'Settings',         ur: 'ترتیبات',         active: primaryKey === 'settings' },
+      { action: '__help__',       icon: 'help',     en: 'Help Center',      ur: 'مدد کا مرکز',     helpAttr: true },
+      { action: '__flag__',       icon: 'flag',     en: 'Flag Screen',      ur: 'اسکرین رپورٹ' }
+    ];
+
+    var themeBtns = [
+      { id: 'golden-glint',  en: 'Gold',  ur: 'سنہری' },
+      { id: 'dark-luxury',   en: 'Dark',  ur: 'تاریک' },
+      { id: 'classic-light', en: 'Light', ur: 'روشن' }
+    ].map(function (th) {
+      var meta = THEME_META[th.id] || {};
+      var active = AE.state.theme === th.id;
+      return (
+        '<button type="button" class="ae-rail-theme-btn' + (active ? ' active' : '') + urCls + '" data-rail-theme="' + th.id + '" aria-pressed="' + (active ? 'true' : 'false') + '" title="' + AE.esc(AE.t(meta.en || th.en, meta.ur || th.ur)) + '">' +
+          '<span class="ae-rail-theme-dot" style="background:' + (meta.dotBg || '#f8f4ea') + ';border-color:' + (meta.dotRing || 'currentColor') + ';"></span>' +
+          '<span>' + AE.esc(AE.t(th.en, th.ur)) + '</span>' +
+        '</button>'
+      );
+    }).join('');
+
+    function renderRailItem(it) {
+      var actAttr = it.route
+        ? ' data-rail-route="' + it.route + '"'
+        : ' data-rail-action="' + it.action + '"';
+      var helpAttr = it.helpAttr ? ' data-ae-open-help="1"' : '';
+      return (
+        '<button type="button" class="ae-rail-item' + (it.active ? ' is-active' : '') + urCls + '"' + actAttr + helpAttr + (it.active ? ' aria-current="page"' : '') + '>' +
+          '<span class="ae-rail-ico">' + (ICONS[it.icon] || '') + '</span>' +
+          '<span class="ae-rail-lbl">' + AE.esc(AE.t(it.en, it.ur)) + '</span>' +
+          (it.kbd ? '<kbd class="ae-rail-kbd">' + it.kbd + '</kbd>' : '') +
+        '</button>'
+      );
+    }
+
+    rail.innerHTML =
+      '<button type="button" class="ae-rail-brand" data-rail-route="home" aria-label="' + AE.esc(AE.t('Al-Ehsan Home', 'الاحسان ہوم')) + '">' +
+        '<span class="ae-rail-brand-emblem">' + ICONS.star8 + '</span>' +
+        '<span class="ae-rail-brand-copy">' +
+          '<span class="ae-rail-brand-title' + urCls + '">' + AE.esc(AE.t('Al-Ehsan', 'الاحسان')) + '</span>' +
+          '<span class="ae-ar ae-rail-brand-ar" lang="ar" dir="rtl" aria-hidden="true">الْإِحْسَانُ</span>' +
+        '</span>' +
+      '</button>' +
+      '<nav class="ae-rail-nav" aria-label="' + AE.esc(AE.t('Sanctuary Pillars', 'بنیادی حصے')) + '">' +
+        '<div class="ae-rail-section' + urCls + '">' + AE.esc(AE.t('Sanctuary', 'روحانی مرکز')) + '</div>' +
+        primaryLinks.map(renderRailItem).join('') +
+        '<div class="ae-rail-section' + urCls + '">' + AE.esc(AE.t('Utilities', 'سہولیات')) + '</div>' +
+        utilLinks.map(renderRailItem).join('') +
+      '</nav>' +
+      '<div class="ae-rail-footer">' +
+        '<div class="ae-rail-themes" role="group" aria-label="' + AE.esc(AE.t('Quick Theme', 'فوری تھیم')) + '">' + themeBtns + '</div>' +
+        '<button type="button" class="ae-rail-lang-btn" data-rail-lang="1" aria-label="' + AE.esc(AE.isUr() ? 'EN / اردو - Switch to English' : 'EN / اردو - اردو میں تبدیل کریں') + '">' +
+          '<span>EN / <span lang="ur" dir="rtl">اردو</span></span>' +
+        '</button>' +
+      '</div>';
   };
 
   AE.navigate = function (route, params, opts) {
@@ -1295,6 +1431,10 @@
     if (typeof activeViewCleanup === 'function') {
       try { activeViewCleanup(); } catch (_) {}
       activeViewCleanup = null;
+    }
+
+    if (cur.route !== 'quran-mushaf') {
+      document.body.classList.remove('ae-chrome-hidden');
     }
 
     main.dataset.route = cur.route;
@@ -1536,7 +1676,7 @@
       '<div class="ae-drawer-divider"></div>' +
       '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;font-size:0.76rem;color:var(--text-muted);">' +
         '<img src="' + jamiaLogo + '" alt="Jamia Abi Hurairah" width="24" height="24" loading="lazy">' +
-        '<span>' + AE.esc(AE.t('Jamia Abi Hurairah · Verified Hanafi', 'جامعہ ابی ہریرہ · مستند حنفی')) + '</span>' +
+        '<span>' + AE.esc(AE.t('Jamia Abi Hurairah', 'جامعہ ابی ہریرہ')) + '</span>' +
       '</div>';
 
     menu.hidden = false;
@@ -1586,7 +1726,7 @@
       modal.innerHTML =
         '<div class="ae-wudu-card" data-theme="dark-luxury">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px;">' +
-            '<button type="button" class="ae-lang-pill" id="ae-wudu-lang" style="color:#e5b863;min-height:42px;" aria-label="' + AE.esc(AE.t('Switch Language', 'زبان تبدیل کریں')) + '">EN / اردو</button>' +
+            '<button type="button" class="ae-lang-pill" id="ae-wudu-lang" style="color:#e5b863;min-height:44px;" aria-label="' + AE.esc(AE.t('EN / اردو - Switch Language', 'EN / اردو - زبان تبدیل کریں')) + '">EN / <span lang="ur" dir="rtl">اردو</span></button>' +
             '<span class="ae-badge ae-badge-gold" style="font-size:0.7rem;">' + AE.esc(AE.t('Optional · Sacred Adab', 'اختیاری · ادبِ قرآن')) + '</span>' +
             '<button type="button" class="ae-icon-btn" id="ae-wudu-skip" style="color:#f5efe0;" aria-label="' + AE.esc(AE.t('Skip Wudu Gate', 'وضو گیٹ بند کریں')) + '">✕</button>' +
           '</div>' +
@@ -1942,76 +2082,80 @@
     var whisper = DAILY_WHISPERS[nowDay % DAILY_WHISPERS.length] || DAILY_WHISPERS[0];
 
     container.innerHTML =
-      '<section>' +
-        '<div class="ae-home-greeting">' +
-          '<div style="min-width:0;flex:1 1 auto;">' +
-            '<div class="ae-home-greeting-text' + urCls + '">' + AE.esc(AE.t(greetingEn, greetingUr)) + '</div>' +
-          '</div>' +
-          '<span class="ae-home-greeting-callig" lang="ar" dir="rtl" aria-hidden="true">الْإِحْسَانُ</span>' +
-        '</div>' +
-
-        '<div class="ae-context-strip">' +
-          '<div class="ae-context-info" style="flex:1 1 0;min-width:0;overflow:hidden;">' +
-            '<div class="ae-ctx-top-meta">' +
-              '<button type="button" class="ae-ctx-city-pill' + urCls + '" id="ae-ctx-city-btn" aria-label="' + AE.esc(AE.t('Change city: ' + (AE.state.cityName || 'Melbourne'), 'شہر تبدیل کریں: ' + (AE.state.cityName || 'Melbourne'))) + '">' +
-                '<span aria-hidden="true">◉</span>' +
-                '<span>' + AE.esc(AE.state.cityName || 'Melbourne') + '</span>' +
-              '</button>' +
+      '<section class="ae-home-bento">' +
+        '<div class="ae-home-main">' +
+          '<div class="ae-home-greeting">' +
+            '<div style="min-width:0;flex:1 1 auto;">' +
+              '<h1 class="ae-home-greeting-text' + urCls + '">' + AE.esc(AE.t(greetingEn, greetingUr)) + '</h1>' +
             '</div>' +
-            '<button type="button" id="ae-ctx-prayer-btn" style="text-align:start;display:flex;flex-direction:column;gap:1px;min-width:0;max-width:100%;">' +
-              '<span class="ae-context-prayer' + urCls + '" id="ae-ctx-next-txt">' +
-                AE.esc(formatPrayerCountdownText(prayer)) +
-              '</span>' +
-              '<span class="ae-context-hijri' + urCls + '">' +
-                AE.esc(prayer.timeStr) + ' · ' + AE.esc(prayer.hijriStr) +
-              '</span>' +
+            '<span class="ae-home-greeting-callig" lang="ar" dir="rtl" aria-hidden="true">الْإِحْسَانُ</span>' +
+          '</div>' +
+
+          seniorHero +
+          '<div id="ae-home-grid" class="ae-tile-grid">' + tilesHtml + '</div>' +
+
+          '<div class="ae-sanctuary-progress" aria-label="' + AE.esc(AE.t("Today's Sanctuary Progress", 'آج کی روحانی پیش رفت')) + '">' +
+            '<button type="button" class="ae-prog-pill" id="ae-prog-mamulat">' +
+              '<div class="ae-prog-top">' +
+                '<span class="ae-prog-label' + urCls + '">' + AE.esc(AE.t("Ma'mulat", 'معمولات')) + '</span>' +
+                '<span class="ae-prog-val">' + mamulatDone + '/6</span>' +
+              '</div>' +
+              '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + mamPct + '%;"></div></div>' +
+            '</button>' +
+            '<button type="button" class="ae-prog-pill" id="ae-prog-tasbeeh">' +
+              '<div class="ae-prog-top">' +
+                '<span class="ae-prog-label' + urCls + '">' + AE.esc(AE.t('Tasbeeh', 'تسبیح')) + '</span>' +
+                '<span class="ae-prog-val">' + tasbeehToday + '</span>' +
+              '</div>' +
+              '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + tasPct + '%;"></div></div>' +
+            '</button>' +
+            '<button type="button" class="ae-prog-pill" id="ae-prog-goal">' +
+              '<div class="ae-prog-top">' +
+                '<span class="ae-prog-label' + urCls + '">' + AE.esc(AE.t('Ayah Goal', 'تلاوت ہدف')) + '</span>' +
+                '<span class="ae-prog-val">' + ayahsToday + '/' + ayahGoal + '</span>' +
+              '</div>' +
+              '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + goalPct + '%;"></div></div>' +
             '</button>' +
           '</div>' +
-          '<button type="button" class="ae-context-resume' + urCls + '" id="ae-ctx-resume-btn" style="flex-shrink:0;white-space:nowrap;">' +
-            ICONS.play +
-            '<span>' + AE.esc(AE.t(resumeVerbEn + resumeLabel, resumeVerbUr + resumeLabel)) + '</span>' +
-          '</button>' +
         '</div>' +
 
-        seniorHero +
-        '<div id="ae-home-grid" class="ae-tile-grid">' + tilesHtml + '</div>' +
+        '<div class="ae-home-side">' +
+          '<div class="ae-context-strip">' +
+            '<div class="ae-context-info" style="flex:1 1 0;min-width:0;overflow:hidden;">' +
+              '<div class="ae-ctx-top-meta">' +
+                '<button type="button" class="ae-ctx-city-pill' + urCls + '" id="ae-ctx-city-btn" aria-label="' + AE.esc(AE.t('Change city: ' + (AE.state.cityName || 'Melbourne'), 'شہر تبدیل کریں: ' + (AE.state.cityName || 'Melbourne'))) + '">' +
+                  '<span aria-hidden="true">◉</span>' +
+                  '<span>' + AE.esc(AE.state.cityName || 'Melbourne') + '</span>' +
+                '</button>' +
+              '</div>' +
+              '<button type="button" id="ae-ctx-prayer-btn" style="text-align:start;display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0;min-height:44px;max-width:100%;">' +
+                '<span class="ae-context-prayer' + urCls + '" id="ae-ctx-next-txt">' +
+                  AE.esc(formatPrayerCountdownText(prayer)) +
+                '</span>' +
+                '<span class="ae-context-hijri' + urCls + '">' +
+                  AE.esc(prayer.timeStr) + ' · ' + AE.esc(prayer.hijriStr) +
+                '</span>' +
+              '</button>' +
+            '</div>' +
+            '<button type="button" class="ae-context-resume' + urCls + '" id="ae-ctx-resume-btn" style="flex-shrink:0;white-space:nowrap;">' +
+              ICONS.play +
+              '<span>' + AE.esc(AE.t(resumeVerbEn + resumeLabel, resumeVerbUr + resumeLabel)) + '</span>' +
+            '</button>' +
+          '</div>' +
 
-        '<div class="ae-sanctuary-progress" aria-label="' + AE.esc(AE.t("Today's Sanctuary Progress", 'آج کی روحانی پیش رفت')) + '">' +
-          '<button type="button" class="ae-prog-pill" id="ae-prog-mamulat">' +
-            '<div class="ae-prog-top">' +
-              '<span class="ae-prog-label' + urCls + '">' + AE.esc(AE.t("Ma'mulat", 'معمولات')) + '</span>' +
-              '<span class="ae-prog-val">' + mamulatDone + '/6</span>' +
+          '<article class="ae-daily-whisper" aria-label="' + AE.esc(AE.t('Daily Inspiration', 'آج کی آیت و دعا')) + '">' +
+            '<div class="ae-daily-head">' +
+              '<span class="ae-daily-kicker' + urCls + '">' + AE.esc(AE.t(whisper.kickerEn, whisper.kickerUr)) + '</span>' +
+              '<span class="ae-badge ae-badge-gold">' + AE.esc(AE.t('Daily Reflection', 'روزانہ غور و فکر')) + '</span>' +
             '</div>' +
-            '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + mamPct + '%;"></div></div>' +
-          '</button>' +
-          '<button type="button" class="ae-prog-pill" id="ae-prog-tasbeeh">' +
-            '<div class="ae-prog-top">' +
-              '<span class="ae-prog-label' + urCls + '">' + AE.esc(AE.t('Tasbeeh', 'تسبیح')) + '</span>' +
-              '<span class="ae-prog-val">' + tasbeehToday + '</span>' +
+            '<div class="ae-daily-ar ae-ar" lang="ar" dir="rtl">' + AE.esc(whisper.ar) + '</div>' +
+            '<p class="ae-daily-tr' + urCls + '">' + AE.esc(AE.t(whisper.en, whisper.ur)) + '</p>' +
+            '<div class="ae-daily-actions">' +
+              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-daily-open-btn">' + AE.esc(AE.t('Read in Context', 'سیاق میں پڑھیں')) + '</button>' +
+              '<button type="button" class="ae-btn ae-btn-ghost ae-btn-sm" id="ae-daily-copy-btn">' + ICONS.copy + '<span>' + AE.esc(AE.t('Copy', 'کاپی')) + '</span></button>' +
             '</div>' +
-            '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + tasPct + '%;"></div></div>' +
-          '</button>' +
-          '<button type="button" class="ae-prog-pill" id="ae-prog-goal">' +
-            '<div class="ae-prog-top">' +
-              '<span class="ae-prog-label' + urCls + '">' + AE.esc(AE.t('Ayah Goal', 'تلاوت ہدف')) + '</span>' +
-              '<span class="ae-prog-val">' + ayahsToday + '/' + ayahGoal + '</span>' +
-            '</div>' +
-            '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + goalPct + '%;"></div></div>' +
-          '</button>' +
+          '</article>' +
         '</div>' +
-
-        '<article class="ae-daily-whisper" aria-label="' + AE.esc(AE.t('Daily Inspiration', 'آج کی آیت و دعا')) + '">' +
-          '<div class="ae-daily-head">' +
-            '<span class="ae-daily-kicker' + urCls + '">' + AE.esc(AE.t(whisper.kickerEn, whisper.kickerUr)) + '</span>' +
-            '<span class="ae-badge ae-badge-gold">' + AE.esc(AE.t('Daily Reflection', 'روزانہ غور و فکر')) + '</span>' +
-          '</div>' +
-          '<div class="ae-daily-ar ae-ar" lang="ar" dir="rtl">' + AE.esc(whisper.ar) + '</div>' +
-          '<p class="ae-daily-tr' + urCls + '">' + AE.esc(AE.t(whisper.en, whisper.ur)) + '</p>' +
-          '<div class="ae-daily-actions">' +
-            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-daily-open-btn">' + AE.esc(AE.t('Read in Context', 'سیاق میں پڑھیں')) + '</button>' +
-            '<button type="button" class="ae-btn ae-btn-ghost ae-btn-sm" id="ae-daily-copy-btn">' + ICONS.copy + '<span>' + AE.esc(AE.t('Copy', 'کاپی')) + '</span></button>' +
-          '</div>' +
-        '</article>' +
 
         '<footer class="ae-footer-credo">' +
           '<div style="margin-bottom:6px;">' + AE.esc(AE.t('Offline · No Ads · Private', 'آف لائن · بغیر اشتہارات · محفوظ')) + '</div>' +
@@ -2138,6 +2282,7 @@
     { slug: 'ayat-e-shifa', group: 'zikr', badge: 'Quranic Wazaif', badgeUr: 'قرآنی وظائف', title: 'Ayat-e-Shifa', titleUr: 'آیاتِ شفا (6 آیات)', sub: '6 Qur\'anic verses of physical and spiritual healing', subUr: 'جسمانی اور روحانی شفا کی 6 قرآنی آیات', kw: 'ayat e shifa healing cure sick illness health 6 verses', route: 'zikr-quranic', params: { slug: 'ayat-e-shifa' } },
     { slug: 'ayat-e-sakina', group: 'zikr', badge: 'Quranic Wazaif', badgeUr: 'قرآنی وظائف', title: 'Ayat-e-Sakina', titleUr: 'آیاتِ سکینہ', sub: 'Verses of divine tranquility and serenity of heart', subUr: 'قلبی اطمینان اور سکونِ باطن کی آیات', kw: 'ayat e sakina sakeena tranquility calm peace anxiety heart', route: 'zikr-quranic', params: { slug: 'ayat-e-sakina' } },
     { slug: 'ayat-e-hifazat', group: 'zikr', badge: 'Quranic Wazaif', badgeUr: 'قرآنی وظائف', title: 'Ayat-e-Hifazat', titleUr: 'آیاتِ حفاظت', sub: 'Verses invoking Allah\'s constant guardianship', subUr: 'اللہ کی مسلسل حفاظت طلب کرنے کی آیات', kw: 'ayat e hifazat protection safety guard shield', route: 'zikr-quranic', params: { slug: 'ayat-e-hifazat' } },
+    { slug: 'five-verses-protection', group: 'zikr', badge: 'Quranic Wazaif', badgeUr: 'قرآنی وظائف', title: 'Protection from Envy, Enemies & Fitnah (5 Verses)', titleUr: 'حاسدین، دشمنوں کے شر اور فتنہ سے حفاظت کی 5 آیات', sub: 'Recite after Fajr & Maghrib for protection from envy, enemies & fitnah (Allah Se Mango)', subUr: 'فجر اور مغرب کے بعد حاسدین کے حسد، دشمنوں کے شر اور فتنہ سے حفاظت کی 5 آیات', kw: 'protection envy enemies fitnah hasad dushman 5 verses five ayat fajr maghrib allah se mango 2:246 3:181 4:77 5:27 13:16', route: 'zikr-quranic', params: { slug: 'five-verses-protection' } },
     { slug: 'ruqyah-shariah', group: 'zikr', badge: 'Quranic Wazaif', badgeUr: 'قرآنی وظائف', title: 'Ruqyah Shariah', titleUr: 'رقیہ شرعیہ', sub: 'Authentic Qur\'anic & Prophetic healing litany', subUr: 'مستند قرآنی و مسنون دم اور روحانی علاج', kw: 'ruqyah ruqya shariah healing dam spiritual cure protection', route: 'zikr-quranic', params: { slug: 'ruqyah-shariah' } },
     { slug: 'hizbul-bahr', group: 'zikr', badge: 'Classical Litany', badgeUr: 'مستند وظائف', title: 'Hizb-ul-Bahr', titleUr: 'حزب البحر الشریف', sub: 'Litany of the Sea by Imam Abul Hasan ash-Shadhili (RH)', subUr: 'امام ابوالحسن شاذلیؒ کا مشہور وظیفہ', kw: 'hizb ul bahr hizbul bahr shadhili litany sea travel protection', route: 'zikr-misc', params: { tab: 'litanies', slug: 'hizbul-bahr' } },
     { slug: 'dua-e-saifi', group: 'zikr', badge: 'Classical Litany', badgeUr: 'مستند وظائف', title: 'Dua-e-Saifi', titleUr: 'دعائے سیفی', sub: 'Classical litany of spiritual strength & refuge', subUr: 'روحانی قوت اور حفاظت کی مشہور دعا', kw: 'dua e saifi hirz yamani classical litany protection strength', route: 'zikr-misc', params: { tab: 'litanies', slug: 'dua-e-saifi' } },
@@ -3122,96 +3267,102 @@
     var schoolLabel = AE.state.madhab === 'shafi' ? AE.t('Shafi', 'شافعی') : AE.t('Hanafi', 'حنفی');
 
     container.innerHTML =
-      '<section>' +
-        '<div class="ae-card">' +
-          // 1. Language
-          '<div class="ae-setting-row">' +
-            '<div class="ae-list-item-main">' +
-              '<div class="ae-list-item-title">' + AE.esc(AE.t('Language', 'زبان')) + '</div>' +
-              '<div class="ae-list-item-sub">' + AE.esc(AE.t('English or Urdu Nastaliq', 'انگریزی یا اردو نستعلیق')) + '</div>' +
+      '<section class="ae-settings-grid">' +
+        '<div class="ae-settings-col">' +
+          '<div class="ae-card">' +
+            // 1. Language
+            '<div class="ae-setting-row">' +
+              '<div class="ae-list-item-main">' +
+                '<div class="ae-list-item-title">' + AE.esc(AE.t('Language', 'زبان')) + '</div>' +
+                '<div class="ae-list-item-sub">' + AE.esc(AE.t('English or Urdu Nastaliq', 'انگریزی یا اردو نستعلیق')) + '</div>' +
+              '</div>' +
+              '<div class="ae-seg" style="margin:0;width:152px;flex:0 0 auto;">' +
+                '<button type="button" class="ae-seg-btn' + (!AE.isUr() ? ' active' : '') + '" data-set-lang="en">English</button>' +
+                '<button type="button" class="ae-seg-btn ae-ur' + (AE.isUr() ? ' active' : '') + '" data-set-lang="ur" style="font-size:0.95rem;line-height:1.4;">اردو</button>' +
+              '</div>' +
             '</div>' +
-            '<div class="ae-seg" style="margin:0;width:152px;flex:0 0 auto;">' +
-              '<button type="button" class="ae-seg-btn' + (!AE.isUr() ? ' active' : '') + '" data-set-lang="en">English</button>' +
-              '<button type="button" class="ae-seg-btn ae-ur' + (AE.isUr() ? ' active' : '') + '" data-set-lang="ur" style="font-size:0.95rem;line-height:1.4;">اردو</button>' +
-            '</div>' +
-          '</div>' +
 
-          // 2. App Theme (3 Plate 02 miniature phone-screen preview cards)
-          '<div class="ae-setting-row" style="flex-direction:column;align-items:stretch;">' +
-            '<div class="ae-list-item-title">' + AE.esc(AE.t('App Theme', 'ایپ تھیم')) + '</div>' +
-            '<div class="ae-theme-swatches">' +
-              themeCards.map(function (tc) {
-                var tm = THEME_META[tc.id];
-                var active = AE.state.theme === tc.id;
-                var lbl = AE.t(tm.en, tm.ur);
-                var miniTile =
-                  '<span style="height:17px;border-radius:4px;background:' + tc.tileBg + ';border:1px solid ' + tc.tileBorder + ';display:flex;align-items:center;justify-content:center;">' +
-                    '<span style="width:5px;height:5px;border-radius:2px;background:' + tc.tileDot + ';"></span>' +
-                  '</span>';
-                return (
-                  '<button type="button" class="ae-theme-swatch' + (active ? ' active' : '') + '" data-theme-pick="' + tc.id + '" data-ae-theme-pick="' + tc.id + '" aria-pressed="' + (active ? 'true' : 'false') + '" aria-label="' + AE.esc(lbl) + '" style="padding:7px 6px 8px;gap:7px;justify-content:flex-start;">' +
-                    '<span class="ae-theme-preview ' + tc.cls + '" aria-hidden="true" style="position:relative;display:flex;flex-direction:column;gap:5px;width:100%;padding:5px;border-radius:10px;background:' + tc.screenBg + ';border:1px solid ' + tc.tileBorder + ';overflow:hidden;">' +
-                      '<span class="ae-theme-preview-bar" style="display:flex;align-items:center;justify-content:space-between;height:11px;padding:0 4px;border-radius:4px;background:' + tc.barBg + ';">' +
-                        '<span style="width:16px;height:3px;border-radius:2px;background:' + tc.barDot + ';opacity:0.95;"></span>' +
-                        '<span style="width:5px;height:5px;border-radius:50%;background:' + tc.barDot + ';"></span>' +
+            // 2. App Theme (3 Plate 02 miniature phone-screen preview cards)
+            '<div class="ae-setting-row" style="flex-direction:column;align-items:stretch;">' +
+              '<div class="ae-list-item-title">' + AE.esc(AE.t('App Theme', 'ایپ تھیم')) + '</div>' +
+              '<div class="ae-theme-swatches">' +
+                themeCards.map(function (tc) {
+                  var tm = THEME_META[tc.id];
+                  var active = AE.state.theme === tc.id;
+                  var lbl = AE.t(tm.en, tm.ur);
+                  var miniTile =
+                    '<span style="min-height:17px;border-radius:4px;background:' + tc.tileBg + ';border:1px solid ' + tc.tileBorder + ';display:flex;align-items:center;justify-content:center;">' +
+                      '<span style="width:5px;height:5px;border-radius:2px;background:' + tc.tileDot + ';"></span>' +
+                    '</span>';
+                  return (
+                    '<button type="button" class="ae-theme-swatch' + (active ? ' active' : '') + '" data-theme-pick="' + tc.id + '" data-ae-theme-pick="' + tc.id + '" aria-pressed="' + (active ? 'true' : 'false') + '" aria-label="' + AE.esc(lbl) + '" style="padding:7px 6px 8px;gap:7px;justify-content:flex-start;">' +
+                      '<span class="ae-theme-preview ' + tc.cls + '" aria-hidden="true" style="position:relative;display:flex;flex-direction:column;gap:5px;width:100%;padding:5px;border-radius:10px;background:' + tc.screenBg + ';border:1px solid ' + tc.tileBorder + ';overflow:hidden;">' +
+                        '<span class="ae-theme-preview-bar" style="display:flex;align-items:center;justify-content:space-between;height:11px;flex:0 0 auto;padding:0 4px;border-radius:4px;background:' + tc.barBg + ';">' +
+                          '<span style="width:16px;height:3px;border-radius:2px;background:' + tc.barDot + ';opacity:0.95;"></span>' +
+                          '<span style="width:5px;height:5px;border-radius:50%;background:' + tc.barDot + ';"></span>' +
+                        '</span>' +
+                        '<span class="ae-theme-preview-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;flex:1 1 auto;">' +
+                          miniTile + miniTile + miniTile + miniTile +
+                        '</span>' +
+                        (active ? '<span class="ae-theme-check" style="position:absolute;bottom:4px;inset-inline-end:4px;display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:' + tc.pillBg + ';color:' + tc.pillFg + ';font-size:10px;font-weight:800;line-height:1;">✓</span>' : '') +
                       '</span>' +
-                      '<span class="ae-theme-preview-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;">' +
-                        miniTile + miniTile + miniTile + miniTile +
-                      '</span>' +
-                      (active ? '<span class="ae-theme-check" style="position:absolute;bottom:4px;inset-inline-end:4px;display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:' + tc.pillBg + ';color:' + tc.pillFg + ';font-size:10px;font-weight:800;line-height:1;">✓</span>' : '') +
-                    '</span>' +
-                    '<span class="ae-theme-label' + urCls + '" style="font-size:0.74rem;line-height:1.25;max-width:100%;overflow-wrap:break-word;">' + AE.esc(lbl) + '</span>' +
-                  '</button>'
-                );
-              }).join('') +
+                      '<span class="ae-theme-label' + urCls + '" style="font-size:0.74rem;line-height:1.25;max-width:100%;overflow-wrap:break-word;">' + AE.esc(lbl) + '</span>' +
+                    '</button>'
+                  );
+                }).join('') +
+              '</div>' +
+            '</div>' +
+
+            // 3. Easy / Senior Mode
+            '<div class="ae-setting-row">' +
+              '<div class="ae-list-item-main">' +
+                '<div class="ae-list-item-title">' + AE.esc(AE.t('Easy / Senior Mode', 'آسان / بزرگ موڈ')) + '</div>' +
+                '<div class="ae-list-item-sub">' + AE.esc(AE.t('Larger text & simpler spacing · 140% Scale', 'بڑا متن اور آسان فاصلے · 140% اسکیل')) + '</div>' +
+              '</div>' +
+              buildSwitch('ae-sw-senior', AE.state.seniorMode, AE.t('Toggle Easy Senior Mode', 'بزرگ موڈ تبدیل کریں')) +
             '</div>' +
           '</div>' +
-
-          // 3. Easy / Senior Mode
-          '<div class="ae-setting-row">' +
-            '<div class="ae-list-item-main">' +
-              '<div class="ae-list-item-title">' + AE.esc(AE.t('Easy / Senior Mode', 'آسان / بزرگ موڈ')) + '</div>' +
-              '<div class="ae-list-item-sub">' + AE.esc(AE.t('Larger text & simpler spacing · 140% Scale', 'بڑا متن اور آسان فاصلے · 140% اسکیل')) + '</div>' +
-            '</div>' +
-            buildSwitch('ae-sw-senior', AE.state.seniorMode, AE.t('Toggle Easy Senior Mode', 'بزرگ موڈ تبدیل کریں')) +
-          '</div>' +
-
-          // 4. Location & Prayer School
-          '<button type="button" class="ae-setting-row" id="ae-set-loc-row" style="width:100%;text-align:start;">' +
-            '<div class="ae-list-item-main">' +
-              '<div class="ae-list-item-title">' + AE.esc(AE.t('Location & Prayer School', 'مقام اور فقہی مسلک')) + '</div>' +
-              '<div class="ae-list-item-sub">' + AE.esc(AE.state.cityName + ' · ' + schoolLabel) + '</div>' +
-            '</div>' +
-            '<span class="ae-muted" style="display:inline-flex;">' + ICONS.chevron + '</span>' +
-          '</button>' +
-
-          // 5. Daily Reminders
-          '<div class="ae-setting-row">' +
-            '<div class="ae-list-item-main">' +
-              '<div class="ae-list-item-title">' + AE.esc(AE.t('Daily Reminders', 'روزانہ یاد دہانیاں')) + '</div>' +
-              '<div class="ae-list-item-sub" id="ae-rem-status">' + AE.esc(getReminderStatusText()) + '</div>' +
-            '</div>' +
-            buildSwitch('ae-sw-reminders', AE.state.reminders, AE.t('Toggle Daily Reminders', 'یاد دہانیاں تبدیل کریں')) +
-          '</div>' +
-
-          // 6. Advanced Settings
-          '<button type="button" class="ae-setting-row" id="ae-set-adv-row" style="width:100%;text-align:start;">' +
-            '<div class="ae-list-item-main">' +
-              '<div class="ae-list-item-title">' + AE.esc(AE.t('Advanced Settings', 'مزید ترتیبات')) + '</div>' +
-              '<div class="ae-list-item-sub">' + AE.esc(AE.t('Wudu Gate, Tajweed, Audio, Offline, Backup', 'وضو گیٹ، تجوید، آڈیو، آف لائن، بیک اپ')) + '</div>' +
-            '</div>' +
-            '<span class="ae-muted" style="display:inline-flex;">' + ICONS.chevron + '</span>' +
-          '</button>' +
         '</div>' +
 
-        // Compact Support Row at bottom
-        '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">' +
-          '<button type="button" class="ae-btn ae-btn-outline" data-ae-open-help="1" id="ae-set-help-btn">' +
-            ICONS.help + '<span>' + AE.esc(AE.t('Help Center', 'مدد کا مرکز')) + '</span>' +
-          '</button>' +
-          '<button type="button" class="ae-btn ae-btn-outline" id="ae-set-flag-btn">' +
-            ICONS.flag + '<span>' + AE.esc(AE.t('Flag Screen', 'اسکرین رپورٹ')) + '</span>' +
-          '</button>' +
+        '<div class="ae-settings-col">' +
+          '<div class="ae-card">' +
+            // 4. Location & Prayer School
+            '<button type="button" class="ae-setting-row" id="ae-set-loc-row" style="width:100%;text-align:start;">' +
+              '<div class="ae-list-item-main">' +
+                '<div class="ae-list-item-title">' + AE.esc(AE.t('Location & Prayer School', 'مقام اور فقہی مسلک')) + '</div>' +
+                '<div class="ae-list-item-sub">' + AE.esc(AE.state.cityName + ' · ' + schoolLabel) + '</div>' +
+              '</div>' +
+              '<span class="ae-muted" style="display:inline-flex;">' + ICONS.chevron + '</span>' +
+            '</button>' +
+
+            // 5. Daily Reminders
+            '<div class="ae-setting-row">' +
+              '<div class="ae-list-item-main">' +
+                '<div class="ae-list-item-title">' + AE.esc(AE.t('Daily Reminders', 'روزانہ یاد دہانیاں')) + '</div>' +
+                '<div class="ae-list-item-sub" id="ae-rem-status">' + AE.esc(getReminderStatusText()) + '</div>' +
+              '</div>' +
+              buildSwitch('ae-sw-reminders', AE.state.reminders, AE.t('Toggle Daily Reminders', 'یاد دہانیاں تبدیل کریں')) +
+            '</div>' +
+
+            // 6. Advanced Settings
+            '<button type="button" class="ae-setting-row" id="ae-set-adv-row" style="width:100%;text-align:start;">' +
+              '<div class="ae-list-item-main">' +
+                '<div class="ae-list-item-title">' + AE.esc(AE.t('Advanced Settings', 'مزید ترتیبات')) + '</div>' +
+                '<div class="ae-list-item-sub">' + AE.esc(AE.t('Wudu Gate, Tajweed, Audio, Offline, Backup', 'وضو گیٹ، تجوید، آڈیو، آف لائن، بیک اپ')) + '</div>' +
+              '</div>' +
+              '<span class="ae-muted" style="display:inline-flex;">' + ICONS.chevron + '</span>' +
+            '</button>' +
+          '</div>' +
+
+          // Compact Support Row at bottom
+          '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">' +
+            '<button type="button" class="ae-btn ae-btn-outline" data-ae-open-help="1" id="ae-set-help-btn">' +
+              ICONS.help + '<span>' + AE.esc(AE.t('Help Center', 'مدد کا مرکز')) + '</span>' +
+            '</button>' +
+            '<button type="button" class="ae-btn ae-btn-outline" id="ae-set-flag-btn">' +
+              ICONS.flag + '<span>' + AE.esc(AE.t('Flag Screen', 'اسکرین رپورٹ')) + '</span>' +
+            '</button>' +
+          '</div>' +
         '</div>' +
       '</section>';
 
@@ -3295,8 +3446,8 @@
     var hasPin = Boolean(AE.state.mamulat && AE.state.mamulat.privatePin);
 
     container.innerHTML =
-      '<section>' +
-
+      '<section class="ae-settings-grid">' +
+        '<div class="ae-settings-col">' +
         // SECTION 1: SACRED ADAB & PURITY
         '<div class="ae-section-title" style="margin-top:4px;">' + AE.esc(AE.t('Sacred Adab & Purity', 'ادبِ قرآن اور طہارت')) + '</div>' +
         '<div class="ae-card">' +
@@ -3405,7 +3556,9 @@
             '</div>' +
           '</div>' +
         '</div>' +
+        '</div>' +
 
+        '<div class="ae-settings-col">' +
         // SECTION 4: AUDIO, SALAH & DATA
         '<div class="ae-section-title">' + AE.esc(AE.t('Audio, Salah & Data', 'آڈیو، نماز اور ڈیٹا')) + '</div>' +
         '<div class="ae-card">' +
@@ -3515,6 +3668,7 @@
               '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-adv-reset-ask" style="color:var(--danger);border-color:var(--danger);">' + AE.esc(AE.t('Reset All Local Settings', 'تمام ترتیبات بحال کریں')) + '</button>' +
             '</div>' +
           '</div>' +
+        '</div>' +
         '</div>' +
 
       '</section>';
@@ -3628,6 +3782,7 @@
     bindSwitch('ae-adv-show-mamulat', function (show) {
       AE.state.hideMamulat = !show;
       AE.save();
+      AE.renderDesktopRail();
     });
 
     var lblSave = document.getElementById('ae-adv-lbl-save');
@@ -3636,6 +3791,7 @@
         var inp = document.getElementById('ae-adv-mamulat-lbl');
         AE.state.mamulatLabel = inp ? inp.value.trim() : '';
         AE.save();
+        AE.renderDesktopRail();
         AE.toast(AE.t('Tile label updated.', 'ٹائل کا نام اپڈیٹ ہو گیا۔'));
       });
     }
@@ -3982,7 +4138,7 @@
       { id: 'core',    icon: 'mushaf',  en: 'Core App & 610p Mushaf',                ur: 'بنیادی ایپ اور 610 صفحات مصحف',     total: packUrls.core.length },
       { id: 'surahs',  icon: 'quran',   en: '114 Complete Surahs (IndoPak Hanafi)',  ur: 'مکمل 114 سورتیں (انڈوپاک حنفی)',    total: packUrls.surahs.length },
       { id: 'tafsirs', icon: 'tafsir',  en: "Ma'ariful & Urdu Ibn Kathir Tafsirs",   ur: 'معارف القرآن اور اردو ابنِ کثیر',   total: packUrls.tafsirs.length },
-      { id: 'topics',  icon: 'wazaif',  en: '28 Curated Wazaif & Duas',              ur: '28 مستند وظائف اور دعائیں',         total: packUrls.topics.length },
+      { id: 'topics',  icon: 'wazaif',  en: packUrls.topics.length + ' Curated Wazaif & Duas', ur: packUrls.topics.length + ' مستند وظائف اور دعائیں', total: packUrls.topics.length },
       { id: 'audio',   icon: 'duas',    en: '163 Authentic Dua MP3s & Core Audio',   ur: '163 مستند دعا آڈیو اور بنیادی کلپس', total: packUrls.audio.length },
       { id: 'qaida',   icon: 'qaida',   en: 'Noorani Qaidah 56 Book Pages & Search', ur: 'نورانی قاعدہ 56 صفحات اور انڈیکس',   total: packUrls.qaida.length }
     ];
@@ -4190,7 +4346,7 @@
                   return;
                 }
                 return fetch(u, { credentials: 'same-origin' }).then(function (res) {
-                  if (res && res.ok && res.status === 200) {
+                  if (res && res.ok && res.status === 200 && !isHtmlResponse(res)) {
                     cachedOk++;
                     return cache.put(u, res);
                   }
@@ -4277,7 +4433,7 @@
           '</div>' +
         '</div>' +
 
-        '<div class="ae-tile-grid" style="margin-bottom:12px;">' +
+        '<div class="ae-kpi-grid-4">' +
           '<div class="ae-card" style="margin:0;text-align:center;">' +
             '<div style="font-size:1.4rem;font-weight:700;color:var(--accent);">' + khatmPages + ' / 610</div>' +
             '<div class="ae-muted" style="font-size:0.82rem;">' + AE.esc(AE.t('Khatm Pages (' + khatmPct + '%)', 'ختم صفحات (' + khatmPct + '%)')) + '</div>' +
@@ -4500,24 +4656,121 @@
       }
     });
 
+    var railEl = document.getElementById('ae-desktop-rail');
+    if (railEl) {
+      railEl.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+        if (!btn) return;
+        var route = btn.getAttribute('data-rail-route');
+        if (route) {
+          AE.navigate(route);
+          return;
+        }
+        var act = btn.getAttribute('data-rail-action');
+        if (act === '__flag__') {
+          openReporter();
+          return;
+        }
+        if (act === '__help__') {
+          return;
+        }
+        var th = btn.getAttribute('data-rail-theme');
+        if (th) {
+          AE.setTheme(th);
+          return;
+        }
+        if (btn.hasAttribute('data-rail-lang')) {
+          AE.setLang(AE.isUr() ? 'en' : 'ur');
+        }
+      });
+    }
+
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
+        if (document.querySelector('#ae-wz-sheet-overlay.open, #ae-wz-sheet-overlay.is-open, #ae-wz-theater.open, #ae-wz-theater.is-open')) {
+          return;
+        }
         if (global.handleAndroidBack() === '1') {
           e.preventDefault();
         }
         return;
       }
-      if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        var tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
-        if (tag === 'input' || tag === 'textarea' || tag === 'select' || (document.activeElement && document.activeElement.isContentEditable)) {
-          return;
-        }
-        var anyOpen = isOverlayOpen('ae-wudu-modal') || isOverlayOpen('ae-sheet-overlay') || isOverlayOpen('ae-drawer-overlay') || isOverlayOpen('ae-brand-menu') ||
-          (global.AlEhsanHelp && global.AlEhsanHelp.isOpen && global.AlEhsanHelp.isOpen()) ||
-          (global.AE_REPORTER && global.AE_REPORTER.isOpen && global.AE_REPORTER.isOpen());
+
+      var activeEl = document.activeElement;
+      var tag = (activeEl && activeEl.tagName || '').toLowerCase();
+      var isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || (activeEl && activeEl.isContentEditable);
+
+      var anyOpen = isOverlayOpen('ae-wudu-modal') || isOverlayOpen('ae-sheet-overlay') || isOverlayOpen('ae-drawer-overlay') || isOverlayOpen('ae-brand-menu') ||
+        (global.AlEhsanHelp && global.AlEhsanHelp.isOpen && global.AlEhsanHelp.isOpen()) ||
+        (global.AE_REPORTER && global.AE_REPORTER.isOpen && global.AE_REPORTER.isOpen()) ||
+        Boolean(document.querySelector('#ae-wz-sheet-overlay.open, #ae-wz-sheet-overlay.is-open, #ae-wz-theater.open, #ae-wz-theater.is-open'));
+
+      // Ctrl+K / Cmd+K -> Universal Search
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key || '').toLowerCase() === 'k') {
         if (!anyOpen) {
           e.preventDefault();
-          openHelpCenter();
+          AE.navigate('search');
+          setTimeout(function () {
+            var sInp = document.getElementById('ae-universal-search-input');
+            if (sInp) sInp.focus();
+          }, 30);
+        }
+        return;
+      }
+
+      if (isTyping || e.ctrlKey || e.metaKey || e.altKey || anyOpen) {
+        return;
+      }
+
+      // '/' -> Universal Search
+      if (e.key === '/') {
+        e.preventDefault();
+        AE.navigate('search');
+        setTimeout(function () {
+          var sInp = document.getElementById('ae-universal-search-input');
+          if (sInp) sInp.focus();
+        }, 30);
+        return;
+      }
+
+      // '?' -> Help Center
+      if (e.key === '?') {
+        e.preventDefault();
+        openHelpCenter();
+        return;
+      }
+
+      var curRoute = AE.navStack.length ? AE.navStack[AE.navStack.length - 1].route : 'home';
+
+      // ArrowLeft / ArrowRight -> Mushaf page turn (RTL-aware) & Dua prev/next
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        var isRtl = document.documentElement.dir === 'rtl';
+        var goNext = isRtl ? (e.key === 'ArrowLeft') : (e.key === 'ArrowRight');
+        if (curRoute === 'quran-mushaf') {
+          var mBtn = document.getElementById(goNext ? 'ae-m15-next' : 'ae-m15-prev');
+          if (mBtn && !mBtn.disabled) {
+            e.preventDefault();
+            mBtn.click();
+          }
+          return;
+        }
+        if (curRoute === 'duas-cat') {
+          var dBtn = document.getElementById(goNext ? 'dsm-dua-next' : 'dsm-dua-prev');
+          if (dBtn && !dBtn.disabled) {
+            e.preventDefault();
+            dBtn.click();
+          }
+          return;
+        }
+      }
+
+      // Space -> Smart Tasbeeh tap on zikr-tasbeeh
+      if ((e.code === 'Space' || e.key === ' ') && curRoute === 'zikr-tasbeeh') {
+        if (tag === 'button' && activeEl && activeEl.id !== 'mz-bead-tap') return;
+        var tapBtn = document.getElementById('mz-bead-tap');
+        if (tapBtn) {
+          e.preventDefault();
+          tapBtn.click();
         }
       }
     });
