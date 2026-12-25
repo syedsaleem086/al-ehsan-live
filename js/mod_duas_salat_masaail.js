@@ -2554,6 +2554,7 @@
     var heading = 0; // Device true heading in degrees (0 = North)
     var sensorLive = false;
     var alignedNotified = false;
+    var simHoldUntil = 0;
 
     function diffAngle(a, b) {
       var d = ((a - b + 540) % 360) - 180;
@@ -2561,6 +2562,7 @@
     }
 
     function onOrientation(ev) {
+      if (Date.now() < simHoldUntil) return;
       var h = null;
       if (typeof ev.webkitCompassHeading === 'number' && isFinite(ev.webkitCompassHeading)) {
         h = ev.webkitCompassHeading;
@@ -2652,6 +2654,7 @@
         var rng = bEl.querySelector('#dsm-sim-hdg');
         var val = bEl.querySelector('#dsm-sim-val');
         if (rng) rng.addEventListener('input', function () {
+          simHoldUntil = Date.now() + 8000;
           heading = parseInt(rng.value, 10) || 0;
           if (val) val.textContent = Math.round(heading) + '°';
           updateDialDom();
@@ -2659,6 +2662,7 @@
         var al = bEl.querySelector('#dsm-sim-align');
         if (al) al.addEventListener('click', function () {
           haptic(15);
+          simHoldUntil = Date.now() + 8000;
           heading = Math.round(qibla.bearing) % 360;
           if (rng) rng.value = heading;
           if (val) val.textContent = heading + '°';
