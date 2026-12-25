@@ -2517,8 +2517,8 @@
       }
     }
 
-    // Pass 2 SAFETY TRIM (up to 4 batched passes until scrollWidth <= clientWidth for EVERY SINGLE LINE)
-    for (let trim = 0; trim < 4; trim++) {
+    // Pass 2 SAFETY TRIM (up to 6 batched passes until scrollWidth <= clientWidth for EVERY SINGLE LINE)
+    for (let trim = 0; trim < 6; trim++) {
       const updates = [];
       for (let i = 0; i < ayahLines.length; i++) {
         const lineEl = ayahLines[i];
@@ -2526,8 +2526,8 @@
         if (cw <= 0) continue;
         const sw = Math.max(measureLineW(lineEl), lineEl.scrollWidth);
         if (sw > cw) {
-          const nextFs = Math.max(10, lineFs[i] * (cw / sw) * 0.96);
-          if (nextFs < lineFs[i] - 0.05) {
+          const nextFs = Math.max(9, lineFs[i] * (cw / sw) * 0.95);
+          if (nextFs < lineFs[i] - 0.04) {
             updates.push([i, nextFs]);
           }
         }
@@ -2577,7 +2577,7 @@
   function ensureM15ResizeListener() {
     if (rt.m15ResizeBound) return;
     rt.m15ResizeBound = true;
-    global.addEventListener('resize', function () {
+    const scheduleRefit = function () {
       if (rt.currentView !== 'quran-mushaf') return;
       if (rt.m15ResizeRaf) cancelAnimationFrame(rt.m15ResizeRaf);
       rt.m15ResizeRaf = requestAnimationFrame(function () {
@@ -2587,7 +2587,11 @@
           syncM15NormalSuggest();
         }
       });
-    });
+    };
+    global.addEventListener('resize', scheduleRefit);
+    if (document.fonts && typeof document.fonts.addEventListener === 'function') {
+      document.fonts.addEventListener('loadingdone', scheduleRefit);
+    }
   }
 
   function openMushafAyahQuickSheet(sId, ayahNum, verseObj) {
@@ -2894,8 +2898,16 @@
     };
     runFit();
     requestAnimationFrame(runFit);
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () { requestAnimationFrame(runFit); }).catch(function () {});
+    setTimeout(runFit, 120);
+    if (document.fonts) {
+      if (typeof document.fonts.load === 'function') {
+        document.fonts.load('400 24px "AlQuran Neo v5x1"').then(function () {
+          requestAnimationFrame(runFit);
+        }).catch(function () {});
+      }
+      if (document.fonts.ready) {
+        document.fonts.ready.then(function () { requestAnimationFrame(runFit); }).catch(function () {});
+      }
     }
 
     function toggleChrome() {
