@@ -92,6 +92,9 @@
       quran: {
         mode: 'mushaf15',
         trans: 'both',
+        wbwEn: true,
+        wbwUr: true,
+        wbwTr: true,
         fontSize: 32,
         fontWeight: 'regular',
         reciter: 'Alafasy_128kbps',
@@ -99,6 +102,7 @@
         urduAudio: false,
         urduReciter: DEFAULT_URDU_RECITER,
         speed: 1.0,
+        autoScrollSpeed: 1,
         tajweed: false,
         tajweedCb: false,
         romanUrdu: false,
@@ -3601,7 +3605,7 @@
         qaidaUrls.push('art/qaida_pages/page-' + String(p).padStart(2, '0') + '.webp');
       }
       return {
-        core: ['./', 'al_ehsan.css', 'al_ehsan_search.css', 'al_ehsan_app.js', 'js/al_ehsan_search_engine.js', 'js/mod_search.js', 'data/search_worker.js', 'data/mushaf15_indopak.js', 'data/quran_meta.js', 'data/taleem_curriculum.js', 'data/taleem_duas.js'],
+        core: ['./', 'al_ehsan.css', 'al_ehsan_search.css', 'al_ehsan_app.js', 'js/al_ehsan_search_engine.js', 'js/mod_search.js', 'data/search_worker.js', 'data/mushaf15_indopak.js', 'data/quran_meta.js', 'data/wbw_timestamps.js', 'data/taleem_curriculum.js', 'data/taleem_duas.js'],
         surahs: surahUrls,
         tafsirs: tafsirUrls,
         topics: topicUrls,

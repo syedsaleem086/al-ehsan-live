@@ -7414,7 +7414,7 @@
   // --------------------------------------------------------------------------
   // 14. Settings Modal (3-Language, 8 Themes, In-Place Reactive Toggles, Font Sliders)
   // --------------------------------------------------------------------------
-  const NQ_APP_VERSION = '3.3.2';
+  const NQ_APP_VERSION = '3.3.3';
   const NQ_SUPPORT_EMAIL = 'jamiasupport1@gmail.com';
   const NQ_ORG_URL = 'https://www.jamiaabihurairah.com/';
 

@@ -1952,6 +1952,10 @@ textarea.aewz-input.ae-ar {
   transform: scale(0.97);
 }
 
+.aewz-add-chip {
+  scroll-margin-bottom: 110px;
+}
+
 /* Sticky Save & Play Footer */
 .aewz-footer {
   position: sticky;
