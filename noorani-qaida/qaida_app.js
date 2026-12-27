@@ -32,7 +32,7 @@
     6: 'خَلَقَ', 7: 'مًا مٍ مٌ', 8: 'تًا تَنْ', 9: 'مِنْ خَوْفٍ', 10: 'مِنْ قَبْلِ',
     11: 'اَبْ اَقْ', 12: 'یَأْكُلُ', 13: 'اِنَّ ثُمَّ', 14: 'اَرْ اِرْ', 15: 'وَالْقَمَرِ',
     16: 'قَالَ اللّٰهُ', 17: 'اَحَدٌ', 18: 'عِلِّیِّیْنَ', 19: 'جَآءَ', 20: 'الضَّآلِّیْنَ',
-    21: 'الٓمّٓ', 22: 'تَرْمِیْهِمْ', 23: 'مِنْۢ بَعْدِ', 24: 'مِنْ رَّبِّهِمْ', 25: 'اَفَا۟ئِنْ',
+    21: 'الٓمّٓ', 22: 'تَرْمِیْهِمْ', 23: 'مِنْۢ بَعْدِ', 24: 'مِنْ رَّبِّهِمْ', 25: 'اَفَاۡئِنْ',
     26: 'ط ج مـ', 27: 'اَلْحَمْدُ لِلّٰهِ', 28: 'لَاۤ اِلٰهَ اِلَّا اللّٰهُ', 29: 'اَللّٰهُ اَكْبَرْ'
   };
 
@@ -1011,12 +1011,13 @@
   function isVowelledArabicToken(tok) {
     if (!tok || URDU_ONLY_RE.test(tok)) return false;
     if (URDU_TASHKEEL_EXEMPT.test(tok)) return false;
+    if (/[A-Za-z0-9۰-۹٠-٩]/.test(tok)) return false;
+    if (/[\u0640\u06D6-\u06ED]/.test(tok)) return true;
     const marks = tok.match(TASHKEEL_RE);
     if (!marks || !marks.length) return false;
     const bases = tok.match(ARABIC_BASE_RE);
-    if (!bases) return !/[A-Za-z0-9۰-۹٠-٩]/.test(tok);
+    if (!bases) return true;
     if (marks.length === 1 && bases.length > 3) return false;
-    if (/[A-Za-z0-9۰-۹٠-٩]/.test(tok)) return false;
     return true;
   }
 
@@ -1118,7 +1119,7 @@
     if (!s) return '';
     return String(s)
       .trim()
-      .replace(/[○❖•۔،؍؀؎؂()[\]۱-۹0-9]+/g, ' ')
+      .replace(/[○❖•۔،\u060D؀؎؂()[\]۱-۹0-9]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -1301,38 +1302,80 @@
     }
   }
 
-  // Compound letter coloring & Hardoi stripe rendering (100% cursive-joining safe)
+  // Compound letter coloring & Hardoi stripe rendering (100% cursive-joining & Lam-Alif ligature safe)
   function renderCompoundHtml(cell) {
     const ar = cell.ar || '';
     if (!ar) return '';
     const mode = state.compoundMode || 'color';
     if (mode === 'plain') return escHtml(ar);
 
+    const COMBINING_MARK_RE = /[\u064B-\u065F\u0670\u06D6-\u06ED]/;
+    const ALIF_RE = /[اأإآٱ]/;
     const chars = Array.from(ar);
     const striped = Array.isArray(cell.striped) ? cell.striped : null;
 
-    if (chars.length <= 1) {
-      if (mode === 'stripe' && striped && striped[0]) {
-        return '<span class="cp-stripe">' + escHtml(ar) + '</span>';
+    // Group combining marks onto their base letter and keep mandatory Lam-Alif (لا) atomic
+    const clusters = [];
+    let basePos = 0;
+    for (let i = 0; i < chars.length; ) {
+      const ch = chars[i];
+      if (/\s/.test(ch)) {
+        clusters.push({ text: ch, isSpace: true, baseIndices: [] });
+        i++;
+        continue;
       }
-      return '<span class="cp-0">' + escHtml(ar) + '</span>';
+      if (COMBINING_MARK_RE.test(ch)) {
+        if (clusters.length && !clusters[clusters.length - 1].isSpace) {
+          clusters[clusters.length - 1].text += ch;
+        } else {
+          clusters.push({ text: ch, isSpace: false, baseIndices: [basePos++] });
+        }
+        i++;
+        continue;
+      }
+      let txt = ch;
+      const bIdx = [basePos++];
+      i++;
+      while (i < chars.length && COMBINING_MARK_RE.test(chars[i])) {
+        txt += chars[i++];
+      }
+      if (ch === 'ل' && i < chars.length && ALIF_RE.test(chars[i])) {
+        txt += chars[i++];
+        bIdx.push(basePos++);
+        while (i < chars.length && COMBINING_MARK_RE.test(chars[i])) {
+          txt += chars[i++];
+        }
+      }
+      clusters.push({ text: txt, isSpace: false, baseIndices: bIdx, isLamAlif: bIdx.length === 2 });
     }
 
     if (mode === 'stripe') {
-      return chars.map(function (ch, idx) {
-        const isStriped = striped ? !!striped[idx] : (idx % 2 === 1);
+      let cIdx = 0;
+      return clusters.map(function (cl) {
+        if (cl.isSpace) return cl.text;
+        const idx = cIdx++;
+        if (cl.isLamAlif && striped) {
+          if (striped[cl.baseIndices[0]]) {
+            return '<span class="cp-stripe">' + escHtml(cl.text) + '</span>';
+          }
+          if (striped[cl.baseIndices[1]]) {
+            return '<span class="cp-stripe-alt">' + escHtml(cl.text) + '</span>';
+          }
+          return escHtml(cl.text);
+        }
+        const isStriped = striped ? !!striped[cl.baseIndices[0]] : (idx % 2 === 1);
         return isStriped
-          ? '<span class="cp-stripe">' + escHtml(ch) + '</span>'
-          : escHtml(ch);
+          ? '<span class="cp-stripe">' + escHtml(cl.text) + '</span>'
+          : escHtml(cl.text);
       }).join('');
     }
 
     let colorIdx = 0;
-    return chars.map(function (ch) {
-      if (/\s/.test(ch)) return ch;
+    return clusters.map(function (cl) {
+      if (cl.isSpace) return cl.text;
       const cls = 'cp-' + (colorIdx % 4);
-      if (!/[\u064B-\u065F\u0670\u06D6-\u06ED]/.test(ch)) colorIdx++;
-      return '<span class="' + cls + '">' + escHtml(ch) + '</span>';
+      colorIdx++;
+      return '<span class="' + cls + '">' + escHtml(cl.text) + '</span>';
     }).join('');
   }
 
@@ -1364,12 +1407,17 @@
     if (stripped && map[stripped]) return map[stripped];
 
     const canonical = stripped
+      .replace(/[\u06DF\u06E0]/g, '\u06E1')
+      .replace(/([\u064B-\u0650\u0670])\u0651/g, '\u0651$1')
       .replace(/[يےى]/g, 'ی')
       .replace(/ک/g, 'ك')
       .replace(/[ہھ]/g, 'ه')
       .replace(/ٱ/g, 'ا')
       .replace(/\u0652\u06E2/g, '\u06E2\u0652');
     if (canonical && map[canonical]) return map[canonical];
+
+    const sifrAlt = canonical.replace(/\u06E1/g, '\u06DF');
+    if (sifrAlt && sifrAlt !== canonical && map[sifrAlt]) return map[sifrAlt];
 
     const taVariant = canonical.replace(/ة/g, 'ت');
     if (taVariant && taVariant !== canonical && map[taVariant]) return map[taVariant];

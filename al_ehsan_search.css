@@ -592,6 +592,13 @@ html[dir="rtl"] .aewz-search-box.aewz-has-mic .aewz-search-in {
   color: var(--text-muted);
 }
 
+html[lang="ur"] .ae-s-sec-title {
+  letter-spacing: 0;
+  font-weight: 400;
+  text-transform: none;
+  font-synthesis: none;
+}
+
 .ae-s-sec-title .material-symbols-rounded {
   font-size: 17px;
   color: var(--accent);

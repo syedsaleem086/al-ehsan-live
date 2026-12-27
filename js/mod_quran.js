@@ -344,12 +344,12 @@
       { ar: 'دُنْیَا / بُنْیَانٌ', tr: 'Dun-yaa (Izhar Mutlaq)', tip: 'Exception: same word -> NO Idgham' }
     ],
     27: [
-      { ar: 'عِوَجَا ۜ قَیِّمًا', tr: 'I-wa-jaa [Saktah] qay-yi-maa', tip: 'Saktah (18:1-2): brief breathless pause' },
-      { ar: 'مَرْقَدِنَا ۜ هٰذَا', tr: 'Mar-qa-di-naa [Saktah] haa-dhaa', tip: 'Saktah (36:52): pause without breathing' },
-      { ar: 'مَنْ ۜ رَاقٍ', tr: 'Man [Saktah] raa-qin', tip: 'Saktah (75:27): halts Idgham into Raa' },
-      { ar: 'بَلْ ۜ رَانَ', tr: 'Bal [Saktah] raa-na', tip: 'Saktah (83:14): halts Lam-Raa assimilation' },
-      { ar: 'خَیْرًا ۨ الْوَصِیَّةُ', tr: 'Khay-ra-nil wa-siy-yah', tip: 'Noon-e-Qutni: connect Tanween with small Noon Kasra' },
-      { ar: 'عَادًا ۨ الْاُوْلٰی', tr: 'Aa-da-nil oo-laa', tip: 'Noon-e-Qutni in Surah An-Najm (53:50)' },
+      { ar: 'عِوَجَاۜ قَیِّمًا', tr: 'I-wa-jaa [Saktah] qay-yi-maa', tip: 'Saktah (18:1-2): brief breathless pause' },
+      { ar: 'مَرْقَدِنَاۜ هٰذَا', tr: 'Mar-qa-di-naa [Saktah] haa-dhaa', tip: 'Saktah (36:52): pause without breathing' },
+      { ar: 'مَنْۜ رَاقٍ', tr: 'Man [Saktah] raa-qin', tip: 'Saktah (75:27): halts Idgham into Raa' },
+      { ar: 'بَلْۜ رَانَ', tr: 'Bal [Saktah] raa-na', tip: 'Saktah (83:14): halts Lam-Raa assimilation' },
+      { ar: 'خَیْرًاۨ الْوَصِیَّةُ', tr: 'Khay-ra-nil wa-siy-yah', tip: 'Noon-e-Qutni: connect Tanween with small Noon Kasra' },
+      { ar: 'عَادًاۨ الْاُوْلٰی', tr: 'Aa-da-nil oo-laa', tip: 'Noon-e-Qutni in Surah An-Najm (53:50)' },
       { ar: 'مَجْرٖىهَا', tr: 'Maj-ray-haa (Imalah)', tip: 'Only Imalah in Hafs (11:41): tilt Fatha toward Kasra' },
       { ar: 'ءَاَعْجَمِیٌّ', tr: 'A-a-ja-miy-yun (Tasheel)', tip: 'Softened second Hamza (41:44)' },
       { ar: 'لَا تَأْمَنَّا', tr: 'Laa ta\'-man-naa (Ishmam)', tip: 'Subtle lip-rounding during Ghunnah (12:11)' }
@@ -4076,7 +4076,7 @@
     if (pageNum === 1) {
       return '<div class="ae-m15-orn"' + spanStyle + '>' +
         '<div class="ae-m15-orn-inner" dir="' + ornDir + '">' + cornersHtml +
-          '<div class="aeq-accent' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.74rem;letter-spacing:0.05em;text-transform:uppercase;font-weight:700;">' + esc(L('15-Line IndoPak Huffaz Mushaf', '۱۵ سطری انڈوپاک حفاظی مصحف')) + '</div>' +
+          '<div class="aeq-accent' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.74rem;' + (isUr() ? '' : 'letter-spacing:0.05em;text-transform:uppercase;font-weight:700;') + '">' + esc(L('15-Line IndoPak Huffaz Mushaf', '۱۵ سطری انڈوپاک حفاظی مصحف')) + '</div>' +
           '<div class="ae-ar aeq-emerald" lang="ar" dir="rtl" style="font-size:1.75rem;line-height:1.5;margin:4px 0;">سُوْرَةُ الْفَاتِحَةِ</div>' +
           '<div class="aeq-muted' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.78rem;">' + esc(L('Makki · 7 Ayahs · Para 1 (', 'مکی · ۷ آیات · پارہ ۱ (')) + '<span class="ae-ar" lang="ar" dir="rtl">الٓمّٓ</span>)</div>' +
         '</div>' +
@@ -4085,7 +4085,7 @@
     if (pageNum === 2) {
       return '<div class="ae-m15-orn"' + spanStyle + '>' +
         '<div class="ae-m15-orn-inner" dir="' + ornDir + '">' + cornersHtml +
-          '<div class="aeq-accent' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.74rem;letter-spacing:0.05em;text-transform:uppercase;font-weight:700;">' + esc(L('Para 1 · Alif-Laam-Meem', 'پارہ ۱ · الم')) + '</div>' +
+          '<div class="aeq-accent' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.74rem;' + (isUr() ? '' : 'letter-spacing:0.05em;text-transform:uppercase;font-weight:700;') + '">' + esc(L('Para 1 · Alif-Laam-Meem', 'پارہ ۱ · الم')) + '</div>' +
           '<div class="ae-ar aeq-emerald" lang="ar" dir="rtl" style="font-size:1.75rem;line-height:1.5;margin:4px 0;">الْقُرْاٰنُ الْكَرِیْمُ</div>' +
           '<div class="aeq-muted' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.78rem;">' + esc(L('610 Pages · 15 Lines Per Page', '۶۱۰ صفحات · ۱۵ سطور فی صفحہ')) + '</div>' +
         '</div>' +

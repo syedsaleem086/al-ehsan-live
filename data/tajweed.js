@@ -10,15 +10,20 @@
  *   - renderRuleSample(ruleOrId): renders a rule's legend sample highlighting ONLY that target rule
  *   - getRuleInfo(className): returns { id, cls, name, nameEn, nameRo, nameUr, nameAr, desc, descRo, descUr } for a Tajweed class/id
  *   - isUrduText(text): detects Urdu-specific Nastaliq characters so Urdu poetry is never colored as Quranic Tajweed
+ *   - clearCache(): clears internal LRU render cache
  */
 (function (root) {
     'use strict';
 
     const URDU_ONLY_RE = /[\u0679\u067E\u0686\u0688\u0691\u0698\u06A9\u06AF\u06BA\u06BE\u06C1\u06C2\u06C3\u06D2]/;
     const WAQF_SALAY_RE = /^ص\u064E?ل[\u064E\u0670]?ے$/;
-    const PLAIN_HARD_STOP_WORDS = new Set(['سكتة', 'سَكْتَة', 'وقفة', 'وَقْفَة', 'قف', 'قِفْ', 'م', 'مـ']);
+    // Unambiguous plain-text Indo-Pak Waqf stop/continue markers inside vowelled drills (e.g. Takhti 27)
+    const PLAIN_HARD_STOP_WORDS = new Set(['سكتة', 'سَكْتَة', 'وقفة', 'وَقْفَة', 'قف', 'م', 'مـ']);
     const PLAIN_WAQF_STOP_WORDS = new Set(['ط', 'ج', 'ز', 'ص', 'ق', 'ك']);
-    const PLAIN_PASS_WORDS = new Set(['صلے', 'صَلٰے', 'صلی', 'لا', 'مع']);
+    const PLAIN_PASS_WORDS = new Set(['صلے', 'صَلٰے', 'صلی']);
+    // Real Arabic words that double as Waqf markers only when options.plainWaqfMarks === true
+    const PLAIN_OPTIN_HARD_STOP_WORDS = new Set(['قِفْ']);
+    const PLAIN_OPTIN_PASS_WORDS = new Set(['لا', 'مع']);
     const HTML_ESC_RE = /[&<>"']/;
 
     const QALQALAH_SET = new Set(['ق', 'ط', 'ب', 'ج', 'د']);
@@ -30,11 +35,15 @@
     // Non-assimilating letters excluded from generic Mutamathilayn (handled by dedicated Madd / Noon / Meem rules)
     const NON_MUTAMATHILAYN_SET = new Set(['ن', 'م', 'ا', 'و', 'ی', 'ي', 'ى', 'أ', 'إ', 'آ', 'ٱ', 'ء', 'ؤ', 'ئ']);
     // Dual-joining letters (connect left to the next letter in Arabic cursive shaping)
-    const CONNECTS_LEFT_SET = new Set(['ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'ی', 'ي', 'ئ', 'ـ']);
+    const CONNECTS_LEFT_SET = new Set(['ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'ھ', 'ی', 'ي', 'ئ', 'ـ']);
     // Alif variants that form mandatory Lam-Alif GSUB ligatures (Lookup L10 in AlQuran Neo)
     const ALIF_LIG_SET = new Set(['ا', 'أ', 'إ', 'آ', 'ٱ']);
     // Hamza base letters (for Madd Muttasil check after U+0622)
     const HAMZA_BASE_SET = new Set(['ء', 'أ', 'إ', 'ؤ', 'ئ']);
+    // AlQuran Neo GSUB Lookup 13 aesthetic presentation-form ligature trigger sets
+    const L13_RA_PREV_SET = new Set(['ب', 'ت', 'ی', 'ي']);
+    const L13_NOON_PREV_SET = new Set(['ب', 'ت', 'ل', 'ی', 'ي']);
+    const L13_HEM_PREV_SET = new Set(['ب', 'ت', 'ث', 'ن', 'ی', 'ي']);
 
     // Mandatory stop / pause marks that ALWAYS halt cross-word Tajweed assimilation/Ikhfa/Iqlab:
     //   U+E03F: Saktah (75:27 مَنْ رَاقٍ, 83:14 بَلْ رَانَ, etc.)
@@ -56,7 +65,18 @@
         0xE006, 0xE007, 0xE008, 0xE009,
         0xE029, 0xE02A, 0xE02B, 0xE02D, 0xE02E, 0xE030, 0xE031,
         0xE03B, 0xE040, 0xE041, 0xE046, 0xE048, 0xE04C, 0xE04D, 0xE04F,
-        0x06D7, 0x06DA
+        0x0615, 0x06D6, 0x06D7, 0x06DA
+    ]);
+
+    // Stop / sentence boundaries after which an initial Hamzatul-Wasl (offset === 0) starts fresh
+    // and is pronounced (NOT marked silent).
+    const STOP_BOUNDARY_CODES = new Set([
+        0xE03F, 0xE059, 0xE085,
+        0xE026, 0xE035, 0xE03E, 0xE042,
+        0x06D8, 0x06DD, 0x25CB, 0x06D4,
+        0x0615, 0x06D6, 0x06D7, 0x06DA,
+        0x060C, 0x061B, 0x061F,
+        0x0A, 0x0D, 0x2E, 0x3B, 0x21, 0x3F, 0x3A
     ]);
 
     const RULES = [
@@ -65,7 +85,7 @@
             cls: 'tj-ghunnah',
             nameEn: 'Ghunnah (Nasalization)',
             nameRo: 'Ghunnah (2 Harakat)',
-            nameAr: 'غُنَّة',
+            nameAr: 'غُنَّة',
             nameUr: 'غنہ (۲ حرکات)',
             desc: 'Hold a clear nasal sound for 2 counts on Noon (نّ) or Meem (مّ) with Shaddah.',
             descRo: 'Noon (نّ) ya Meem (مّ) mushaddad par naak mein waazeh aawaz ke saath 2 harakat ke barabar ghunnah karein.',
@@ -77,7 +97,7 @@
             cls: 'tj-idgham-ghunnah',
             nameEn: 'Idgham with Ghunnah',
             nameRo: 'Idgham ma\'al-Ghunnah (2 Harakat)',
-            nameAr: 'إِدْغَام بِغُنَّة',
+            nameAr: 'إِدْغَام بِغُنَّة',
             nameUr: 'ادغام مع الغنہ (۲ حرکات)',
             desc: 'Merge Noon Sakinah/Tanween into ی ن م و (across words), or Meem Sakinah into م, with 2 counts of nasalization.',
             descRo: 'Noon Sakin ya Tanween ke baad (ی، ن، م، و) ya Meem Sakin ke baad (م) aaye to 2 harakat ghunnah ke saath mila kar parhein.',
@@ -89,7 +109,7 @@
             cls: 'tj-ikhfa',
             nameEn: 'Ikhfa & Ikhfa Shafawi',
             nameRo: 'Ikhfa o Ikhfa-e-Shafawi (2 Harakat)',
-            nameAr: 'إِخْفَاء',
+            nameAr: 'إِخْفَآءٌ',
             nameUr: 'اخفاء و اخفاءِ شفوی (۲ حرکات)',
             desc: 'Lightly conceal Noon Sakinah/Tanween before the 15 Ikhfa letters, or Meem Sakinah before ب, with 2 counts of nasalization.',
             descRo: 'Noon Sakin ya Tanween ke baad Ikhfa ke 15 huroof, ya Meem Sakin ke baad (ب) aaye to 2 harakat ghunnah ke saath halka chhupa kar parhein.',
@@ -115,9 +135,9 @@
             nameRo: 'Qalqalah (ق ط ب ج د)',
             nameAr: 'قَلْقَلَة',
             nameUr: 'قلقلہ (ق ط ب ج د)',
-            desc: 'Produce a crisp echoing bounce on ق ط ب ج د when carrying a Sukun (ْ).',
-            descRo: 'Huroof-e-Qalqalah (ق، ط، ب، ج، د) par Jazm (ْ) ho to waazeh goonj aur jhatke ke saath ada karein.',
-            descUr: 'حروفِ قلقلہ (ق، ط، ب، ج، د) پر جزم (ْ) ہو تو واضح گونج اور جھٹکے کے ساتھ ادا کریں۔',
+            desc: 'Produce a crisp echoing bounce on ق ط ب ج د when carrying a Sukun (ـْ).',
+            descRo: 'Huroof-e-Qalqalah (ق، ط، ب، ج، د) par Jazm (ـْ) ho to waazeh goonj aur jhatke ke saath ada karein.',
+            descUr: 'حروفِ قلقلہ (ق، ط، ب، ج، د) پر جزم (ـْ) ہو تو واضح گونج اور جھٹکے کے ساتھ ادا کریں۔',
             sampleWords: ['یَجْعَلْ', 'خَلَقْنَا', 'لَقَدْ']
         },
         {
@@ -125,7 +145,7 @@
             cls: 'tj-madd-oblig',
             nameEn: 'Madd Lazim / Muttasil (4-6 Counts)',
             nameRo: 'Madd-e-Lazim o Muttasil (4-6 Harakat)',
-            nameAr: 'مَدّ لَازِم / مُتَّصِل',
+            nameAr: 'مَدّ لَازِم / مُتَّصِل',
             nameUr: 'مدِ لازم و متصل (۴ تا ۶ حرکات)',
             desc: 'Prolong the vowel for 4-5 counts (Muttasil) or 6 counts (Lazim / Huruf Muqatta\'at).',
             descRo: 'Madd-e-Muttasil mein 4 se 5 harakat aur Madd-e-Lazim ya Huroof-e-Muqatta\'at mein 6 harakat ke barabar kheench kar parhein.',
@@ -137,7 +157,7 @@
             cls: 'tj-madd-jaiz',
             nameEn: 'Madd Munfasil / Jaiz (4-5 Counts)',
             nameRo: 'Madd-e-Munfasil o Jaiz (4-5 Harakat)',
-            nameAr: 'مَدّ مُنْفَصِل / جَائِز',
+            nameAr: 'مَدّ مُنْفَصِل / جَآئِزٌ',
             nameUr: 'مدِ منفصل و جائز (۴ تا ۵ حرکات)',
             desc: 'Prolong the vowel for 4-5 counts (Hanafi / Hafs) when a Madd letter meets Hamza in the next word.',
             descRo: 'Harf-e-Madd ke baad agle kalime mein Hamzah aaye to Hanafi/Hafs riwayat ke mutabiq 4 se 5 harakat kheench kar parhein.',
@@ -149,7 +169,7 @@
             cls: 'tj-silent',
             nameEn: 'Silent Letter / Idgham without Ghunnah',
             nameRo: 'Huroof-e-Samitah o Idgham Bila Ghunnah',
-            nameAr: 'حُرُوف صَامِتَة / إِدْغَام بِلَا غُنَّة',
+            nameAr: 'حُرُوف صَامِتَة / إِدْغَام بِلَا غُنَّة',
             nameUr: 'حروفِ صامتہ و ادغام بلا غنہ',
             desc: 'Written but not pronounced in continuous recitation (Lam Shamsiyyah, silent Alif, Hamzatul-Wasl, or Noon/Tanween merging silently into ل / ر).',
             descRo: 'Ye huroof likhe jaate hain magar mila kar parhne mein ada nahi hote (Laam-e-Shamsiyyah, Alif-e-Samitah, Hamzat-ul-Wasl, ya ل / ر mein bina ghunnah Idgham).',
@@ -250,21 +270,28 @@
     }
 
     /**
-     * Tokenize a single word into atomic grapheme units (base char + all following combining marks)
-     * using fast charCodeAt scanning with zero per-char regexes.
+     * Tokenize a single word (or multi-word phrase slot) into atomic grapheme units
+     * (base char + all following combining marks) using fast charCodeAt scanning.
+     * Advances `wordIdxRef.val` across any internal whitespace so multi-word entries
+     * passed to renderWords() (e.g. rule.sampleWords) still get full cross-word Tajweed!
      */
-    function tokenizeWord(word, wordIdx, outUnits, contextHasVowels) {
+    function tokenizeWord(word, wordIdxRef, outUnits, contextHasVowels, plainWaqfMarks) {
         const str = word ? String(word) : '';
         const trimmed = str.trim();
+        const curW = wordIdxRef.val;
         // Plain-text Indo-Pak Waqf stop/continue markers inside vowelled phrases (e.g. Takhti 27)
         if (contextHasVowels && trimmed) {
             let stopKind = null;
-            if (PLAIN_HARD_STOP_WORDS.has(trimmed)) stopKind = 'hard';
-            else if (PLAIN_WAQF_STOP_WORDS.has(trimmed)) stopKind = 'waqf';
-            else if (PLAIN_PASS_WORDS.has(trimmed) || WAQF_SALAY_RE.test(trimmed)) stopKind = 'pass';
+            if (PLAIN_HARD_STOP_WORDS.has(trimmed) || (plainWaqfMarks && PLAIN_OPTIN_HARD_STOP_WORDS.has(trimmed))) {
+                stopKind = 'hard';
+            } else if (PLAIN_WAQF_STOP_WORDS.has(trimmed)) {
+                stopKind = 'waqf';
+            } else if (PLAIN_PASS_WORDS.has(trimmed) || WAQF_SALAY_RE.test(trimmed) || (plainWaqfMarks && PLAIN_OPTIN_PASS_WORDS.has(trimmed))) {
+                stopKind = 'pass';
+            }
             if (stopKind) {
                 outUnits.push({
-                    wordIdx,
+                    wordIdx: curW,
                     code: stopKind === 'hard' ? 0x06D8 : (stopKind === 'waqf' ? 0x06D7 : 0),
                     base: str,
                     marks: '',
@@ -283,11 +310,13 @@
                     hasIqlabMark: false,
                     hasAnyVowel: false
                 });
+                wordIdxRef.val++;
                 return;
             }
         }
         const len = str.length;
         let i = 0;
+        let sawLetterInSeg = false;
         while (i < len) {
             const c0 = str.charCodeAt(i);
             let stepEnd = i + 1;
@@ -347,8 +376,14 @@
             const hasAnyVowel = hasShortVowel || hasTanween || hasSukun || hasShaddah ||
                 hasMadd653 || hasMadd6E4 || hasSilentCircle || (c0 === 0x0622);
 
+            if (isSpace && sawLetterInSeg) {
+                wordIdxRef.val++;
+                sawLetterInSeg = false;
+            }
+            if (isLetter) sawLetterInSeg = true;
+
             outUnits.push({
-                wordIdx,
+                wordIdx: wordIdxRef.val,
                 code: c0,
                 base,
                 marks,
@@ -369,31 +404,33 @@
             });
             i = j;
         }
+        wordIdxRef.val++;
     }
 
     /**
      * Find the next spoken Arabic letter unit after index `idx`.
      * - If `skipTanweenCarrier` is true and the immediately next unit in the SAME word is a
      *   silent Tanween-Fath carrier (bare ا / ى / ی without vowels), records `carrierIdx` and skips it.
-     * - Immediately halts (returns nextIdx: -1) upon mandatory Saktah (U+E03F, U+E059, U+E085) or
-     *   Waqf Lazim (U+E026, U+06D8, etc.) or Ayah-end (U+06DD).
-     * - Halts across Waqf Mutlaq / Major Stop signs (U+E009, U+E007, etc.) when the next word's
+     * - Immediately halts (returns nextIdx: -1) upon mandatory Saktah (U+E03F, U+E059, U+E085),
+     *   Waqf Lazim (U+E026, U+06D8, etc.), Ayah-end (U+06DD), or newline.
+     * - Halts across Waqf Mutlaq / Major Stop signs (U+E009, U+E007, U+0615, etc.) when the next word's
      *   first letter does NOT carry a Shaddah (U+0651).
      */
     function findNextLetter(units, idx, skipTanweenCarrier) {
         let carrierIdx = -1;
         const curWord = units[idx].wordIdx;
+        let sawWaqfStop = !!(units[idx].marks && units[idx].marks.includes('\u0615'));
         let k = idx + 1;
 
         if (skipTanweenCarrier && k < units.length && units[k].wordIdx === curWord) {
             const cand = units[k];
             if (cand.isLetter && (cand.base === 'ا' || cand.base === 'ى' || cand.base === 'ی') && !cand.hasAnyVowel) {
                 carrierIdx = k;
+                if (cand.marks && cand.marks.includes('\u0615')) sawWaqfStop = true;
                 k++;
             }
         }
 
-        let sawWaqfStop = false;
         while (k < units.length) {
             const uk = units[k];
             if (uk.isLetter) {
@@ -401,6 +438,9 @@
                     return { nextIdx: -1, carrierIdx };
                 }
                 return { nextIdx: k, carrierIdx };
+            }
+            if (uk.isSpace && (uk.code === 0x0A || uk.code === 0x0D)) {
+                return { nextIdx: -1, carrierIdx };
             }
             if (uk.isOrnament) {
                 if (HARD_STOP_CODES.has(uk.code)) {
@@ -416,22 +456,28 @@
     }
 
     /**
-     * Identify units belonging to the sacred Allah ligature (اللّٰه / لِلّٰه / بِاللّٰه) so we
-     * never split its internal OpenType ligature in AlQuran Neo.
+     * Identify units belonging to the sacred Allah ligature (اللّٰه / لِلّٰه / بِاللّٰه / ٱللَّهِ / اللَّهِ)
+     * so we never split its internal OpenType ligature in AlQuran Neo.
      */
-    function buildAllahLigatureMask(units) {
+    function buildAllahLigatureMask(units, wordLastLetter) {
         const mask = new Uint8Array(units.length);
         for (let i = 0; i < units.length; i++) {
             const u = units[i];
-            if (u.isLetter && u.base === 'ل' && u.hasShaddah && u.marks.includes('\u0670')) {
-                const nxt = i + 1 < units.length && units[i + 1].wordIdx === u.wordIdx ? units[i + 1] : null;
-                if (nxt && nxt.isLetter && nxt.base === 'ه') {
-                    mask[i] = 1;
-                    mask[i + 1] = 1;
-                    if (i - 1 >= 0 && units[i - 1].wordIdx === u.wordIdx && units[i - 1].base === 'ل') {
-                        mask[i - 1] = 1;
-                    }
-                }
+            if (!u.isLetter || u.base !== 'ل' || !u.hasShaddah) continue;
+            const nxt = i + 1 < units.length && units[i + 1].wordIdx === u.wordIdx ? units[i + 1] : null;
+            if (!nxt || !nxt.isLetter || nxt.base !== 'ه') continue;
+            const prev = i - 1 >= 0 && units[i - 1].wordIdx === u.wordIdx ? units[i - 1] : null;
+            const prevIsLam = !!(prev && prev.isLetter && prev.base === 'ل');
+            const hasDaggerAlif = u.marks.includes('\u0670');
+            // Support Uthmani / standard Arabic ٱللَّهِ / اللَّهِ / لِلَّهِ (without Dagger Alif) when ه is word-final
+            // (excludes non-Allah words like 62:11 اللَّهْوِ and 77:31 اللَّهَبِ where letters follow ه).
+            const isUthmaniAllah = !hasDaggerAlif && prevIsLam && wordLastLetter.get(u.wordIdx) === i + 1 &&
+                (!prev.hasAnyVowel || prev.marks === '\u0650') &&
+                (u.marks.includes('\u064E') || u.marks === '\u0651');
+            if (hasDaggerAlif || isUthmaniAllah) {
+                mask[i] = 1;
+                mask[i + 1] = 1;
+                if (prevIsLam) mask[i - 1] = 1;
             }
         }
         return mask;
@@ -439,19 +485,17 @@
 
     /**
      * Core Tajweed classifier across a flat stream of word-tagged grapheme units.
-     * Returns array `cls` of rule ids (or null) matching `units.length`.
+     * Returns { cls, allahMask, wordLastLetter }.
      */
     function classifyUnits(units) {
         const n = units.length;
         const cls = new Array(n).fill(null);
-        if (n === 0) return cls;
-
-        const allahMask = buildAllahLigatureMask(units);
-
-        // Compute per-word letter bounds and diacritic presence (guards unvowelled Murakkabat drills!)
         const wordFirstLetter = new Map();
         const wordLastLetter = new Map();
         const wordHasDiacritics = new Map();
+        if (n === 0) return { cls, allahMask: new Uint8Array(0), wordLastLetter };
+
+        // Compute per-word letter bounds and diacritic presence (guards unvowelled Murakkabat drills!)
         for (let i = 0; i < n; i++) {
             if (!units[i].isLetter) continue;
             const w = units[i].wordIdx;
@@ -459,6 +503,8 @@
             wordLastLetter.set(w, i);
             if (units[i].hasAnyVowel) wordHasDiacritics.set(w, true);
         }
+
+        const allahMask = buildAllahLigatureMask(units, wordLastLetter);
 
         // PASS 1: Prolonged Madd (Lazim / Muttasil / Farq = madd-oblig, Munfasil / Jaiz / Silah Kubra = madd-jaiz)
         for (let i = 0; i < n; i++) {
@@ -502,6 +548,10 @@
                 if (nextIsBa || u.hasIqlabMark || carrierHasIqlab) {
                     cls[i] = 'iqlab';
                     if (carrierIdx !== -1) cls[carrierIdx] = 'iqlab';
+                    // Lam-Alif protection (e.g. مَلَاٌۢ ب): keep ل + Alif atomic inside the same span
+                    if (ALIF_LIG_SET.has(u.base) && i > 0 && units[i - 1].wordIdx === u.wordIdx && units[i - 1].base === 'ل' && !allahMask[i - 1]) {
+                        cls[i - 1] = 'iqlab';
+                    }
                 }
             }
         }
@@ -521,6 +571,7 @@
             const nextU = units[nextIdx];
             const nb = nextU.base;
             const isCrossWord = nextU.wordIdx !== u.wordIdx;
+            const prevIsLamAlif = ALIF_LIG_SET.has(u.base) && i > 0 && units[i - 1].wordIdx === u.wordIdx && units[i - 1].base === 'ل' && !allahMask[i - 1];
 
             if (IDGHAM_GHUNNAH_SET.has(nb)) {
                 // Noon Qutni guard: standalone 'نِ' linking word before Hamzat-ul-Wasl is NOT Idgham with Ghunnah
@@ -537,16 +588,23 @@
                 if (isCrossWord || isTanween) {
                     cls[i] = 'idgham-ghunnah';
                     if (carrierIdx !== -1) cls[carrierIdx] = 'idgham-ghunnah';
+                    if (prevIsLamAlif) cls[i - 1] = 'idgham-ghunnah';
                     if (!cls[nextIdx]) cls[nextIdx] = 'idgham-ghunnah';
                 }
             } else if (IDGHAM_NO_GHUNNAH_SET.has(nb)) {
                 if (isCrossWord || isTanween) {
-                    cls[i] = 'silent';
+                    // Preserve mandatory 2-count Ghunnah on Mushaddadah نّ/مّ (3:153 بِغَمٍّ لِّكَیْلَا, 29:53 & 42:14 مُّسَمًّی لَّ...)
+                    if ((u.base === 'ن' || u.base === 'م') && u.hasShaddah) {
+                        cls[i] = 'ghunnah';
+                    } else if (!prevIsLamAlif) {
+                        cls[i] = 'silent';
+                    }
                     if (carrierIdx !== -1) cls[carrierIdx] = 'silent';
                 }
             } else if (IKHFA_SET.has(nb)) {
                 cls[i] = 'ikhfa';
                 if (carrierIdx !== -1) cls[carrierIdx] = 'ikhfa';
+                if (prevIsLamAlif) cls[i - 1] = 'ikhfa';
             }
         }
 
@@ -623,7 +681,6 @@
                         (u.base === 'ق' && nb === 'ك')
                     );
                     if (isCompleteAssim) {
-                        // Guard: bare intra-word Lam before non-Lam Sun letters is handled cleanly by Pass 7c
                         cls[i] = 'silent';
                         continue;
                     }
@@ -635,13 +692,14 @@
             }
         }
 
-        // PASS 7: Silent / Unpronounced Letters (Silent circle اۡ, Plural Alif وْا, Lam Shamsiyyah, Mid-phrase Hamzatul-Wasl)
+        // PASS 7: Silent / Unpronounced Letters (Silent circle اۡ, Plural Alif وْا/وُا, Lam Shamsiyyah, Mid-phrase Hamzatul-Wasl)
         for (let i = 0; i < n; i++) {
             const u = units[i];
             if (!u.isLetter || cls[i] || allahMask[i]) continue;
 
-            // 7a. Explicit silent-circle mark (اۡ e.g. اَفَاۡىِٕنْ, وَمَلَاۡىِٕهٖ) or AlQuran Neo Wasl glyph (ݹ U+0779)
-            if (u.hasSilentCircle || u.code === 0x0779) {
+            // 7a. Explicit silent-circle mark (اۡ e.g. اَفَاۡىِٕنْ, وَمَلَاۡىِٕهٖ).
+            //     Note: U+0779 (ݹ) is pronounced Noon Qutni in AlQuran Neo and must NEVER be marked silent.
+            if (u.hasSilentCircle) {
                 // Avoid splitting Lam-Alif (لَاۡاِلَی) where HarfBuzz colors the ligature by ل
                 const prevIsLam = i > 0 && units[i - 1].wordIdx === u.wordIdx && units[i - 1].base === 'ل';
                 if (!prevIsLam) {
@@ -650,11 +708,14 @@
                 continue;
             }
 
-            // 7b. Silent plural Alif al-Fariqah (اٰمَنُوْا, كَفَرُوْا, قَالُوْۤا, اَقِیْمُوا)
+            // 7b. Silent plural Alif al-Fariqah (اٰمَنُوْا, كَفَرُوْا, قَالُوْۤا, اَقِیْمُوا, and Iltiqa' as-Sakinayn verbs 2:16 اشْتَرَوُا, دَعَوُا)
             if (u.base === 'ا' && !u.hasAnyVowel && wordLastLetter.get(u.wordIdx) === i && wordHasDiacritics.get(u.wordIdx)) {
-                if (i > 0 && units[i - 1].wordIdx === u.wordIdx && units[i - 1].base === 'و' && (units[i - 1].hasSukun || !units[i - 1].hasAnyVowel)) {
-                    cls[i] = 'silent';
-                    continue;
+                if (i > 0 && units[i - 1].wordIdx === u.wordIdx && units[i - 1].base === 'و') {
+                    const prevWaw = units[i - 1];
+                    if (prevWaw.hasSukun || !prevWaw.hasAnyVowel || prevWaw.marks === '\u064F') {
+                        cls[i] = 'silent';
+                        continue;
+                    }
                 }
             }
 
@@ -667,8 +728,8 @@
                 }
             }
 
-            // 7d. Mid-phrase connecting Hamzatul-Wasl (bare ا followed by Lam-sukun, Lam-Shamsiyyah, Lam-Shaddah, or any Sukun consonant)
-            if (u.base === 'ا' && !u.hasAnyVowel) {
+            // 7d. Mid-phrase connecting Hamzatul-Wasl (bare ا or Uthmani ٱ followed by Sukun, Lam-Shamsiyyah, Allah, or Shaddah Form VIII)
+            if ((u.base === 'ا' || u.code === 0x0671) && !u.hasAnyVowel) {
                 const nxt = i + 1 < n && units[i + 1].wordIdx === u.wordIdx ? units[i + 1] : null;
                 if (!nxt || !nxt.isLetter) continue;
                 // Never touch bare Alif preceded by Lam (Lam-Alif ligature)
@@ -680,14 +741,28 @@
                     units[i + 2].isLetter && units[i + 2].hasShaddah &&
                     (SUN_LETTERS_SET.has(units[i + 2].base) || units[i + 2].base === 'ل'));
                 const nxtIsLamAllah = (nxt.base === 'ل' && !!allahMask[i + 1]);
-                const nxtIsWaslTarget = nxt.hasSukun || nxtIsLamShams || nxtIsLamAllah || (nxt.base === 'ل' && nxt.hasShaddah);
+                const nxtIsWaslTarget = nxt.hasSukun || nxtIsLamShams || nxtIsLamAllah || nxt.hasShaddah;
                 if (!nxtIsWaslTarget) continue;
 
                 const firstIdx = wordFirstLetter.get(u.wordIdx);
                 const offset = i - firstIdx;
                 if (offset === 0 && u.wordIdx > 0) {
-                    // Mid-verse word start
-                    cls[i] = 'silent';
+                    // Mid-verse word start: scan backward to verify we are NOT immediately after an Ayah/Waqf/punctuation stop boundary
+                    let afterStopBoundary = false;
+                    for (let b = i - 1; b >= 0; b--) {
+                        const ub = units[b];
+                        if (STOP_BOUNDARY_CODES.has(ub.code)) {
+                            afterStopBoundary = true;
+                            break;
+                        }
+                        if (ub.isLetter) {
+                            if (ub.marks && ub.marks.includes('\u0615')) afterStopBoundary = true;
+                            break;
+                        }
+                    }
+                    if (!afterStopBoundary) {
+                        cls[i] = 'silent';
+                    }
                 } else if (offset === 1 && prevSameWord) {
                     // Single-letter grammatical prefix: و / ف / ب / ك, or oath particle ت before Allah (تَاللّٰهِ)
                     const p1 = prevSameWord.base;
@@ -695,12 +770,12 @@
                         cls[i] = 'silent';
                     }
                 } else if (offset === 2 && prevSameWord && i >= 2 && units[i - 2].wordIdx === u.wordIdx) {
-                    // Two-letter grammatical prefix: وَبِالْ (2:4, 2:8, 2:83), فَبِالْ, أَبِاللّٰهِ (9:65), لَبِالْمِرْصَادِ (89:14), وَتَاللّٰهِ (21:57), وَكَالْ, فَكَالْ
+                    // Two-letter grammatical prefix: وَبِالْ, فَبِالْ, أَبِاللّٰهِ, لَبِالْمِرْصَادِ, وَتَاللّٰهِ, وَكَالْ, فَكَالْ, اَفَاتَّخَذْتُمْ (13:16)
                     const p2 = units[i - 2].base;
                     const p1 = prevSameWord.base;
                     const validP2 = (p2 === 'و' || p2 === 'ف' || p2 === 'ا' || p2 === 'ل');
                     const validP1 = (p1 === 'ب' || p1 === 'ك' || (p1 === 'ت' && nxtIsLamAllah));
-                    if (validP2 && validP1) {
+                    if ((validP2 && validP1) || (p2 === 'ا' && p1 === 'ف')) {
                         cls[i] = 'silent';
                     }
                 } else if (offset === 3 && i >= 3 && units[i - 3].wordIdx === u.wordIdx) {
@@ -712,15 +787,15 @@
             }
         }
 
-        // PASS 8: Mandatory GSUB Ligature Protection (AlQuran Neo L10 Lam-Alif & L13 silent-bleed safety)
+        // PASS 8: Mandatory GSUB Ligature Protection (AlQuran Neo L10 Lam-Alif)
         for (let i = 0; i < n - 1; i++) {
             const u = units[i];
             const nxt = units[i + 1];
             if (!u.isLetter || !nxt.isLetter || u.wordIdx !== nxt.wordIdx) continue;
             if (cls[i] === cls[i + 1]) continue;
 
-            // 8a. Mandatory Lam-Alif ligature (ل + ا/أ/إ/آ/ٱ) must NEVER be split across <span> boundaries
-            //     (e.g., 11:38 مَلَاٌ -> مَ<span class="tj tj-idgham-ghunnah">لَاٌ</span>, لَاۤ, الضَّآلِّیْنَ)
+            // Mandatory Lam-Alif ligature (ل + ا/أ/إ/آ/ٱ) must NEVER be split across <span> boundaries
+            // (e.g., 11:38 مَلَاٌ -> مَ<span class="tj tj-idgham-ghunnah">لَاٌ</span>, لَاۤ, الضَّآلِّیْنَ)
             if (u.base === 'ل' && !allahMask[i] && ALIF_LIG_SET.has(nxt.base)) {
                 if (cls[i] === null && cls[i + 1] === 'silent') {
                     // Never bleed silent-grey onto a pronounced Lam (e.g., لَاۡاِلَی)
@@ -733,44 +808,156 @@
                 } else {
                     cls[i + 1] = cls[i];
                 }
-                continue;
-            }
-
-            // 8b. Guard against silent-grey bleed onto a pronounced final Noon in AlQuran Neo's
-            //     medial-Lam + final-Noon ligature (L13: uniFEE0 + uniFEE6 => uniFEE0_uniFEE6.liga).
-            //     Note: النَّاسِ / لِلنَّاسِ have medial Noon (uniFEE8), which does NOT ligate with Lam,
-            //     so <span class="tj tj-silent">ال</span><span class="tj tj-ghunnah">نَّ</span>اسِ stays crisp and unbled.
-            if (cls[i] === 'silent' && cls[i + 1] !== 'silent' && u.base === 'ل' && nxt.base === 'ن') {
-                const isMediLam = i > 0 && units[i - 1].wordIdx === u.wordIdx &&
-                    units[i - 1].isLetter && CONNECTS_LEFT_SET.has(units[i - 1].base);
-                const isFinaNoon = wordLastLetter.get(u.wordIdx) === i + 1;
-                if (isMediLam && isFinaNoon) {
-                    cls[i] = null;
-                }
             }
         }
 
-        return cls;
+        return { cls, allahMask, wordLastLetter };
+    }
+
+    /**
+     * Detect AlQuran Neo GSUB Lookup 13 presentation-form ligatures that cross a Tajweed color boundary
+     * within a word slice [startIdx, endIdx). Returns a Uint8Array marking units participating in a split
+     * L13 ligature so emitWordHtml can disable `liga` ONLY on the affected colored span (preserving 100%
+     * seamless cursive joining and 0 text mutation while eliminating HarfBuzz color wipeout/bleed on
+     * فِیْۤ, تَرْمِیْهِمْ, عَلَیْهِمْ, اِنِّیْۤ, بِالصَّبْرِ, صَبْرًا, الْخِنْزِیْرِ, etc.).
+     */
+    function buildLookup13NoLigaMask(units, effCls, wordLastLetter, startIdx, endIdx) {
+        let mask = null;
+        const mark = (idx) => {
+            if (!mask) mask = new Uint8Array(endIdx - startIdx);
+            mask[idx - startIdx] = 1;
+        };
+        const prevConn = (idx) => (
+            idx > startIdx &&
+            units[idx - 1].wordIdx === units[idx].wordIdx &&
+            units[idx - 1].isLetter &&
+            CONNECTS_LEFT_SET.has(units[idx - 1].base)
+        );
+
+        for (let i = startIdx; i < endIdx; i++) {
+            const u = units[i];
+            if (!u.isLetter) continue;
+            const b = u.base;
+            const isLast = wordLastLetter.get(u.wordIdx) === i;
+
+            // 1. X(init|medi) + ی/ي/ے(fina)
+            if (isLast && (b === 'ی' || b === 'ي' || b === 'ے') && prevConn(i)) {
+                if (effCls[i - 1] !== effCls[i]) {
+                    mark(i - 1);
+                    mark(i);
+                }
+                continue;
+            }
+
+            // 2. ب/ت/ث/ن/ی(medi) + ه/ھ(medi) + م(fina)
+            if (isLast && b === 'م' && i - 2 >= startIdx &&
+                units[i - 1].wordIdx === u.wordIdx && (units[i - 1].base === 'ه' || units[i - 1].base === 'ھ') &&
+                units[i - 2].wordIdx === u.wordIdx && L13_HEM_PREV_SET.has(units[i - 2].base) &&
+                prevConn(i - 2)) {
+                if (effCls[i - 2] !== effCls[i] || effCls[i - 1] !== effCls[i]) {
+                    mark(i - 2);
+                    mark(i - 1);
+                    mark(i);
+                }
+                continue;
+            }
+
+            // 3. ب/ت/ی(medi) + ر(fina)
+            if (b === 'ر' && i - 1 >= startIdx &&
+                units[i - 1].wordIdx === u.wordIdx && L13_RA_PREV_SET.has(units[i - 1].base) &&
+                prevConn(i - 1)) {
+                if (effCls[i - 1] !== effCls[i]) {
+                    mark(i - 1);
+                    mark(i);
+                }
+                continue;
+            }
+
+            // 4. ب/ت/ل/ی(medi) + ن(fina)
+            if (isLast && b === 'ن' && i - 1 >= startIdx &&
+                units[i - 1].wordIdx === u.wordIdx && L13_NOON_PREV_SET.has(units[i - 1].base) &&
+                prevConn(i - 1)) {
+                if (effCls[i - 1] !== effCls[i]) {
+                    mark(i - 1);
+                    mark(i);
+                }
+                continue;
+            }
+
+            // 5. ن(medi) + ز(fina)
+            if (b === 'ز' && i - 1 >= startIdx &&
+                units[i - 1].wordIdx === u.wordIdx && units[i - 1].base === 'ن' &&
+                prevConn(i - 1)) {
+                if (effCls[i - 1] !== effCls[i]) {
+                    mark(i - 1);
+                    mark(i);
+                }
+            }
+        }
+        return mask;
+    }
+
+    /**
+     * Check whether a span [spanStart, spanEnd) contains a mandatory L8/L9/L10/L11/L12 `liga` ligature
+     * (Lam-Alif, Allah, or Alif+Hamza mark) that must keep `liga` enabled.
+     */
+    function spanHasMandatoryLiga(units, allahMask, spanStart, spanEnd) {
+        for (let k = spanStart; k < spanEnd; k++) {
+            const u = units[k];
+            if (allahMask[k]) return true;
+            if (u.base === 'ا' && u.hasHamzaMark) return true;
+            if (u.base === 'ل' && k + 1 < spanEnd && units[k + 1].wordIdx === u.wordIdx && ALIF_LIG_SET.has(units[k + 1].base)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
      * Render classified units back into minimal adjacent <span class="tj tj-..."> HTML per word.
      * When `onlyRule` is set, emits spans ONLY for units matching that target rule id.
      */
-    function emitWordHtml(units, cls, startIdx, endIdx, onlyRule) {
-        let out = '';
-        let openCls = null;
-        for (let i = startIdx; i < endIdx; i++) {
-            const rawCls = cls[i];
-            const c = onlyRule ? (rawCls === onlyRule ? rawCls : null) : rawCls;
-            if (c !== openCls) {
-                if (openCls) out += '</span>';
-                if (c) out += '<span class="tj tj-' + c + '">';
-                openCls = c;
+    function emitWordHtml(units, cls, allahMask, wordLastLetter, startIdx, endIdx, onlyRule) {
+        if (startIdx >= endIdx) return '';
+        let effCls = cls;
+        if (onlyRule) {
+            effCls = new Array(endIdx);
+            for (let i = startIdx; i < endIdx; i++) {
+                effCls[i] = cls[i] === onlyRule ? onlyRule : null;
             }
-            out += escapeHtml(units[i].raw);
         }
-        if (openCls) out += '</span>';
+        const noLigaMask = buildLookup13NoLigaMask(units, effCls, wordLastLetter, startIdx, endIdx);
+
+        let out = '';
+        let i = startIdx;
+        while (i < endIdx) {
+            const c = effCls[i];
+            let j = i + 1;
+            while (j < endIdx && effCls[j] === c) j++;
+
+            if (c) {
+                let needsNoLiga = false;
+                if (noLigaMask) {
+                    for (let k = i; k < j; k++) {
+                        if (noLigaMask[k - startIdx]) {
+                            needsNoLiga = true;
+                            break;
+                        }
+                    }
+                    if (needsNoLiga && spanHasMandatoryLiga(units, allahMask, i, j)) {
+                        needsNoLiga = false;
+                    }
+                }
+                out += needsNoLiga
+                    ? '<span class="tj tj-' + c + '" style="font-feature-settings:\'liga\' 0">'
+                    : '<span class="tj tj-' + c + '">';
+                for (let k = i; k < j; k++) out += escapeHtml(units[k].raw);
+                out += '</span>';
+            } else {
+                for (let k = i; k < j; k++) out += escapeHtml(units[k].raw);
+            }
+            i = j;
+        }
         return out;
     }
 
@@ -780,6 +967,7 @@
      * Options:
      *   - enabled (boolean, default true): when false, returns plain escaped text
      *   - onlyRule (string, optional): restrict highlighted spans to a single rule id (for clean Legend cards)
+     *   - plainWaqfMarks (boolean, default false): also treat ambiguous plain words ('لا', 'مع', 'قِفْ') as Waqf marks
      */
     function renderWords(wordsArray, options) {
         if (!Array.isArray(wordsArray) || wordsArray.length === 0) return [];
@@ -789,7 +977,8 @@
         }
 
         const onlyRule = (options && options.onlyRule) ? normalizeRuleId(options.onlyRule) : '';
-        const cacheKey = (onlyRule ? onlyRule + '\x00' : '') + wordsArray.join('\x01');
+        const plainWaqfMarks = !!(options && options.plainWaqfMarks === true);
+        const cacheKey = (onlyRule ? onlyRule : '') + (plainWaqfMarks ? '\x02' : '') + '\x00' + wordsArray.join('\x01');
         const cached = renderCache.get(cacheKey);
         if (cached !== undefined) {
             // Refresh LRU recency
@@ -815,16 +1004,17 @@
 
         const allUnits = [];
         const ranges = new Array(wordsArray.length);
+        const wordIdxRef = { val: 0 };
         for (let wi = 0; wi < wordsArray.length; wi++) {
             const start = allUnits.length;
-            tokenizeWord(wordsArray[wi], wi, allUnits, contextHasVowels);
+            tokenizeWord(wordsArray[wi], wordIdxRef, allUnits, contextHasVowels, plainWaqfMarks);
             ranges[wi] = [start, allUnits.length];
         }
 
-        const cls = classifyUnits(allUnits);
+        const { cls, allahMask, wordLastLetter } = classifyUnits(allUnits);
         const result = new Array(wordsArray.length);
         for (let wi = 0; wi < wordsArray.length; wi++) {
-            result[wi] = emitWordHtml(allUnits, cls, ranges[wi][0], ranges[wi][1], onlyRule);
+            result[wi] = emitWordHtml(allUnits, cls, allahMask, wordLastLetter, ranges[wi][0], ranges[wi][1], onlyRule);
         }
 
         if (renderCache.size >= MAX_CACHE) {
@@ -836,7 +1026,7 @@
 
     /**
      * Apply Colorful Tajweed to a single Arabic string (e.g. Bismillah or a full verse string),
-     * preserving exact whitespace and punctuation/ornaments.
+     * preserving exact whitespace, newlines, and punctuation/ornaments.
      */
     function renderText(text, options) {
         if (!text) return '';
@@ -844,6 +1034,18 @@
         const enabled = !options || options.enabled !== false;
         if (!enabled || isUrduText(str)) {
             return escapeHtml(str);
+        }
+
+        // Preserve newlines as full stop boundaries so multi-line Arabic blocks reset recitation cleanly
+        if (str.indexOf('\n') !== -1 || str.indexOf('\r') !== -1) {
+            const lineParts = str.split(/(\r?\n)/);
+            let out = '';
+            for (let i = 0; i < lineParts.length; i++) {
+                const seg = lineParts[i];
+                if (!seg) continue;
+                out += (seg === '\n' || seg === '\r\n' || seg === '\r') ? seg : renderText(seg, options);
+            }
+            return out;
         }
 
         const parts = str.split(/(\s+)/);
@@ -855,9 +1057,9 @@
                 words.push(parts[i]);
             }
         }
-        const renderOpts = (options && options.onlyRule)
-            ? { enabled: true, onlyRule: options.onlyRule }
-            : { enabled: true };
+        const renderOpts = { enabled: true };
+        if (options && options.onlyRule) renderOpts.onlyRule = options.onlyRule;
+        if (options && options.plainWaqfMarks === true) renderOpts.plainWaqfMarks = true;
         const coloredWords = renderWords(words, renderOpts);
         return parts.map((p, i) => (partToWordIdx[i] >= 0 ? coloredWords[partToWordIdx[i]] : escapeHtml(p))).join('');
     }
@@ -904,7 +1106,7 @@
     }
 
     const TajweedEngine = {
-        VERSION: '2.0.0',
+        VERSION: '2.1.0',
         RULES,
         renderWords,
         renderText,

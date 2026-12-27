@@ -299,6 +299,9 @@ svg {
   unicode-bidi: isolate;
   line-height: 2.15;
   font-weight: var(--arabic-fw, 400) !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  font-synthesis: none;
   -webkit-text-stroke: var(--arabic-stroke, 0em) currentColor;
   paint-order: stroke fill;
   font-feature-settings: "kern" 1, "liga" 1, "ccmp" 1, "mark" 1, "mkmk" 1;
@@ -310,11 +313,18 @@ svg {
 [lang="ur"] {
   font-family: 'Jameel Noori Nastaleeq', serif;
   font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  font-synthesis: none;
+}
+
+.ae-ur,
+[lang="ur"] {
+  direction: rtl;
+  unicode-bidi: isolate;
 }
 
 .ae-ur {
-  direction: rtl;
-  unicode-bidi: isolate;
   line-height: 2.1;
   font-size: var(--urdu-fs, 20px);
 }
@@ -502,8 +512,8 @@ html[data-scheme="dark"][data-tajweed="on"] .tj-lam-shams { color: var(--tj-lam-
 
 html[data-tajweed-cb="on"][data-tajweed="on"] .tj-silent,
 html[data-tajweed-cb="on"][data-tajweed="on"] .tj-lam-shams {
-  text-decoration: underline dotted currentColor;
-  text-underline-offset: 4px;
+  color: var(--tj-silent);
+  text-decoration: none;
 }
 
 [data-tajweed="off"] .tj {
@@ -855,6 +865,13 @@ header.ae-topbar,
   letter-spacing: 0.06em;
   color: #f3d796;
   font-weight: 700;
+}
+
+html[lang="ur"] .ae-hub-banner-eyebrow {
+  letter-spacing: 0;
+  font-weight: 400;
+  text-transform: none;
+  font-synthesis: none;
 }
 
 .ae-hub-banner-title {
@@ -1306,7 +1323,7 @@ header.ae-topbar,
   text-align-last: justify;
   direction: rtl;
   padding: 2px 4px;
-  border-bottom: 1px dashed rgba(112, 73, 4, 0.10);
+  border-bottom: 1px solid rgba(112, 73, 4, 0.09);
   overflow-wrap: break-word;
 }
 

@@ -1712,7 +1712,7 @@
             '<div class="ae-mz-muraqaba-main">' +
               '<section class="ae-mz-oled mz-oled-sanctuary">' +
                 '<div class="ae-mz-oled-top">' +
-                  '<div style="font-size:0.78rem;letter-spacing:0.08em;text-transform:uppercase;color:#E5B863;font-weight:700;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                  '<div style="font-size:0.78rem;' + (isUr() ? 'letter-spacing:0;font-weight:400;text-transform:none;' : 'letter-spacing:0.08em;text-transform:uppercase;font-weight:700;') + 'color:#E5B863;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
                     esc(L('Muraqaba Sanctuary', 'مراقبہ و حضوری')) +
                   '</div>' +
                 '</div>' +

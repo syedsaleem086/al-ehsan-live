@@ -1603,10 +1603,12 @@ textarea.aewz-input.ae-ar {
 
 .aewz-step-ar {
   font-size: 1.32rem;
+  line-height: 1.9;
   color: var(--aewz-arabic);
   text-align: right;
   white-space: nowrap;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   text-overflow: ellipsis;
   padding: 2px 0;
 }
@@ -2623,10 +2625,12 @@ textarea.aewz-input.ae-ar {
 .aewz-preset-ar,
 .aewz-pick-ar {
   font-size: 1.18rem;
+  line-height: 1.9;
   color: var(--aewz-arabic);
   text-align: right;
   white-space: nowrap;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   text-overflow: ellipsis;
 }
 

@@ -1162,7 +1162,7 @@
         '<rect x="14" y="14" width="310" height="204" rx="14" fill="var(--card, #fffdf8)" stroke="var(--warn, #a14908)" stroke-width="1.8"/>' +
         '<rect x="14" y="14" width="310" height="34" rx="14" fill="var(--warn, #a14908)" opacity="0.16"/>' +
         '<text x="169" y="36" text-anchor="middle" ' + svgFontAttr(l, 12) + ' fill="var(--warn, #a14908)">' + esc(tr(l, 'پُر (موٹا): زبر یا پیش کے بعد', 'Pur (Heavy): Zabar ya Pesh ke Baad', 'Heavy (Tafkheem): After Fatha or Damma')) + '</text>' +
-        '<text x="169" y="76" text-anchor="middle" ' + svgArAttr(24) + ' fill="var(--warn, #a14908)">◌َ / ◌ُ  +  اللّٰه</text>' +
+        '<text x="169" y="76" text-anchor="middle" ' + svgArAttr(24) + ' fill="var(--warn, #a14908)">ـَ / ـُ  +  اللّٰه</text>' +
         '<path d="M52 104 Q88 90 124 104 Q160 118 196 104 Q232 90 268 104" fill="none" stroke="var(--warn, #a14908)" stroke-width="3.2" stroke-linecap="round"/>' +
 
         '<g class="qv-click-node" data-speak="قَالَ اللّٰهُ" role="button" tabindex="0" aria-label="قَالَ اللّٰهُ">' +
@@ -1183,7 +1183,7 @@
         '<rect x="336" y="14" width="310" height="204" rx="14" fill="var(--card, #fffdf8)" stroke="var(--ok, #157a3a)" stroke-width="1.8"/>' +
         '<rect x="336" y="14" width="310" height="34" rx="14" fill="var(--ok, #157a3a)" opacity="0.16"/>' +
         '<text x="491" y="36" text-anchor="middle" ' + svgFontAttr(l, 12) + ' fill="var(--ok, #157a3a)">' + esc(tr(l, 'باریک: زیر کے بعد', 'Bareek (Light): Zer ke Baad', 'Light (Tarqeeq): After Kasra')) + '</text>' +
-        '<text x="491" y="76" text-anchor="middle" ' + svgArAttr(24) + ' fill="var(--ok, #157a3a)">◌ِ  +  اللّٰه</text>' +
+        '<text x="491" y="76" text-anchor="middle" ' + svgArAttr(24) + ' fill="var(--ok, #157a3a)">ـِ  +  اللّٰه</text>' +
         '<path d="M374 104 Q410 98 446 104 Q482 110 518 104 Q554 98 590 104" fill="none" stroke="var(--ok, #157a3a)" stroke-width="1.8" stroke-linecap="round"/>' +
 
         '<g class="qv-click-node" data-speak="بَلِ اللّٰهُ" role="button" tabindex="0" aria-label="بَلِ اللّٰهُ">' +
@@ -1301,29 +1301,29 @@
     var cards = [];
     if (sub === 'tanween') {
       cards = [
-        { glyph: '◌ً', ur: 'دو زبر (تنوین)', ro: 'Do Zabar (an)', en: 'Fathatain (-an)', cueUr: 'منہ کھول کر + نْ', cueRo: 'Munh khule + نْ', cueEn: 'Open + n sound', mouth: 'open', speak: 'بًا', sample: 'بًا', clr: 'var(--accent, #0b5545)' },
-        { glyph: '◌ٍ', ur: 'دو زیر (تنوین)', ro: 'Do Zer (in)', en: 'Kasratain (-in)', cueUr: 'آواز نیچے + نْ', cueRo: 'Aawaz neeche + نْ', cueEn: 'Lower jaw + n', mouth: 'smile', speak: 'بٍ', sample: 'بٍ', clr: 'var(--ql-halq, #0284c7)' },
-        { glyph: '◌ٌ', ur: 'دو پیش (تنوین)', ro: 'Do Pesh (un)', en: 'Dammatain (-un)', cueUr: 'ہونٹ گول + نْ', cueRo: 'Honth gol + نْ', cueEn: 'Round lips + n', mouth: 'round', speak: 'بٌ', sample: 'بٌ', clr: 'var(--tj-idgham-ghunnah, #6d28d9)' }
+        { glyph: 'ـً', ur: 'دو زبر (تنوین)', ro: 'Do Zabar (an)', en: 'Fathatain (-an)', cueUr: 'منہ کھول کر + نْ', cueRo: 'Munh khule + نْ', cueEn: 'Open + n sound', mouth: 'open', speak: 'بًا', sample: 'بًا', clr: 'var(--accent, #0b5545)' },
+        { glyph: 'ـٍ', ur: 'دو زیر (تنوین)', ro: 'Do Zer (in)', en: 'Kasratain (-in)', cueUr: 'آواز نیچے + نْ', cueRo: 'Aawaz neeche + نْ', cueEn: 'Lower jaw + n', mouth: 'smile', speak: 'بٍ', sample: 'بٍ', clr: 'var(--ql-halq, #0284c7)' },
+        { glyph: 'ـٌ', ur: 'دو پیش (تنوین)', ro: 'Do Pesh (un)', en: 'Dammatain (-un)', cueUr: 'ہونٹ گول + نْ', cueRo: 'Honth gol + نْ', cueEn: 'Round lips + n', mouth: 'round', speak: 'بٌ', sample: 'بٌ', clr: 'var(--tj-idgham-ghunnah, #6d28d9)' }
       ];
     } else if (sub === 'maddah') {
       cards = [
-        { glyph: '◌ٰ', ur: 'کھڑا زبر = الف مدّہ', ro: 'Khada Zabar (2 beats)', en: 'Vertical Fatha (2 beats)', cueUr: 'بَا کی طرح ۲ حرکات', cueRo: 'بَا jaisa 2 harakat', cueEn: 'Hold 2 counts (aa)', mouth: 'open', speak: 'بَا', sample: 'بَا', clr: 'var(--ok, #157a3a)' },
-        { glyph: '◌ٖ', ur: 'کھڑی زیر = یائے مدّہ', ro: 'Khadi Zer (2 beats)', en: 'Vertical Kasra (2 beats)', cueUr: 'بِیْ کی طرح ۲ حرکات', cueRo: 'بِیْ jaisa 2 harakat', cueEn: 'Hold 2 counts (ee)', mouth: 'smile', speak: 'بِیْ', sample: 'بِیْ', clr: 'var(--ql-halq, #0284c7)' },
-        { glyph: '◌ٗ', ur: 'الٹا پیش = واؤ مدّہ', ro: 'Ulta Pesh (2 beats)', en: 'Inverted Damma (2 beats)', cueUr: 'بُوْ کی طرح ۲ حرکات', cueRo: 'بُوْ jaisa 2 harakat', cueEn: 'Hold 2 counts (oo)', mouth: 'round', speak: 'بُوْ', sample: 'بُوْ', clr: 'var(--tj-idgham-ghunnah, #6d28d9)' }
+        { glyph: 'ـٰ', ur: 'کھڑا زبر = الف مدّہ', ro: 'Khada Zabar (2 beats)', en: 'Vertical Fatha (2 beats)', cueUr: 'بَا کی طرح ۲ حرکات', cueRo: 'بَا jaisa 2 harakat', cueEn: 'Hold 2 counts (aa)', mouth: 'open', speak: 'بَا', sample: 'بَا', clr: 'var(--ok, #157a3a)' },
+        { glyph: 'ـٖ', ur: 'کھڑی زیر = یائے مدّہ', ro: 'Khadi Zer (2 beats)', en: 'Vertical Kasra (2 beats)', cueUr: 'بِیْ کی طرح ۲ حرکات', cueRo: 'بِیْ jaisa 2 harakat', cueEn: 'Hold 2 counts (ee)', mouth: 'smile', speak: 'بِیْ', sample: 'بِیْ', clr: 'var(--ql-halq, #0284c7)' },
+        { glyph: 'ـٗ', ur: 'الٹا پیش = واؤ مدّہ', ro: 'Ulta Pesh (2 beats)', en: 'Inverted Damma (2 beats)', cueUr: 'بُوْ کی طرح ۲ حرکات', cueRo: 'بُوْ jaisa 2 harakat', cueEn: 'Hold 2 counts (oo)', mouth: 'round', speak: 'بُوْ', sample: 'بُوْ', clr: 'var(--tj-idgham-ghunnah, #6d28d9)' }
       ];
     } else if (sub === 'basic') {
       cards = [
-        { glyph: '◌َ', ur: 'زبر (فتحہ)', ro: 'Zabar (Fatha)', en: 'Fatha (a)', cueUr: 'منہ کھول کر جلد پڑھیں', cueRo: 'Munh kholein (1 beat)', cueEn: 'Open mouth (1 beat)', mouth: 'open', speak: 'بَ', sample: 'بَ', clr: 'var(--accent, #0b5545)' },
-        { glyph: '◌ِ', ur: 'زیر (کسرہ)', ro: 'Zer (Kasra)', en: 'Kasra (i)', cueUr: 'آواز نیچے جھکائیں', cueRo: 'Aawaz neeche (1 beat)', cueEn: 'Drop jaw (1 beat)', mouth: 'smile', speak: 'بِ', sample: 'بِ', clr: 'var(--ql-halq, #0284c7)' },
-        { glyph: '◌ُ', ur: 'پیش (ضمہ)', ro: 'Pesh (Damma)', en: 'Damma (u)', cueUr: 'دونوں ہونٹ گول کریں', cueRo: 'Honth gol (1 beat)', cueEn: 'Round lips (1 beat)', mouth: 'round', speak: 'بُ', sample: 'بُ', clr: 'var(--tj-idgham-ghunnah, #6d28d9)' }
+        { glyph: 'ـَ', ur: 'زبر (فتحہ)', ro: 'Zabar (Fatha)', en: 'Fatha (a)', cueUr: 'منہ کھول کر جلد پڑھیں', cueRo: 'Munh kholein (1 beat)', cueEn: 'Open mouth (1 beat)', mouth: 'open', speak: 'بَ', sample: 'بَ', clr: 'var(--accent, #0b5545)' },
+        { glyph: 'ـِ', ur: 'زیر (کسرہ)', ro: 'Zer (Kasra)', en: 'Kasra (i)', cueUr: 'آواز نیچے جھکائیں', cueRo: 'Aawaz neeche (1 beat)', cueEn: 'Drop jaw (1 beat)', mouth: 'smile', speak: 'بِ', sample: 'بِ', clr: 'var(--ql-halq, #0284c7)' },
+        { glyph: 'ـُ', ur: 'پیش (ضمہ)', ro: 'Pesh (Damma)', en: 'Damma (u)', cueUr: 'دونوں ہونٹ گول کریں', cueRo: 'Honth gol (1 beat)', cueEn: 'Round lips (1 beat)', mouth: 'round', speak: 'بُ', sample: 'بُ', clr: 'var(--tj-idgham-ghunnah, #6d28d9)' }
       ];
     } else {
       cards = [
-        { glyph: '◌َ', ur: 'زبر', ro: 'Fatha', en: 'Fatha', cueUr: 'کھلا منہ', cueRo: 'Open mouth', cueEn: 'Open mouth', mouth: 'open', speak: 'بَ', sample: 'بَ', clr: 'var(--accent, #0b5545)' },
-        { glyph: '◌ِ', ur: 'زیر', ro: 'Kasra', en: 'Kasra', cueUr: 'نچلا جبڑا', cueRo: 'Lower jaw', cueEn: 'Lower jaw', mouth: 'smile', speak: 'بِ', sample: 'بِ', clr: 'var(--ql-halq, #0284c7)' },
-        { glyph: '◌ُ', ur: 'پیش', ro: 'Damma', en: 'Damma', cueUr: 'گول ہونٹ', cueRo: 'Round lips', cueEn: 'Round lips', mouth: 'round', speak: 'بُ', sample: 'بُ', clr: 'var(--tj-idgham-ghunnah, #6d28d9)' },
-        { glyph: '◌ْ', ur: 'جزم (سکون)', ro: 'Sukoon', en: 'Sukoon', cueUr: 'آواز روکیں', cueRo: 'Stop / Join', cueEn: 'Hold & join', mouth: 'stop', speak: 'اَبْ', sample: 'اَبْ', clr: 'var(--warn, #a14908)' },
-        { glyph: '◌ّ', ur: 'تشدید', ro: 'Tashdeed', en: 'Shaddah', cueUr: '۲ بار سختی', cueRo: '2x Stress', cueEn: 'Double hold', mouth: 'double', speak: 'اَبَّ', sample: 'اَبَّ', clr: 'var(--tj-ikhfa, #be185d)' }
+        { glyph: 'ـَ', ur: 'زبر', ro: 'Fatha', en: 'Fatha', cueUr: 'کھلا منہ', cueRo: 'Open mouth', cueEn: 'Open mouth', mouth: 'open', speak: 'بَ', sample: 'بَ', clr: 'var(--accent, #0b5545)' },
+        { glyph: 'ـِ', ur: 'زیر', ro: 'Kasra', en: 'Kasra', cueUr: 'نچلا جبڑا', cueRo: 'Lower jaw', cueEn: 'Lower jaw', mouth: 'smile', speak: 'بِ', sample: 'بِ', clr: 'var(--ql-halq, #0284c7)' },
+        { glyph: 'ـُ', ur: 'پیش', ro: 'Damma', en: 'Damma', cueUr: 'گول ہونٹ', cueRo: 'Round lips', cueEn: 'Round lips', mouth: 'round', speak: 'بُ', sample: 'بُ', clr: 'var(--tj-idgham-ghunnah, #6d28d9)' },
+        { glyph: 'ـْ', ur: 'جزم (سکون)', ro: 'Sukoon', en: 'Sukoon', cueUr: 'آواز روکیں', cueRo: 'Stop / Join', cueEn: 'Hold & join', mouth: 'stop', speak: 'اَبْ', sample: 'اَبْ', clr: 'var(--warn, #a14908)' },
+        { glyph: 'ـّ', ur: 'تشدید', ro: 'Tashdeed', en: 'Shaddah', cueUr: '۲ بار سختی', cueRo: '2x Stress', cueEn: 'Double hold', mouth: 'double', speak: 'اَبَّ', sample: 'اَبَّ', clr: 'var(--tj-ikhfa, #be185d)' }
       ];
     }
 
@@ -1471,7 +1471,7 @@
 
       /* Card 1: Short vowel / Kasratain / Dammatain -> Sukoon */
       '<rect x="14" y="14" width="202" height="148" rx="13" fill="var(--card, #fffdf8)" stroke="var(--accent, #0b5545)" stroke-width="1.5"/>' +
-      '<text x="115" y="38" text-anchor="middle" ' + svgFontAttr(l, 11) + ' fill="var(--accent, #0b5545)">' + svgText(l, tr(l, '۱. حرکت، دو زیر، دو پیش ← سکون', '1. Harakah / ◌ٍ / ◌ٌ -> Sukoon', '1. Vowel / ◌ٍ / ◌ٌ -> Sukoon'), 14) + '</text>' +
+      '<text x="115" y="38" text-anchor="middle" ' + svgFontAttr(l, 11) + ' fill="var(--accent, #0b5545)">' + svgText(l, tr(l, '۱. حرکت، دو زیر، دو پیش ← سکون', '1. Harakah / ـٍ / ـٌ -> Sukoon', '1. Vowel / ـٍ / ـٌ -> Sukoon'), 14) + '</text>' +
       '<text x="115" y="84" text-anchor="middle" ' + svgArAttr(24) + ' fill="var(--arabic, #0d1612)">اَحَدٌ  ←  اَحَدْ</text>' +
       '<text x="115" y="128" text-anchor="middle" ' + svgFontSoftAttr(l, 10) + ' fill="var(--muted, #574e40)">' + esc(tr(l, 'آخری حرف کو ساکن کر کے رکیں', 'Aakhiri harf sakin karein', 'Turn final letter silent')) + '</text>' +
 

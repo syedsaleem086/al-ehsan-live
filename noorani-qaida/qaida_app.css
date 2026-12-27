@@ -690,8 +690,8 @@ html[data-tajweed-cb="on"].theme-classic-light {
 .tj-silent { color: var(--tj-silent); }
 
 html[data-tajweed-cb="on"] .tj-silent {
-  text-decoration: underline dotted currentColor;
-  text-underline-offset: 4px;
+  color: var(--tj-silent);
+  text-decoration: none;
 }
 
 /* When Tajweed is OFF, inherit standard ink color EXCEPT inside Legends & Spotlight Modal Rule Badges */
@@ -771,6 +771,7 @@ html[data-tajweed="off"] .nq-modal-body .tj-silent { color: var(--tj-silent) !im
 .nq-compound-breakdown {
   font-family: var(--font-ar) !important;
   font-weight: normal !important;
+  font-synthesis: none;
   letter-spacing: 0 !important;
   font-feature-settings: "kern" 1, "liga" 1, "mark" 1, "mkmk" 1;
   unicode-bidi: isolate;
@@ -802,6 +803,7 @@ html[data-tajweed="off"] .nq-modal-body .tj-silent { color: var(--tj-silent) !im
   display: inline-block;
   font-family: var(--font-ur) !important;
   font-weight: normal !important;
+  font-synthesis: none;
   font-size: calc(var(--ar-fs, 36px) * var(--ar-scale, 1) * 1.05);
   line-height: 1.95;
   padding-block: 4px 8px;
@@ -827,6 +829,13 @@ html[data-lang="ur"] body {
   line-height: var(--ur-lh, 1.85);
   font-size: calc(var(--ur-fs, 18px) * var(--ur-scale, 1.08));
   font-weight: normal;
+  font-synthesis: none;
+}
+
+.ur,
+[lang="ar"],
+[lang="ur"] {
+  font-synthesis: none;
 }
 
 .ur {
@@ -1148,12 +1157,13 @@ html[dir="ltr"] .nq-brand-title {
   font-size: 11px;
   color: var(--gold-text, var(--gold));
   white-space: nowrap;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   text-overflow: ellipsis;
 }
 html[data-lang="ur"] .nq-brand-sub {
   font-size: 13.5px;
-  line-height: 1.25;
+  line-height: 1.75;
 }
 
 /* Circular 44x44 Header Action Button */
@@ -2841,7 +2851,7 @@ html[data-book-paper="night"] #nq-book-swipe-zone .nq-scan-img {
 }
 .nq-banner-sub-ur {
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.45;
   color: var(--accent);
 }
@@ -3312,7 +3322,7 @@ html[data-lang="ur"] .nq-dot-pat-lbl {
 .cp-2 { color: var(--cp-2); }
 .cp-3 { color: var(--cp-3); }
 
-/* Compound Mode 2: Authentic Hardoi Striped Letter Effect */
+/* Compound Mode 2: Cursive-Safe Distinct Ink Highlight (No background-clip:text shaping breaks) */
 [data-compound-mode="stripe"] .cp-0,
 [data-compound-mode="stripe"] .cp-1,
 [data-compound-mode="stripe"] .cp-2,
@@ -3321,17 +3331,14 @@ html[data-lang="ur"] .nq-dot-pat-lbl {
 }
 [data-compound-mode="stripe"] .cp-stripe,
 [data-compound-mode="stripe"] .is-striped {
-  background-image: repeating-linear-gradient(
-    0deg,
-    var(--paper-ink, var(--arabic)) 0px,
-    var(--paper-ink, var(--arabic)) 1.7px,
-    rgba(var(--gold-rgb), 0.36) 1.7px,
-    rgba(var(--gold-rgb), 0.36) 2.8px
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: var(--paper-ink, var(--arabic));
+  color: var(--cp-1, #b45309);
+  background: rgba(var(--gold-rgb), 0.14);
+  border-radius: 4px;
+}
+[data-compound-mode="stripe"] .cp-stripe-alt {
+  color: var(--cp-0, var(--accent));
+  background: rgba(var(--accent-rgb), 0.1);
+  border-radius: 4px;
 }
 
 /* Compound Mode 3: Plain Uniform Ink */
@@ -3340,6 +3347,7 @@ html[data-lang="ur"] .nq-dot-pat-lbl {
 [data-compound-mode="plain"] .cp-2,
 [data-compound-mode="plain"] .cp-3,
 [data-compound-mode="plain"] .cp-stripe,
+[data-compound-mode="plain"] .cp-stripe-alt,
 [data-compound-mode="plain"] .is-striped {
   color: var(--paper-ink, var(--arabic)) !important;
   background: none !important;
@@ -3448,18 +3456,18 @@ html[data-lang="ur"] .nq-dot-pat-lbl {
   box-shadow: 0 0 0 2px var(--paper-bg, var(--card));
 }
 
-/* Corner Slot 2 (Top-End): Footnote Marker in Crisp Latin/Digits */
+/* Corner Slot 2 (Top-End): Footnote Marker in Jameel Noori Nastaleeq (renders ۱؎ / ۱؂ cleanly) */
 .nq-cell-footnote-ref,
 html[data-lang="ur"] .nq-cell-footnote-ref {
   position: absolute;
   top: 4px;
   inset-inline-end: 6px;
-  font-family: var(--font-latin);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-  direction: ltr;
+  font-family: var(--font-ur);
+  font-size: 13px;
+  font-weight: 400;
+  font-synthesis: none;
+  line-height: 1.4;
+  direction: rtl;
   color: var(--gold-text, var(--gold));
 }
 
@@ -4333,7 +4341,7 @@ html[data-lang="ur"] .nq-lesson-shorts-title {
   border-radius: 6px;
   background: rgba(198, 40, 40, 0.92);
   color: #fff;
-  font-family: var(--font-ui, sans-serif);
+  font-family: var(--font-latin);
   font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.05em;
@@ -4346,7 +4354,7 @@ html[data-lang="ur"] .nq-lesson-shorts-title {
   border-radius: 6px;
   background: #c62828;
   color: #fff;
-  font-family: var(--font-ui, sans-serif);
+  font-family: var(--font-latin);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.05em;
@@ -4360,7 +4368,7 @@ html[data-lang="ur"] .nq-lesson-shorts-title {
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.8);
   color: #fff;
-  font-family: var(--font-ui, sans-serif);
+  font-family: var(--font-latin);
   font-size: 11px;
   font-weight: 700;
   line-height: 1.25;
@@ -4877,22 +4885,24 @@ html[data-lang="ur"] .nq-vid-yt-link {
 }
 .nq-ab-ar {
   font-size: 23px;
-  line-height: 1.5;
+  line-height: 1.85;
   color: var(--arabic);
   white-space: nowrap;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   text-overflow: ellipsis;
 }
 .nq-ab-meta {
   font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   text-overflow: ellipsis;
 }
 html[data-lang="ur"] .nq-ab-meta {
   font-size: 15.5px;
-  line-height: 1.42;
+  line-height: 1.75;
 }
 
 .nq-ab-controls {
@@ -6478,14 +6488,15 @@ html[data-lang="ur"] .nq-path-continue-pill {
 }
 .nq-step-pill > span:last-child {
   min-width: 0;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   text-overflow: ellipsis;
 }
 html[data-lang="ur"] .nq-step-pill,
 html[data-lang="ur"] .nq-step-pill .ur {
   font-size: 15.5px;
   font-weight: normal;
-  line-height: 1.3;
+  line-height: 1.7;
 }
 .nq-step-pill:hover:not(.is-active) {
   color: var(--text);
@@ -6643,7 +6654,7 @@ html[data-lang="ur"] .nq-page-step-btn,
 html[data-lang="ur"] .nq-page-step-btn .ur {
   font-size: 14.5px;
   font-weight: normal;
-  line-height: 1.25;
+  line-height: 1.7;
 }
 .nq-page-step-btn.is-active {
   background: var(--accent);
@@ -7869,10 +7880,14 @@ body.nq-doc-hidden *::after {
     animation: nqDesktopDockIn 0.22s var(--ease);
   }
   html[data-lang="ur"] #nq-audio-bar .nq-ab-ar {
-    line-height: 1.32;
+    line-height: 1.85;
+    overflow-x: clip;
+    overflow-y: visible;
   }
   html[data-lang="ur"] #nq-audio-bar .nq-ab-meta {
-    line-height: 1.28;
+    line-height: 1.75;
+    overflow-x: clip;
+    overflow-y: visible;
   }
 }
 
@@ -8233,8 +8248,9 @@ html[data-lang="ur"] .nq-tlab-top-lbl {
 }
 .nq-tlab-mark-ar {
   font-family: var(--font-ar);
+  font-synthesis: none;
   font-size: 20px;
-  line-height: 1.2;
+  line-height: 1.75;
 }
 .nq-tlab-dir-glyph {
   font-family: var(--font-latin);

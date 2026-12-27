@@ -1672,7 +1672,7 @@
       t22.blocks.forEach(function (b) {
         if (b.type === 'drill_rows') {
           var sec = b.sectionUr || '';
-          var rid = sec.indexOf('فَاء') !== -1 || sec.indexOf('خفاء') !== -1 ? 'ikhfa_shafawi'
+          var rid = sec.indexOf('فَآء') !== -1 || sec.indexOf('فَاء') !== -1 || sec.indexOf('خفاء') !== -1 ? 'ikhfa_shafawi'
             : (sec.indexOf('ظْهَار') !== -1 || sec.indexOf('ظہار') !== -1 ? 'izhar_shafawi' : 'idgham_shafawi');
           (b.rows || []).forEach(function (r) {
             (r.items || []).forEach(function (it) {
@@ -1787,18 +1787,18 @@
       // e.g., مُوْسٰی -> مُوْسِیْ and مُوْسَیْ (misreading Alif Maqsurah as Yaa!)
       tryAdd(item.written.replace(/ٰی$/, 'ِیْ'));
       tryAdd(item.written.replace(/ٰی$/, 'َیْ'));
-    } else if (/ا۟$/.test(item.written)) {
-      // Word ending with silent Alif (e.g., ثَمُوْدَا۟ -> ثَمُوْدْ or ثَمُوْدًا)
+    } else if (/ا[\u06DF\u06E0\u06E1]$/.test(item.written)) {
+      // Word ending with silent Alif (e.g., ثَمُوْدَاۡ -> ثَمُوْدْ or ثَمُوْدًا)
       var noFinalVowel = item.pronounced.replace(/َ$/, 'ْ');
       tryAdd(noFinalVowel);
       var tanweenTrap = item.pronounced.replace(/َ$/, 'ًا');
       tryAdd(tanweenTrap);
-    } else if (/لَا۟\s+/.test(item.written)) {
-      // e.g., لَا۟ اِلَی -> لَا اِلَی (already trap #1) and لِاِلَی
-      tryAdd(item.written.replace(/لَا۟\s+/, 'لِ'));
-    } else if (/ا۟ئ/.test(item.written)) {
-      // e.g., مَلَا۟ئِهٖ -> مَلَائِهٖ (trap #1) and مَلَآئِهٖ
-      tryAdd(item.written.replace(/ا۟ئ/, 'آئ'));
+    } else if (/لَا[\u06DF\u06E0\u06E1]\s+/.test(item.written)) {
+      // e.g., لَاۡ اِلَی -> لَا اِلَی (already trap #1) and لِاِلَی
+      tryAdd(item.written.replace(/لَا[\u06DF\u06E0\u06E1]\s+/, 'لِ'));
+    } else if (/ا[\u06DF\u06E0\u06E1]ئ/.test(item.written)) {
+      // e.g., مَلَاۡئِهٖ -> مَلَائِهٖ (trap #1) and مَلَآئِهٖ
+      tryAdd(item.written.replace(/ا[\u06DF\u06E0\u06E1]ئ/, 'آئ'));
     }
 
     // 3. Similar-length pronounced items from other Rasm-ul-Khat entries

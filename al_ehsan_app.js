@@ -1748,7 +1748,7 @@
       '<div>' + rowsHtml + '</div>' +
       '<div class="ae-drawer-divider"></div>' +
       '<div style="padding:6px 8px;">' +
-        '<div class="ae-muted" style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">' + AE.esc(AE.t('Quick Theme', 'فوری تھیم')) + '</div>' +
+        '<div class="ae-muted" style="font-size:0.74rem;' + (AE.isUr() ? 'letter-spacing:0;font-weight:400;text-transform:none;' : 'text-transform:uppercase;letter-spacing:0.06em;') + 'margin-bottom:8px;">' + AE.esc(AE.t('Quick Theme', 'فوری تھیم')) + '</div>' +
         '<div style="display:flex;align-items:center;gap:12px;" role="group" aria-label="' + AE.esc(AE.t('Choose Theme', 'تھیم منتخب کریں')) + '">' +
           buildThemeDot('dark-luxury') +
           buildThemeDot('golden-glint') +
@@ -1916,7 +1916,7 @@
             '<div class="ae-wudu-medallion-core">' + ICONS.taharat + '</div>' +
           '</div>' +
           '<div class="ae-ar" lang="ar" dir="rtl" style="font-size:1.55rem;line-height:1.8;color:#f3d796;margin-bottom:4px;">لَا يَمَسُّهٗۤ إِلَّا الْمُطَهَّرُوْنَ</div>' +
-          '<div style="font-size:0.72rem;letter-spacing:0.1em;font-weight:700;color:rgba(229,184,99,0.85);text-transform:uppercase;margin-bottom:4px;">' + AE.esc(AE.t('SURAH AL-WAQIAH 56:79', 'سورۃ الواقعہ 56:79')) + '</div>' +
+          '<div style="font-size:0.72rem;' + (AE.isUr() ? 'letter-spacing:0;font-weight:400;text-transform:none;' : 'letter-spacing:0.1em;font-weight:700;text-transform:uppercase;') + 'color:rgba(229,184,99,0.85);margin-bottom:4px;">' + AE.esc(AE.t('SURAH AL-WAQIAH 56:79', 'سورۃ الواقعہ 56:79')) + '</div>' +
           '<h2 style="margin:0 0 8px;font-size:1.35rem;color:#ffffff;">' + AE.esc(AE.t('Enter with Wudu', 'وضو کے ساتھ داخل ہوں')) + '</h2>' +
           '<p style="margin:0 0 14px;font-size:0.88rem;color:rgba(245,239,224,0.82);line-height:1.6;">' +
             AE.esc(AE.t(

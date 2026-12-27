@@ -175,7 +175,7 @@ window.TALEEM_CURRICULUM = {
           "pdfPage": 2,
           "qUr": "اسلام کا کلمہ کیا ہے؟",
           "qEn": "What is the Kalimah of Islam?",
-          "aUr": "اسلام کا کلمہ یہ ہے: «لَا إِلٰهَ إِلَّا اللّٰهُ مُحَمَّدٌ رَسُوْلُ اللّٰهِ». (ترجمہ: اللہ کے سِوا کوئی عبادت کے لائق نہیں، محمد ﷺ اللہ کے رسول ہیں)۔ اِس کلمہ کو ”کلمۂ طیبہ“ اور ”کلمۂ توحید“ کہتے ہیں۔",
+          "aUr": "اسلام کا کلمہ یہ ہے: «لَاۤ إِلٰهَ إِلَّا اللّٰهُ مُحَمَّدٌ رَسُوْلُ اللّٰهِ». (ترجمہ: اللہ کے سِوا کوئی عبادت کے لائق نہیں، محمد ﷺ اللہ کے رسول ہیں)۔ اِس کلمہ کو ”کلمۂ طیبہ“ اور ”کلمۂ توحید“ کہتے ہیں۔",
           "aEn": "The Kalimah of Islam is: \"La ilaha illallahu Muhammadur Rasulullah\" (Translation: None is worthy of worship except Allah; Muhammad, peace and blessings of Allah be upon him, is the Messenger of Allah). This Kalimah is called 'Kalimah Tayyibah' (the Word of Purity) and 'Kalimah Tawhid' (the Word of Monotheism).",
           "arBlocks": [
             {
@@ -218,7 +218,7 @@ window.TALEEM_CURRICULUM = {
           "pdfPage": 3,
           "qUr": "کلمۂ شہادت کیا ہے؟",
           "qEn": "What is Kalimah Shahadat?",
-          "aUr": "کلمۂ شہادت یہ ہے: «أَشْهَدُ أَنْ لَّا إِلٰهَ إِلَّا اللّٰهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُوْلُهُ». (ترجمہ: گواہی دیتا ہوں مَیں کہ اللہ تعالیٰ کے سِوا کوئی معبود نہیں، اور گواہی دیتا ہوں مَیں کہ محمد ﷺ اللہ کے بندے اور اُس کے رسول ہیں)۔",
+          "aUr": "کلمۂ شہادت یہ ہے: «أَشْهَدُ أَنْ لَّاۤ إِلٰهَ إِلَّا اللّٰهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُوْلُهُ». (ترجمہ: گواہی دیتا ہوں مَیں کہ اللہ تعالیٰ کے سِوا کوئی معبود نہیں، اور گواہی دیتا ہوں مَیں کہ محمد ﷺ اللہ کے بندے اور اُس کے رسول ہیں)۔",
           "aEn": "Kalimah Shahadat is: \"Ash-hadu alla ilaha illallahu wa ash-hadu anna Muhammadan 'abduhu wa rasuluh\" (Translation: I bear witness that there is no deity worthy of worship except Allah Almighty, and I bear witness that Muhammad, peace and blessings of Allah be upon him, is the servant of Allah and His Messenger).",
           "arBlocks": [
             {
@@ -1676,12 +1676,12 @@ window.TALEEM_CURRICULUM = {
           "bookPage": 36,
           "titleUr": "درود شریف",
           "titleEn": "Durood Sharif (Salutations upon the Prophet ﷺ)",
-          "ar": "اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَّعَلٰى اٰلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلٰۤى إِبْرَاهِيْمَ وَعَلٰۤى اٰلِ إِبْرَاهِيْمَ، إِنَّكَ حَمِيْدٌ مَّجِيْدٌ. اَللّٰهُمَّ بَارِكْ عَلٰى مُحَمَّدٍ وَّعَلٰى اٰلِ مُحَمَّدٍ كَمَا بَارَكْتَ عَلٰۤى إِبْرَاهِيْمَ وَعَلٰۤى اٰلِ إِبْرَاهِيْمَ، إِنَّكَ حَمِيْدٌ مَّجِيْدٌ.",
+          "ar": "اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَّعَلٰىۤ اٰلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلٰۤى إِبْرَاهِيْمَ وَعَلٰۤى اٰلِ إِبْرَاهِيْمَ، إِنَّكَ حَمِيْدٌ مَّجِيْدٌ. اَللّٰهُمَّ بَارِكْ عَلٰى مُحَمَّدٍ وَّعَلٰىۤ اٰلِ مُحَمَّدٍ كَمَا بَارَكْتَ عَلٰۤى إِبْرَاهِيْمَ وَعَلٰۤى اٰلِ إِبْرَاهِيْمَ، إِنَّكَ حَمِيْدٌ مَّجِيْدٌ.",
           "urTr": "اے اللہ! رحمت نازل فرما محمد پر اور اُن کی آل پر، جیسے کہ رحمت نازل فرمائی تُو نے ابراہیم پر اور اُن کی آل پر؛ بے شک تُو تعریف کے لائق، بڑی بزرگی والا ہے۔ اے اللہ! برکت نازل فرما محمد پر اور اُن کی آل پر، جیسے برکت نازل فرمائی تُو نے ابراہیم پر اور اُن کی آل پر؛ بے شک تُو تعریف کے لائق، بڑی بزرگی والا ہے۔",
           "enTr": "O Allah! Send mercy upon Muhammad and upon the family of Muhammad, just as You sent mercy upon Ibrahim and upon the family of Ibrahim; indeed, You are Praiseworthy, Glorious. O Allah! Send blessings upon Muhammad and upon the family of Muhammad, just as You sent blessings upon Ibrahim and upon the family of Ibrahim; indeed, You are Praiseworthy, Glorious.",
           "segments": [
             {
-              "ar": "اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَّعَلٰى اٰلِ مُحَمَّدٍ",
+              "ar": "اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَّعَلٰىۤ اٰلِ مُحَمَّدٍ",
               "ur": "اے اللہ! رحمت نازل فرما محمد پر اور اُن کی آل پر،",
               "en": "O Allah! Send mercy upon Muhammad and upon the family of Muhammad,"
             },
@@ -1696,7 +1696,7 @@ window.TALEEM_CURRICULUM = {
               "en": "indeed, You are Praiseworthy, Glorious."
             },
             {
-              "ar": "اَللّٰهُمَّ بَارِكْ عَلٰى مُحَمَّدٍ وَّعَلٰى اٰلِ مُحَمَّدٍ",
+              "ar": "اَللّٰهُمَّ بَارِكْ عَلٰى مُحَمَّدٍ وَّعَلٰىۤ اٰلِ مُحَمَّدٍ",
               "ur": "اے اللہ! برکت نازل فرما محمد پر اور اُن کی آل پر،",
               "en": "O Allah! Send blessings upon Muhammad and upon the family of Muhammad,"
             },
@@ -2191,25 +2191,25 @@ window.TALEEM_CURRICULUM = {
           "pdfPage": 21,
           "qUr": "نماز کے بعد انگلیوں پر شمار کر کے کیا پڑھتے ہیں؟",
           "qEn": "What is recited while counting on the fingers after salah?",
-          "aUr": "«سُبْحَانَ اللّٰهِ» ۳۳؍ بار، «اَلْحَمْدُ لِلّٰهِ» ۳۳؍ بار، «اَللّٰهُ أَكْبَرُ» ۳۴؍ بار پڑھنا چاہیے۔ اِس کا بہت بڑا ثواب ہے۔",
+          "aUr": "«سُبْحَانَ اللّٰهِ» ۳۳ بار، «اَلْحَمْدُ لِلّٰهِ» ۳۳ بار، «اَللّٰهُ أَكْبَرُ» ۳۴ بار پڑھنا چاہیے۔ اِس کا بہت بڑا ثواب ہے۔",
           "aEn": "One should recite 'SubhanAllah' 33 times, 'Alhamdulillah' 33 times, and 'Allahu Akbar' 34 times. There is great reward for this.",
           "arBlocks": [
             {
-              "labelUr": "تسبیح (۳۳؍ بار)",
+              "labelUr": "تسبیح (۳۳ بار)",
               "labelEn": "Tasbih (33 times)",
               "ar": "سُبْحَانَ اللّٰهِ",
               "urTr": "",
               "enTr": "Glory be to Allah."
             },
             {
-              "labelUr": "تحمید (۳۳؍ بار)",
+              "labelUr": "تحمید (۳۳ بار)",
               "labelEn": "Tahmid (33 times)",
               "ar": "اَلْحَمْدُ لِلّٰهِ",
               "urTr": "",
               "enTr": "All praise belongs to Allah."
             },
             {
-              "labelUr": "تکبیر (۳۴؍ بار)",
+              "labelUr": "تکبیر (۳۴ بار)",
               "labelEn": "Takbir (34 times)",
               "ar": "اَللّٰهُ أَكْبَرُ",
               "urTr": "",
@@ -2410,7 +2410,7 @@ window.TALEEM_CURRICULUM = {
           "pdfPage": 23,
           "qUr": "کلمۂ طیبہ کیا ہے اور اُس کے معنی کیا ہیں؟",
           "qEn": "What is Kalimah Tayyibah and what is its meaning?",
-          "aUr": "کلمۂ طیبہ یہ ہے: «لَا إِلٰهَ إِلَّا اللّٰهُ مُحَمَّدٌ رَّسُوْلُ اللّٰهِ»، اور اِس کا مطلب یہ ہے کہ: اللہ تعالیٰ کے سِوا کوئی اَور عبادت کے لائق نہیں، اور حضرت محمد مصطفی ﷺ خدا کے بھیجے ہوئے رسول ہیں۔",
+          "aUr": "کلمۂ طیبہ یہ ہے: «لَاۤ إِلٰهَ إِلَّا اللّٰهُ مُحَمَّدٌ رَّسُوْلُ اللّٰهِ»، اور اِس کا مطلب یہ ہے کہ: اللہ تعالیٰ کے سِوا کوئی اَور عبادت کے لائق نہیں، اور حضرت محمد مصطفی ﷺ خدا کے بھیجے ہوئے رسول ہیں۔",
           "aEn": "Kalimah Tayyibah is: 'La ilaha illallahu Muhammadur-Rasulullah', and its meaning is: There is none other worthy of worship besides Allah Almighty, and Hadrat Muhammad Mustafa ﷺ is the Messenger sent by Allah.",
           "arBlocks": [
             {
@@ -2434,7 +2434,7 @@ window.TALEEM_CURRICULUM = {
           "pdfPage": 23,
           "qUr": "کلمۂ شہادت کیا ہے اور اُس کے معنی کیا ہیں؟",
           "qEn": "What is Kalimah Shahadah and what is its meaning?",
-          "aUr": "کلمۂ شہادت یہ ہے: «أَشْهَدُ أَنْ لَّا إِلٰهَ إِلَّا اللّٰهُ، وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُوْلُهُ»۔ اور اِس کے معنی یہ ہیں: گواہی دیتا ہوں مَیں اِس بات کی کہ خدا تعالیٰ کے سِوا اَور کوئی عبادت کے لائق نہیں ہے، اور گواہی دیتا ہوں مَیں اِس بات کی\nکہ حضرت محمد ﷺ خدا تعالیٰ کے بندے اور رسول ہیں۔",
+          "aUr": "کلمۂ شہادت یہ ہے: «أَشْهَدُ أَنْ لَّاۤ إِلٰهَ إِلَّا اللّٰهُ، وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُوْلُهُ»۔ اور اِس کے معنی یہ ہیں: گواہی دیتا ہوں مَیں اِس بات کی کہ خدا تعالیٰ کے سِوا اَور کوئی عبادت کے لائق نہیں ہے، اور گواہی دیتا ہوں مَیں اِس بات کی\nکہ حضرت محمد ﷺ خدا تعالیٰ کے بندے اور رسول ہیں۔",
           "aEn": "Kalimah Shahadah is: 'Ashhadu an la ilaha illallahu, wa ashhadu anna Muhammadan abduhu wa rasuluh.' And its meaning is: I bear witness to this fact that there is none other worthy of worship besides Allah Almighty, and I bear witness to this fact...\n...that Hadrat Muhammad ﷺ is the servant and Messenger of Allah Almighty.",
           "arBlocks": [
             {
@@ -5433,18 +5433,18 @@ window.TALEEM_CURRICULUM = {
           "pdfPage": 62,
           "qUr": "اِس بات کی کیا دلیل ہے کہ حضرت محمد ﷺ سب سے پچھلے پیغمبر ہیں، اور آپ کے بعد کوئی نبی نہیں آئے گا؟",
           "qEn": "What is the proof that Prophet Muhammad ﷺ is the very last prophet, and no prophet will come after him?",
-          "aUr": "۱۔ اوّل یہ کہ قرآنِ مجید میں اللہ تعالیٰ نے آپ کو ”خاتَم النَّبِیّین“ فرمایا ہے، جس کا مطلب یہ ہے کہ: آپ تمام پیغمبروں میں آخری پیغمبر ہیں۔\n۲۔ دوسرے یہ کہ حضور رسولِ کریم ﷺ نے فرمایا ہے: «أَنَا خَاتَمُ النَّبِيِّيْنَ لَا نَبِيَّ بَعْدِيْ» [أبوداود: ٤٢٥٢] کہ مَیں پچھلا نبی ہوں، میرے بعد کوئی نبی آنے والا نہیں۔\n۳۔ تیسرے یہ کہ: اللہ تعالیٰ نے قرآنِ مجید میں فرمایا ہے: ﴿اَلْيَوْمَ أَكْمَلْتُ لَكُمْ دِيْنَكُمْ وَأَتْمَمْتُ عَلَيْكُمْ نِعْمَتِيْ وَرَضِيْتُ لَكُمُ الْإِسْلٰمَ دِيْنًا﴾ [المائدة: ٣] یعنی: آج مَیں نے تمھارے لیے تمھارا دین کامل کر دیا، اور اپنی نعمت تمھارے اوپر پوری کر دی، اور تمھارے لیے دینِ اسلام پسند کیا۔\nاِس سے ثابت ہوا کہ حضور ﷺ کے ذریعہ سے خدا تعالیٰ نے دین کی تکمیل کر دی، اور اسلام ہمیشہ کے لیے ہر طرح کامل و مکمّل دین ہو گیا؛ اِس لیے حضور ﷺ کے بعد کسی پیغمبر کے آنے کی ضرورت ہی نہیں رہی۔",
+          "aUr": "۱۔ اوّل یہ کہ قرآنِ مجید میں اللہ تعالیٰ نے آپ کو ”خاتَم النَّبِیّین“ فرمایا ہے، جس کا مطلب یہ ہے کہ: آپ تمام پیغمبروں میں آخری پیغمبر ہیں۔\n۲۔ دوسرے یہ کہ حضور رسولِ کریم ﷺ نے فرمایا ہے: «أَنَا خَاتَمُ النَّبِيِّيْنَ لَا نَبِيَّ بَعْدِيْ» [أبوداود: ۴۲۵۲] کہ مَیں پچھلا نبی ہوں، میرے بعد کوئی نبی آنے والا نہیں۔\n۳۔ تیسرے یہ کہ: اللہ تعالیٰ نے قرآنِ مجید میں فرمایا ہے: ﴿اَلْيَوْمَ أَكْمَلْتُ لَكُمْ دِيْنَكُمْ وَأَتْمَمْتُ عَلَيْكُمْ نِعْمَتِيْ وَرَضِيْتُ لَكُمُ الْإِسْلٰمَ دِيْنًا﴾ [المائدة: ۳] یعنی: آج مَیں نے تمھارے لیے تمھارا دین کامل کر دیا، اور اپنی نعمت تمھارے اوپر پوری کر دی، اور تمھارے لیے دینِ اسلام پسند کیا۔\nاِس سے ثابت ہوا کہ حضور ﷺ کے ذریعہ سے خدا تعالیٰ نے دین کی تکمیل کر دی، اور اسلام ہمیشہ کے لیے ہر طرح کامل و مکمّل دین ہو گیا؛ اِس لیے حضور ﷺ کے بعد کسی پیغمبر کے آنے کی ضرورت ہی نہیں رہی۔",
           "aEn": "1. First: In the Noble Qur'an, Allah Almighty has called him 'Khatam al-Nabiyyin' (Seal of the Prophets), which means that he is the final prophet among all the prophets.\n2. Second: The Noble Messenger ﷺ said: 'Ana Khatamun-Nabiyyina la nabiyya ba'di' [Abu Dawud: 4252], meaning: 'I am the final prophet; there is no prophet to come after me.'\n3. Third: Allah Almighty has stated in the Noble Qur'an: 'Al-yawma akmaltu lakum dinakum wa atmamtu 'alaykum ni'mati wa raditu lakumul-Islama dina' [Al-Ma'idah: 3], meaning: 'This day I have perfected for you your religion, and completed My favor upon you, and approved for you the religion of Islam.'\nFrom this it is established that Allah Almighty completed the religion through the Holy Prophet ﷺ, and Islam became a complete and perfected religion in every respect for all time; therefore, there remained no need for any prophet to come after the Holy Prophet ﷺ.",
           "arBlocks": [
             {
-              "labelUr": "حدیث شریف [أبوداود: ٤٢٥٢]",
+              "labelUr": "حدیث شریف [أبوداود: ۴۲۵۲]",
               "labelEn": "Hadith (Sunan Abi Dawud: 4252)",
               "ar": "أَنَا خَاتَمُ النَّبِيِّيْنَ لَا نَبِيَّ بَعْدِيْ",
               "urTr": "مَیں پچھلا نبی ہوں، میرے بعد کوئی نبی آنے والا نہیں۔",
               "enTr": "I am the Seal of the Prophets; there is no prophet after me."
             },
             {
-              "labelUr": "قرآنِ مجید [المائدة: ٣]",
+              "labelUr": "قرآنِ مجید [المائدة: ۳]",
               "labelEn": "Noble Qur'an (Surah Al-Ma'idah: 3)",
               "ar": "اَلْيَوْمَ أَكْمَلْتُ لَكُمْ دِيْنَكُمْ وَأَتْمَمْتُ عَلَيْكُمْ نِعْمَتِيْ وَرَضِيْتُ لَكُمُ الْإِسْلٰمَ دِيْنًا",
               "urTr": "آج مَیں نے تمھارے لیے تمھارا دین کامل کر دیا، اور اپنی نعمت تمھارے اوپر پوری کر دی، اور تمھارے لیے دینِ اسلام پسند کیا۔",
@@ -5453,8 +5453,8 @@ window.TALEEM_CURRICULUM = {
           ],
           "pointsUr": [
             "۱۔ اوّل یہ کہ قرآنِ مجید میں اللہ تعالیٰ نے آپ کو ”خاتَم النَّبِیّین“ فرمایا ہے، جس کا مطلب یہ ہے کہ: آپ تمام پیغمبروں میں آخری پیغمبر ہیں۔",
-            "۲۔ دوسرے یہ کہ حضور رسولِ کریم ﷺ نے فرمایا ہے: «أَنَا خَاتَمُ النَّبِيِّيْنَ لَا نَبِيَّ بَعْدِيْ» [أبوداود: ٤٢٥٢] کہ مَیں پچھلا نبی ہوں، میرے بعد کوئی نبی آنے والا نہیں۔",
-            "۳۔ تیسرے یہ کہ: اللہ تعالیٰ نے قرآنِ مجید میں فرمایا ہے: ﴿اَلْيَوْمَ أَكْمَلْتُ لَكُمْ دِيْنَكُمْ وَأَتْمَمْتُ عَلَيْكُمْ نِعْمَتِيْ وَرَضِيْتُ لَكُمُ الْإِسْلٰمَ دِيْنًا﴾ [المائدة: ٣] یعنی: آج مَیں نے تمھارے لیے تمھارا دین کامل کر دیا، اور اپنی نعمت تمھارے اوپر پوری کر دی، اور تمھارے لیے دینِ اسلام پسند کیا۔"
+            "۲۔ دوسرے یہ کہ حضور رسولِ کریم ﷺ نے فرمایا ہے: «أَنَا خَاتَمُ النَّبِيِّيْنَ لَا نَبِيَّ بَعْدِيْ» [أبوداود: ۴۲۵۲] کہ مَیں پچھلا نبی ہوں، میرے بعد کوئی نبی آنے والا نہیں۔",
+            "۳۔ تیسرے یہ کہ: اللہ تعالیٰ نے قرآنِ مجید میں فرمایا ہے: ﴿اَلْيَوْمَ أَكْمَلْتُ لَكُمْ دِيْنَكُمْ وَأَتْمَمْتُ عَلَيْكُمْ نِعْمَتِيْ وَرَضِيْتُ لَكُمُ الْإِسْلٰمَ دِيْنًا﴾ [المائدة: ۳] یعنی: آج مَیں نے تمھارے لیے تمھارا دین کامل کر دیا، اور اپنی نعمت تمھارے اوپر پوری کر دی، اور تمھارے لیے دینِ اسلام پسند کیا۔"
           ],
           "pointsEn": [
             "1. First: In the Noble Qur'an, Allah Almighty has called him 'Khatam al-Nabiyyin' (Seal of the Prophets), which means that he is the final prophet among all the prophets.",
@@ -5472,11 +5472,11 @@ window.TALEEM_CURRICULUM = {
           "pdfPage": 63,
           "qUr": "اِس بات کی کیا دلیل ہے کہ حضرت رسولِ خدا ﷺ تمام پیغمبروں سے رتبے میں بڑے ہیں؟",
           "qEn": "What is the proof that the Messenger of Allah ﷺ is the highest in rank among all the prophets?",
-          "aUr": "حضور ﷺ کا تمام پیغمبروں سے افضل ہونا قرآنِ مجید کی کئی آیتوں سے ثابت ہوتا ہے، اور خود حضور ﷺ نے بھی فرمایا ہے: «أَنَا سَيِّدُ وُلْدِ اٰدَمَ يَوْمَ الْقِيَامَةِ». [مسلم: ٢٢٧٨] کہ مَیں قِیامت کے دن تمام اولادِ آدم کا سردار ہوں گا۔ اور ظاہر ہے کہ اولادِ آدم میں تمام پیغمبر علیہم السلام بھی داخل ہیں، تو آں حضرت ﷺ تمام پیغمبروں سے افضل اور اُن کے سردار ہوئے۔",
+          "aUr": "حضور ﷺ کا تمام پیغمبروں سے افضل ہونا قرآنِ مجید کی کئی آیتوں سے ثابت ہوتا ہے، اور خود حضور ﷺ نے بھی فرمایا ہے: «أَنَا سَيِّدُ وُلْدِ اٰدَمَ يَوْمَ الْقِيَامَةِ». [مسلم: ۲۲۷۸] کہ مَیں قِیامت کے دن تمام اولادِ آدم کا سردار ہوں گا۔ اور ظاہر ہے کہ اولادِ آدم میں تمام پیغمبر علیہم السلام بھی داخل ہیں، تو آں حضرت ﷺ تمام پیغمبروں سے افضل اور اُن کے سردار ہوئے۔",
           "aEn": "The superiority of the Holy Prophet ﷺ over all the prophets is established from several verses of the Noble Qur'an, and the Holy Prophet ﷺ himself also said: 'Ana sayyidu wuldi Adama yawmal-Qiyamah' [Sahih Muslim: 2278], meaning: 'I will be the leader of all the children of Adam on the Day of Resurrection.' And it is evident that all the prophets (peace be upon them) are also included among the children of Adam; therefore, the Holy Prophet ﷺ is superior to all the prophets and their leader.",
           "arBlocks": [
             {
-              "labelUr": "حدیث شریف [مسلم: ٢٢٧٨]",
+              "labelUr": "حدیث شریف [مسلم: ۲۲۷۸]",
               "labelEn": "Hadith (Sahih Muslim: 2278)",
               "ar": "أَنَا سَيِّدُ وُلْدِ اٰدَمَ يَوْمَ الْقِيَامَةِ",
               "urTr": "مَیں قِیامت کے دن تمام اولادِ آدم کا سردار ہوں گا۔",
@@ -5926,7 +5926,7 @@ window.TALEEM_CURRICULUM = {
           "pdfPage": 70,
           "qUr": "نماز کے لیے وضو شرط ہونے کی کیا دلیل ہے؟",
           "qEn": "What is the proof that Wudu (ablution) is a condition (shart) for Salah?",
-          "aUr": "قرآن مجید کی یہ آیت : ﴿يٰۤأَيُّهَا الَّذِيْنَ اٰمَنُوْۤا إِذَا قُمْتُمْ إِلَى الصَّلٰوةِ فَاغْسِلُوْا وُجُوْهَكُمْ وَأَيْدِيَكُمْ إِلَى الْمَرَافِقِ وَامْسَحُوْا بِرُءُوْسِكُمْ وَأَرْجُلَكُمْ إِلَى الْكَعْبَيْنِ﴾ [المائدة: ٦] یعنی اے ایمان والو! جب تم نماز کے لیے اُٹھو تو پہلے اپنے منہ اور کہنیوں تک ہاتھ دھو لو، اور اپنے سروں پر مسح کر لو، اور ٹخنوں تک پاؤں دھو ڈالو۔ اور رسول اللہ ﷺ نے فرمایا ہے : «مِفْتَاحُ الصَّلَاةِ الطَّهُوْرُ» [ترمذي: ۲۳۸] یعنی نماز کی کنجی (یا شرط) طہارت ہے۔",
+          "aUr": "قرآن مجید کی یہ آیت : ﴿يٰۤأَيُّهَا الَّذِيْنَ اٰمَنُوْۤا إِذَا قُمْتُمْ إِلَى الصَّلٰوةِ فَاغْسِلُوْا وُجُوْهَكُمْ وَأَيْدِيَكُمْ إِلَى الْمَرَافِقِ وَامْسَحُوْا بِرُءُوْسِكُمْ وَأَرْجُلَكُمْ إِلَى الْكَعْبَيْنِ﴾ [المائدة: ۶] یعنی اے ایمان والو! جب تم نماز کے لیے اُٹھو تو پہلے اپنے منہ اور کہنیوں تک ہاتھ دھو لو، اور اپنے سروں پر مسح کر لو، اور ٹخنوں تک پاؤں دھو ڈالو۔ اور رسول اللہ ﷺ نے فرمایا ہے : «مِفْتَاحُ الصَّلَاةِ الطَّهُوْرُ» [ترمذي: ۲۳۸] یعنی نماز کی کنجی (یا شرط) طہارت ہے۔",
           "aEn": "This verse of the Glorious Qur’an: 'O you who believe! When you rise for Salah, wash your faces and your hands up to the elbows, and wipe over your heads, and wash your feet up to the ankles.' [Al-Ma’idah: 6]—meaning: O believers! When you stand up for Salah, first wash your faces and your hands up to the elbows, wipe over your heads, and wash your feet up to the ankles. And the Messenger of Allah ﷺ said: 'The key to Salah is purity.' [Tirmidhi: 238]—meaning: the key (or condition) to Salah is purity (taharah).",
           "arBlocks": [
             {
@@ -9009,7 +9009,7 @@ window.TALEEM_CURRICULUM = {
           "pdfPage": 106,
           "qUr": "اذان کے بعد کیا دعا پڑھنی چاہیے؟",
           "qEn": "What supplication (Du'a) should be recited after the Adhan?",
-          "aUr": "اذان کے بعد یہ دعا پڑھے: «اَللّٰهُمَّ رَبَّ هٰذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَآئِمَةِ، اٰتِ مُحَمَّدَنِ الْوَسِيْلَةَ وَالْفَضِيْلَةَ، وَابْعَثْهُ مَقَامًا مَّحْمُوْدًا الَّذِيْ وَعَدْتَّهُ؛ إِنَّكَ لَا تُخْلِفُ الْمِيْعَادَ»①۔",
+          "aUr": "اذان کے بعد یہ دعا پڑھے: «اَللّٰهُمَّ رَبَّ هٰذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَآئِمَةِ، اٰتِ مُحَمَّدَنِ الْوَسِيْلَةَ وَالْفَضِيْلَةَ، وَابْعَثْهُ مَقَامًا مَّحْمُوْدًا الَّذِيْ وَعَدْتَّهُ؛ إِنَّكَ لَا تُخْلِفُ الْمِيْعَادَ» (۱)۔",
           "aEn": "After the Adhan, one should recite this supplication: 'Allāhumma rabba hādhihid-da‘watit-tāmmati, waṣ-ṣalātil-qā’imati, āti Muḥammadanil-wasīlata wal-faḍīlata, wab‘ath-hu maqāmam maḥmūdanil-ladhī wa‘attahū; innaka lā tukhliful-mī‘ād.' (O Allah! Lord of this complete call and the prayer about to be established, grant Muhammad ﷺ Al-Wasilah and excellence, and raise him to the Praised Station which You have promised him; indeed, You do not break Your promise.)",
           "arBlocks": [
             {
@@ -9169,7 +9169,7 @@ window.TALEEM_CURRICULUM = {
           "pdfPage": 107,
           "qUr": "فرض نماز کی تکبیرِ تحریمہ جھکے جھکے کہی تو جائز ہوئی یا نہیں؟",
           "qEn": "If the Takbir-e-Tahrimah of a Fard (obligatory) prayer is uttered while stooped over, is it valid or not?",
-          "aUr": "نہیں؛ کیوں کہ تحریمہ کے وقت فرض اور واجب نمازوں میں – جب کہ کوئی عذر نہ ہو – سیدھا کھڑا ہونا شرط ہے①۔",
+          "aUr": "نہیں؛ کیوں کہ تحریمہ کے وقت فرض اور واجب نمازوں میں – جب کہ کوئی عذر نہ ہو – سیدھا کھڑا ہونا شرط ہے (۱)۔",
           "aEn": "No; because in Fard (obligatory) and Wajib (necessary) prayers — when there is no valid excuse — standing upright at the time of Tahrimah is a condition (Shart).",
           "arBlocks": [],
           "pointsUr": [],
@@ -9812,7 +9812,7 @@ window.TALEEM_CURRICULUM = {
           "pdfPage": 114,
           "qUr": "نماز میں کتنی سنّتیں ہیں؟",
           "qEn": "How many Sunnah acts are there in prayer?",
-          "aUr": "نماز میں اکیس (۲۱) سنتیں ہیں:\n۱۔ تکبیرِ تحریمہ کہنے سے پہلے دونوں ہاتھ کانوں تک اُٹھانا۔\n۲۔ دونوں ہاتھوں کی انگلیاں اپنے حال پر کھلی اور قبلہ رُخ رکھنا۔\n۳۔ تکبیر کہتے وقت سر کو نہ جھکانا۔\n۴۔ امام کا تکبیرِ تحریمہ اور ایک رکن سے دوسرے میں جانے کی تمام تکبیریں بہ قدرِ حاجت بلند آواز سے کہنا۔\n۵۔ سیدھے ہاتھ کو بائیں ہاتھ پر ناف کے نیچے باندھنا۔\n۶۔ ثنا پڑھنا۔\n۷۔ تعوّذ یعنی «أَعُوْذُ بِاللّٰهِ» إلخ پڑھنا۔\n۸۔ «بِسْمِ اللّٰهِ» إلخ پڑھنا۔\n۹۔ فرض نماز کی تیسری اور چوتھی رکعت میں صرف سورۂ فاتحہ پڑھنا۔\n۱۰۔ آمین کہنا۔\n۱۱۔ ثنا اور تعوّذ اور بسم اللہ اور آمین سب کو آہستہ پڑھنا۔\n۱۲۔ سنّت کے موافق قراءت کرنا، یعنی جس جس نماز میں جس قدر قرآنِ مجید پڑھنا سنّت ہے اُس کے موافق پڑھنا۔\n۱۳۔ رکوع اور سجدے میں تین تین بار تسبیح پڑھنا۔\n۱۴۔ رکوع میں سر اور پیٹھ کو ایک سیدھ میں برابر رکھنا، اور دونوں ہاتھوں کی کھلی انگلیوں سے گھٹنوں کو پکڑ لینا۔\n۱۵۔ قومہ میں امام کو «سَمِعَ اللّٰهُ لِمَنْ حَمِدَهُ» اور مقتدی کو «رَبَّنَا لَكَ الْحَمْدُ» کہنا، اور منفرد کو تسمیع اور تحمید دونوں کہنا۔\n۱۶۔ سجدے میں جاتے وقت پہلے دونوں گھٹنے، پھر دونوں ہاتھ، پھر پیشانی رکھنا۔\n۱۷۔ جلسے اور قعدے میں بایاں پاؤں بچھا کر اُس پر بیٹھنا، اور سیدھے پاؤں کو اِس طرح کھڑا رکھنا کہ اُس کی انگلیوں کے سِرے قبلے کی طرف رہیں، اور دونوں ہاتھ رانوں پر رکھنا۔\n۱۸۔ تشہّد میں «أَشْهَدُ أَنْ لَّا إِلٰهَ» پر کلمے کی انگلی سے اشارہ کرنا۔\n۱۹۔ قعدۂ اخیرہ میں تشہّد کے بعد درود پڑھنا۔\n۲۰۔ درود کے بعد دعا پڑھنا۔\n۲۱۔ پہلے دائیں طرف پھر بائیں طرف سلام پھیرنا۔",
+          "aUr": "نماز میں اکیس (۲۱) سنتیں ہیں:\n۱۔ تکبیرِ تحریمہ کہنے سے پہلے دونوں ہاتھ کانوں تک اُٹھانا۔\n۲۔ دونوں ہاتھوں کی انگلیاں اپنے حال پر کھلی اور قبلہ رُخ رکھنا۔\n۳۔ تکبیر کہتے وقت سر کو نہ جھکانا۔\n۴۔ امام کا تکبیرِ تحریمہ اور ایک رکن سے دوسرے میں جانے کی تمام تکبیریں بہ قدرِ حاجت بلند آواز سے کہنا۔\n۵۔ سیدھے ہاتھ کو بائیں ہاتھ پر ناف کے نیچے باندھنا۔\n۶۔ ثنا پڑھنا۔\n۷۔ تعوّذ یعنی «أَعُوْذُ بِاللّٰهِ» إلخ پڑھنا۔\n۸۔ «بِسْمِ اللّٰهِ» إلخ پڑھنا۔\n۹۔ فرض نماز کی تیسری اور چوتھی رکعت میں صرف سورۂ فاتحہ پڑھنا۔\n۱۰۔ آمین کہنا۔\n۱۱۔ ثنا اور تعوّذ اور بسم اللہ اور آمین سب کو آہستہ پڑھنا۔\n۱۲۔ سنّت کے موافق قراءت کرنا، یعنی جس جس نماز میں جس قدر قرآنِ مجید پڑھنا سنّت ہے اُس کے موافق پڑھنا۔\n۱۳۔ رکوع اور سجدے میں تین تین بار تسبیح پڑھنا۔\n۱۴۔ رکوع میں سر اور پیٹھ کو ایک سیدھ میں برابر رکھنا، اور دونوں ہاتھوں کی کھلی انگلیوں سے گھٹنوں کو پکڑ لینا۔\n۱۵۔ قومہ میں امام کو «سَمِعَ اللّٰهُ لِمَنْ حَمِدَهُ» اور مقتدی کو «رَبَّنَا لَكَ الْحَمْدُ» کہنا، اور منفرد کو تسمیع اور تحمید دونوں کہنا۔\n۱۶۔ سجدے میں جاتے وقت پہلے دونوں گھٹنے، پھر دونوں ہاتھ، پھر پیشانی رکھنا۔\n۱۷۔ جلسے اور قعدے میں بایاں پاؤں بچھا کر اُس پر بیٹھنا، اور سیدھے پاؤں کو اِس طرح کھڑا رکھنا کہ اُس کی انگلیوں کے سِرے قبلے کی طرف رہیں، اور دونوں ہاتھ رانوں پر رکھنا۔\n۱۸۔ تشہّد میں «أَشْهَدُ أَنْ لَّاۤ إِلٰهَ» پر کلمے کی انگلی سے اشارہ کرنا۔\n۱۹۔ قعدۂ اخیرہ میں تشہّد کے بعد درود پڑھنا۔\n۲۰۔ درود کے بعد دعا پڑھنا۔\n۲۱۔ پہلے دائیں طرف پھر بائیں طرف سلام پھیرنا۔",
           "aEn": "There are twenty-one (21) Sunnah acts in prayer:\n1. To raise both hands up to the ears before saying Takbir-e-Tahrimah.\n2. To keep the fingers of both hands naturally open and facing the Qiblah.\n3. Not to bow the head while saying the Takbir.\n4. For the Imam to say Takbir-e-Tahrimah and all the Takbirs of moving from one posture (rukn) to another aloud according to need.\n5. To fold (place) the right hand over the left hand below the navel.\n6. To recite Thana.\n7. To recite Ta'awwudh, i.e., 'A'udhu billahi...' (I seek refuge in Allah...) to the end.\n8. To recite 'Bismillahi...' (In the name of Allah...) to the end.\n9. To recite only Surah Al-Fatihah in the third and fourth rak'ah of Fard prayer.\n10. To say 'Amin'.\n11. To recite Thana, Ta'awwudh, Bismillah, and Amin all silently.\n12. To recite in accordance with the Sunnah, i.e., to recite the amount of the Glorious Qur'an that is Sunnah for each respective prayer.\n13. To recite the Tasbih three times each in bowing (ruku') and prostration (sajdah).\n14. To keep the head and back level in one straight line during ruku', and to grasp the knees with the spread fingers of both hands.\n15. In Qawmah, for the Imam to say 'Sami'allahu liman hamidah' (Allah hears the one who praises Him), for the follower (muqtadi) to say 'Rabbana lakal-hamd' (Our Lord, to You belongs all praise), and for one praying alone (munfarid) to say both Tasmi' and Tahmid.\n16. While going into sajdah (prostration), to place first both knees, then both hands, and then the forehead.\n17. In Jalsah and Qa'dah, to spread the left foot and sit upon it, to keep the right foot upright in such a way that the tips of its toes face the Qiblah, and to place both hands on the thighs.\n18. To point with the index finger (kalimah finger) in Tashahhud at 'Ashhadu an la ilaha'.\n19. To recite Durood (salutations upon the Prophet ﷺ) after Tashahhud in the final sitting (Qa'dah Akhirah).\n20. To recite a supplication (du'a) after Durood.\n21. To turn and say Salam first to the right side and then to the left side.",
           "arBlocks": [
             {
@@ -9869,7 +9869,7 @@ window.TALEEM_CURRICULUM = {
             "۱۵۔ قومہ میں امام کو «سَمِعَ اللّٰهُ لِمَنْ حَمِدَهُ» اور مقتدی کو «رَبَّنَا لَكَ الْحَمْدُ» کہنا، اور منفرد کو تسمیع اور تحمید دونوں کہنا۔",
             "۱۶۔ سجدے میں جاتے وقت پہلے دونوں گھٹنے، پھر دونوں ہاتھ، پھر پیشانی رکھنا۔",
             "۱۷۔ جلسے اور قعدے میں بایاں پاؤں بچھا کر اُس پر بیٹھنا، اور سیدھے پاؤں کو اِس طرح کھڑا رکھنا کہ اُس کی انگلیوں کے سِرے قبلے کی طرف رہیں، اور دونوں ہاتھ رانوں پر رکھنا۔",
-            "۱۸۔ تشہّد میں «أَشْهَدُ أَنْ لَّا إِلٰهَ» پر کلمے کی انگلی سے اشارہ کرنا۔",
+            "۱۸۔ تشہّد میں «أَشْهَدُ أَنْ لَّاۤ إِلٰهَ» پر کلمے کی انگلی سے اشارہ کرنا۔",
             "۱۹۔ قعدۂ اخیرہ میں تشہّد کے بعد درود پڑھنا۔",
             "۲۰۔ درود کے بعد دعا پڑھنا۔",
             "۲۱۔ پہلے دائیں طرف پھر بائیں طرف سلام پھیرنا۔"
@@ -9971,7 +9971,7 @@ window.TALEEM_CURRICULUM = {
           "bookPage": 139,
           "titleUr": "",
           "titleEn": "",
-          "ur": "جب نماز پڑھنے کا ارادہ کرو تو پہلے اپنا بدن حَدثِ اکبر اور حَدثِ اصغر اور ظاہری ناپاکی سے پاک کرلو، اور پاک کپڑے پہن کر پاک جگہ پر قبلے کی طرف منہ کرکے اِس طرح کھڑے ہو کہ دونوں قدموں کے درمیان چار اُنگل یا اُس کے قریب قریب فاصلہ رہے۔ پھر جو نماز پڑھنی ہے اُس کی نیت دل سے کرو، مثلاً یہ کہ فجر کی نمازِ فرض خدا کے واسطے پڑھتا ہوں، اور زبان سے بھی کہہ لو تو اچھا ہے۔ پھر دونوں ہاتھ\nکانوں تک اٹھاؤ، ہاتھوں کی ہتھیلیاں اور اُنگلیاں قبلہ رُخ رہیں، اور انگوٹھے کانوں کی لَو کے مقابل ہوں، اور اُنگلیاں کھلی کھلی رہیں۔ اُس وقت «اَللّٰهُ أَكْبَرُ» کہہ کر دونوں ہاتھ ناف کے نیچے باندھ لو، سیدھے ہاتھ کی ہتھیلی بائیں ہاتھ کی ہتھیلی کی پُشت پر رہے، اور انگوٹھے اور چُھنگلیا سے حلقے کے طور پر گٹّے کو پکڑ لو، اور باقی تین انگلیاں کلائی پر رہیں، اور نظر سجدے کی جگہ پر رہیں۔\nہاتھ باندھ کر آہستہ آہستہ ثنا پڑھو، پھر تعوّذ پھر تسمیہ پڑھ کر سورۂ فاتحہ پڑھو، جب سورۂ فاتحہ ختم کر لو تو آہستہ سے ”آمین“ کہو، پھر کوئی سورۃ یا کوئی بڑی ایک آیت یا چھوٹی تین آیتیں پڑھو (لیکن اگر تم امام کے پیچھے نماز پڑھ رہے ہو تو صرف ثنا پڑھ کر خاموش کھڑے رہو، تعوّذ اور تسمیہ اور سورۂ فاتحہ اور سورۃ کچھ نہ پڑھو)۔ قراءت صاف صاف اور صحیح صحیح پڑھو، جلدی نہ کرو۔\nپھر «اَللّٰهُ أَكْبَرُ» کہتے ہوئے رکوع میں جاؤ، انگلیوں کو کھول کر اُن سے گھٹنوں کو پکڑ لو، پیٹھ کو ایسا سیدھا کر لو کہ اگر اُس پر پانی کا پیالہ رکھ دیا جائے تو ٹھیک رکھا رہے، سر کو پیٹھ کی سیدھ میں رکھو، نہ اونچا کرو نہ نیچا رکھو، ہاتھ پسلیوں سے علاحدہ رہیں، اور پنڈلیاں سیدھی کھڑی رہیں۔ پھر رکوع کی تسبیح تین مرتبہ یا پانچ مرتبہ پڑھو۔ پھر تسمیع کہتے ہوئے سیدھے کھڑے ہو جاؤ، تحمید بھی پڑھ لو (امام صرف ”تسمیع“ پڑھے اور مقتدی صرف ”تحمید“ پڑھیں، اور منفرد ”تسمیع و تحمید“ دونوں پڑھے)۔\nپھر تکبیر کہتے ہوئے سجدے میں جاؤ: پہلے دونوں گھٹنے، پھر دونوں ہاتھ، پھر ناک، پھر پیشانی رکھو۔ چہرہ دونوں ہتھیلیوں کے درمیان اور انگوٹھے کان کے مقابل رہیں،\nہاتھوں کی انگلیاں مِلی رکھو؛ تاکہ سب کے سِرے قبلے کی طرف رہیں۔ کہنیاں پسلیوں سے اور پیٹ رانوں سے علاحدہ رہے؛ کہنیاں زمین پر نہ بچھاؤ۔ سجدے میں تین یا پانچ مرتبہ سجدے کی تسبیح کہو۔ پھر پہلے پیشانی، پھر ناک، پھر ہاتھ اٹھا کر تکبیر کہتے ہوئے اُٹھو اور سیدھے بیٹھ جاؤ۔ پھر تکبیر کہہ کر دوسرا سجدہ کرو۔\nپھر تکبیر کہتے ہوئے اُٹھو، اٹھنے میں پہلے پیشانی، پھر ناک، پھر ہاتھ، پھر گھٹنے اٹھا کر پنجوں کے بَل سیدھے کھڑے ہو جاؤ، اور کھڑے ہو کر ہاتھ باندھ لو، اور بسم اللہ اور سورۂ فاتحہ اور کوئی سورۃ پڑھو (امام کے پیچھے ہو تو کچھ نہ پڑھو، خاموش کھڑے رہو)۔ پھر اِسی قاعدے سے رکوع، قومہ، سجدہ، جلسہ، دوسرا سجدہ کرو۔\nدوسرے سجدے سے اٹھ کر بایاں پاؤں بچھا کر اُس پر بیٹھ جاؤ، سیدھا پاؤں کھڑا رکھو، دونوں پاؤں کی انگلیوں کے سِرے قبلے کی طرف رہیں، اور دونوں ہاتھ رانوں پر رکھو، اور «اَلتَّحِيَّاتُ» پڑھو، جب «أَشْهَدُ أَنْ لَا إِلٰهَ» پر پہنچو تو سیدھے ہاتھ کے انگوٹھے اور بیچ کی انگلی سے حلقہ باندھ لو اور چھنگلیا اور اُس کے پاس والی انگلی کو بند کر لو، اور کلمہ کی انگلی اٹھا کر اشارہ کرو، «لَا إِلٰهَ» پر انگلی اٹھاؤ اور «إِلَّا اللّٰهُ» پر جھُکا دو، اور اِسی طرح اخیر تک حلقہ باندھے رکھو۔ تشہّد ختم کر کے اگر دو رکعت والی نماز ہے تو درود شریف پڑھو، اُس کے بعد دعا پڑھو۔\nپھر پہلے دائیں طرف پھر بائیں طرف سلام پھیرو، دائیں طرف سلام پھیرتے وقت دائیں طرف منہ پھیرو، اور بائیں طرف سلام میں بائیں طرف منہ پھیرو۔ دائیں سلام میں دائیں طرف کے فرشتوں اور نمازیوں کی نیت کرو، اور بائیں سلام میں\nبائیں طرف کے فرشتوں اور نمازیوں کی نیت کرو، اور جس طرف امام ہو اُس طرف کے سلام میں امام کی بھی نیت کرو، اور امام دونوں سلاموں میں مقتدیوں کی نیت کرے۔\nاور اگر تین یا چار رکعت والی نماز ہے تو تشہّد کے بعد درود نہ پڑھو؛ بلکہ تکبیر کہتے ہوئے کھڑے ہو جاؤ، اور تیسری اور چوتھی رکعت اگر نمازِ فرض ہے تو اُس کے قاعدے سے، اور واجب یا سنت یا نفل ہے تو اُس کے قاعدے سے پوری کر کے سلام پھیر دو۔\nسلام کے بعد «اَللّٰهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ» اور «اَللّٰهُمَّ أَعِنِّيْ عَلٰى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ» پڑھو۔\nاور یہ دعا بھی مسنون ہے: «لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيْكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيْرٌ. اَللّٰهُمَّ لَا مَانِعَ لِمَا أَعْطَيْتَ، وَلَا مُعْطِيَ لِمَا مَنَعْتَ، وَلَا يَنْفَعُ ذَا الْجَدِّ مِنْكَ الْجَدُّ»①۔",
+          "ur": "جب نماز پڑھنے کا ارادہ کرو تو پہلے اپنا بدن حَدثِ اکبر اور حَدثِ اصغر اور ظاہری ناپاکی سے پاک کرلو، اور پاک کپڑے پہن کر پاک جگہ پر قبلے کی طرف منہ کرکے اِس طرح کھڑے ہو کہ دونوں قدموں کے درمیان چار اُنگل یا اُس کے قریب قریب فاصلہ رہے۔ پھر جو نماز پڑھنی ہے اُس کی نیت دل سے کرو، مثلاً یہ کہ فجر کی نمازِ فرض خدا کے واسطے پڑھتا ہوں، اور زبان سے بھی کہہ لو تو اچھا ہے۔ پھر دونوں ہاتھ\nکانوں تک اٹھاؤ، ہاتھوں کی ہتھیلیاں اور اُنگلیاں قبلہ رُخ رہیں، اور انگوٹھے کانوں کی لَو کے مقابل ہوں، اور اُنگلیاں کھلی کھلی رہیں۔ اُس وقت «اَللّٰهُ أَكْبَرُ» کہہ کر دونوں ہاتھ ناف کے نیچے باندھ لو، سیدھے ہاتھ کی ہتھیلی بائیں ہاتھ کی ہتھیلی کی پُشت پر رہے، اور انگوٹھے اور چُھنگلیا سے حلقے کے طور پر گٹّے کو پکڑ لو، اور باقی تین انگلیاں کلائی پر رہیں، اور نظر سجدے کی جگہ پر رہیں۔\nہاتھ باندھ کر آہستہ آہستہ ثنا پڑھو، پھر تعوّذ پھر تسمیہ پڑھ کر سورۂ فاتحہ پڑھو، جب سورۂ فاتحہ ختم کر لو تو آہستہ سے ”آمین“ کہو، پھر کوئی سورۃ یا کوئی بڑی ایک آیت یا چھوٹی تین آیتیں پڑھو (لیکن اگر تم امام کے پیچھے نماز پڑھ رہے ہو تو صرف ثنا پڑھ کر خاموش کھڑے رہو، تعوّذ اور تسمیہ اور سورۂ فاتحہ اور سورۃ کچھ نہ پڑھو)۔ قراءت صاف صاف اور صحیح صحیح پڑھو، جلدی نہ کرو۔\nپھر «اَللّٰهُ أَكْبَرُ» کہتے ہوئے رکوع میں جاؤ، انگلیوں کو کھول کر اُن سے گھٹنوں کو پکڑ لو، پیٹھ کو ایسا سیدھا کر لو کہ اگر اُس پر پانی کا پیالہ رکھ دیا جائے تو ٹھیک رکھا رہے، سر کو پیٹھ کی سیدھ میں رکھو، نہ اونچا کرو نہ نیچا رکھو، ہاتھ پسلیوں سے علاحدہ رہیں، اور پنڈلیاں سیدھی کھڑی رہیں۔ پھر رکوع کی تسبیح تین مرتبہ یا پانچ مرتبہ پڑھو۔ پھر تسمیع کہتے ہوئے سیدھے کھڑے ہو جاؤ، تحمید بھی پڑھ لو (امام صرف ”تسمیع“ پڑھے اور مقتدی صرف ”تحمید“ پڑھیں، اور منفرد ”تسمیع و تحمید“ دونوں پڑھے)۔\nپھر تکبیر کہتے ہوئے سجدے میں جاؤ: پہلے دونوں گھٹنے، پھر دونوں ہاتھ، پھر ناک، پھر پیشانی رکھو۔ چہرہ دونوں ہتھیلیوں کے درمیان اور انگوٹھے کان کے مقابل رہیں،\nہاتھوں کی انگلیاں مِلی رکھو؛ تاکہ سب کے سِرے قبلے کی طرف رہیں۔ کہنیاں پسلیوں سے اور پیٹ رانوں سے علاحدہ رہے؛ کہنیاں زمین پر نہ بچھاؤ۔ سجدے میں تین یا پانچ مرتبہ سجدے کی تسبیح کہو۔ پھر پہلے پیشانی، پھر ناک، پھر ہاتھ اٹھا کر تکبیر کہتے ہوئے اُٹھو اور سیدھے بیٹھ جاؤ۔ پھر تکبیر کہہ کر دوسرا سجدہ کرو۔\nپھر تکبیر کہتے ہوئے اُٹھو، اٹھنے میں پہلے پیشانی، پھر ناک، پھر ہاتھ، پھر گھٹنے اٹھا کر پنجوں کے بَل سیدھے کھڑے ہو جاؤ، اور کھڑے ہو کر ہاتھ باندھ لو، اور بسم اللہ اور سورۂ فاتحہ اور کوئی سورۃ پڑھو (امام کے پیچھے ہو تو کچھ نہ پڑھو، خاموش کھڑے رہو)۔ پھر اِسی قاعدے سے رکوع، قومہ، سجدہ، جلسہ، دوسرا سجدہ کرو۔\nدوسرے سجدے سے اٹھ کر بایاں پاؤں بچھا کر اُس پر بیٹھ جاؤ، سیدھا پاؤں کھڑا رکھو، دونوں پاؤں کی انگلیوں کے سِرے قبلے کی طرف رہیں، اور دونوں ہاتھ رانوں پر رکھو، اور «اَلتَّحِيَّاتُ» پڑھو، جب «أَشْهَدُ أَنْ لَاۤ إِلٰهَ» پر پہنچو تو سیدھے ہاتھ کے انگوٹھے اور بیچ کی انگلی سے حلقہ باندھ لو اور چھنگلیا اور اُس کے پاس والی انگلی کو بند کر لو، اور کلمہ کی انگلی اٹھا کر اشارہ کرو، «لَاۤ إِلٰهَ» پر انگلی اٹھاؤ اور «إِلَّا اللّٰهُ» پر جھُکا دو، اور اِسی طرح اخیر تک حلقہ باندھے رکھو۔ تشہّد ختم کر کے اگر دو رکعت والی نماز ہے تو درود شریف پڑھو، اُس کے بعد دعا پڑھو۔\nپھر پہلے دائیں طرف پھر بائیں طرف سلام پھیرو، دائیں طرف سلام پھیرتے وقت دائیں طرف منہ پھیرو، اور بائیں طرف سلام میں بائیں طرف منہ پھیرو۔ دائیں سلام میں دائیں طرف کے فرشتوں اور نمازیوں کی نیت کرو، اور بائیں سلام میں\nبائیں طرف کے فرشتوں اور نمازیوں کی نیت کرو، اور جس طرف امام ہو اُس طرف کے سلام میں امام کی بھی نیت کرو، اور امام دونوں سلاموں میں مقتدیوں کی نیت کرے۔\nاور اگر تین یا چار رکعت والی نماز ہے تو تشہّد کے بعد درود نہ پڑھو؛ بلکہ تکبیر کہتے ہوئے کھڑے ہو جاؤ، اور تیسری اور چوتھی رکعت اگر نمازِ فرض ہے تو اُس کے قاعدے سے، اور واجب یا سنت یا نفل ہے تو اُس کے قاعدے سے پوری کر کے سلام پھیر دو۔\nسلام کے بعد «اَللّٰهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ» اور «اَللّٰهُمَّ أَعِنِّيْ عَلٰى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ» پڑھو۔\nاور یہ دعا بھی مسنون ہے: «لَاۤ إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيْكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيْرٌ. اَللّٰهُمَّ لَا مَانِعَ لِمَا أَعْطَيْتَ، وَلَا مُعْطِيَ لِمَا مَنَعْتَ، وَلَا يَنْفَعُ ذَا الْجَدِّ مِنْكَ الْجَدُّ» (۱)۔",
           "en": "When you intend to perform prayer, first purify your body from major ritual impurity (hadath-e-akbar), minor ritual impurity (hadath-e-asghar), and outward filth; wear clean clothes, and stand in a clean place facing the Qiblah such that there is a gap of four fingers, or approximately that much, between both feet. Then make the intention in your heart for the prayer you are going to perform—for example, 'I am performing the Fard prayer of Fajr for the sake of Allah'—and it is good if you also say it verbally. Then both hands\nraise up to the ears, keeping the palms and fingers facing the Qiblah, the thumbs aligned with the earlobes, and the fingers naturally spread apart. At that moment, say 'Allahu Akbar' (Allah is the Greatest) and fold both hands below the navel: the palm of the right hand should rest on the back of the left hand, grip the wrist in a ring with the thumb and little finger, let the remaining three fingers rest along the forearm (wrist), and keep the gaze fixed on the place of prostration.\nAfter folding the hands, silently recite Thana, then Ta'awwudh, then Tasmiyah, and then recite Surah Al-Fatihah. When you finish Surah Al-Fatihah, say 'Amin' silently, and then recite any Surah, or one long ayah, or three short ayat (however, if you are praying behind an Imam, stand silently after reciting only Thana; do not recite Ta'awwudh, Tasmiyah, Surah Al-Fatihah, or any Surah). Recite the qira'at clearly and accurately; do not hurry.\nThen, saying 'Allahu Akbar', go into bowing (ruku'): spread the fingers and grasp the knees with them; straighten the back so level that if a bowl of water were placed upon it, it would remain steady; keep the head in line with the back—neither raised nor lowered; keep the arms apart from the sides (ribs), and keep the shins straight upright. Then recite the Tasbih of ruku' three or five times. Then rise upright saying Tasmi', and also recite Tahmid (the Imam recites only 'Tasmi'', the followers recite only 'Tahmid', and one praying alone recites both 'Tasmi' and Tahmid').\nThen, saying Takbir, go into prostration (sajdah): first place both knees, then both hands, then the nose, and then the forehead. The face should be between both palms and the thumbs aligned with the ears,\nkeep the fingers of the hands close together so that the tips of all of them face the Qiblah. Keep the elbows away from the ribs and the stomach away from the thighs; do not lay the elbows on the ground. In prostration, say the Tasbih of sajdah three or five times. Then lift first the forehead, then the nose, then the hands, rise while saying Takbir, and sit upright. Then say Takbir and perform the second prostration.\nThen rise while saying Takbir: while rising, lift first the forehead, then the nose, then the hands, and then the knees, rising straight up on the balls of the feet; upon standing, fold the hands, and recite Bismillah, Surah Al-Fatihah, and a Surah (if you are behind an Imam, do not recite anything; stand silently). Then, in the same manner, perform ruku', Qawmah, sajdah, Jalsah, and the second sajdah.\nAfter rising from the second prostration, spread the left foot and sit on it, keep the right foot upright, let the tips of the toes of both feet face the Qiblah, place both hands on the thighs, and recite 'At-Tahiyyat'. When you reach 'Ashhadu an la ilaha', form a ring with the thumb and middle finger of the right hand, close the little finger and the ring finger next to it, and point by raising the index finger (kalimah finger): raise the finger at 'La ilaha' and lower it at 'Illallah', and keep the ring formed in this manner until the end. Upon finishing Tashahhud, if it is a two-rak'ah prayer, recite Durood Sharif, and after it recite a supplication (du'a).\nThen turn and say Salam first to the right side and then to the left side: when saying Salam to the right, turn the face to the right, and in the left Salam, turn the face to the left. In the right Salam, make the intention for the angels and worshippers on the right side, and in the left Salam\nmake the intention for the angels and worshippers on the left side; and in the Salam toward whichever side the Imam is located, include the intention for the Imam as well, while the Imam should intend the followers (muqtadis) in both Salams.\nAnd if it is a three- or four-rak'ah prayer, do not recite Durood after Tashahhud; rather, stand up saying Takbir, and complete the third and fourth rak'ah according to the rule of Fard prayer if it is a Fard prayer, or according to the rule of Wajib, Sunnah, or Nafl if it is a Wajib, Sunnah, or Nafl prayer, and then conclude with Salam.\nAfter Salam, recite: 'Allahumma Antas-Salamu wa minkas-salamu, tabarakta ya Dhal-Jalali wal-Ikram' (O Allah, You are Peace and from You comes peace; Blessed are You, O Possessor of Majesty and Honor) and 'Allahumma a'inni 'ala dhikrika wa shukrika wa husni 'ibadatik' (O Allah, help me to remember You, give thanks to You, and worship You in the best manner).\nAnd this supplication is also Sunnah: 'La ilaha illallahu wahdahu la sharika lahu, lahul-mulku wa lahul-hamdu, wa huwa 'ala kulli shay'in qadir. Allahumma la mani'a lima a'tayta, wa la mu'tiya lima mana'ta, wa la yanfa'u dhal-jaddi minkal-jadd' (There is no deity worthy of worship except Allah alone, without partner; to Him belongs the dominion and to Him belongs all praise, and He is All-Powerful over everything. O Allah, none can withhold what You have given, none can give what You have withheld, and the fortune of a person of fortune cannot avail him against You).(1)"
         }
       ],
@@ -14125,7 +14125,7 @@ window.TALEEM_CURRICULUM = {
           "pdfPage": 180,
           "qUr": "تکبیرِ تشریق کیا ہے اور کتنی مرتبہ پڑھنی واجب ہے؟",
           "qEn": "What is the Takbir-e-Tashriq, and how many times is it Wajib to recite it?",
-          "aUr": "”تکبیرِ تشریق“ یہ ہے: «اَللّٰهُ أَكْبَرُ اَللّٰهُ أَكْبَرُ، لَا إِلٰهَ إِلَّا اللّٰهُ وَاللّٰهُ أَكْبَرُ، اَللّٰهُ أَكْبَرُ وَلِلّٰهِ الْحَمْدُ»؛ اور اِسے ہر فرض نماز کے بعد ایک مرتبہ پڑھنا واجب ہے۔",
+          "aUr": "”تکبیرِ تشریق“ یہ ہے: «اَللّٰهُ أَكْبَرُ اَللّٰهُ أَكْبَرُ، لَاۤ إِلٰهَ إِلَّا اللّٰهُ وَاللّٰهُ أَكْبَرُ، اَللّٰهُ أَكْبَرُ وَلِلّٰهِ الْحَمْدُ»؛ اور اِسے ہر فرض نماز کے بعد ایک مرتبہ پڑھنا واجب ہے۔",
           "aEn": "\"Takbir-e-Tashriq\" is: \"Allahu Akbar, Allahu Akbar, La ilaha illallahu wallahu Akbar, Allahu Akbar wa lillahil-hamd\" (Allah is the Greatest, Allah is the Greatest; there is no deity worthy of worship except Allah, and Allah is the Greatest; Allah is the Greatest, and all praise belongs to Allah); and it is Wajib to recite it once after every Fard prayer.",
           "arBlocks": [
             {
@@ -14814,7 +14814,7 @@ window.TALEEM_CURRICULUM = {
           "chapterUr": "چاند دیکھنے اور گواہی کا بیان",
           "chapterEn": "Moon Sighting and Testimony",
           "bookPage": 213,
-          "ur": "بلادِ قریبہ میں اختلافِ مطالع معتبر نہیں ہے، اور قریب کی حد یہ ہے کہ: اُس جگہ کی معتبر خبر کو مان لینے سے اپنے یہاں کا مہینہ ۲۹؍ دن سے کم یا ۳۰؍ دن سے زیادہ لازم نہ آتا ہو۔ (کتاب المسائل ۲ / ۱۲۳)",
+          "ur": "بلادِ قریبہ میں اختلافِ مطالع معتبر نہیں ہے، اور قریب کی حد یہ ہے کہ: اُس جگہ کی معتبر خبر کو مان لینے سے اپنے یہاں کا مہینہ ۲۹ دن سے کم یا ۳۰ دن سے زیادہ لازم نہ آتا ہو۔ (کتاب المسائل ۲ / ۱۲۳)",
           "en": "Differences in horizons (ikhtilaf-e-matali') are not taken into consideration between nearby regions, and the limit of proximity is that accepting the reliable sighting report from that place does not result in one's own local lunar month becoming less than 29 days or more than 30 days. (Kitab-ul-Masa'il, Vol. 2, p. 123)"
         }
       ],
@@ -16249,7 +16249,7 @@ window.TALEEM_CURRICULUM = {
           "pdfPage": 206,
           "qUr": "چاندی کا نصاب کیا ہے؟",
           "qEn": "What is the nisab of silver?",
-          "aUr": "چاندی کا نصاب ۵۴؍ تولے ۲؍ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
+          "aUr": "چاندی کا نصاب ۵۴ تولے ۲ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
           "aEn": "The nisab of silver is silver weighing 54 tolas and 2 mashas (1). (By \"tola\" is meant the weight of the British Indian silver rupee coin.)",
           "arBlocks": [],
           "pointsUr": [],
@@ -16281,7 +16281,7 @@ window.TALEEM_CURRICULUM = {
           "pdfPage": 207,
           "qUr": "سونے کا نصاب کیا ہے؟",
           "qEn": "What is the nisab of gold?",
-          "aUr": "سونے کا نصاب ۷؍ تولے ساڑھے آٹھ (۸½) ماشے سونا ہے (۱)، اِس کی زکوٰۃ دو ماشے ڈھائی رَتی سونا ہوئی۔",
+          "aUr": "سونے کا نصاب ۷ تولے ساڑھے آٹھ (۸½) ماشے سونا ہے (۱)، اِس کی زکوٰۃ دو ماشے ڈھائی رَتی سونا ہوئی۔",
           "aEn": "The nisab of gold is 7 tolas and eight and a half (8½) mashas of gold (1); its Zakah comes to two mashas and two and a half rattis of gold.",
           "arBlocks": [],
           "pointsUr": [],

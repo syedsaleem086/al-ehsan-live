@@ -473,7 +473,7 @@ window.TALEEM_QUIZZES = {
           "en": "He performed such noble deeds and demonstrated and disclosed such things (miracles and truths) as no one other than the prophets can demonstrate or tell."
         },
         {
-          "ur": "«سُبْحَانَ اللّٰهِ» ۳۳؍ بار، «اَلْحَمْدُ لِلّٰهِ» ۳۳؍ بار، «اَللّٰهُ أَكْبَرُ» ۳۴؍ بار پڑھنا چاہیے۔ اِس کا بہت بڑا ثواب ہے۔",
+          "ur": "«سُبْحَانَ اللّٰهِ» ۳۳ بار، «اَلْحَمْدُ لِلّٰهِ» ۳۳ بار، «اَللّٰهُ أَكْبَرُ» ۳۴ بار پڑھنا چاہیے۔ اِس کا بہت بڑا ثواب ہے۔",
           "en": "One should recite 'SubhanAllah' 33 times, 'Alhamdulillah' 33 times, and 'Allahu Akbar' 34 times. There is great reward for this."
         }
       ],
@@ -493,7 +493,7 @@ window.TALEEM_QUIZZES = {
       "qEn": "How is it known that the Noble Qur'an is the Book of Allah Almighty?",
       "opts": [
         {
-          "ur": "«سُبْحَانَ اللّٰهِ» ۳۳؍ بار، «اَلْحَمْدُ لِلّٰهِ» ۳۳؍ بار، «اَللّٰهُ أَكْبَرُ» ۳۴؍ بار پڑھنا چاہیے۔ اِس کا بہت بڑا ثواب ہے۔",
+          "ur": "«سُبْحَانَ اللّٰهِ» ۳۳ بار، «اَلْحَمْدُ لِلّٰهِ» ۳۳ بار، «اَللّٰهُ أَكْبَرُ» ۳۴ بار پڑھنا چاہیے۔ اِس کا بہت بڑا ثواب ہے۔",
           "en": "One should recite 'SubhanAllah' 33 times, 'Alhamdulillah' 33 times, and 'Allahu Akbar' 34 times. There is great reward for this."
         },
         {
@@ -793,7 +793,7 @@ window.TALEEM_QUIZZES = {
           "en": "He performed such noble deeds and demonstrated and disclosed such things (miracles and truths) as no one other than the prophets can demonstrate or tell."
         },
         {
-          "ur": "«سُبْحَانَ اللّٰهِ» ۳۳؍ بار، «اَلْحَمْدُ لِلّٰهِ» ۳۳؍ بار، «اَللّٰهُ أَكْبَرُ» ۳۴؍ بار پڑھنا چاہیے۔ اِس کا بہت بڑا ثواب ہے۔",
+          "ur": "«سُبْحَانَ اللّٰهِ» ۳۳ بار، «اَلْحَمْدُ لِلّٰهِ» ۳۳ بار، «اَللّٰهُ أَكْبَرُ» ۳۴ بار پڑھنا چاہیے۔ اِس کا بہت بڑا ثواب ہے۔",
           "en": "One should recite 'SubhanAllah' 33 times, 'Alhamdulillah' 33 times, and 'Allahu Akbar' 34 times. There is great reward for this."
         }
       ],
@@ -1293,7 +1293,7 @@ window.TALEEM_QUIZZES = {
       "qEn": "What is recited while counting on the fingers after salah?",
       "opts": [
         {
-          "ur": "«سُبْحَانَ اللّٰهِ» ۳۳؍ بار، «اَلْحَمْدُ لِلّٰهِ» ۳۳؍ بار، «اَللّٰهُ أَكْبَرُ» ۳۴؍ بار پڑھنا چاہیے۔ اِس کا بہت بڑا ثواب ہے۔",
+          "ur": "«سُبْحَانَ اللّٰهِ» ۳۳ بار، «اَلْحَمْدُ لِلّٰهِ» ۳۳ بار، «اَللّٰهُ أَكْبَرُ» ۳۴ بار پڑھنا چاہیے۔ اِس کا بہت بڑا ثواب ہے۔",
           "en": "One should recite 'SubhanAllah' 33 times, 'Alhamdulillah' 33 times, and 'Allahu Akbar' 34 times. There is great reward for this."
         },
         {
@@ -1310,7 +1310,7 @@ window.TALEEM_QUIZZES = {
         }
       ],
       "ans": 0,
-      "expUr": "«سُبْحَانَ اللّٰهِ» ۳۳؍ بار، «اَلْحَمْدُ لِلّٰهِ» ۳۳؍ بار، «اَللّٰهُ أَكْبَرُ» ۳۴؍ بار پڑھنا چاہیے۔ اِس کا بہت بڑا ثواب ہے۔",
+      "expUr": "«سُبْحَانَ اللّٰهِ» ۳۳ بار، «اَلْحَمْدُ لِلّٰهِ» ۳۳ بار، «اَللّٰهُ أَكْبَرُ» ۳۴ بار پڑھنا چاہیے۔ اِس کا بہت بڑا ثواب ہے۔",
       "expEn": "One should recite 'SubhanAllah' 33 times, 'Alhamdulillah' 33 times, and 'Allahu Akbar' 34 times. There is great reward for this."
     },
     {
@@ -5365,7 +5365,7 @@ window.TALEEM_QUIZZES = {
           "en": "The Adhan is Sunnah; however, because a distinctive glory and emblem of Islam is manifested through the Adhan, it is strongly emphasized."
         },
         {
-          "ur": "نہیں؛ کیوں کہ تحریمہ کے وقت فرض اور واجب نمازوں میں – جب کہ کوئی عذر نہ ہو – سیدھا کھڑا ہونا شرط ہے①۔",
+          "ur": "نہیں؛ کیوں کہ تحریمہ کے وقت فرض اور واجب نمازوں میں – جب کہ کوئی عذر نہ ہو – سیدھا کھڑا ہونا شرط ہے (۱)۔",
           "en": "No; because in Fard (obligatory) and Wajib (necessary) prayers — when there is no valid excuse — standing upright at the time of Tahrimah is a condition (Shart)."
         },
         {
@@ -7213,7 +7213,7 @@ window.TALEEM_QUIZZES = {
       "qEn": "If the Takbir-e-Tahrimah of a Fard (obligatory) prayer is uttered while stooped over, is it valid or not?",
       "opts": [
         {
-          "ur": "نہیں؛ کیوں کہ تحریمہ کے وقت فرض اور واجب نمازوں میں – جب کہ کوئی عذر نہ ہو – سیدھا کھڑا ہونا شرط ہے①۔",
+          "ur": "نہیں؛ کیوں کہ تحریمہ کے وقت فرض اور واجب نمازوں میں – جب کہ کوئی عذر نہ ہو – سیدھا کھڑا ہونا شرط ہے (۱)۔",
           "en": "No; because in Fard (obligatory) and Wajib (necessary) prayers — when there is no valid excuse — standing upright at the time of Tahrimah is a condition (Shart)."
         },
         {
@@ -7230,7 +7230,7 @@ window.TALEEM_QUIZZES = {
         }
       ],
       "ans": 0,
-      "expUr": "نہیں؛ کیوں کہ تحریمہ کے وقت فرض اور واجب نمازوں میں – جب کہ کوئی عذر نہ ہو – سیدھا کھڑا ہونا شرط ہے①۔",
+      "expUr": "نہیں؛ کیوں کہ تحریمہ کے وقت فرض اور واجب نمازوں میں – جب کہ کوئی عذر نہ ہو – سیدھا کھڑا ہونا شرط ہے (۱)۔",
       "expEn": "No; because in Fard (obligatory) and Wajib (necessary) prayers — when there is no valid excuse — standing upright at the time of Tahrimah is a condition (Shart)."
     },
     {
@@ -8537,7 +8537,7 @@ window.TALEEM_QUIZZES = {
           "en": "The appointed Imam is more deserving than that visiting outsider, even if the outsider is superior to the appointed Imam."
         },
         {
-          "ur": "چاندی کا نصاب ۵۴؍ تولے ۲؍ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
+          "ur": "چاندی کا نصاب ۵۴ تولے ۲ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
           "en": "The nisab of silver is silver weighing 54 tolas and 2 mashas (1). (By \"tola\" is meant the weight of the British Indian silver rupee coin.)"
         }
       ],
@@ -9325,11 +9325,11 @@ window.TALEEM_QUIZZES = {
       "qEn": "What is meant by the sun changing (mutaghayyir hona)?",
       "opts": [
         {
-          "ur": "سونے کا نصاب ۷؍ تولے ساڑھے آٹھ (۸½) ماشے سونا ہے (۱)، اِس کی زکوٰۃ دو ماشے ڈھائی رَتی سونا ہوئی۔",
+          "ur": "سونے کا نصاب ۷ تولے ساڑھے آٹھ (۸½) ماشے سونا ہے (۱)، اِس کی زکوٰۃ دو ماشے ڈھائی رَتی سونا ہوئی۔",
           "en": "The nisab of gold is 7 tolas and eight and a half (8½) mashas of gold (1); its Zakah comes to two mashas and two and a half rattis of gold."
         },
         {
-          "ur": "چاندی کا نصاب ۵۴؍ تولے ۲؍ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
+          "ur": "چاندی کا نصاب ۵۴ تولے ۲ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
           "en": "The nisab of silver is silver weighing 54 tolas and 2 mashas (1). (By \"tola\" is meant the weight of the British Indian silver rupee coin.)"
         },
         {
@@ -10737,7 +10737,7 @@ window.TALEEM_QUIZZES = {
           "en": "If one recites or hears a particular verse of prostration two or more times in a single sitting (majlis), only one prostration becomes necessary (wajib)."
         },
         {
-          "ur": "چاندی کا نصاب ۵۴؍ تولے ۲؍ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
+          "ur": "چاندی کا نصاب ۵۴ تولے ۲ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
           "en": "The nisab of silver is silver weighing 54 tolas and 2 mashas (1). (By \"tola\" is meant the weight of the British Indian silver rupee coin.)"
         },
         {
@@ -11417,7 +11417,7 @@ window.TALEEM_QUIZZES = {
           "en": "If one recites or hears a particular verse of prostration two or more times in a single sitting (majlis), only one prostration becomes necessary (wajib)."
         },
         {
-          "ur": "چاندی کا نصاب ۵۴؍ تولے ۲؍ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
+          "ur": "چاندی کا نصاب ۵۴ تولے ۲ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
           "en": "The nisab of silver is silver weighing 54 tolas and 2 mashas (1). (By \"tola\" is meant the weight of the British Indian silver rupee coin.)"
         }
       ],
@@ -12113,7 +12113,7 @@ window.TALEEM_QUIZZES = {
           "en": "Making it up (qada) is obligatory (wajib), because a voluntary (nafl) prayer and a voluntary (nafl) fast become obligatory (wajib) once commenced."
         },
         {
-          "ur": "چاندی کا نصاب ۵۴؍ تولے ۲؍ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
+          "ur": "چاندی کا نصاب ۵۴ تولے ۲ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
           "en": "The nisab of silver is silver weighing 54 tolas and 2 mashas (1). (By \"tola\" is meant the weight of the British Indian silver rupee coin.)"
         },
         {
@@ -12269,7 +12269,7 @@ window.TALEEM_QUIZZES = {
       "qEn": "What is the nisab of silver?",
       "opts": [
         {
-          "ur": "چاندی کا نصاب ۵۴؍ تولے ۲؍ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
+          "ur": "چاندی کا نصاب ۵۴ تولے ۲ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
           "en": "The nisab of silver is silver weighing 54 tolas and 2 mashas (1). (By \"tola\" is meant the weight of the British Indian silver rupee coin.)"
         },
         {
@@ -12286,7 +12286,7 @@ window.TALEEM_QUIZZES = {
         }
       ],
       "ans": 0,
-      "expUr": "چاندی کا نصاب ۵۴؍ تولے ۲؍ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
+      "expUr": "چاندی کا نصاب ۵۴ تولے ۲ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
       "expEn": "The nisab of silver is silver weighing 54 tolas and 2 mashas (1). (By \"tola\" is meant the weight of the British Indian silver rupee coin.)"
     },
     {
@@ -12337,7 +12337,7 @@ window.TALEEM_QUIZZES = {
           "en": "(1) Going (to the Eid prayer) while reciting the Takbir aloud along the way. (2) Not eating anything before the prayer. (3) The Takbirat-e-Tashriq being Wajib (obligatory)."
         },
         {
-          "ur": "سونے کا نصاب ۷؍ تولے ساڑھے آٹھ (۸½) ماشے سونا ہے (۱)، اِس کی زکوٰۃ دو ماشے ڈھائی رَتی سونا ہوئی۔",
+          "ur": "سونے کا نصاب ۷ تولے ساڑھے آٹھ (۸½) ماشے سونا ہے (۱)، اِس کی زکوٰۃ دو ماشے ڈھائی رَتی سونا ہوئی۔",
           "en": "The nisab of gold is 7 tolas and eight and a half (8½) mashas of gold (1); its Zakah comes to two mashas and two and a half rattis of gold."
         },
         {
@@ -12350,7 +12350,7 @@ window.TALEEM_QUIZZES = {
         }
       ],
       "ans": 1,
-      "expUr": "سونے کا نصاب ۷؍ تولے ساڑھے آٹھ (۸½) ماشے سونا ہے (۱)، اِس کی زکوٰۃ دو ماشے ڈھائی رَتی سونا ہوئی۔",
+      "expUr": "سونے کا نصاب ۷ تولے ساڑھے آٹھ (۸½) ماشے سونا ہے (۱)، اِس کی زکوٰۃ دو ماشے ڈھائی رَتی سونا ہوئی۔",
       "expEn": "The nisab of gold is 7 tolas and eight and a half (8½) mashas of gold (1); its Zakah comes to two mashas and two and a half rattis of gold."
     },
     {
@@ -12909,7 +12909,7 @@ window.TALEEM_QUIZZES = {
       "qEn": "Should one person's Sadaqah al-Fitr be given to a single poor person, or is it also permissible to give it little by little to several poor people?",
       "opts": [
         {
-          "ur": "چاندی کا نصاب ۵۴؍ تولے ۲؍ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
+          "ur": "چاندی کا نصاب ۵۴ تولے ۲ ماشے بھر وزن کی چاندی ہے (۱)۔ (تولہ سے انگریزی روپیے کا وزن مراد ہے۔)",
           "en": "The nisab of silver is silver weighing 54 tolas and 2 mashas (1). (By \"tola\" is meant the weight of the British Indian silver rupee coin.)"
         },
         {

@@ -13,7 +13,7 @@
 'use strict';
 
 const SW_VERSION = '4.0.0';
-const CORE_CACHE = 'al-ehsan-core-v6-20261227-r11';
+const CORE_CACHE = 'al-ehsan-core-v6-20261228-r13';
 const FONTS_CACHE = 'al-ehsan-fonts-v4';
 const DATA_CACHE = 'al-ehsan-data-v4';
 const AUDIO_CACHE = 'al-ehsan-audio-v3';
@@ -134,7 +134,7 @@ const PRECACHE_AUDIO = [
 
 function waitUntilSafe(event, promise) {
   if (event && typeof event.waitUntil === 'function' && promise) {
-    event.waitUntil(Promise.resolve(promise).catch(() => {}));
+    event.waitUntil(Promise.resolve(promise).catch(() => { }));
   }
 }
 
@@ -267,7 +267,7 @@ function getScopePath() {
     if (self.registration && self.registration.scope) {
       return new URL(self.registration.scope).pathname;
     }
-  } catch (_) {}
+  } catch (_) { }
   try {
     return new URL('./', self.location.href).pathname;
   } catch (_) {
@@ -355,16 +355,16 @@ async function trimAudioCache(cache, maxEntries) {
     if (keys.length <= maxEntries) return;
     const excess = keys.length - maxEntries;
     await Promise.all(keys.slice(0, excess).map((k) => cache.delete(k)));
-  } catch (_) {}
+  } catch (_) { }
 }
 
 async function putAudioSafe(cache, key, res) {
   const primary = res.clone();
   const retryCopy = res.clone();
   try {
-    await cache.delete(key).catch(() => {});
+    await cache.delete(key).catch(() => { });
     await cache.put(key, primary);
-    if (retryCopy.body) retryCopy.body.cancel().catch(() => {});
+    if (retryCopy.body) retryCopy.body.cancel().catch(() => { });
     const shouldTrim = (audioPutCount % 25 === 0);
     audioPutCount++;
     if (shouldTrim) await trimAudioCache(cache, MAX_AUDIO_ENTRIES);
@@ -379,10 +379,10 @@ async function putAudioSafe(cache, key, res) {
         await cache.put(key, retryCopy);
         await trimAudioCache(cache, MAX_AUDIO_ENTRIES);
       } catch (_) {
-        if (retryCopy.body) retryCopy.body.cancel().catch(() => {});
+        if (retryCopy.body) retryCopy.body.cancel().catch(() => { });
       }
     } else if (retryCopy.body) {
-      retryCopy.body.cancel().catch(() => {});
+      retryCopy.body.cancel().catch(() => { });
     }
   }
 }
@@ -452,7 +452,7 @@ async function handleAudioRequest(event, request, url, sameOrigin) {
         cached = packHit;
         cachedFrom = packCache;
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   if (cached && cached.type !== 'opaque' && cached.status === 200) {
@@ -586,7 +586,7 @@ async function networkFirstAsset(event, request, cacheName, pathname) {
       const packCache = await caches.open(OFFLINE_PACKS_CACHE);
       const packHit = await packCache.match(request, { ignoreVary: true });
       if (packHit) return await cleanResponse(packHit);
-    } catch (_) {}
+    } catch (_) { }
     return new Response('', { status: 504, statusText: 'Gateway Timeout' });
   }
 }
@@ -598,13 +598,13 @@ async function cacheFirstWithRefresh(event, request, cacheName, pathname, timeou
     try {
       const packCache = await caches.open(OFFLINE_PACKS_CACHE);
       cached = await packCache.match(request, { ignoreVary: true });
-    } catch (_) {}
+    } catch (_) { }
   }
   if (!cached && cacheName !== CORE_CACHE) {
     try {
       const coreCache = await caches.open(CORE_CACHE);
       cached = await coreCache.match(request, { ignoreVary: true });
-    } catch (_) {}
+    } catch (_) { }
   }
 
   const refreshOp = fetchWithTimeout(
@@ -617,7 +617,7 @@ async function cacheFirstWithRefresh(event, request, cacheName, pathname, timeou
       const isBasicNet = netRes.type === 'basic';
       const clean = await cleanResponse(netRes);
       if (isBasicNet && isCacheableResponse(clean, pathname, false)) {
-        await cache.put(request, clean.clone()).catch(() => {});
+        await cache.put(request, clean.clone()).catch(() => { });
         return clean;
       }
       return isCacheableResponse(clean, pathname, false) ? clean : null;

@@ -151,7 +151,7 @@
   }
 
   function decodeWord(slots, prevWordPhon, nextSlots, isFirstInClause, isLastInClause, waqfEnd) {
-    // Delete Sifr Mustadeer silent letters (Takhti 25: اَفَا۟ئِنْ -> اَفَئِنْ)
+    // Delete Sifr Mustadeer silent letters (Takhti 25: اَفَاۡئِنْ -> اَفَئِنْ)
     const active = slots.filter(function (s) { return !s.sifr; });
     if (!active.length) return '';
 
@@ -318,7 +318,7 @@
     const raw = String(ar).trim();
     if (!raw) return '';
 
-    const cleanRaw = raw.replace(/[○❖•۔؍؀؎؂()[\]۱-۹0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const cleanRaw = raw.replace(/[○❖•۔\u060D؀؎؂()[\]۱-۹0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
     if (!cleanRaw) return '';
 
     // Exact Muqatta'at & Waqf sign lookups
@@ -350,7 +350,7 @@
     const outClauses = [];
 
     for (let ci = 0; ci < clauses.length; ci++) {
-      const cText = clauses[ci].replace(/[○❖•۔؍؀؎؂()[\]۱-۹0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+      const cText = clauses[ci].replace(/[○❖•۔\u060D؀؎؂()[\]۱-۹0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
       if (!cText) continue;
       const toks = cText.split(/\s+/).filter(Boolean);
       const filtered = [];
