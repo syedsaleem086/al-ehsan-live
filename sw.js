@@ -1,22 +1,20 @@
 /**
- * Al-Ehsan Service Worker (v3.0.0)
- * Zero-staleness offline-first PWA architecture for Al-Ehsan Islamic Sanctuary.
- * - Precaches canonical './' (never './index.html') and core assets into CORE_CACHE.
- * - Precaches fast .woff2 fonts directly into FONTS_CACHE (zero offline font cache miss).
- * - Precaches core local audio/*.mp3 clips into AUDIO_CACHE.
+ * Al-Ehsan Service Worker (v4.0.0)
+ * Hardened offline-first PWA architecture for Al-Ehsan Islamic Sanctuary + Noorani Qaida.
+ * - Strict atomic CORE_ASSETS install (aborts on Lie-Fi instead of activating a broken cache).
  * - Preserves user-downloaded OFFLINE_PACKS_CACHE across SW upgrades.
- * - Network-First (3.5s AbortController timeout, cache: 'no-cache') for HTML, CSS, JS,
- *   top-level data/*.js, manifest.json, and icons/* with instant offline fallback.
- * - Prevents privacy.html cache poisoning: only root paths cache under './'.
- * - Cache-First with background refresh for FONTS_CACHE and DATA_CACHE (surahs/tafsir/topics/art).
- * - Bounded AUDIO_CACHE (max 200 entries) with LRU eviction and QuotaExceededError safety.
- * - Strips redirected responses via cleanResponse() for Safari and Cloudflare 308 safety.
+ * - Dedicated navigation routing for root './', './noorani-qaida/', and './privacy.html'.
+ * - Audio magic-byte validation (rejects HTML/JSON captive portals) + Blob.slice() RFC 9110 Range (206/416).
+ * - Bounded AUDIO_CACHE (max 2500 entries) with LRU eviction and QuotaExceededError safety.
+ * - Bypasses /api/, /cdn-cgi/, and binary downloads (.apk, .aab, .ipa, .zip, .pdf).
+ * - Supports SKIP_WAITING, CLEAR_CACHES, and GET_CACHE_INFO messages.
  */
 
 'use strict';
 
-const CORE_CACHE = 'al-ehsan-core-v5-20261226-r2';
-const FONTS_CACHE = 'al-ehsan-fonts-v3';
+const SW_VERSION = '4.0.0';
+const CORE_CACHE = 'al-ehsan-core-v6-20261227-r11';
+const FONTS_CACHE = 'al-ehsan-fonts-v4';
 const DATA_CACHE = 'al-ehsan-data-v4';
 const AUDIO_CACHE = 'al-ehsan-audio-v3';
 const OFFLINE_PACKS_CACHE = 'al-ehsan-offline-packs-v1';
@@ -26,22 +24,30 @@ const NETWORK_TIMEOUT_MS = 3500;
 const INSTALL_TIMEOUT_MS = 15000;
 const DATA_REFRESH_TIMEOUT_MS = 8000;
 const FONT_REFRESH_TIMEOUT_MS = 35000;
-const MAX_AUDIO_ENTRIES = 200;
+const MAX_AUDIO_ENTRIES = 2500;
+
+let audioPutCount = 1;
 
 const AUDIO_HOSTS = new Set([
   'everyayah.com',
+  'www.everyayah.com',
   'verses.quran.foundation',
   'cdn.islamic.network',
   'mirrors.quranicaudio.com',
+  'audios.quranwbw.com',
   'verses.quran.com'
 ]);
 
+// Strict atomic shell assets (never './index.html', which Cloudflare Pages 308-redirects to '/')
 const CORE_ASSETS = [
   './',
   './privacy.html',
   './manifest.json',
   './al_ehsan.css',
+  './al_ehsan_search.css',
   './al_ehsan_app.js',
+  './js/al_ehsan_search_engine.js',
+  './js/mod_search.js',
   './js/mod_quran.js',
   './js/al_ehsan_wazifa_studio.js',
   './js/al_ehsan_wazifa_studio.css',
@@ -50,19 +56,7 @@ const CORE_ASSETS = [
   './js/al_ehsan_help.js',
   './js/al_ehsan_help.css',
   './js/al_ehsan_reporter.js',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-192-maskable.png',
-  './icons/icon-512-maskable.png',
-  './icons/apple-touch-icon-180.png',
-  './icons/apple-touch-icon-167.png',
-  './icons/apple-touch-icon-152.png',
-  './icons/jamia_logo_emblem_dark.png',
-  './icons/jamia_logo_emblem_white.png',
-  './icons/help_hero_sanctuary.webp',
-  './icons/help_reading_modes.webp',
-  './icons/help_wazifa_worship.webp',
-  './icons/help_hifz_study.webp',
+  './data/search_worker.js',
   './data/quran_meta.js',
   './data/qaris_80.js',
   './data/mushaf15_indopak.js',
@@ -78,13 +72,45 @@ const CORE_ASSETS = [
   './data/taleem_duas.js',
   './data/qaida_pages.js',
   './data/qaida_curriculum.js',
+  './data/qaida_phonetic.js',
+  './data/qaida_videos.js',
   './data/ae_fiqh_supplements.js',
   './data/taleem_audio_map.js',
   './data/taleem_guides.js',
   './data/qaida_audio_map.js',
   './data/salah_flight_map.js',
+  './art/lataif_torso.webp',
+  './noorani-qaida/',
+  './noorani-qaida/qaida_app.css',
+  './noorani-qaida/qaida_app.js'
+];
+
+// Best-effort secondary assets & icons precached into CORE_CACHE without aborting strict install
+const OPTIONAL_CORE_ASSETS = [
+  './noorani-qaida/data/nq_reporter.js',
+  './noorani-qaida/icons/icon-72.webp',
+  './noorani-qaida/icons/icon-192.png',
+  './noorani-qaida/icons/favicon-32.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-192-maskable.png',
+  './icons/icon-512-maskable.png',
+  './icons/apple-touch-icon-180.png',
+  './icons/apple-touch-icon-167.png',
+  './icons/apple-touch-icon-152.png',
+  './icons/jamia_logo_emblem_dark.png',
+  './icons/jamia_logo_emblem_white.png',
+  './icons/help_hero_sanctuary.webp',
+  './icons/help_reading_modes.webp',
+  './icons/help_wazifa_worship.webp',
+  './icons/help_hifz_study.webp',
   './art/taleem/world_wudu.webp',
-  './art/qaida_hero.webp'
+  './art/qaida_hero.webp',
+  './docs/Mamulat-Card-Shajra-Tayyiba-EN-UR.pdf',
+  './art/mamulat_card/en_wazaif.webp',
+  './art/mamulat_card/en_shajra.webp',
+  './art/mamulat_card/ur_wazaif.webp',
+  './art/mamulat_card/ur_shajra.webp'
 ];
 
 // Fast .woff2 fonts precached directly into FONTS_CACHE (5.5MB JameelNooriNastaleeq.woff2 caches lazily)
@@ -108,7 +134,7 @@ const PRECACHE_AUDIO = [
 
 function waitUntilSafe(event, promise) {
   if (event && typeof event.waitUntil === 'function' && promise) {
-    event.waitUntil(Promise.resolve(promise).catch(() => { }));
+    event.waitUntil(Promise.resolve(promise).catch(() => {}));
   }
 }
 
@@ -123,6 +149,32 @@ async function fetchWithTimeout(input, init, timeoutMs) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Bare fetch without init dict so Safari no-cors Range probes never throw or strip Range
+function fetchBareWithTimeout(request, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const tid = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        reject(new Error('Fetch timed out'));
+      }
+    }, timeoutMs);
+    fetch(request).then((res) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(tid);
+        resolve(res);
+      }
+    }).catch((err) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(tid);
+        reject(err);
+      }
+    });
+  });
 }
 
 async function cleanResponse(res) {
@@ -145,12 +197,22 @@ async function cleanResponse(res) {
   });
 }
 
+function isSameOriginResponse(res) {
+  if (!res || !res.url) return true;
+  try {
+    return new URL(res.url, self.location.origin).origin === self.location.origin;
+  } catch (_) {
+    return false;
+  }
+}
+
 function isCacheableResponse(res, pathname, expectHtml) {
   if (!res || res.status !== 200) return false;
   if (res.type !== 'basic' && res.type !== 'cors' && res.type !== 'default') return false;
+  if (res.redirected && !(expectHtml && isSameOriginResponse(res))) return false;
   const ct = (res.headers.get('content-type') || '').toLowerCase();
-  const lowerPath = String(pathname || '').toLowerCase();
-  if (expectHtml || lowerPath.endsWith('/') || lowerPath.endsWith('.html') || lowerPath.endsWith('.htm')) {
+  const lowerPath = String(pathname || '').split('?')[0].toLowerCase();
+  if (expectHtml || lowerPath === '.' || lowerPath === './' || lowerPath.endsWith('/') || lowerPath.endsWith('.html') || lowerPath.endsWith('.htm')) {
     return ct === '' || ct.indexOf('text/html') !== -1;
   }
   if (ct.indexOf('text/html') !== -1 || ct.indexOf('application/xhtml') !== -1) {
@@ -168,12 +230,44 @@ function isCacheableResponse(res, pathname, expectHtml) {
   return true;
 }
 
+function resolveAudioContentType(urlPath, headerCt) {
+  const ct = String(headerCt || '').split(';')[0].trim().toLowerCase();
+  if (ct.startsWith('audio/')) return ct;
+  if (String(urlPath || '').toLowerCase().endsWith('.ogg')) return 'audio/ogg';
+  return 'audio/mpeg';
+}
+
+function isValidAudioBytes(u, totalLen) {
+  if (!u || u.length < 4 || totalLen < 500 || totalLen > 20 * 1024 * 1024) return false;
+  let i = 0;
+  while (i < u.length && (u[i] === 0x00 || u[i] === 0x20 || u[i] === 0x09 || u[i] === 0x0a || u[i] === 0x0d)) i++;
+  if (i < u.length && (u[i] === 0x3c || u[i] === 0x7b || u[i] === 0x5b)) return false; // '<', '{', '['
+  if (u.length >= 3 && u[0] === 0x49 && u[1] === 0x44 && u[2] === 0x33) return true; // ID3
+  if (u.length >= 4 && u[0] === 0x4f && u[1] === 0x67 && u[2] === 0x67 && u[3] === 0x53) return true; // OggS
+  for (let j = 0; j < u.length - 1; j++) {
+    if (u[j] === 0xff && (u[j + 1] & 0xe0) === 0xe0) return true; // MPEG sync
+  }
+  return false;
+}
+
+async function isValidAudioBlob(blob) {
+  if (!blob || blob.size < 500 || blob.size > 20 * 1024 * 1024) return false;
+  const t = (blob.type || '').toLowerCase();
+  if (t.includes('text/') || t.includes('html') || t.includes('xml') || t.includes('json')) return false;
+  try {
+    const ab = await blob.slice(0, 64).arrayBuffer();
+    return isValidAudioBytes(new Uint8Array(ab), blob.size);
+  } catch (_) {
+    return false;
+  }
+}
+
 function getScopePath() {
   try {
     if (self.registration && self.registration.scope) {
       return new URL(self.registration.scope).pathname;
     }
-  } catch (_) { }
+  } catch (_) {}
   try {
     return new URL('./', self.location.href).pathname;
   } catch (_) {
@@ -193,6 +287,51 @@ function isRootPathname(pathname) {
   );
 }
 
+function isQaidaNavPathname(pathname) {
+  const scopePath = getScopePath();
+  const qaidaBase = scopePath + 'noorani-qaida';
+  return (
+    pathname === qaidaBase ||
+    pathname === qaidaBase + '/' ||
+    pathname === qaidaBase + '/index.html' ||
+    /\/noorani-qaida(?:\/(?:index\.html)?)?$/i.test(pathname)
+  );
+}
+
+async function cacheMissingBatch(targetCache, urls, forceRefresh, strict, validateAudio) {
+  const BATCH = 6;
+  for (let i = 0; i < urls.length; i += BATCH) {
+    const chunk = urls.slice(i, i + BATCH);
+    const results = await Promise.allSettled(chunk.map(async (assetUrl) => {
+      if (!forceRefresh) {
+        const hit = await targetCache.match(assetUrl, { ignoreVary: true });
+        if (hit) return;
+      }
+      const res = await fetchWithTimeout(
+        assetUrl,
+        { cache: 'reload', credentials: 'same-origin' },
+        INSTALL_TIMEOUT_MS
+      );
+      const expectHtml = assetUrl === './' || assetUrl.endsWith('/') || assetUrl.endsWith('.html');
+      if (!isCacheableResponse(res, assetUrl, expectHtml)) {
+        throw new Error('Invalid precache response for ' + assetUrl);
+      }
+      const clean = await cleanResponse(res);
+      if (validateAudio) {
+        const blob = await clean.clone().blob();
+        if (!(await isValidAudioBlob(blob))) {
+          throw new Error('Invalid audio payload for ' + assetUrl);
+        }
+      }
+      await targetCache.put(assetUrl, clean);
+    }));
+    if (strict) {
+      const failed = results.find((r) => r.status === 'rejected');
+      if (failed) throw failed.reason;
+    }
+  }
+}
+
 async function precacheOnInstall() {
   const [coreCache, fontsCache, audioCache] = await Promise.all([
     caches.open(CORE_CACHE),
@@ -200,59 +339,14 @@ async function precacheOnInstall() {
     caches.open(AUDIO_CACHE)
   ]);
 
-  const coreJob = Promise.allSettled(
-    CORE_ASSETS.map(async (url) => {
-      try {
-        const res = await fetchWithTimeout(
-          url,
-          { cache: 'reload', credentials: 'same-origin' },
-          INSTALL_TIMEOUT_MS
-        );
-        if (!res || !res.ok || res.type !== 'basic') return;
-        const clean = await cleanResponse(res);
-        const expectHtml = url === './' || url.endsWith('.html');
-        if (isCacheableResponse(clean, url, expectHtml)) {
-          await coreCache.put(url, clean);
-        }
-      } catch (_) { }
-    })
-  );
-
-  const fontJob = Promise.allSettled(
-    PRECACHE_FONTS.map(async (fontUrl) => {
-      try {
-        const res = await fetchWithTimeout(
-          fontUrl,
-          { cache: 'reload', credentials: 'same-origin' },
-          INSTALL_TIMEOUT_MS
-        );
-        if (!res || !res.ok) return;
-        const clean = await cleanResponse(res);
-        if (isCacheableResponse(clean, fontUrl, false)) {
-          await fontsCache.put(fontUrl, clean);
-        }
-      } catch (_) { }
-    })
-  );
-
-  const audioJob = Promise.allSettled(
-    PRECACHE_AUDIO.map(async (audioUrl) => {
-      try {
-        const res = await fetchWithTimeout(
-          audioUrl,
-          { cache: 'reload', credentials: 'same-origin' },
-          INSTALL_TIMEOUT_MS
-        );
-        if (!res || !res.ok) return;
-        const clean = await cleanResponse(res);
-        if (isCacheableResponse(clean, audioUrl, false)) {
-          await audioCache.put(audioUrl, clean);
-        }
-      } catch (_) { }
-    })
-  );
-
-  await Promise.all([coreJob, fontJob, audioJob]);
+  // Strict atomic shell precache: abort install on any failure so existing healthy SW stays active!
+  await cacheMissingBatch(coreCache, CORE_ASSETS, true, true, false);
+  // Best-effort secondary assets, fast fonts & bundled audio clips
+  await Promise.all([
+    cacheMissingBatch(coreCache, OPTIONAL_CORE_ASSETS, true, false, false),
+    cacheMissingBatch(fontsCache, PRECACHE_FONTS, false, false, false),
+    cacheMissingBatch(audioCache, PRECACHE_AUDIO, false, false, true)
+  ]);
 }
 
 async function trimAudioCache(cache, maxEntries) {
@@ -260,29 +354,20 @@ async function trimAudioCache(cache, maxEntries) {
     const keys = await cache.keys();
     if (keys.length <= maxEntries) return;
     const excess = keys.length - maxEntries;
-    for (let i = 0; i < excess; i++) {
-      await cache.delete(keys[i]);
-    }
-  } catch (_) { }
-}
-
-async function touchAudioLru(cache, key, res) {
-  try {
-    const copy = res.clone();
-    await cache.delete(key);
-    await cache.put(key, copy);
-    await trimAudioCache(cache, MAX_AUDIO_ENTRIES);
-  } catch (_) { }
+    await Promise.all(keys.slice(0, excess).map((k) => cache.delete(k)));
+  } catch (_) {}
 }
 
 async function putAudioSafe(cache, key, res) {
   const primary = res.clone();
   const retryCopy = res.clone();
   try {
-    await cache.delete(key).catch(() => { });
+    await cache.delete(key).catch(() => {});
     await cache.put(key, primary);
-    if (retryCopy.body) retryCopy.body.cancel().catch(() => { });
-    await trimAudioCache(cache, MAX_AUDIO_ENTRIES);
+    if (retryCopy.body) retryCopy.body.cancel().catch(() => {});
+    const shouldTrim = (audioPutCount % 25 === 0);
+    audioPutCount++;
+    if (shouldTrim) await trimAudioCache(cache, MAX_AUDIO_ENTRIES);
   } catch (err) {
     if (err && (err.name === 'QuotaExceededError' || err.code === 22)) {
       try {
@@ -294,44 +379,133 @@ async function putAudioSafe(cache, key, res) {
         await cache.put(key, retryCopy);
         await trimAudioCache(cache, MAX_AUDIO_ENTRIES);
       } catch (_) {
-        if (retryCopy.body) retryCopy.body.cancel().catch(() => { });
+        if (retryCopy.body) retryCopy.body.cancel().catch(() => {});
       }
     } else if (retryCopy.body) {
-      retryCopy.body.cancel().catch(() => { });
+      retryCopy.body.cancel().catch(() => {});
     }
   }
 }
 
-async function handleAudioCacheFirst(event, request, sameOrigin, pathname) {
-  const cache = await caches.open(AUDIO_CACHE);
-  const hit = await cache.match(request, { ignoreVary: true });
-  if (hit) {
-    waitUntilSafe(event, touchAudioLru(cache, request, hit));
-    return hit;
+async function serveAudioBlobWithRange(blob, rangeHdr, contentType) {
+  const totalLen = blob.size;
+  if (!rangeHdr) {
+    return new Response(blob, {
+      status: 200,
+      headers: {
+        'Content-Type': contentType,
+        'Content-Length': String(totalLen),
+        'Accept-Ranges': 'bytes',
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Expose-Headers': 'Content-Range, Content-Length, Accept-Ranges'
+      }
+    });
   }
-  if (sameOrigin) {
+  const bytes = rangeHdr.replace(/bytes=/i, '').trim().split('-');
+  let start = 0;
+  let end = totalLen - 1;
+  if (bytes[0] === '' && bytes[1]) {
+    const suffix = parseInt(bytes[1], 10) || 0;
+    if (suffix <= 0) {
+      return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + totalLen } });
+    }
+    start = Math.max(0, totalLen - suffix);
+    end = totalLen - 1;
+  } else {
+    const parsedStart = parseInt(bytes[0], 10);
+    if (isNaN(parsedStart) || parsedStart < 0 || parsedStart >= totalLen) {
+      return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + totalLen } });
+    }
+    start = parsedStart;
+    const parsedEnd = bytes[1] ? parseInt(bytes[1], 10) : totalLen - 1;
+    end = Math.min(totalLen - 1, isNaN(parsedEnd) ? totalLen - 1 : parsedEnd);
+    if (end < start) {
+      return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + totalLen } });
+    }
+  }
+  const sliced = blob.slice(start, end + 1, contentType);
+  return new Response(sliced, {
+    status: 206,
+    statusText: 'Partial Content',
+    headers: {
+      'Content-Type': contentType,
+      'Content-Range': 'bytes ' + start + '-' + end + '/' + totalLen,
+      'Content-Length': String(sliced.size),
+      'Accept-Ranges': 'bytes',
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Expose-Headers': 'Content-Range, Content-Length, Accept-Ranges'
+    }
+  });
+}
+
+async function handleAudioRequest(event, request, url, sameOrigin) {
+  const audioCache = await caches.open(AUDIO_CACHE);
+  const urlKey = url.href;
+  let cached = await audioCache.match(urlKey, { ignoreVary: true }) || await audioCache.match(request, { ignoreVary: true });
+  let cachedFrom = audioCache;
+
+  if (!cached && sameOrigin) {
     try {
       const packCache = await caches.open(OFFLINE_PACKS_CACHE);
-      const packHit = await packCache.match(request, { ignoreVary: true });
-      if (packHit) return await cleanResponse(packHit);
-    } catch (_) { }
+      const packHit = await packCache.match(urlKey, { ignoreVary: true }) || await packCache.match(request, { ignoreVary: true });
+      if (packHit) {
+        cached = packHit;
+        cachedFrom = packCache;
+      }
+    } catch (_) {}
   }
+
+  if (cached && cached.type !== 'opaque' && cached.status === 200) {
+    try {
+      const blob = await cached.clone().blob();
+      if (await isValidAudioBlob(blob)) {
+        const ct = resolveAudioContentType(url.pathname, cached.headers.get('Content-Type'));
+        return await serveAudioBlobWithRange(blob, request.headers.get('range'), ct);
+      }
+      waitUntilSafe(event, cachedFrom.delete(urlKey));
+    } catch (_) {
+      waitUntilSafe(event, cachedFrom.delete(urlKey));
+    }
+  } else if (cached) {
+    waitUntilSafe(event, cachedFrom.delete(urlKey));
+  }
+
   try {
-    const netRes = sameOrigin
-      ? await fetchWithTimeout(request.url, { cache: 'no-cache', credentials: 'same-origin' }, DATA_REFRESH_TIMEOUT_MS)
-      : await fetch(request);
-    if (!netRes) {
-      return new Response('Audio unavailable', { status: 503, statusText: 'Offline' });
+    const hasRange = request.headers && request.headers.has('range');
+    let netRes;
+    if (hasRange || request.mode === 'no-cors') {
+      netRes = await fetchBareWithTimeout(request, 15000);
+    } else if (sameOrigin) {
+      netRes = await fetchWithTimeout(request.url, { cache: 'no-cache', credentials: 'same-origin' }, 15000);
+    } else {
+      netRes = await fetchWithTimeout(request.url, { mode: 'cors' }, 15000);
     }
-    if (netRes.type === 'opaque') {
-      waitUntilSafe(event, putAudioSafe(cache, request, netRes));
-      return netRes;
+
+    if (netRes && netRes.type !== 'opaque') {
+      const ct = (netRes.headers.get('content-type') || '').toLowerCase();
+      if (ct.includes('text/') || ct.includes('html') || ct.includes('xml') || ct.includes('json')) {
+        return new Response('Invalid audio response', { status: 502, statusText: 'Bad Gateway' });
+      }
+      if (!hasRange && netRes.status === 200) {
+        const blob = await netRes.clone().blob();
+        if (!(await isValidAudioBlob(blob))) {
+          return new Response('Invalid audio payload', { status: 502, statusText: 'Bad Gateway' });
+        }
+        const audioCt = resolveAudioContentType(url.pathname, netRes.headers.get('Content-Type'));
+        const cleanRes = new Response(blob, {
+          status: 200,
+          headers: {
+            'Content-Type': audioCt,
+            'Content-Length': String(blob.size),
+            'Accept-Ranges': 'bytes',
+            'Access-Control-Allow-Origin': '*'
+          }
+        });
+        waitUntilSafe(event, putAudioSafe(audioCache, urlKey, cleanRes.clone()));
+        return cleanRes;
+      }
     }
-    const clean = await cleanResponse(netRes);
-    if (isCacheableResponse(clean, pathname, false)) {
-      waitUntilSafe(event, putAudioSafe(cache, request, clean));
-    }
-    return clean;
+    return netRes;
   } catch (_) {
     return new Response('Audio unavailable offline', { status: 503, statusText: 'Offline' });
   }
@@ -340,16 +514,17 @@ async function handleAudioCacheFirst(event, request, sameOrigin, pathname) {
 async function networkFirstNav(event, request, url) {
   const cache = await caches.open(CORE_CACHE);
   const isRoot = isRootPathname(url.pathname);
+  const isQaida = isQaidaNavPathname(url.pathname);
   const isPrivacy = /\/privacy(\.html)?$/i.test(url.pathname);
   const noHashUrl = new URL(url.href);
   noHashUrl.hash = '';
-  const fetchTarget = isRoot ? './' : noHashUrl.href;
-  const cacheKey = isRoot ? './' : noHashUrl.href;
+  const fetchTarget = isRoot ? './' : (isQaida ? './noorani-qaida/' : noHashUrl.href);
+  const cacheKey = isRoot ? './' : (isQaida ? './noorani-qaida/' : (isPrivacy ? './privacy.html' : noHashUrl.href));
 
   try {
     const netRes = await fetchWithTimeout(
       fetchTarget,
-      { cache: 'no-cache', credentials: 'same-origin' },
+      { cache: 'no-cache', credentials: 'same-origin', redirect: 'follow' },
       NETWORK_TIMEOUT_MS
     );
     if (!netRes || netRes.status >= 500) {
@@ -358,22 +533,24 @@ async function networkFirstNav(event, request, url) {
     const isBasicNet = netRes.type === 'basic';
     const clean = await cleanResponse(netRes);
     if (isBasicNet && isCacheableResponse(clean, url.pathname, true)) {
-      const copy = clean.clone();
-      waitUntilSafe(event, cache.put(cacheKey, copy));
+      waitUntilSafe(event, cache.put(cacheKey, clean.clone()));
     }
     return clean;
   } catch (_) {
     if (isRoot) {
       const rootHit = await cache.match('./', { ignoreVary: true });
       if (rootHit) return await cleanResponse(rootHit);
+    } else if (isQaida) {
+      const qaidaHit = await cache.match('./noorani-qaida/', { ignoreVary: true })
+        || await caches.match('./noorani-qaida/', { ignoreVary: true });
+      if (qaidaHit) return await cleanResponse(qaidaHit);
+    } else if (isPrivacy) {
+      const privacyHit = await cache.match('./privacy.html', { ignoreVary: true });
+      if (privacyHit) return await cleanResponse(privacyHit);
     } else {
       const exactHit = await cache.match(noHashUrl.href, { ignoreVary: true, ignoreSearch: true })
         || await cache.match(request, { ignoreVary: true, ignoreSearch: true });
       if (exactHit) return await cleanResponse(exactHit);
-      if (isPrivacy) {
-        const privacyHit = await cache.match('./privacy.html', { ignoreVary: true });
-        if (privacyHit) return await cleanResponse(privacyHit);
-      }
     }
     return new Response('Offline', { status: 503, statusText: 'Offline' });
   }
@@ -393,8 +570,7 @@ async function networkFirstAsset(event, request, cacheName, pathname) {
     const isBasicNet = netRes.type === 'basic';
     const clean = await cleanResponse(netRes);
     if (isBasicNet && isCacheableResponse(clean, pathname, false)) {
-      const copy = clean.clone();
-      waitUntilSafe(event, cache.put(request, copy));
+      waitUntilSafe(event, cache.put(request, clean.clone()));
       return clean;
     }
     if (isCacheableResponse(clean, pathname, false)) {
@@ -410,7 +586,7 @@ async function networkFirstAsset(event, request, cacheName, pathname) {
       const packCache = await caches.open(OFFLINE_PACKS_CACHE);
       const packHit = await packCache.match(request, { ignoreVary: true });
       if (packHit) return await cleanResponse(packHit);
-    } catch (_) { }
+    } catch (_) {}
     return new Response('', { status: 504, statusText: 'Gateway Timeout' });
   }
 }
@@ -422,7 +598,13 @@ async function cacheFirstWithRefresh(event, request, cacheName, pathname, timeou
     try {
       const packCache = await caches.open(OFFLINE_PACKS_CACHE);
       cached = await packCache.match(request, { ignoreVary: true });
-    } catch (_) { }
+    } catch (_) {}
+  }
+  if (!cached && cacheName !== CORE_CACHE) {
+    try {
+      const coreCache = await caches.open(CORE_CACHE);
+      cached = await coreCache.match(request, { ignoreVary: true });
+    } catch (_) {}
   }
 
   const refreshOp = fetchWithTimeout(
@@ -435,7 +617,7 @@ async function cacheFirstWithRefresh(event, request, cacheName, pathname, timeou
       const isBasicNet = netRes.type === 'basic';
       const clean = await cleanResponse(netRes);
       if (isBasicNet && isCacheableResponse(clean, pathname, false)) {
-        await cache.put(request, clean.clone()).catch(() => { });
+        await cache.put(request, clean.clone()).catch(() => {});
         return clean;
       }
       return isCacheableResponse(clean, pathname, false) ? clean : null;
@@ -470,74 +652,51 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   if (!event || !event.data) return;
-  if (event.data === 'SKIP_WAITING' || event.data.type === 'SKIP_WAITING') {
+  const data = event.data;
+  if (data === 'SKIP_WAITING' || data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+    return;
+  }
+  if (data === 'CLEAR_CACHES' || data.type === 'CLEAR_CACHES') {
+    const includeAudio = !!(data && data.includeAudio === true);
+    const clearWork = caches.keys().then((keys) => Promise.all(
+      keys.map((key) => {
+        if (!includeAudio && key === AUDIO_CACHE) return undefined;
+        return caches.delete(key);
+      })
+    )).then(() => {
+      const reply = { type: 'CACHES_CLEARED', ok: true };
+      if (event.ports && event.ports[0]) {
+        event.ports[0].postMessage(reply);
+      } else if (event.source && typeof event.source.postMessage === 'function') {
+        event.source.postMessage(reply);
+      }
+    });
+    waitUntilSafe(event, clearWork);
+    return;
+  }
+  if (data.type === 'GET_CACHE_INFO') {
+    const info = {
+      type: 'CACHE_INFO',
+      version: SW_VERSION,
+      coreCache: CORE_CACHE,
+      dataCache: DATA_CACHE,
+      fontsCache: FONTS_CACHE,
+      audioCache: AUDIO_CACHE,
+      offlinePacksCache: OFFLINE_PACKS_CACHE
+    };
+    if (event.ports && event.ports[0]) {
+      event.ports[0].postMessage(info);
+    } else if (event.source && typeof event.source.postMessage === 'function') {
+      event.source.postMessage(info);
+    }
   }
 });
-
-async function handleAudioRange(event, request, pathname) {
-  const rangeHdr = request.headers.get('range') || '';
-  const urlOnlyReq = new Request(request.url, { method: 'GET' });
-  const audioCache = await caches.open(AUDIO_CACHE);
-  let fullRes = await audioCache.match(urlOnlyReq, { ignoreVary: true });
-  if (!fullRes) {
-    try {
-      const packCache = await caches.open(OFFLINE_PACKS_CACHE);
-      fullRes = await packCache.match(urlOnlyReq, { ignoreVary: true });
-    } catch (_) { }
-  }
-  if (!fullRes) {
-    try {
-      const net = await fetchWithTimeout(request.url, { credentials: 'same-origin' }, DATA_REFRESH_TIMEOUT_MS);
-      if (net && net.status === 200 && net.type === 'basic') {
-        const clean = await cleanResponse(net);
-        if (isCacheableResponse(clean, pathname, false)) {
-          waitUntilSafe(event, putAudioSafe(audioCache, urlOnlyReq, clean.clone()));
-        }
-        fullRes = clean;
-      } else {
-        return fetch(request);
-      }
-    } catch (_) {
-      return new Response('', { status: 503, statusText: 'Offline Audio Unavailable' });
-    }
-  }
-  const buf = await fullRes.arrayBuffer();
-  const total = buf.byteLength;
-  const m = /^bytes=(\d*)-(\d*)$/i.exec(rangeHdr.trim());
-  if (!m) {
-    return new Response(buf, {
-      status: 200,
-      headers: { 'Content-Type': fullRes.headers.get('content-type') || 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Content-Length': String(total) }
-    });
-  }
-  let start = m[1] ? parseInt(m[1], 10) : 0;
-  let end = m[2] ? parseInt(m[2], 10) : (total - 1);
-  if (!m[1] && m[2]) {
-    const suffix = parseInt(m[2], 10);
-    start = Math.max(0, total - suffix);
-    end = total - 1;
-  }
-  if (!Number.isFinite(start) || !Number.isFinite(end) || start >= total || start > end) {
-    return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + total } });
-  }
-  end = Math.min(end, total - 1);
-  const slice = buf.slice(start, end + 1);
-  return new Response(slice, {
-    status: 206,
-    statusText: 'Partial Content',
-    headers: {
-      'Content-Type': fullRes.headers.get('content-type') || 'audio/mpeg',
-      'Accept-Ranges': 'bytes',
-      'Content-Range': 'bytes ' + start + '-' + end + '/' + total,
-      'Content-Length': String(slice.byteLength)
-    }
-  });
-}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (!req || req.method !== 'GET') return;
+  if (req.cache === 'only-if-cached' && req.mode !== 'same-origin') return;
 
   let url;
   try {
@@ -549,26 +708,38 @@ self.addEventListener('fetch', (event) => {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
   const sameOrigin = url.origin === self.location.origin;
-
-  if (req.headers && req.headers.has('range')) {
-    if (sameOrigin && url.pathname.indexOf('/audio/') !== -1) {
-      event.respondWith(handleAudioRange(event, req, url.pathname));
-    }
-    return;
-  }
-
-  if (!sameOrigin) {
-    if (AUDIO_HOSTS.has(url.hostname)) {
-      event.respondWith(handleAudioCacheFirst(event, req, false, url.pathname));
-    }
-    return;
-  }
-
   const p = url.pathname;
+
+  // Serve bundled Al-Ehsan docs (e.g. Ma'mulat Card PDF) offline-first from CORE_CACHE
+  if (sameOrigin && p.indexOf('/docs/') !== -1 && /\.pdf$/i.test(p)) {
+    event.respondWith(cacheFirstWithRefresh(event, req, CORE_CACHE, p, DATA_REFRESH_TIMEOUT_MS));
+    return;
+  }
+
+  // Never intercept APIs, Cloudflare trace, explicit no-store, or external binary packages/PDFs
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/cdn-cgi/') ||
+    req.cache === 'no-store' ||
+    /\.(apk|aab|ipa|zip|pdf)$/i.test(url.pathname)
+  ) {
+    return;
+  }
+
+  const isKnownAudioHost = !sameOrigin && AUDIO_HOSTS.has(url.hostname.toLowerCase());
+  const isLocalAudio = sameOrigin && (p.indexOf('/audio/') !== -1 || /\.(mp3|ogg)$/i.test(p));
+
+  if (isKnownAudioHost || isLocalAudio) {
+    event.respondWith(handleAudioRequest(event, req, url, sameOrigin));
+    return;
+  }
+
+  if (!sameOrigin) return;
 
   if (
     req.mode === 'navigate' ||
     isRootPathname(p) ||
+    isQaidaNavPathname(p) ||
     /\.html?$/i.test(p) ||
     /\/privacy$/i.test(p)
   ) {
@@ -582,21 +753,18 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (p.indexOf('/art/') !== -1) {
-    event.respondWith(networkFirstAsset(event, req, DATA_CACHE, p));
+    event.respondWith(cacheFirstWithRefresh(event, req, DATA_CACHE, p, DATA_REFRESH_TIMEOUT_MS));
     return;
   }
 
   if (
     p.indexOf('/data/surahs/') !== -1 ||
     p.indexOf('/data/tafsir/') !== -1 ||
-    p.indexOf('/data/topics/') !== -1
+    p.indexOf('/data/topics/') !== -1 ||
+    p.endsWith('/ayah_search_index.js') ||
+    p.endsWith('/wbw_timestamps.js')
   ) {
     event.respondWith(cacheFirstWithRefresh(event, req, DATA_CACHE, p, DATA_REFRESH_TIMEOUT_MS));
-    return;
-  }
-
-  if (p.indexOf('/audio/') !== -1) {
-    event.respondWith(handleAudioCacheFirst(event, req, true, p));
     return;
   }
 

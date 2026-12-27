@@ -603,12 +603,22 @@
     } else if (typeof st.prayerBells.sunrise !== 'boolean') {
       st.prayerBells.sunrise = false;
     }
+    var HANAFI_IHTIYAT = { fajr: 0, dhuhr: 0, asr: 1, maghrib: 4, isha: 1 };
+    var ZERO_OFFSETS = { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
     if (!st.prayerOffsets || typeof st.prayerOffsets !== 'object') {
-      st.prayerOffsets = { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+      st.prayerOffsets = Object.assign({}, st.madhab === 'shafi' ? ZERO_OFFSETS : HANAFI_IHTIYAT);
     } else {
+      var allZero = true;
       ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (k) {
-        if (typeof st.prayerOffsets[k] !== 'number' || !isFinite(st.prayerOffsets[k])) st.prayerOffsets[k] = 0;
+        var v = st.prayerOffsets[k];
+        if (typeof v !== 'number' || !isFinite(v)) v = 0;
+        v = Math.max(-15, Math.min(15, Math.round(v)));
+        st.prayerOffsets[k] = v;
+        if (v !== 0) allZero = false;
       });
+      if (allZero && !st.prayerOffsetsCustom && st.madhab !== 'shafi') {
+        st.prayerOffsets = Object.assign({}, HANAFI_IHTIYAT);
+      }
     }
     if (!st.inflight || typeof st.inflight !== 'object') {
       st.inflight = { from: 'LHR', to: 'DXB', altFt: 37000, delayMin: 0, depDate: '', depTime: '' };
@@ -747,7 +757,7 @@
       '.dsm-wrap, .dsm-wrap * { box-sizing: border-box; }',
       '.dsm-wrap { width: 100%; max-width: var(--ae-content-max, 760px); margin: 0 auto; padding: 0 0 28px; color: var(--dsm-text); overflow-x: clip; }',
       '.dsm-wrap.dsm-read-wrap { max-width: var(--ae-read-max, 820px); }',
-      '.dsm-wrap .ae-ar { font-family: "AlQuran Neo v5x1", serif !important; direction: rtl; unicode-bidi: isolate; line-height: 2.15; font-weight: 400 !important; }',
+      '.dsm-wrap .ae-ar { font-family: "AlQuran Neo v5x1", serif !important; direction: rtl; unicode-bidi: isolate; line-height: 2.15; font-weight: var(--arabic-fw, 400) !important; -webkit-text-stroke: var(--arabic-stroke, 0em) currentColor; paint-order: stroke fill; }',
       '.dsm-wrap .ae-ur { font-family: "Jameel Noori Nastaleeq", serif !important; font-weight: 400 !important; direction: rtl; unicode-bidi: isolate; line-height: 2.05; }',
       /* Typography & Utility */
       '.dsm-row { display: flex; align-items: center; gap: 10px; min-width: 0; }',
@@ -2422,8 +2432,54 @@
     return { year: year, month: month, day: day };
   }
 
+  var _hijriUmmAlQuraFmt = null;
+  function getHijriUmmAlQuraFmt() {
+    if (_hijriUmmAlQuraFmt !== null) return _hijriUmmAlQuraFmt;
+    try {
+      var fmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {
+        day: 'numeric',
+        month: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC'
+      });
+      var res = fmt.resolvedOptions && fmt.resolvedOptions();
+      if (res && res.calendar && res.calendar.indexOf('islamic') !== -1) {
+        _hijriUmmAlQuraFmt = fmt;
+        return _hijriUmmAlQuraFmt;
+      }
+    } catch (_) {}
+    _hijriUmmAlQuraFmt = false;
+    return false;
+  }
+
   function gregorianToHijri(year, month, day, offsetDays) {
-    var jdn = gregorianToJdn(year, month, day) + (offsetDays || 0);
+    var off = offsetDays || 0;
+    // Prefer MQSalahAstro astronomical Hijri if available, then Umm al-Qura ICU (matching MQSalahAstro.isRamadanDate & AE.getHijriDate)
+    if (Astro && typeof Astro.gregorianToHijri === 'function') {
+      try {
+        var ah = Astro.gregorianToHijri(year, month, day, off);
+        if (ah && ah.year > 1300 && ah.month >= 1 && ah.month <= 12 && ah.day >= 1 && ah.day <= 30) {
+          return { year: ah.year, month: ah.month, day: ah.day };
+        }
+      } catch (_) {}
+    }
+    var uqFmt = getHijriUmmAlQuraFmt();
+    if (uqFmt) {
+      try {
+        var dt = new Date(Date.UTC(year, month - 1, day + off, 12, 0, 0));
+        var parts = uqFmt.formatToParts(dt);
+        var hD = 0, hM = 0, hY = 0;
+        for (var i = 0; i < parts.length; i++) {
+          if (parts[i].type === 'day') hD = parseInt(parts[i].value, 10) || 0;
+          else if (parts[i].type === 'month') hM = parseInt(parts[i].value, 10) || 0;
+          else if (parts[i].type === 'year') hY = parseInt(parts[i].value, 10) || 0;
+        }
+        if (hY > 1300 && hY < 1600 && hM >= 1 && hM <= 12 && hD >= 1 && hD <= 30) {
+          return { year: hY, month: hM, day: hD };
+        }
+      } catch (_) {}
+    }
+    var jdn = gregorianToJdn(year, month, day) + off;
     var l = jdn - 1948440 + 10632;
     var n = Math.floor((l - 1) / 10631);
     l = l - 10631 * n + 354;
@@ -2436,7 +2492,15 @@
   }
 
   function hijriToJdn(hYear, hMonth, hDay) {
-    return Math.floor((11 * hYear + 3) / 30) + 354 * hYear + 30 * hMonth - Math.floor((hMonth - 1) / 2) + hDay + 1948440 - 385;
+    var approx = Math.floor((11 * hYear + 3) / 30) + 354 * hYear + 30 * hMonth - Math.floor((hMonth - 1) / 2) + hDay + 1948440 - 385;
+    if (getHijriUmmAlQuraFmt() || (Astro && typeof Astro.gregorianToHijri === 'function')) {
+      for (var d = -3; d <= 3; d++) {
+        var g = jdnToGregorian(approx + d);
+        var h = gregorianToHijri(g.year, g.month, g.day, 0);
+        if (h.year === hYear && h.month === hMonth && h.day === hDay) return approx + d;
+      }
+    }
+    return approx;
   }
 
   function formatHijriStr(dateObj, offsetDays) {
@@ -2691,8 +2755,8 @@
       html += '<div id="dsm-sl-city-results" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;"></div>';
       html += '</div>';
 
-      // Manual Minute Offsets (-5..+5 min)
-      html += '<div><div class="dsm-muted" style="margin-bottom:6px;font-weight:700;">' + esc(tr('Manual Minute Offsets (-5 to +5 min)', 'دستی منٹ تبدیلی (-۵ تا +۵ منٹ)')) + '</div>';
+      // Manual Minute Offsets (-15..+15 min)
+      html += '<div><div class="dsm-muted" style="margin-bottom:6px;font-weight:700;">' + esc(tr('Manual Minute Offsets (-15 to +15 min)', 'دستی منٹ تبدیلی (-۱۵ تا +۱۵ منٹ)')) + '</div>';
       html += '<div class="dsm-col" style="gap:6px;">';
       ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (pk) {
         var curOff = st.prayerOffsets[pk] || 0;
@@ -2782,22 +2846,63 @@
             toast(tr('GPS unavailable on this device - pick from 385+ offline cities below', 'اس ڈیوائس پر جی پی ایس دستیاب نہیں - نیچے آف لائن شہر منتخب کریں'));
             return;
           }
+          gpsBtn.disabled = true;
           toast(tr('Locating via GPS...', 'مقام تلاش کیا جا رہا ہے...'));
-          navigator.geolocation.getCurrentPosition(function (pos) {
-            var lat = pos.coords.latitude, lon = pos.coords.longitude;
+
+          function handleGpsFix(pos) {
+            gpsBtn.disabled = false;
+            var lat = pos && pos.coords ? Number(pos.coords.latitude) : NaN;
+            var lon = pos && pos.coords ? Number(pos.coords.longitude) : NaN;
+            var invalid = !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || (Math.abs(lat) < 0.001 && Math.abs(lon) < 0.001);
+            if (invalid) {
+              if (cInp) cInp.focus();
+              toast(tr('Invalid GPS coordinates received - pick a city below', 'غلط جی پی ایس کوآرڈینیٹس ملے - نیچے شہر منتخب کریں'));
+              return;
+            }
             var near = (Cities && Cities.nearest) ? Cities.nearest(lat, lon) : null;
+            var ocean = (Cities && typeof Cities.classifyOcean === 'function') ? Cities.classifyOcean(lat, lon) : null;
+            if (ocean && near && near.distanceKm > 1500) {
+              if (cInp) cInp.focus();
+              toast(tr('GPS fix appears in open ocean - pick your city below', 'جی پی ایس مقام سمندر میں ظاہر ہو رہا ہے - نیچے شہر منتخب کریں'));
+              return;
+            }
             var tz = (near && near.city && near.city.tz) || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-            st.cityName = near && near.city ? near.city.name : (lat.toFixed(2) + ', ' + lon.toFixed(2));
+            st.cityName = (near && near.label) || (near && near.city ? near.city.name : (lat.toFixed(2) + ', ' + lon.toFixed(2)));
             st.cityKey = (near && near.city && near.city.key) || 'gps';
             st.cityLat = lat;
             st.cityLon = lon;
             st.cityTz = tz;
+            if (near && near.city && near.city.method) st.calcMethod = near.city.method;
             toast(tr('GPS updated: ', 'جی پی ایس مقام: ') + st.cityName);
             refreshView();
-          }, function () {
+          }
+
+          function handleGpsErr(err, canRetryCoarse) {
+            var code = err && typeof err.code === 'number' ? err.code : 0;
+            if (canRetryCoarse && code !== 1) {
+              navigator.geolocation.getCurrentPosition(
+                handleGpsFix,
+                function (err2) { handleGpsErr(err2, false); },
+                { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+              );
+              return;
+            }
+            gpsBtn.disabled = false;
             if (cInp) cInp.focus();
-            toast(tr('GPS permission unavailable - search 385+ offline cities below', 'جی پی ایس کی اجازت نہیں ملی - نیچے آف لائن شہر منتخب کریں'));
-          }, { timeout: 8000 });
+            if (code === 1) {
+              toast(tr('Location permission denied - allow GPS or pick a city below', 'مقام کی اجازت مسترد کر دی گئی - اجازت دیں یا نیچے شہر منتخب کریں'));
+            } else if (code === 3) {
+              toast(tr('GPS timed out - move near a window or pick a city below', 'جی پی ایس کا وقت ختم ہو گیا - نیچے آف لائن شہر منتخب کریں'));
+            } else {
+              toast(tr('GPS signal unavailable - pick from 385+ offline cities below', 'جی پی ایس سگنل دستیاب نہیں - نیچے آف لائن شہر منتخب کریں'));
+            }
+          }
+
+          navigator.geolocation.getCurrentPosition(
+            handleGpsFix,
+            function (err) { handleGpsErr(err, true); },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+          );
         });
       }
 
@@ -2806,8 +2911,9 @@
           haptic(8);
           var pk = b.getAttribute('data-off-pk');
           var d = parseInt(b.getAttribute('data-off-d'), 10) || 0;
-          var next = Math.max(-5, Math.min(5, (st.prayerOffsets[pk] || 0) + d));
+          var next = Math.max(-15, Math.min(15, (st.prayerOffsets[pk] || 0) + d));
           st.prayerOffsets[pk] = next;
+          st.prayerOffsetsCustom = true;
           refreshView();
         });
       });

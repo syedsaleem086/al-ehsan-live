@@ -117,27 +117,27 @@
 
   // Curated Al-Ehsan Offline Topics Catalog (data/topics/*.js)
   var CURATED_TOPICS = Object.freeze([
-    { slug: 'manzil-sharif', title: 'Manzil Sharif (33 Protection Ayahs)', title_ur: 'منزل شریف (۳۳ حفاظتی آیات)' },
-    { slug: 'five-verses-protection', title: 'Protection from Envy, Enemies & Fitnah (5 Verses)', title_ur: 'حاسدین، دشمنوں کے شر اور فتنہ سے حفاظت کی ۵ آیات' },
-    { slug: 'seven-munjiyat', title: 'Seven Munjiyat (7 Saving Verses)', title_ur: 'سات منجیات' },
-    { slug: 'forty-rabbana-duas', title: '40 Rabbana Duas', title_ur: 'چالیس ربنا دعائیں' },
-    { slug: 'ayat-e-shifa', title: 'Ayat-e-Shifa (6 Healing Verses)', title_ur: 'آیاتِ شفاء (۶ آیات)' },
-    { slug: 'ayat-e-sakina', title: 'Ayat-e-Sakina (6 Peace Verses)', title_ur: 'آیاتِ سکینہ (۶ آیات)' },
-    { slug: 'ayat-e-hifazat', title: 'Ayat-e-Hifazat (Protection Verses)', title_ur: 'آیاتِ حفاظت' },
-    { slug: 'ruqyah-shariah', title: 'Ruqyah Shariah', title_ur: 'رقیہ شرعیہ' },
-    { slug: 'hizbul-bahr', title: 'Hizb-ul-Bahr', title_ur: 'حزب البحر' },
-    { slug: 'dua-e-saifi', title: 'Dua-e-Saifi', title_ur: 'دعائے سیفی' },
-    { slug: 'dua-ganjul-arsh', title: 'Dua Ganj-ul-Arsh', title_ur: 'دعائے گنج العرش' },
-    { slug: 'durood-sharif-collection', title: 'Durood Sharif Collection (20)', title_ur: 'مجموعہ درود شریف (۲۰)' },
-    { slug: 'hisn-and-protection-duas', title: 'Hisn & Protection Duas', title_ur: 'حصن و حفاظت کی دعائیں' },
-    { slug: 'jawami-azkar-and-istighfar', title: 'Jawami Azkar & Istighfar', title_ur: 'جوامع اذکار و استغفار' },
-    { slug: 'khatm-khwajagan', title: 'Khatm-e-Khwajagan', title_ur: 'ختمِ خواجگان' },
-    { slug: 'khatmat-sharifah', title: 'Khatmat Sharifah', title_ur: 'ختمات شریفہ' },
-    { slug: 'masnoon-daily-duas', title: 'Masnoon Daily Duas', title_ur: 'مسنون روزمرہ دعائیں' },
-    { slug: 'morning-evening-masnoon-duas', title: 'Morning & Evening Masnoon Duas', title_ur: 'صبح و شام کی مسنون دعائیں' },
-    { slug: 'salat-ul-hajat-and-isme-azam', title: 'Salat-ul-Hajat & Ism-e-Azam', title_ur: 'صلوٰۃ الحاجت و اسمِ اعظم' },
-    { slug: 'shajrah-tayyibah', title: 'Shajrah Tayyibah', title_ur: 'شجرہ طیبہ' },
-    { slug: 'six-kalimas-and-iman', title: 'Six Kalimas & Iman', title_ur: 'چھ کلمے اور ایمان' }
+    { slug: 'manzil-sharif', title: 'Manzil Sharif (33 Protection Ayahs)', title_ur: 'منزل شریف (۳۳ حفاظتی آیات)', kw: 'manzil ruqyah protection hifazat shield black magic jadu sihr evil eye nazar' },
+    { slug: 'five-verses-protection', title: 'Protection from Envy, Enemies & Fitnah (5 Verses)', title_ur: 'حاسدین، دشمنوں کے شر اور فتنہ سے حفاظت کی ۵ آیات', kw: 'protection hifazat envy hasad enemies dushman fitnah nazar' },
+    { slug: 'seven-munjiyat', title: 'Seven Munjiyat (7 Saving Verses)', title_ur: 'سات منجیات', kw: 'munjiyat saving deliverance relief hardship distress anxiety pareshani sabr patience tawakkul' },
+    { slug: 'forty-rabbana-duas', title: '40 Rabbana Duas', title_ur: 'چالیس ربنا دعائیں', kw: 'rabbana quranic duas sabr patience rizq provision sustenance forgiveness mercy guidance' },
+    { slug: 'ayat-e-shifa', title: 'Ayat-e-Shifa (6 Healing Verses)', title_ur: 'آیاتِ شفاء (۶ آیات)', kw: 'shifa healing cure sick illness disease bimari health' },
+    { slug: 'ayat-e-sakina', title: 'Ayat-e-Sakina (6 Peace Verses)', title_ur: 'آیاتِ سکینہ (۶ آیات)', kw: 'sakina sakeena peace tranquility calm serenity anxiety distress grief pareshani sabr patience heart' },
+    { slug: 'ayat-e-hifazat', title: 'Ayat-e-Hifazat (Protection Verses)', title_ur: 'آیاتِ حفاظت', kw: 'hifazat protection safety guard shield' },
+    { slug: 'ruqyah-shariah', title: 'Ruqyah Shariah', title_ur: 'رقیہ شرعیہ', kw: 'ruqyah ruqya shifa healing cure dam protection hifazat jadu nazar' },
+    { slug: 'hizbul-bahr', title: 'Hizb-ul-Bahr', title_ur: 'حزب البحر', kw: 'hizbul bahr shadhili travel sea protection hifazat safety' },
+    { slug: 'dua-e-saifi', title: 'Dua-e-Saifi', title_ur: 'دعائے سیفی', kw: 'saifi hirz yamani protection hifazat strength refuge' },
+    { slug: 'dua-ganjul-arsh', title: 'Dua Ganj-ul-Arsh', title_ur: 'دعائے گنج العرش', kw: 'ganjul arsh treasure throne rizq provision sustenance barkat need' },
+    { slug: 'durood-sharif-collection', title: 'Durood Sharif Collection (20)', title_ur: 'مجموعہ درود شریف (۲۰)', kw: 'durood darood salawat ibrahimi taj shifa tunajjina nariya' },
+    { slug: 'hisn-and-protection-duas', title: 'Hisn & Protection Duas', title_ur: 'حصن و حفاظت کی دعائیں', kw: 'hisn hisnul muslim protection hifazat shield fortress distress anxiety fear pareshani' },
+    { slug: 'jawami-azkar-and-istighfar', title: 'Jawami Azkar & Istighfar', title_ur: 'جوامع اذکار و استغفار', kw: 'zikr dhikr azkar istighfar repentance forgiveness rizq barkat tasbih' },
+    { slug: 'khatm-khwajagan', title: 'Khatm-e-Khwajagan', title_ur: 'ختمِ خواجگان', kw: 'khatm khwajagan naqshbandi mujaddidi need hajat distress pareshani' },
+    { slug: 'khatmat-sharifah', title: 'Khatmat Sharifah', title_ur: 'ختمات شریفہ', kw: 'khatmat sharifah khatam wazifa' },
+    { slug: 'masnoon-daily-duas', title: 'Masnoon Daily Duas', title_ur: 'مسنون روزمرہ دعائیں', kw: 'masnoon daily routine eating sleeping home rizq provision sustenance' },
+    { slug: 'morning-evening-masnoon-duas', title: 'Morning & Evening Masnoon Duas', title_ur: 'صبح و شام کی مسنون دعائیں', kw: 'morning evening subah sham azkar adhkar protection hifazat anxiety pareshani debt qarz rizq' },
+    { slug: 'salat-ul-hajat-and-isme-azam', title: 'Salat-ul-Hajat & Ism-e-Azam', title_ur: 'صلوٰۃ الحاجت و اسمِ اعظم', kw: 'salat ul hajat need wish isme azam rizq provision sustenance distress pareshani' },
+    { slug: 'shajrah-tayyibah', title: 'Shajrah Tayyibah', title_ur: 'شجرہ طیبہ', kw: 'shajrah shajara silsilah lineage naqshbandi' },
+    { slug: 'six-kalimas-and-iman', title: 'Six Kalimas & Iman', title_ur: 'چھ کلمے اور ایمان', kw: 'kalima kalimas iman shahadat tawheed istighfar' }
   ]);
 
   // 16 Authentic Hanafi Presets
@@ -643,6 +643,7 @@
     topicPickerSlug: 'manzil-sharif',
     topicFilterQuery: '',
     searchQuery: '',
+    searchVoiceAlts: null,
     loadingTopic: null,
     loadingSearchIdx: false
   };
@@ -1024,9 +1025,52 @@
   /* ==========================================================================
      SURAH SEARCH & QUICK REFERENCE PARSER
      ========================================================================== */
+  var _surahEngineListCache = null;
+  function getSurahEngineList() {
+    if (global.QURAN_META && Array.isArray(global.QURAN_META.surahs) && global.QURAN_META.surahs.length === 114) {
+      return global.QURAN_META.surahs;
+    }
+    if (!_surahEngineListCache) {
+      _surahEngineListCache = SURAH_LIST_114.map(function (r) {
+        return { id: r[0], name_en: r[1], name_ar: r[2], verses: r[3] };
+      });
+    }
+    return _surahEngineListCache;
+  }
+
+  function findAyahInIndex(idxArr, surahId, ayahNum) {
+    var sNum = Number(surahId);
+    var aNum = Number(ayahNum);
+    if (!idxArr || !idxArr.length || !sNum || !aNum) return null;
+    if (idxArr._byVk) {
+      var direct = idxArr._byVk[sNum + ':' + aNum];
+      if (direct) return direct;
+    }
+    for (var i = 0; i < idxArr.length; i++) {
+      if (Number(idxArr[i].s) === sNum && Number(idxArr[i].a) === aNum) return idxArr[i];
+    }
+    return null;
+  }
+
   function searchSurahs(query) {
     var q = normalizeDigitsToAscii(query).trim();
     if (!q) return SURAH_LIST_114.slice();
+    var eng = global.AESearchEngine;
+    if (eng && typeof eng.rankSurahsOffline === 'function') {
+      var ranked = eng.rankSurahsOffline(getSurahEngineList(), q, { strictNumeric: false, allowBarePrefix: true });
+      if (ranked && ranked.length) {
+        var engOut = [];
+        var seenEng = Object.create(null);
+        for (var rIdx = 0; rIdx < ranked.length; rIdx++) {
+          var rSid = Number(ranked[rIdx] && ranked[rIdx].id);
+          if (rSid >= 1 && rSid <= 114 && !seenEng[rSid]) {
+            seenEng[rSid] = true;
+            engOut.push(SURAH_LIST_114[rSid - 1]);
+          }
+        }
+        if (engOut.length) return engOut;
+      }
+    }
     var lower = q.toLowerCase();
     var alphaOnly = lower.replace(/[^a-z]/g, '');
     var arNeedle = normalizeArabicForMatch(q);
@@ -1084,6 +1128,25 @@
   function parseQuickRefString(raw) {
     var cleaned = normalizeDigitsToAscii(raw).trim();
     if (!cleaned) return null;
+    var eng = global.AESearchEngine;
+    if (eng && typeof eng.parseQuranReference === 'function') {
+      var engRef = eng.parseQuranReference(cleaned, getSurahEngineList());
+      if (engRef && engRef.surah) {
+        var rSid = Number(engRef.surah.id);
+        var rA1 = Number(engRef.ayah) || 1;
+        var rA2 = Number(engRef.endAyah) || rA1;
+        return { s: rSid, a1: rA1, a2: rA2 };
+      }
+    }
+    if (eng && typeof eng.resolveFamousAyahKeys === 'function') {
+      var famKeys = eng.resolveFamousAyahKeys(cleaned, { directOnly: true });
+      if (Array.isArray(famKeys) && famKeys.length) {
+        var fp = String(famKeys[0]).split(':');
+        var fSid = parseInt(fp[0], 10);
+        var fA = parseInt(fp[1], 10);
+        if (fSid >= 1 && fSid <= 114 && fA >= 1) return { s: fSid, a1: fA, a2: fA };
+      }
+    }
     var s = cleaned.toLowerCase();
 
     var numRange = s.match(/^(\d{1,3})\s*[:：;؛,،/.\-–_*\s]+\s*(\d{1,3})(?:\s*(?:[-–]|to|تا)\s*(\d{1,3}))?$/);
@@ -3154,9 +3217,14 @@
   function renderReciterDrawerList(query) {
     var host = document.getElementById('aewz-drawer-reciter-list');
     if (!host) return;
-    var q = String(query || '').trim().toLowerCase();
+    var rawQ = String(query || '').trim();
+    var q = rawQ.toLowerCase();
     var list = getReciterList();
+    var eng = global.AESearchEngine;
     var filtered = q ? list.filter(function (r) {
+      if (eng && typeof eng.matchesSmartOffline === 'function') {
+        return eng.matchesSmartOffline((r.name || '') + ' ' + (r.id || ''), rawQ);
+      }
       return (r.name && r.name.toLowerCase().indexOf(q) !== -1) || (r.id && r.id.toLowerCase().indexOf(q) !== -1);
     }) : list;
     host.innerHTML = filtered.map(function (r) {
@@ -4405,6 +4473,10 @@
     sheetState.histPushed = false;
     sheetState.mode = null;
     sheetState.confirmTemplateId = null;
+    sheetState.searchVoiceAlts = null;
+    if (global.AESearchEngine && typeof global.AESearchEngine.isVoiceListening === 'function' && global.AESearchEngine.isVoiceListening() && typeof global.AESearchEngine.stopVoiceSearch === 'function') {
+      global.AESearchEngine.stopVoiceSearch(false);
+    }
     var ov = document.getElementById('ae-wz-sheet-overlay');
     if (ov) {
       ov.classList.remove('open');
@@ -4526,12 +4598,18 @@
   }
 
   function renderDuroodPickerListHtml(query, ur) {
-    var q = String(query || '').trim().toLowerCase();
+    var rawQ = String(query || '').trim();
+    var q = rawQ.toLowerCase();
     var catalog = getDuroodCatalog();
+    var eng = global.AESearchEngine;
     var filtered = q ? catalog.filter(function (d) {
+      if (eng && typeof eng.matchesSmartOffline === 'function') {
+        var hay = [d.title || '', d.title_ur || '', d.arabic || '', d.transliteration || '', d.translation_en || ''].join(' ');
+        return eng.matchesSmartOffline(hay, rawQ);
+      }
       return (d.title && d.title.toLowerCase().indexOf(q) !== -1) ||
-        (d.title_ur && d.title_ur.indexOf(query.trim()) !== -1) ||
-        (d.arabic && d.arabic.indexOf(query.trim()) !== -1) ||
+        (d.title_ur && d.title_ur.indexOf(rawQ) !== -1) ||
+        (d.arabic && d.arabic.indexOf(rawQ) !== -1) ||
         (d.transliteration && d.transliteration.toLowerCase().indexOf(q) !== -1) ||
         (d.translation_en && d.translation_en.toLowerCase().indexOf(q) !== -1);
     }) : catalog;
@@ -4554,10 +4632,57 @@
     }).join('') + (sheetState.loadingDurood ? '<div class="aewz-list-empty">' + esc(t('Loading Durood Sharif collection...', 'مزید درود شریف لوڈ ہو رہے ہیں...')) + '</div>' : '');
   }
 
+  function matchesCuratedTopic(topic, rawQuery) {
+    var q = String(rawQuery || '').trim();
+    if (!q) return true;
+    var qLow = q.toLowerCase();
+    var aeMeta = null;
+    if (global.AE && Array.isArray(global.AE.CURATED_TOPICS)) {
+      for (var i = 0; i < global.AE.CURATED_TOPICS.length; i++) {
+        if (global.AE.CURATED_TOPICS[i] && global.AE.CURATED_TOPICS[i].slug === topic.slug) {
+          aeMeta = global.AE.CURATED_TOPICS[i];
+          break;
+        }
+      }
+    }
+    var loaded = global.TOPIC_DATA && global.TOPIC_DATA[topic.slug];
+    var hayParts = [
+      topic.title || '',
+      topic.title_ur || '',
+      String(topic.slug || '').replace(/-/g, ' '),
+      topic.kw || ''
+    ];
+    if (aeMeta) {
+      hayParts.push(aeMeta.title || '', aeMeta.titleUr || '', aeMeta.sub || '', aeMeta.subUr || '', aeMeta.kw || '', aeMeta.badge || '', aeMeta.badgeUr || '');
+    }
+    if (loaded) {
+      hayParts.push(loaded.intro || '', loaded.keywords || '', loaded.category || '');
+    }
+    var hay = hayParts.join(' ');
+    var eng = global.AESearchEngine;
+    if (eng && typeof eng.matchesSmartOffline === 'function') {
+      if (eng.matchesSmartOffline(hay, q)) return true;
+      if (typeof eng.lookupOfflineSynonyms === 'function') {
+        var syns = eng.lookupOfflineSynonyms(q);
+        if (Array.isArray(syns)) {
+          for (var si = 0; si < syns.length; si++) {
+            if (syns[si] && eng.matchesSmartOffline(hay, syns[si])) return true;
+          }
+        }
+      }
+      if (typeof eng.matchesTopicOffline === 'function' && eng.matchesTopicOffline(topic, q)) return true;
+      return false;
+    }
+    return (topic.title && topic.title.toLowerCase().indexOf(qLow) !== -1) ||
+      (topic.title_ur && topic.title_ur.indexOf(q) !== -1) ||
+      (topic.slug && topic.slug.indexOf(qLow) !== -1) ||
+      (topic.kw && topic.kw.toLowerCase().indexOf(qLow) !== -1);
+  }
+
   function renderTopicsSubTabHtml(ur) {
-    var tf = String(sheetState.topicFilterQuery || '').trim().toLowerCase();
-    var filtered = tf ? CURATED_TOPICS.filter(function (x) {
-      return x.title.toLowerCase().indexOf(tf) !== -1 || x.title_ur.indexOf(sheetState.topicFilterQuery.trim()) !== -1 || x.slug.indexOf(tf) !== -1;
+    var rawTf = String(sheetState.topicFilterQuery || '').trim();
+    var filtered = rawTf ? CURATED_TOPICS.filter(function (x) {
+      return matchesCuratedTopic(x, rawTf);
     }) : CURATED_TOPICS;
     var pool = filtered.length ? filtered : CURATED_TOPICS;
     var selTopic = sheetState.topicPickerSlug || pool[0].slug;
@@ -4598,7 +4723,7 @@
         '<label class="aewz-field-lbl">' + esc(t('Al-Ehsan Curated Topics (' + CURATED_TOPICS.length + ')', 'الاحسان مستند موضوعات (' + CURATED_TOPICS.length + ')')) + '</label>' +
         '<div class="aewz-search-box">' +
           mIcon('search') +
-          '<input type="search" id="aewz-topic-filter" class="aewz-input aewz-search-in" value="' + esc(sheetState.topicFilterQuery) + '" placeholder="' + esc(t('Filter Manzil, Protection, Shifa...', 'منزل، حفاظت، شفاء تلاش کریں...')) + '">' +
+          '<input type="search" id="aewz-topic-filter" class="aewz-input aewz-search-in" value="' + esc(sheetState.topicFilterQuery) + '" placeholder="' + esc(t('Filter Manzil, Protection, Shifa, Rizq, Sabr...', 'منزل، حفاظت، شفاء، رزق، صبر تلاش کریں...')) + '">' +
         '</div>' +
         '<div class="aewz-topic-bar">' +
           '<select id="aewz-topic-select" class="aewz-input aewz-select">' + optsHtml + '</select>' +
@@ -4626,25 +4751,69 @@
 
     var matches = [];
     if (q.length >= 2 && idxArr.length) {
-      var quickHit = parseQuickRefString(rawQ);
-      if (quickHit && quickHit.s) {
-        for (var i = 0; i < idxArr.length && matches.length < 20; i++) {
-          var row = idxArr[i];
-          if (Number(row.s) === quickHit.s && Number(row.a) >= quickHit.a1 && Number(row.a) <= quickHit.a2) {
-            matches.push(row);
+      var seenVk = Object.create(null);
+      var pushMatch = function (row) {
+        if (!row || matches.length >= 20) return;
+        var vk = row.vk || (row.s + ':' + row.a);
+        if (seenVk[vk]) return;
+        seenVk[vk] = true;
+        matches.push(row);
+      };
+      var eng = global.AESearchEngine;
+      var matchedDirectRef = false;
+      if (eng && typeof eng.parseQuranReference === 'function') {
+        var engRef = eng.parseQuranReference(rawQ, getSurahEngineList());
+        if (engRef && engRef.surah) {
+          matchedDirectRef = true;
+          var rSid = Number(engRef.surah.id);
+          var rA1 = Number(engRef.ayah) || 1;
+          var rA2 = Number(engRef.endAyah) || rA1;
+          for (var aNum = rA1; aNum <= rA2 && matches.length < 20; aNum++) {
+            pushMatch(findAyahInIndex(idxArr, rSid, aNum));
           }
         }
       }
-      if (!matches.length) {
-        for (var j = 0; j < idxArr.length && matches.length < 20; j++) {
-          var r = idxArr[j];
-          if (
-            (r.en && r.en.toLowerCase().indexOf(q) !== -1) ||
-            (r.ur && r.ur.toLowerCase().indexOf(q) !== -1) ||
-            (r.ar && r.ar.indexOf(rawQ) !== -1) ||
-            (r.arc && r.arc.indexOf(rawQ) !== -1)
-          ) {
-            matches.push(r);
+      if (!matchedDirectRef && eng && typeof eng.resolveFamousAyahKeys === 'function') {
+        var famousKeys = eng.resolveFamousAyahKeys(rawQ, { scope: 'all' });
+        if (Array.isArray(famousKeys) && famousKeys.length) {
+          for (var fi = 0; fi < famousKeys.length && matches.length < 20; fi++) {
+            var fp = String(famousKeys[fi]).split(':');
+            pushMatch(findAyahInIndex(idxArr, parseInt(fp[0], 10), parseInt(fp[1], 10)));
+          }
+        }
+      }
+      if (!matchedDirectRef && matches.length < 20 && eng && typeof eng.scoreAyahIndex === 'function') {
+        var queryArg = (Array.isArray(sheetState.searchVoiceAlts) && sheetState.searchVoiceAlts.length)
+          ? sheetState.searchVoiceAlts
+          : rawQ;
+        var scored = eng.scoreAyahIndex(idxArr, queryArg, 'all');
+        if (scored && Array.isArray(scored.allMatches)) {
+          for (var si = 0; si < scored.allMatches.length && matches.length < 20; si++) {
+            pushMatch(scored.allMatches[si] && scored.allMatches[si].v);
+          }
+        }
+      }
+      if (!matches.length && (!eng || typeof eng.scoreAyahIndex !== 'function')) {
+        var quickHit = parseQuickRefString(rawQ);
+        if (quickHit && quickHit.s) {
+          for (var i = 0; i < idxArr.length && matches.length < 20; i++) {
+            var row = idxArr[i];
+            if (Number(row.s) === quickHit.s && Number(row.a) >= quickHit.a1 && Number(row.a) <= quickHit.a2) {
+              pushMatch(row);
+            }
+          }
+        }
+        if (!matches.length) {
+          for (var j = 0; j < idxArr.length && matches.length < 20; j++) {
+            var r = idxArr[j];
+            if (
+              (r.en && r.en.toLowerCase().indexOf(q) !== -1) ||
+              (r.ur && r.ur.toLowerCase().indexOf(q) !== -1) ||
+              (r.ar && r.ar.indexOf(rawQ) !== -1) ||
+              (r.arc && r.arc.indexOf(rawQ) !== -1)
+            ) {
+              pushMatch(r);
+            }
           }
         }
       }
@@ -4653,7 +4822,7 @@
     var rowsHtml = !idxArr.length && sheetState.loadingSearchIdx
       ? '<div class="aewz-list-empty">' + esc(t('Loading offline 6,236-Ayah index...', 'آیات کی آف لائن فہرست لوڈ ہو رہی ہے...')) + '</div>'
       : (q.length < 2
-          ? '<div class="aewz-list-empty">' + esc(t('Type a keyword (e.g. mercy, shifa) or ref (2:255, 94:1)', 'لفظ یا حوالہ لکھ کر آیات تلاش کریں (2:255، 94:1)')) + '</div>'
+          ? '<div class="aewz-list-empty">' + esc(t('Type a keyword (sabr, rizq, shifa), ref (baqarah 255, 3 129), or tap mic', 'لفظ (صبر، رزق، شفاء)، حوالہ (2:255) لکھیں یا مائیک دبائیں')) + '</div>'
           : (matches.length
               ? matches.map(function (m) {
                   var meta = getSurahMeta(m.s);
@@ -4669,9 +4838,12 @@
 
     return '<div class="aewz-field-group">' +
       '<label class="aewz-field-lbl" for="aewz-ayah-search">' + esc(t('Search All 6,236 Ayahs Offline', 'تمام 6,236 آیات آف لائن تلاش کریں')) + '</label>' +
-      '<div class="aewz-search-box">' +
+      '<div class="aewz-search-box aewz-has-mic" style="position:relative;">' +
         mIcon('search') +
-        '<input type="search" id="aewz-ayah-search" class="aewz-input aewz-search-in" value="' + esc(sheetState.searchQuery) + '" placeholder="' + esc(t('Search 6,236 Ayahs (shifa, alam nashrah, 2:255)...', 'آیت تلاش کریں (شفاء، 2:255)...')) + '">' +
+        '<input type="search" id="aewz-ayah-search" class="aewz-input aewz-search-in" dir="auto" value="' + esc(sheetState.searchQuery) + '" placeholder="' + esc(t('Search 6,236 Ayahs (sabr, shifa, ayatul kursi, baqarah 255)...', 'آیت تلاش کریں (صبر، شفاء، آیت الکرسی، 2:255)...')) + '">' +
+        '<button type="button" id="aewz-ayah-mic" class="ds-voice-mic-btn aewz-inline-mic" data-ds-voice-search="aewz-ayah-search" aria-label="' + esc(t('Voice Recitation Search', 'صوتی تلاوت تلاش')) + '" title="' + esc(t('Voice Recitation Search', 'صوتی تلاوت تلاش')) + '">' +
+          '<span class="material-symbols-rounded" aria-hidden="true" style="font-size:19px;">mic</span>' +
+        '</button>' +
       '</div>' +
       '<div id="aewz-search-list" class="aewz-scroll-list">' + rowsHtml + '</div>' +
     '</div>';
@@ -5060,6 +5232,29 @@
 
       if (btn.hasAttribute('data-aewz-close-sheet')) {
         closeStepSheet();
+        return;
+      }
+
+      // Voice search mic inside Wazifa Studio Ayah search
+      var voiceTarget = btn.getAttribute('data-ds-voice-search');
+      if (voiceTarget === 'aewz-ayah-search') {
+        var engVoice = global.AESearchEngine;
+        if (engVoice && typeof engVoice.startVoiceQuranSearch === 'function') {
+          if (typeof engVoice.setVoiceCallback === 'function') {
+            engVoice.setVoiceCallback(function (bestQ, alts) {
+              var spoken = String(bestQ || '').trim();
+              if (!spoken) return;
+              sheetState.searchQuery = spoken;
+              sheetState.searchVoiceAlts = Array.isArray(alts) && alts.length ? alts.slice() : [spoken];
+              var inp = document.getElementById('aewz-ayah-search');
+              if (inp) inp.value = spoken;
+              refreshSheetSearchInPlace();
+            });
+          }
+          engVoice.startVoiceQuranSearch(btn);
+        } else {
+          toast(t('Voice search is unavailable in this browser.', 'اس براؤزر میں صوتی تلاش دستیاب نہیں ہے۔'));
+        }
         return;
       }
 
@@ -5649,6 +5844,7 @@
 
       if (el.id === 'aewz-ayah-search') {
         sheetState.searchQuery = el.value;
+        sheetState.searchVoiceAlts = null;
         refreshSheetSearchInPlace();
         return;
       }

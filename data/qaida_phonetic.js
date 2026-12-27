@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
 
-  const LETTER_NAMES = {
+  const LETTER_NAMES = Object.assign(Object.create(null), {
     'ا': 'Alif', 'ب': 'Baa', 'ت': 'Taa', 'ث': 'Thaa', 'ج': 'Jeem',
     'ح': 'Haa', 'خ': 'Khaa', 'د': 'Daal', 'ذ': 'Dhaal', 'ر': 'Raa',
     'ز': 'Zaa', 'س': 'Seen', 'ش': 'Sheen', 'ص': 'Saad', 'ض': 'Daad',
@@ -15,19 +15,19 @@
     'ن': 'Noon', 'و': 'Waaw', 'ه': 'Haa', 'ہ': 'Haa', 'ء': 'Hamzah',
     'ی': 'Yaa', 'ي': 'Yaa', 'ے': 'Yaa', 'ى': 'Yaa', 'ة': 'Taa',
     'أ': 'Alif', 'إ': 'Alif', 'آ': 'Alif', 'ٱ': 'Alif', 'ؤ': 'Waaw', 'ئ': 'Yaa'
-  };
+  });
 
-  const CONS = {
+  const CONS = Object.assign(Object.create(null), {
     'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'j', 'ح': 'h', 'خ': 'kh',
     'د': 'd', 'ذ': 'dh', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh',
     'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': "'", 'غ': 'gh',
     'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n',
     'و': 'w', 'ه': 'h', 'ي': 'y', 'ة': 't', 'ء': "'"
-  };
+  });
 
   const SUN_SET = new Set(['ت', 'ث', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ل', 'ن']);
 
-  const MUQATTAAT_MAP = {
+  const MUQATTAAT_MAP = Object.assign(Object.create(null), {
     'الٓمّٓ': 'Alif Laam Meem',
     'الٓمّٓصٓ': 'Alif Laam Meem Saad',
     'الٓرٰ': 'Alif Laam Raa',
@@ -44,9 +44,9 @@
     'عٓسٓقٓ': "'Ayn Seen Qaaf",
     'قٓ': 'Qaaf',
     'نٓ': 'Noon'
-  };
+  });
 
-  const WAQF_SIGN_MAP = {
+  const WAQF_SIGN_MAP = Object.assign(Object.create(null), {
     'م': 'Waqf Lazim',
     'مـ': 'Waqf Lazim',
     'ط': 'Waqf Mutlaq',
@@ -60,7 +60,7 @@
     'سكتة': 'Saktah',
     'وقفة': 'Waqfah',
     '○': 'Ayah End'
-  };
+  });
 
   const STOP_SKIP_SET = new Set(['قف', 'صلے', 'صَلٰے', 'وقفة', 'سكتة']);
   const T27_MARK_SET = new Set(['ط', 'ج', 'م', 'مـ', 'ق', 'ز', 'ص', 'لا', 'ک', 'ك']);

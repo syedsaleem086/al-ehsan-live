@@ -5,7 +5,7 @@
   const XLINK_NS = 'http://www.w3.org/1999/xlink';
   const RAD = Math.PI / 180;
   const DEG = 180 / Math.PI;
-  const MAKKAH = Object.freeze({ lat: 21.4225, lon: 39.8262 });
+  const MAKKAH = Object.freeze({ lat: 21.422487, lon: 39.826206 });
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
   // Verified 36-landmass global coastline dataset (586 vertices at 0.25 deg precision, 1,499 bytes, 0 self-intersections)
@@ -88,6 +88,17 @@
   }
 
   function trueBearing(a, b) {
+    if (
+      b &&
+      Math.abs(b.lat - MAKKAH.lat) < 1e-6 &&
+      Math.abs(b.lon - MAKKAH.lon) < 1e-6 &&
+      root &&
+      root.MQSalahAstro &&
+      typeof root.MQSalahAstro.computeQibla === 'function'
+    ) {
+      const q = root.MQSalahAstro.computeQibla(a.lat, a.lon);
+      if (q && Number.isFinite(q.bearing)) return q.bearing;
+    }
     const p1 = a.lat * RAD, p2 = b.lat * RAD, dl = (b.lon - a.lon) * RAD;
     return (Math.atan2(
       Math.sin(dl) * Math.cos(p2),

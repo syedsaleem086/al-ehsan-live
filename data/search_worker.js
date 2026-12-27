@@ -452,10 +452,12 @@
         { keys: ['iqra', 'iqra bismi'], vks: ['96:1'] },
         { keys: ['inna anzalnahu', 'laylatul qadr', 'lailatul qadr', 'shab e qadr'], vks: ['97:1', '97:3'] },
         { keys: ['inna ataina', 'inna aataina'], vks: ['108:1'] },
-        { keys: ['qul huwallah', 'qul huwallahu ahad', 'qulhu'], vks: ['112:1'] },
+        { keys: ['qul huwallah', 'qul huwallahu', 'qul huwallahu ahad', 'qulhu'], vks: ['112:1'] },
         { keys: ['qul auzu', 'qul audhu'], vks: ['113:1', '114:1'] },
         { keys: ['bismillah', 'bismillahir rahmanir rahim'], vks: ['1:1', '27:30'] },
-        { keys: ['alhamdulillah', 'alhamdu lillah', 'alhamdu'], vks: ['1:2'] },
+        { keys: ['alhamdulillah', 'alhamdu lillah', 'alhamdu', 'alhamdulillahi', 'alhamdulillahi rabbil alamin', 'alhamdulillahi rabbil alameen'], vks: ['1:2'] },
+        { keys: ['iyyaka nabudu', 'iyyaka na budu', 'iyaka nabudu', 'iyyaka nabudu wa iyyaka nastain'], vks: ['1:5'] },
+        { keys: ['wal asr', 'walasr', 'wal asri'], vks: ['103:1', '103:2', '103:3'] },
         { keys: ['subhanallah', 'subhan allah'], vks: ['17:1', '21:87', '37:180'] },
         { keys: ['astaghfirullah', 'astagfirullah'], vks: ['4:106', '71:10', '3:135'] },
         { keys: ['ayat e shifa', 'shifa verses', 'shifa', 'shifaa', 'شفاء', 'شفا'], vks: ['17:82', '10:57', '16:69', '26:80', '9:14', '41:44'], topicBoostOnly: true },
@@ -532,17 +534,17 @@
         ammi: ['mother', 'ماں'],
         abbu: ['father', 'باپ'],
         maabaap: ['parents', 'ماں باپ'],
-        pareshani: ['distress', 'hardship', 'grief', 'پریشانی'],
-        preshani: ['distress', 'hardship', 'grief', 'پریشانی'],
+        pareshani: ['distress', 'hardship', 'grief', 'anxiety', 'پریشانی'],
+        preshani: ['distress', 'hardship', 'grief', 'anxiety', 'پریشانی'],
         gham: ['grief', 'distress', 'غم'],
         musibat: ['calamity', 'affliction', 'hardship', 'مصیبت'],
         mushkil: ['hardship', 'difficulty'],
         depression: ['grief', 'distress', 'hardship'],
-        stress: ['distress', 'hardship', 'grief'],
-        shifa: ['healing', 'شفاء'],
-        shifaa: ['healing', 'شفاء'],
-        bimari: ['healing', 'sick', 'شفاء'],
-        sehat: ['healing', 'شفاء'],
+        stress: ['distress', 'hardship', 'grief', 'anxiety'],
+        shifa: ['healing', 'cure', 'شفا', 'شفاء'],
+        shifaa: ['healing', 'cure', 'شفا', 'شفاء'],
+        bimari: ['healing', 'sick', 'شفا', 'شفاء'],
+        sehat: ['healing', 'شفا', 'شفاء'],
         barkat: ['blessing', 'برکت'],
         barakah: ['blessing', 'برکت'],
         barakat: ['blessing', 'برکت'],
@@ -568,8 +570,21 @@
         sood: ['interest', 'usury', 'سود'],
         halal: ['lawful', 'حلال'],
         haram: ['forbidden', 'unlawful', 'حرام'],
-        wudu: ['wash your faces', 'purify', 'وضو'],
-        wuzu: ['wash your faces', 'وضو'],
+        wudu: ['ablution', 'wash your faces', 'purify', 'وضو'],
+        wuzu: ['ablution', 'wash your faces', 'purify', 'وضو'],
+        ghusl: ['bath', 'purify', 'purification', 'غسل'],
+        ghusal: ['bath', 'purify', 'purification', 'غسل'],
+        tayammum: ['clean earth', 'sand', 'dust', 'تیمم'],
+        tayamum: ['clean earth', 'sand', 'dust', 'تیمم'],
+        haiz: ['menstruation', 'menses', 'حیض'],
+        haidh: ['menstruation', 'menses', 'حیض'],
+        hayd: ['menstruation', 'menses', 'حیض'],
+        zibah: ['slaughter', 'sacrifice', 'ذبح'],
+        zabiha: ['slaughter', 'sacrifice', 'ذبیحہ'],
+        dhabiha: ['slaughter', 'sacrifice', 'ذبیحہ'],
+        darood: ['blessings', 'salawat', 'prophet', 'درود'],
+        durood: ['blessings', 'salawat', 'prophet', 'درود'],
+        salawat: ['blessings', 'prophet', 'صلوات'],
         dua: ['supplication', 'call upon', 'دعا'],
         duaa: ['supplication', 'call upon', 'دعا'],
         qiyamah: ['judgment', 'resurrection', 'قیامت'],
@@ -583,8 +598,13 @@
         qabr: ['grave', 'قبر'],
         graveyard: ['grave'],
         cemetery: ['grave'],
-        mayyat: ['death', 'موت'],
+        mayyat: ['death', 'dead', 'موت'],
+        mayyit: ['death', 'dead', 'موت'],
         maut: ['death', 'موت'],
+        janaza: ['funeral', 'death', 'deceased', 'جنازہ'],
+        janazah: ['funeral', 'death', 'deceased', 'جنازہ'],
+        musafir: ['travel', 'journey', 'traveler', 'مسافر', 'سفر'],
+        musaafir: ['travel', 'journey', 'traveler', 'مسافر', 'سفر'],
         aulad: ['children', 'offspring', 'اولاد'],
         yateem: ['orphan', 'یتیم'],
         imtihan: ['test', 'trial', 'آزمائش'],
@@ -868,9 +888,13 @@
             if (!loaded && typeof workerGlobal.fetch === 'function') {
                 try {
                     const res = await workerGlobal.fetch('./ayah_search_index.json');
-                    if (res && res.ok) {
-                        const json = await res.json();
-                        if (Array.isArray(json) && json.length > 0) loaded = json;
+                    const ct = ((res && res.headers && res.headers.get('content-type')) || '').toLowerCase();
+                    if (res && res.ok && !ct.includes('text/html') && !ct.includes('application/xhtml')) {
+                        const txt = await res.text();
+                        if (txt && !/^\s*</.test(txt)) {
+                            const json = JSON.parse(txt);
+                            if (Array.isArray(json) && json.length > 0) loaded = json;
+                        }
                     }
                 } catch (_) {
                     // Handled below

@@ -222,6 +222,7 @@
   }
 
   function toMs(x) { return x === undefined ? Date.now() : (x instanceof Date ? x.getTime() : +x); }
+  function isValidEpochMs(ms) { return Number.isFinite(ms) && Math.abs(ms) <= 8.64e15; }
   function partsOf(f, ms) {
     const ps = f.formatToParts(new Date(ms)), o = {};
     for (let i = 0; i < ps.length; i++) if (ps[i].type !== 'literal') o[ps[i].type] = ps[i].value;
@@ -229,18 +230,24 @@
   }
 
   function getTargetDate(ms, tz) {
-    const p = partsOf(getFmt(safeResolveTz(tz), 'd'), toMs(ms)), y = +p.year, m = +p.month, d = +p.day;
+    const t = toMs(ms);
+    if (!isValidEpochMs(t)) return null;
+    const p = partsOf(getFmt(safeResolveTz(tz), 'd'), t), y = +p.year, m = +p.month, d = +p.day;
     return { y: y, m: m, d: d, iso: y + '-' + p2(m) + '-' + p2(d) };
   }
 
   function getOffsetMinutes(epochMs, tz) {
-    const ms = toMs(epochMs), p = partsOf(getFmt(safeResolveTz(tz), 'f'), ms);
+    const ms = toMs(epochMs);
+    if (!isValidEpochMs(ms)) return null;
+    const p = partsOf(getFmt(safeResolveTz(tz), 'f'), ms);
     const h = +p.hour === 24 ? 0 : +p.hour;
     return Math.round((Date.UTC(+p.year, +p.month - 1, +p.day, h, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000) / 60000);
   }
 
   function getTzBadge(epochMs, tz) {
-    const ms = toMs(epochMs), stz = safeResolveTz(tz), offMin = getOffsetMinutes(ms, stz);
+    const ms = toMs(epochMs);
+    if (!isValidEpochMs(ms)) return { offMin: 0, abbr: 'UTC', utcStr: 'UTC+0', label: 'UTC+0' };
+    const stz = safeResolveTz(tz), offMin = getOffsetMinutes(ms, stz);
     const a = Math.abs(offMin), hh = Math.floor(a / 60), mm = a % 60;
     const utcStr = offMin === 0 ? 'UTC+0' : ('UTC' + (offMin > 0 ? '+' : '-') + hh + (mm ? ':' + p2(mm) : ''));
     const abbr = partsOf(getFmt(stz, 'a'), ms).timeZoneName || utcStr;
@@ -250,14 +257,18 @@
   function formatWallTime(epochMs, tz, use24h) {
     if (epochMs === null || epochMs === undefined) return '--:--';
     const ms = epochMs instanceof Date ? epochMs.getTime() : +epochMs;
-    if (!Number.isFinite(ms)) return '--:--';
+    if (!isValidEpochMs(ms)) return '--:--';
     const p = partsOf(getFmt(safeResolveTz(tz), 'h'), ms), h = +p.hour === 24 ? 0 : +p.hour, m = +p.minute;
     return use24h ? (p2(h) + ':' + p2(m)) : (((h % 12) || 12) + ':' + p2(m) + (h >= 12 ? ' PM' : ' AM'));
   }
 
   function localDateTimeToUtcMs(y, m, d, hour, min, tz) {
     const stz = safeResolveTz(tz), g = Date.UTC(y, m - 1, d, hour || 0, min || 0, 0);
-    const o1 = getOffsetMinutes(g, stz), u1 = g - o1 * 60000, o2 = getOffsetMinutes(u1, stz);
+    if (!isValidEpochMs(g)) return NaN;
+    const o1 = getOffsetMinutes(g, stz);
+    if (o1 === null) return NaN;
+    const u1 = g - o1 * 60000, o2 = getOffsetMinutes(u1, stz);
+    if (o2 === null) return NaN;
     if (o2 === o1) return u1;
     const u2 = g - o2 * 60000;
     return getOffsetMinutes(u2, stz) === o2 ? u2 : Math.max(u1, u2);

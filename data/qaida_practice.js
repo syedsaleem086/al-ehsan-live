@@ -100,9 +100,9 @@
   };
 
   function toAsciiDigits(s) {
-    return String(s || '').replace(/[۰-۹]/g, function (d) {
-      var idx = UR_DIGITS.indexOf(d);
-      return idx >= 0 ? String(idx) : d;
+    return String(s || '').replace(/[\u06F0-\u06F9\u0660-\u0669]/g, function (d) {
+      var code = d.charCodeAt(0);
+      return String(code >= 0x06F0 ? code - 0x06F0 : code - 0x0660);
     });
   }
 
@@ -282,11 +282,27 @@
     }
   }
 
-  function setPracticeSub(sv) {
+  function setPracticeSub(sv, opts) {
     var api = nq();
     if (typeof api.setPracticeSub === 'function') {
-      try { api.setPracticeSub(sv); } catch (e) {}
+      try { api.setPracticeSub(sv, opts); } catch (e) {}
     }
+  }
+
+  function pushHistoryStep(tag, hash) {
+    var api = nq();
+    if (typeof api.pushHistoryStep === 'function') {
+      try { return api.pushHistoryStep(tag, hash); } catch (e) {}
+    }
+    return false;
+  }
+
+  function popHistoryStep(steps) {
+    var api = nq();
+    if (typeof api.popHistoryStep === 'function') {
+      try { return api.popHistoryStep(steps); } catch (e) {}
+    }
+    return false;
   }
 
   function registerExternalModalCloser(fn) {
@@ -311,6 +327,11 @@
           var prev = new Date(st.lastStudyDate + 'T00:00:00');
           var cur = new Date(today + 'T00:00:00');
           var diff = Math.round((cur - prev) / 86400000);
+          if (diff < 0) {
+            st.streak = Math.max(1, Number(st.streak) || 0);
+            saveState();
+            return;
+          }
           st.streak = diff === 1 ? ((Number(st.streak) || 0) + 1) : 1;
         } else {
           st.streak = 1;
@@ -431,6 +452,10 @@
   }
 
   function getStreakCount() {
+    var api = nq();
+    if (typeof api.getActiveStreak === 'function') {
+      try { return Number(api.getActiveStreak()) || 0; } catch (e) {}
+    }
     var st = getState();
     var raw = 0;
     if (typeof st.streak === 'number') raw = st.streak;
@@ -441,12 +466,16 @@
       var cur = new Date(getTodayIso() + 'T00:00:00');
       if (!isNaN(prev.getTime())) {
         var diffDays = Math.round((cur - prev) / 86400000);
-        if (diffDays > 1 || diffDays < 0) return 0;
+        if (diffDays > 1) return 0;
       }
     } else if (!st.xp && (!st.completedTakhtis || !st.completedTakhtis.length)) {
       return 0;
     }
     return raw;
+  }
+
+  function resetSrsCache() {
+    _srsCorrectMap = {};
   }
 
   function cleanAr(s) {
@@ -2412,6 +2441,16 @@
       '  .nqp-hub-tab .nqp-ro,.nqp-hub-tab .nqp-en{font-size:12.5px;}',
       '  .nqp-pill{padding:6px 11px;font-size:13px;}',
       '  .nqp-btn{padding:8px 12px;font-size:13.5px;}',
+      '}',
+      '@media (min-width:900px){',
+      '  .nqp-root{max-width:1160px;}',
+      '  .nqp-slate-canvas{height:420px;}',
+      '}',
+      '@media (min-width:960px){',
+      '  .nqp-hub-desktop-top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:stretch;margin-bottom:14px;}',
+      '  .nqp-hub-desktop-top .nqp-daily-hero,.nqp-hub-desktop-top .nqp-hub-top{margin-bottom:0;height:100%;}',
+      '  .nqp-hub-desktop-top .nqp-hub-top{flex-direction:column;align-items:stretch;justify-content:space-between;gap:12px;}',
+      '  .nqp-hub-desktop-top .nqp-hub-pills{justify-content:flex-start;}',
       '}'
     ].join('\n');
 
@@ -2456,6 +2495,7 @@
 
     document.body.appendChild(backdrop);
     _modalEl = backdrop;
+    pushHistoryStep('overlay:practice-modal');
     _modalCleanup = function () {
       document.removeEventListener('keydown', onKey);
       stopAudio();
@@ -2479,7 +2519,14 @@
       _modalEl.parentNode.removeChild(_modalEl);
     }
     _modalEl = null;
+    if (had) {
+      popHistoryStep(1);
+    }
     return had;
+  }
+
+  function isModalOpen() {
+    return !!_modalEl;
   }
 
   /* ========================================================================
@@ -2652,6 +2699,7 @@
 
     container.innerHTML =
       '<div class="nqp-root">' +
+        '<div class="nqp-hub-desktop-top">' +
         /* Hero 5-Min Smart Daily Drill Card */
         '<section class="nqp-daily-hero" aria-label="' + esc(T('۵ منٹ ذہین روزانہ مشق', '5-Min Smart Daily Drill', '5-Min Smart Daily Drill')) + '">' +
           '<div class="nqp-daily-left">' +
@@ -2699,6 +2747,7 @@
               '<span>' + L('کمزور مقامات', 'Weak Spots', 'Kamzor') + '</span>' +
             '</button>' +
           '</div>' +
+        '</div>' +
         '</div>' +
 
         /* Heritage Milestone Badges Ribbon */
@@ -6695,12 +6744,22 @@
     });
   }
 
-  function navigate(subView) {
+  function navigate(subView, opts) {
+    var o = opts || {};
+    var prevView = _currentView || 'hub';
     var nextView = subView || 'hub';
     if (_currentView === 'videos' && nextView !== 'videos') {
       stopVideo(true);
     }
-    setPracticeSub(nextView);
+    if (!o.skipHistory && prevView !== nextView) {
+      if (nextView === 'hub') {
+        setPracticeSub('hub', { fromPracticeBack: true, prevSub: prevView });
+      } else {
+        setPracticeSub(nextView, { beforeSub: prevView });
+      }
+    } else {
+      setPracticeSub(nextView, { skipHistory: true });
+    }
     if (!_rootContainer || (typeof document !== 'undefined' && document.body && !document.body.contains(_rootContainer))) {
       var api = nq();
       if (typeof api.switchTab === 'function') {
@@ -6708,10 +6767,10 @@
       }
       return;
     }
-    render(_rootContainer, nextView);
+    render(_rootContainer, nextView, { skipHistory: true });
   }
 
-  function render(container, subView) {
+  function render(container, subView, opts) {
     if (!container) return;
     injectStyles();
     var targetView = subView || 'hub';
@@ -6724,7 +6783,7 @@
     }
     _rootContainer = container;
     _currentView = targetView;
-    setPracticeSub(_currentView);
+    setPracticeSub(_currentView, { skipHistory: true });
 
     switch (_currentView) {
       case 'daily':
@@ -6763,7 +6822,7 @@
       case 'hub':
       default:
         _currentView = 'hub';
-        setPracticeSub('hub');
+        setPracticeSub('hub', { skipHistory: true });
         renderHub(container);
         break;
     }
@@ -6776,7 +6835,7 @@
   function goBack() {
     if (closeModal()) return true;
     if (_currentView && _currentView !== 'hub') {
-      navigate('hub');
+      navigate('hub', { skipHistory: true });
       return true;
     }
     return false;
@@ -6836,6 +6895,9 @@
     startTakhtiQuiz: startTakhtiQuiz,
     renderEnrollmentAndCert: renderEnrollmentAndCert,
     openVoiceMirror: openVoiceMirror,
+    resetSrsCache: resetSrsCache,
+    isModalOpen: isModalOpen,
+    closeModal: closeModal,
     isInSubview: isInSubview,
     goBack: goBack,
     teardown: teardown

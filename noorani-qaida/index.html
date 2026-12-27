@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl" class="theme-noorani-parchment" data-theme="noorani-parchment" data-scheme="light" data-lang="ur" data-tajweed="off" data-tajweed-cb="off" data-compound-mode="color" data-book-paper="parchment">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>مکمل نورانی قاعدہ (ہردوئی)</title>
+  <meta name="description" content="Complete Mukammal Noorani Qaida (Hardoi Edition): 29 Interactive Lessons (28 Takhtis + Azan & Iqamat) in Urdu, Roman Urdu, and English with 56 Original Book Pages, Studio Qari Audio, Haram Qari Mashq Videos, Makharij Lab & Quizzes.">
+  <meta name="author" content="Jamia Abi Hurairah">
+  <meta name="theme-color" content="#fbf7ee">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="نورانی قاعدہ">
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon-180.png">
+  <script>
+    (function () {
+      try {
+        var r = document.documentElement;
+        var raw = null;
+        try {
+          raw = window.localStorage ? window.localStorage.getItem('nq_state_v1') : null;
+        } catch (_) {}
+        var s = raw ? JSON.parse(raw) : null;
+        if (!s || typeof s !== 'object') {
+          s = {};
+          try {
+            var aeRaw = window.localStorage ? window.localStorage.getItem('ae_state_v1') : null;
+            var aeSt = aeRaw ? JSON.parse(aeRaw) : null;
+            if (aeSt && typeof aeSt === 'object') {
+              if (aeSt.lang === 'en' || aeSt.lang === 'ur') s.lang = aeSt.lang;
+              if (aeSt.theme === 'dark-luxury') s.theme = 'theme-dark-luxury';
+              else if (aeSt.theme === 'classic-light') s.theme = 'theme-classic-light';
+              else if (aeSt.theme === 'golden-glint') s.theme = 'theme-noorani-parchment';
+            }
+          } catch (_) {}
+        }
+
+        var bars = {
+          'theme-noorani-parchment': ['#fbf7ee', true],
+          'theme-emerald-sanctuary': ['#041514', false],
+          'theme-jamia-royal': ['#f8fafc', true],
+          'theme-dark-luxury': ['#071012', false],
+          'theme-royal-night': ['#0b1324', false],
+          'theme-classic-light': ['#f5f5f0', true],
+          'theme-jamia-night': ['#080e1e', false],
+          'theme-oled-black': ['#000000', false]
+        };
+
+        var savedTh = typeof s.theme === 'string' ? s.theme.trim() : '';
+        if (savedTh && savedTh.indexOf('theme-') !== 0) savedTh = 'theme-' + savedTh;
+        var th = bars[savedTh] ? savedTh : 'theme-noorani-parchment';
+        var b = bars[th];
+        r.className = th;
+        r.setAttribute('data-theme', th.slice(6));
+        r.setAttribute('data-scheme', b[1] ? 'light' : 'dark');
+
+        // Strict single-language mode: 'ur' | 'ro' | 'en' (auto-migrate legacy 'both' -> 'en')
+        var rawLg = typeof s.lang === 'string' ? s.lang.trim() : (typeof s.uiLang === 'string' ? s.uiLang.trim() : 'ur');
+        var lg = rawLg === 'both' ? 'en' : rawLg;
+        if (lg !== 'ur' && lg !== 'ro' && lg !== 'en') lg = 'ur';
+        if (rawLg === 'both' || ('uiLang' in s)) {
+          try {
+            if (window.localStorage) {
+              s.lang = lg;
+              delete s.uiLang;
+              window.localStorage.setItem('nq_state_v1', JSON.stringify(s));
+            }
+          } catch (_) {}
+        }
+        r.lang = lg === 'ur' ? 'ur' : (lg === 'ro' ? 'ur-Latn' : 'en');
+        r.dir = lg === 'ur' ? 'rtl' : 'ltr';
+        r.setAttribute('data-lang', lg);
+
+        var tjRaw = s.tajweed !== undefined ? s.tajweed : s.tajweedColors;
+        r.setAttribute('data-tajweed', (tjRaw === true || tjRaw === 'on') ? 'on' : 'off');
+
+        var cbRaw = s.tajweedCb !== undefined
+          ? s.tajweedCb
+          : (s.tajweed_cb !== undefined ? s.tajweed_cb : s.tajweedCB);
+        r.setAttribute('data-tajweed-cb', (cbRaw === true || cbRaw === 'on') ? 'on' : 'off');
+
+        var cm = s.compoundMode || s.compound_mode || 'color';
+        if (cm !== 'color' && cm !== 'stripe' && cm !== 'plain') cm = 'color';
+        r.setAttribute('data-compound-mode', cm);
+
+        var manualPaper = !!s.bookPaperManual;
+        var bp = manualPaper ? (s.bookPaper || s.book_paper || 'parchment') : (b[1] ? 'parchment' : 'night');
+        if (bp !== 'parchment' && bp !== 'white' && bp !== 'night') bp = b[1] ? 'parchment' : 'night';
+        r.setAttribute('data-book-paper', bp);
+
+        var clamp = function (v, mn, mx, fb) {
+          var n = parseInt(v, 10);
+          return isNaN(n) ? fb : Math.min(mx, Math.max(mn, n));
+        };
+        var arFs = clamp(s.arFs !== undefined ? s.arFs : s.ar_fs, 24, 60, 36);
+        var urFs = clamp(s.urFs !== undefined ? s.urFs : s.ur_fs, 15, 28, 19);
+        var enFs = clamp(s.enFs !== undefined ? s.enFs : s.en_fs, 12, 22, 15);
+        r.style.setProperty('--ar-fs', arFs + 'px');
+        r.style.setProperty('--ur-fs', urFs + 'px');
+        r.style.setProperty('--en-fs', enFs + 'px');
+
+        var mc = document.querySelector('meta[name="theme-color"]');
+        if (mc) mc.setAttribute('content', b[0]);
+        var sb = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+        if (sb) sb.setAttribute('content', b[1] ? 'default' : 'black-translucent');
+
+        if (window.AndroidBridge && typeof window.AndroidBridge.setSystemBarColors === 'function') {
+          try {
+            window.AndroidBridge.setSystemBarColors(b[0], b[1]);
+          } catch (_) {}
+        } else if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.myquranIOS) {
+          try {
+            window.webkit.messageHandlers.myquranIOS.postMessage({
+              action: 'setSystemBarColors',
+              hexColor: b[0],
+              isLight: b[1]
+            });
+          } catch (_) {}
+        }
+
+        if (location.protocol && location.protocol.startsWith('http')) {
+          var preloads = [
+            '../fonts/AlQuranNeo5x3.woff2',
+            '../fonts/MaterialSymbolsRounded.woff2'
+          ];
+          for (var i = 0; i < preloads.length; i++) {
+            var lnk = document.createElement('link');
+            lnk.rel = 'preload';
+            lnk.as = 'font';
+            lnk.type = 'font/woff2';
+            lnk.crossOrigin = 'anonymous';
+            lnk.href = preloads[i];
+            document.head.appendChild(lnk);
+          }
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="qaida_app.css">
+</head>
+<body>
+  <a href="#nq-main" id="nq-skip-link" class="nq-skip-link">مواد پر جائیں</a>
+  <header id="nq-header" class="nq-header">
+    <div id="nq-header-main" class="nq-header-main">
+      <div class="nq-header-start">
+        <a id="nq-ae-back-btn" class="nq-hdr-btn nq-ae-back-btn" href="../" aria-label="الاحسان پر واپس جائیں" title="الاحسان">
+          <span class="msr" aria-hidden="true">arrow_forward</span>
+          <span id="nq-ae-back-lbl" class="nq-ae-back-lbl ur">الاحسان</span>
+        </a>
+        <button type="button" id="nq-menu-btn" class="nq-hdr-btn nq-menu-btn" data-action="toggle-drawer" aria-expanded="false" aria-controls="nq-drawer-panel" aria-label="نصاب اور مینو" title="نصاب اور مینو">
+          <span class="msr" aria-hidden="true">menu</span>
+        </button>
+        <button type="button" id="nq-brand-btn" class="nq-brand-btn" aria-label="مکمل نورانی قاعدہ">
+          <img src="icons/icon-72.webp" alt="" class="nq-brand-icon" width="34" height="34" decoding="async" onerror="this.onerror=null;this.src='icons/icon-192.png'">
+          <span class="nq-brand-copy">
+            <span id="nq-brand-title" class="nq-brand-title ur">مکمل نورانی قاعدہ</span>
+            <span id="nq-brand-sub" class="nq-brand-sub ur">ہردوئی ایڈیشن</span>
+          </span>
+        </button>
+      </div>
+
+      <div id="nq-header-nav-slot" class="nq-header-nav-slot"></div>
+
+      <div class="nq-header-center">
+        <div class="nq-gmail-pill">
+          <button type="button" id="nq-search-btn" class="nq-pill-search-btn" aria-label="نورانی قاعدہ تلاش کریں" title="تلاش">
+            <span class="msr nq-pill-search-ico" aria-hidden="true">search</span>
+            <span id="nq-search-ph" class="nq-pill-search-ph ur">نورانی قاعدہ تلاش کریں...</span>
+          </button>
+          <button type="button" id="nq-lang-cycle-btn" class="nq-pill-lang-btn" data-action="cycle-lang" aria-label="زبان تبدیل کریں: اردو" title="زبان تبدیل کریں">
+            <span id="nq-lang-cycle-lbl" class="ur" lang="ur" dir="rtl">اردو</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="nq-header-actions">
+        <button type="button" id="nq-theme-btn" class="nq-hdr-btn nq-desktop-only-btn" aria-label="تھیم تبدیل کریں" title="تھیم">
+          <span class="msr" aria-hidden="true">palette</span>
+        </button>
+        <button type="button" id="nq-report-btn" class="nq-hdr-btn nq-report-hdr-btn" aria-label="Report Issue" title="Report Issue">
+          <svg class="nq-hdr-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11.5l-1.8 4 1.8 4H5"/></svg>
+        </button>
+        <button type="button" id="nq-settings-btn" class="nq-hdr-btn" aria-label="ترتیبات" title="ترتیبات">
+          <span class="msr" aria-hidden="true">settings</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="nq-subbar" class="nq-subbar" hidden>
+      <button type="button" id="nq-back-btn" class="nq-hdr-btn nq-back-btn" aria-label="واپس جائیں">
+        <span class="msr" aria-hidden="true">arrow_forward</span>
+      </button>
+      <div id="nq-sub-title" class="nq-sub-title"></div>
+      <div id="nq-sub-actions" class="nq-sub-actions"></div>
+    </div>
+
+    <div id="nq-progress-wrap" class="nq-progress-wrap" aria-hidden="true">
+      <div id="nq-progress-bar" class="nq-progress-bar"></div>
+    </div>
+  </header>
+
+  <main id="nq-main" class="nq-main" role="main" tabindex="-1">
+    <noscript>
+      <div class="nq-noscript" style="padding:24px;text-align:center;">
+        <p class="ur" lang="ur" dir="rtl">یہ ایپ چلانے کے لیے براؤزر میں جاوا اسکرپٹ آن ہونا ضروری ہے۔</p>
+        <p lang="ur-Latn" dir="ltr">Is app ko chalane ke liye browser mein JavaScript on hona zaroori hai.</p>
+        <p lang="en" dir="ltr">Please enable JavaScript in your browser to use Noorani Qaida.</p>
+      </div>
+    </noscript>
+  </main>
+
+  <div id="nq-audio-bar" class="nq-audio-bar" hidden role="region" aria-label="آڈیو پلیئر">
+    <div class="nq-ab-info" aria-live="polite" aria-atomic="true">
+      <div class="nq-ab-top-row">
+        <span id="nq-ab-eq" class="nq-ab-eq" aria-hidden="true"></span>
+        <div id="nq-ab-ar" class="nq-ab-ar ar" lang="ar" dir="rtl"></div>
+      </div>
+      <div class="nq-ab-sub-row">
+        <span id="nq-ab-qari" class="nq-ab-qari" hidden></span>
+        <div id="nq-ab-meta" class="nq-ab-meta"></div>
+      </div>
+    </div>
+    <div class="nq-ab-controls">
+      <button type="button" id="nq-ab-detail" class="nq-ab-btn nq-ab-inspect" aria-label="تفصیل دیکھیں">
+        <span class="msr" aria-hidden="true">zoom_in</span>
+        <span id="nq-ab-detail-lbl" class="nq-ab-inspect-lbl">تفصیل</span>
+      </button>
+      <button type="button" id="nq-ab-speed" class="nq-ab-btn" aria-label="رفتار">1x</button>
+      <button type="button" id="nq-ab-repeat" class="nq-ab-btn" aria-label="دہرائی" aria-pressed="false">
+        <span class="msr" aria-hidden="true">repeat</span>
+      </button>
+      <button type="button" id="nq-ab-play" class="nq-ab-btn nq-ab-play" aria-label="چلائیں">
+        <span class="msr" aria-hidden="true">play_arrow</span>
+      </button>
+      <button type="button" id="nq-ab-stop" class="nq-ab-btn" aria-label="بند کریں">
+        <span class="msr" aria-hidden="true">stop</span>
+      </button>
+    </div>
+  </div>
+
+  <nav id="nq-nav" class="nq-nav" aria-label="بنیادی مینو">
+    <button type="button" class="nq-nav-btn active" aria-current="page" data-tab="learn">
+      <span class="msr nq-nav-ico" aria-hidden="true">home</span>
+      <span class="nq-nav-lbl">ہوم</span>
+    </button>
+    <button type="button" class="nq-nav-btn" data-tab="book">
+      <span class="msr nq-nav-ico" aria-hidden="true">auto_stories</span>
+      <span class="nq-nav-lbl">کتاب</span>
+    </button>
+    <button type="button" class="nq-nav-btn" data-tab="lab">
+      <span class="msr nq-nav-ico" aria-hidden="true">record_voice_over</span>
+      <span class="nq-nav-lbl">مخارج</span>
+    </button>
+    <button type="button" class="nq-nav-btn" data-tab="practice">
+      <span class="msr nq-nav-ico" aria-hidden="true">school</span>
+      <span class="nq-nav-lbl">مشق</span>
+    </button>
+  </nav>
+
+  <script>
+    /* Zero-FOUC synchronous chrome hydrator before deferred data scripts load */
+    (function () {
+      try {
+        var lg = document.documentElement.getAttribute('data-lang') || 'ur';
+        var copy = {
+          ur: {
+            docTitle: 'مکمل نورانی قاعدہ (ہردوئی)',
+            brand: 'مکمل نورانی قاعدہ', sub: 'ہردوئی ایڈیشن', cls: 'ur',
+            skip: 'مواد پر جائیں', navAria: 'بنیادی مینو',
+            menuAria: 'نصاب اور مینو',
+            searchPh: 'نورانی قاعدہ تلاش کریں...',
+            langLbl: 'اردو', langCode: 'ur', langDir: 'rtl',
+            langAria: 'زبان تبدیل کریں: اردو',
+            tabs: { learn: 'ہوم', book: 'کتاب', lab: 'مخارج', practice: 'مشق' },
+            theme: 'تھیم', search: 'تلاش کریں', report: 'غلطی کی نشاندہی کریں', settings: 'ترتیبات', back: 'واپس جائیں',
+            backIcon: 'arrow_forward',
+            audio: 'آڈیو پلیئر', speed: 'رفتار', repeat: 'دہرائی', play: 'چلائیں', stop: 'بند کریں',
+            inspect: 'تفصیل',
+            aeBackLbl: 'الاحسان', aeBackAria: 'الاحسان پر واپس جائیں'
+          },
+          ro: {
+            docTitle: 'Mukammal Noorani Qaida (Hardoi)',
+            brand: 'Noorani Qaida', sub: 'Hardoi Edition', cls: 'ro',
+            skip: 'Asl mawad par jayein', navAria: 'Bunyadi Menu',
+            menuAria: 'Nisaab aur Menu',
+            searchPh: 'Noorani Qaida talash...',
+            langLbl: 'Roman', langCode: 'ur-Latn', langDir: 'ltr',
+            langAria: 'Zaban tabdeel karein: Roman',
+            tabs: { learn: 'Home', book: 'Kitab', lab: 'Makharij', practice: 'Mashq' },
+            theme: 'Theme', search: 'Talash Karein', report: 'Masla Report Karein', settings: 'Tarteebat', back: 'Wapas Jayein',
+            backIcon: 'arrow_back',
+            audio: 'Audio Player', speed: 'Raftar', repeat: 'Dohrai', play: 'Chalayein', stop: 'Band Karein',
+            inspect: 'Tafseel',
+            aeBackLbl: 'Al-Ehsan', aeBackAria: 'Al-Ehsan par wapas jayein'
+          },
+          en: {
+            docTitle: 'Noorani Qaida (Hardoi Edition)',
+            brand: 'Noorani Qaida', sub: 'Hardoi Edition', cls: 'en',
+            skip: 'Skip to main content', navAria: 'Primary Navigation',
+            menuAria: 'Curriculum & Menu',
+            searchPh: 'Search Noorani Qaida...',
+            langLbl: 'EN', langCode: 'en', langDir: 'ltr',
+            langAria: 'Switch Language: EN',
+            tabs: { learn: 'Home', book: 'Book', lab: 'Makharij', practice: 'Practice' },
+            theme: 'Theme', search: 'Search', report: 'Report Issue', settings: 'Settings', back: 'Go back',
+            backIcon: 'arrow_back',
+            audio: 'Audio Player', speed: 'Speed', repeat: 'Repeat', play: 'Play', stop: 'Stop',
+            inspect: 'Inspect',
+            aeBackLbl: 'Al-Ehsan', aeBackAria: 'Back to Al-Ehsan'
+          }
+        }[lg];
+        if (!copy) return;
+        document.title = copy.docTitle;
+        var bt = document.getElementById('nq-brand-title');
+        var bs = document.getElementById('nq-brand-sub');
+        var bb = document.getElementById('nq-brand-btn');
+        if (bt) { bt.textContent = copy.brand; bt.className = 'nq-brand-title ' + copy.cls; }
+        if (bs) { bs.textContent = copy.sub; bs.className = 'nq-brand-sub ' + copy.cls; }
+        if (bb) bb.setAttribute('aria-label', copy.brand);
+        var sk = document.getElementById('nq-skip-link');
+        if (sk) sk.textContent = copy.skip;
+        var sp = document.getElementById('nq-search-ph');
+        if (sp) { sp.textContent = copy.searchPh; sp.className = 'nq-pill-search-ph ' + copy.cls; }
+        var lcBtn = document.getElementById('nq-lang-cycle-btn');
+        var lcLbl = document.getElementById('nq-lang-cycle-lbl');
+        if (lcBtn) { lcBtn.setAttribute('aria-label', copy.langAria); lcBtn.setAttribute('title', copy.langAria); }
+        if (lcLbl) {
+          lcLbl.textContent = copy.langLbl;
+          lcLbl.className = copy.cls;
+          lcLbl.setAttribute('lang', copy.langCode);
+          lcLbl.setAttribute('dir', copy.langDir);
+        }
+        var backIco = document.querySelector('#nq-back-btn .msr');
+        if (backIco) backIco.textContent = copy.backIcon;
+        var aeBack = document.getElementById('nq-ae-back-btn');
+        var aeBackIco = document.querySelector('#nq-ae-back-btn .msr');
+        var aeBackLbl = document.getElementById('nq-ae-back-lbl');
+        if (aeBack) { aeBack.setAttribute('aria-label', copy.aeBackAria); aeBack.setAttribute('title', copy.aeBackLbl); }
+        if (aeBackIco) aeBackIco.textContent = copy.backIcon;
+        if (aeBackLbl) { aeBackLbl.textContent = copy.aeBackLbl; aeBackLbl.className = 'nq-ae-back-lbl ' + copy.cls; }
+        var nav = document.getElementById('nq-nav');
+        if (nav) {
+          nav.setAttribute('aria-label', copy.navAria);
+          var btns = nav.querySelectorAll('.nq-nav-btn');
+          for (var i = 0; i < btns.length; i++) {
+            var tb = btns[i].getAttribute('data-tab');
+            var lbl = btns[i].querySelector('.nq-nav-lbl');
+            if (lbl && copy.tabs[tb]) lbl.textContent = copy.tabs[tb];
+          }
+        }
+        var inspLbl = document.getElementById('nq-ab-detail-lbl');
+        if (inspLbl) inspLbl.textContent = copy.inspect;
+        var attrs = [
+          ['nq-menu-btn', copy.menuAria],
+          ['nq-theme-btn', copy.theme], ['nq-search-btn', copy.search],
+          ['nq-report-btn', copy.report],
+          ['nq-settings-btn', copy.settings], ['nq-back-btn', copy.back],
+          ['nq-audio-bar', copy.audio], ['nq-ab-speed', copy.speed],
+          ['nq-ab-repeat', copy.repeat], ['nq-ab-play', copy.play],
+          ['nq-ab-stop', copy.stop], ['nq-ab-detail', copy.inspect]
+        ];
+        for (var k = 0; k < attrs.length; k++) {
+          var el = document.getElementById(attrs[k][0]);
+          if (el) el.setAttribute('aria-label', attrs[k][1]);
+        }
+      } catch (_) {}
+    })();
+  </script>
+
+  <div id="nq-drawer-backdrop" class="nq-drawer-backdrop" hidden>
+    <aside id="nq-drawer-panel" class="nq-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="nq-drawer-title"></aside>
+  </div>
+  <div id="nq-lesson-sheet-backdrop" class="nq-lesson-sheet-backdrop" hidden>
+    <div id="nq-lesson-sheet" class="nq-lesson-sheet" role="dialog" aria-modal="true" aria-labelledby="nq-lesson-sheet-title"></div>
+  </div>
+  <div id="nq-spotlight-modal" class="nq-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="nq-spotlight-title" hidden></div>
+  <div id="nq-search-modal" class="nq-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="nq-search-title" hidden></div>
+  <div id="nq-settings-modal" class="nq-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="nq-settings-title" hidden></div>
+  <div id="nq-video-modal" class="nq-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="nq-video-title" hidden></div>
+  <div id="nq-cell-menu" class="nq-cell-menu" role="menu" hidden></div>
+
+  <div id="nq-toast" class="nq-toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+
+  <script src="../data/tajweed.js" defer></script>
+  <script src="../data/qaida_pages.js" defer></script>
+  <script src="../data/qaida_curriculum.js" defer></script>
+  <script src="../data/qaida_chapter_guides.js" defer></script>
+  <script src="../data/qaida_phonetic.js" defer></script>
+  <script src="../data/qaida_videos.js" defer></script>
+  <script src="../data/qaida_audio_map.js" defer></script>
+  <script src="../data/qaida_visuals.js" defer></script>
+  <script src="../data/qaida_makharij.js" defer></script>
+  <script src="../data/qaida_practice.js" defer></script>
+  <script src="data/nq_reporter.js" defer></script>
+  <script src="qaida_app.js" defer></script>
+</body>
+</html>

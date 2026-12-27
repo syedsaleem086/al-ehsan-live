@@ -57,36 +57,18 @@
     'رمضان المبارک', 'شوال المکرم', 'ذوالقعدہ', 'ذوالحجہ'
   ];
 
-  var SURAH_ALIASES = {
-    'ayatul kursi': { surah: 2, ayah: 255, label: 'Ayat-ul-Kursi (2:255)', labelUr: 'آیت الکرسی (2:255)' },
-    'ayat ul kursi': { surah: 2, ayah: 255, label: 'Ayat-ul-Kursi (2:255)', labelUr: 'آیت الکرسی (2:255)' },
-    'kursi': { surah: 2, ayah: 255, label: 'Ayat-ul-Kursi (2:255)', labelUr: 'آیت الکرسی (2:255)' },
-    'ayat e karimah': { surah: 21, ayah: 87, label: 'Ayat-e-Karimah (21:87)', labelUr: 'آیتِ کریمہ (21:87)' },
-    'ayate karima': { surah: 21, ayah: 87, label: 'Ayat-e-Karimah (21:87)', labelUr: 'آیتِ کریمہ (21:87)' },
-    'yaseen': { surah: 36, ayah: 1, label: 'Surah Yaseen (36)', labelUr: 'سورۃ یٰسٓ (36)' },
-    'yasin': { surah: 36, ayah: 1, label: 'Surah Yaseen (36)', labelUr: 'سورۃ یٰسٓ (36)' },
-    'ya sin': { surah: 36, ayah: 1, label: 'Surah Yaseen (36)', labelUr: 'سورۃ یٰسٓ (36)' },
-    'mulk': { surah: 67, ayah: 1, label: 'Surah Al-Mulk (67)', labelUr: 'سورۃ الملک (67)' },
-    'al mulk': { surah: 67, ayah: 1, label: 'Surah Al-Mulk (67)', labelUr: 'سورۃ الملک (67)' },
-    'tabarak': { surah: 67, ayah: 1, label: 'Surah Al-Mulk (67)', labelUr: 'سورۃ الملک (67)' },
-    'rahman': { surah: 55, ayah: 1, label: 'Surah Ar-Rahman (55)', labelUr: 'سورۃ الرحمٰن (55)' },
-    'ar rahman': { surah: 55, ayah: 1, label: 'Surah Ar-Rahman (55)', labelUr: 'سورۃ الرحمٰن (55)' },
-    'waqiah': { surah: 56, ayah: 1, label: 'Surah Al-Waqiah (56)', labelUr: 'سورۃ الواقعہ (56)' },
-    'waqia': { surah: 56, ayah: 1, label: 'Surah Al-Waqiah (56)', labelUr: 'سورۃ الواقعہ (56)' },
-    'al waqiah': { surah: 56, ayah: 1, label: 'Surah Al-Waqiah (56)', labelUr: 'سورۃ الواقعہ (56)' },
-    'kahf': { surah: 18, ayah: 1, label: 'Surah Al-Kahf (18)', labelUr: 'سورۃ الکہف (18)' },
-    'al kahf': { surah: 18, ayah: 1, label: 'Surah Al-Kahf (18)', labelUr: 'سورۃ الکہف (18)' },
-    'fatiha': { surah: 1, ayah: 1, label: 'Surah Al-Fatihah (1)', labelUr: 'سورۃ الفاتحہ (1)' },
-    'fatihah': { surah: 1, ayah: 1, label: 'Surah Al-Fatihah (1)', labelUr: 'سورۃ الفاتحہ (1)' },
-    'al fatihah': { surah: 1, ayah: 1, label: 'Surah Al-Fatihah (1)', labelUr: 'سورۃ الفاتحہ (1)' },
-    'ikhlas': { surah: 112, ayah: 1, label: 'Surah Al-Ikhlas (112)', labelUr: 'سورۃ الاخلاص (112)' },
-    'al ikhlas': { surah: 112, ayah: 1, label: 'Surah Al-Ikhlas (112)', labelUr: 'سورۃ الاخلاص (112)' },
-    'falaq': { surah: 113, ayah: 1, label: 'Surah Al-Falaq (113)', labelUr: 'سورۃ الفلق (113)' },
-    'nas': { surah: 114, ayah: 1, label: 'Surah An-Nas (114)', labelUr: 'سورۃ الناس (114)' },
-    'baqarah': { surah: 2, ayah: 1, label: 'Surah Al-Baqarah (2)', labelUr: 'سورۃ البقرہ (2)' },
-    'al baqarah': { surah: 2, ayah: 1, label: 'Surah Al-Baqarah (2)', labelUr: 'سورۃ البقرہ (2)' },
-    'muzammil': { surah: 73, ayah: 1, label: 'Surah Al-Muzzammil (73)', labelUr: 'سورۃ المزمل (73)' }
+  var FONT_WEIGHT_STROKES = {
+    regular: '0em',
+    medium: '0.015em',
+    semibold: '0.026em',
+    bold: '0.038em'
   };
+
+  function sanitizeFontWeight(fw) {
+    return (typeof fw === 'string' && Object.prototype.hasOwnProperty.call(FONT_WEIGHT_STROKES, fw))
+      ? fw
+      : 'regular';
+  }
 
   function getDefaultState() {
     return {
@@ -104,13 +86,14 @@
       calcMethod: 'karachi',
       madhab: 'hanafi',
       timeFormat: '12h',
-      prayerOffsets: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
+      prayerOffsets: { fajr: 0, dhuhr: 0, asr: 1, maghrib: 4, isha: 1 },
       prayerBells: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
       reminders: true,
       quran: {
         mode: 'mushaf15',
         trans: 'both',
         fontSize: 32,
+        fontWeight: 'regular',
         reciter: 'Alafasy_128kbps',
         reciterName: 'Mishary Rashid Alafasy',
         urduAudio: false,
@@ -287,6 +270,7 @@
     if (!URDU_AUDIO_RECITERS.some(function (u) { return u.id === base.quran.urduReciter; })) {
       base.quran.urduReciter = DEFAULT_URDU_RECITER;
     }
+    base.quran.fontWeight = sanitizeFontWeight(base.quran.fontWeight);
     if (!Array.isArray(base.masjids) || base.masjids.length === 0) {
       base.masjids = getDefaultState().masjids;
     }
@@ -415,7 +399,6 @@
   var activeViewCleanup = null;
   var activeBackHandler = null;
   var wuduCallback = null;
-  var deepSearchState = { running: false, done: 0, total: 114, matches: [] };
 
   // Unified Web / PWA History Controller (active only on http(s) without AndroidBridge)
   var isWebHistoryEnabled = Boolean(
@@ -469,8 +452,15 @@
 
   AE.save = function () {
     AE.state.theme = sanitizeTheme(AE.state.theme);
-    safeStorageSet(STORAGE_KEY, JSON.stringify(AE.state));
+    var json = JSON.stringify(AE.state);
+    safeStorageSet(STORAGE_KEY, json);
+    try {
+      if (global.AndroidBridge && typeof global.AndroidBridge.saveNativeKv === 'function') {
+        global.AndroidBridge.saveNativeKv(STORAGE_KEY, json);
+      }
+    } catch (_) {}
   };
+  AE.saveState = AE.save;
 
   AE.checkDailyRollover = function () {
     var today = todayIso();
@@ -792,7 +782,11 @@
     var root = document.documentElement;
     var fs = parseInt(q.fontSize, 10);
     if (isNaN(fs) || fs < 20 || fs > 64) fs = 32;
+    var fw = sanitizeFontWeight(q.fontWeight);
     root.style.setProperty('--arabic-fs', fs + 'px');
+    root.style.setProperty('--arabic-fw', '400');
+    root.style.setProperty('--arabic-stroke', FONT_WEIGHT_STROKES[fw] || '0em');
+    root.setAttribute('data-arabic-fw', fw);
     root.setAttribute('data-tajweed', q.tajweed ? 'on' : 'off');
     root.setAttribute('data-tajweed-cb', q.tajweedCb ? 'on' : 'off');
   };
@@ -1006,6 +1000,16 @@
     }
     AE.audioState.playing = false;
     document.dispatchEvent(new CustomEvent('ae:audio-change', { detail: AE.audioState }));
+  };
+
+  AE.playSingleAyah = function (surahId, ayahNum) {
+    var s = parseInt(surahId, 10);
+    var a = parseInt(ayahNum, 10);
+    if (!s || !a || s < 1 || s > 114) return;
+    var rec = (AE.state && AE.state.quran && AE.state.quran.reciter) || 'Alafasy_128kbps';
+    var encodedRec = String(rec).split('/').map(encodeURIComponent).join('/');
+    var url = 'https://everyayah.com/data/' + encodedRec + '/' + String(s).padStart(3, '0') + String(a).padStart(3, '0') + '.mp3';
+    AE.playAudio(url, AE.t('Surah ' + s + ':' + a, 'سورۃ ' + s + ':' + a));
   };
 
   // =========================================================================
@@ -1297,6 +1301,7 @@
     var primaryLinks = [
       { route: 'home',    icon: 'star8',   en: 'Home',         ur: 'ہوم',          active: curRoute === 'home' },
       { route: 'quran',   icon: 'quran',   en: "Qur'an",       ur: 'قرآنِ کریم',   active: primaryKey === 'quran' },
+      { action: '__qaida__', icon: 'qaida', en: 'Noorani Qaida', ur: 'نورانی قاعدہ' },
       { route: 'mamulat', icon: 'mamulat', en: mamulatTitleEn, ur: mamulatTitleUr, active: primaryKey === 'mamulat', hide: Boolean(AE.state.hideMamulat) },
       { route: 'zikr',    icon: 'zikr',    en: 'Zikr & Wazaif',ur: 'ذکر و وظائف',  active: primaryKey === 'zikr' },
       { route: 'duas',    icon: 'duas',    en: 'Masnoon Duas', ur: 'مسنون دعائیں', active: primaryKey === 'duas' },
@@ -1344,7 +1349,7 @@
 
     rail.innerHTML =
       '<button type="button" class="ae-rail-brand" data-rail-route="home" aria-label="' + AE.esc(AE.t('Al-Ehsan Home', 'الاحسان ہوم')) + '">' +
-        '<span class="ae-rail-brand-emblem">' + ICONS.star8 + '</span>' +
+        '<span class="ae-rail-brand-emblem"><img src="icons/icon-192.png" alt="" width="34" height="34" aria-hidden="true"></span>' +
         '<span class="ae-rail-brand-copy">' +
           '<span class="ae-rail-brand-title' + urCls + '">' + AE.esc(AE.t('Al-Ehsan', 'الاحسان')) + '</span>' +
           '<span class="ae-ar ae-rail-brand-ar" lang="ar" dir="rtl" aria-hidden="true">الْإِحْسَانُ</span>' +
@@ -1699,6 +1704,7 @@
     if (!overlay || !drawer) return;
 
     var rows = [
+      { id: '__qaida__',       icon: 'qaida',    en: 'Noorani Qaida (Hardoi)',      ur: 'مکمل نورانی قاعدہ (ہردوئی)' },
       { id: 'profile',         icon: 'profile',  en: 'My Profile & Goals',          ur: 'میری پروفائل اور اہداف' },
       { id: 'settings',        icon: 'settings', en: 'Settings',                    ur: 'ترتیبات' },
       { id: 'offline-manager', icon: 'offline',  en: 'Offline Manager',             ur: 'آف لائن مینیجر' },
@@ -1727,7 +1733,7 @@
     drawer.innerHTML =
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 12px;">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-          '<span style="color:var(--accent);display:inline-flex;flex:0 0 auto;">' + ICONS.star8 + '</span>' +
+          '<img src="icons/icon-192.png" alt="" width="36" height="36" style="width:36px;height:36px;border-radius:10px;object-fit:cover;flex:0 0 auto;box-shadow:0 2px 6px rgba(0,0,0,0.28),0 0 0 1px rgba(212,169,77,0.45);" aria-hidden="true">' +
           '<div style="min-width:0;">' +
             '<div style="font-size:1.05rem;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
               '<span>' + AE.esc(AE.t('Al-Ehsan', 'الاحسان')) + '</span>' +
@@ -1770,6 +1776,7 @@
       btn.addEventListener('click', function () {
         var act = btn.getAttribute('data-drawer-action');
         AE.closeDrawer();
+        if (act === '__qaida__') { global.location.href = './noorani-qaida/'; return; }
         if (act === '__help__') return;
         if (act === '__flag__') openReporter();
         else AE.navigate(act);
@@ -2289,6 +2296,24 @@
             '<span class="ae-home-greeting-callig" lang="ar" dir="rtl" aria-hidden="true">الْإِحْسَانُ</span>' +
           '</div>' +
 
+          '<button type="button" id="ae-home-ayah-crest" class="ae-ayah-crest" aria-label="' + AE.esc(AE.t('Open Surah Al-Baqarah 2:195 in Quran Reader', 'قرآن ریڈر میں سورۃ البقرۃ ۲:۱۹۵ کھولیں')) + '">' +
+            '<span class="ae-ayah-crest-ornament" aria-hidden="true">' +
+              '<span class="ae-ayah-crest-line"></span>' +
+              '<svg class="ae-ayah-crest-star" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round">' +
+                '<rect x="5" y="5" width="14" height="14" rx="1.2"/>' +
+                '<rect x="5" y="5" width="14" height="14" rx="1.2" transform="rotate(45 12 12)"/>' +
+                '<circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>' +
+              '</svg>' +
+              '<span class="ae-ayah-crest-line"></span>' +
+            '</span>' +
+            '<span class="ae-ayah-crest-ar" lang="ar" dir="rtl">اِنَّ اللّٰهَ یُحِبُّ الْمُحْسِنِیْنَ</span>' +
+            '<span class="ae-ayah-crest-meta' + urCls + '">' +
+              '<span class="ae-ayah-crest-tr' + urCls + '">' + AE.esc(AE.t('"Indeed, Allah loves the good-doers."', '”بے شک اللہ احسان کرنے والوں سے محبت فرماتا ہے۔“')) + '</span>' +
+              '<span class="ae-ayah-crest-sep" aria-hidden="true">·</span>' +
+              '<span class="ae-ayah-crest-ref' + urCls + '">' + AE.esc(AE.t('Al-Baqarah 2:195', 'البقرۃ ۲:۱۹۵')) + '</span>' +
+            '</span>' +
+          '</button>' +
+
           seniorHero +
           '<div id="ae-home-grid" class="ae-tile-grid">' + tilesHtml + '</div>' +
 
@@ -2376,6 +2401,13 @@
       });
     };
 
+    var crestBtn = document.getElementById('ae-home-ayah-crest');
+    if (crestBtn) {
+      crestBtn.addEventListener('click', function () {
+        AE.navigate('quran-reader', { surah: 2, ayah: 195 });
+      });
+    }
+
     var cityBtn = document.getElementById('ae-ctx-city-btn');
     if (cityBtn) cityBtn.addEventListener('click', function () { AE.openCitySchoolSheet(function () { AE.rerender(); }); });
     var prayerBtn = document.getElementById('ae-ctx-prayer-btn');
@@ -2423,56 +2455,8 @@
   });
 
   // =========================================================================
-  // CORE VIEW 2: UNIVERSAL OFFLINE SEARCH (PLATE 03 CENTER)
+  // CURATED TOPICS REGISTRY (Shared by mod_search.js & Offline Manager)
   // =========================================================================
-  function normalizeSearchKey(str) {
-    return String(str || '')
-      .toLowerCase()
-      .replace(/[\u2018\u2019'`\-_.,:;()]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
-
-  function normalizePhonetic(str) {
-    return normalizeSearchKey(str)
-      .replace(/\s+/g, '')
-      .replace(/aa/g, 'a')
-      .replace(/ee/g, 'i')
-      .replace(/oo/g, 'u')
-      .replace(/ah$/g, 'a');
-  }
-
-  function stripArabicDiacritics(str) {
-    return String(str || '')
-      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\uE000-\uF8FF]/g, '')
-      .replace(/[أإآٱ]/g, 'ا')
-      .replace(/ى/g, 'ي')
-      .replace(/ی/g, 'ي')
-      .replace(/ک/g, 'ك')
-      .replace(/ة/g, 'ه')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
-
-  function stripEmDash(str) {
-    return String(str || '').replace(/\u2014/g, ' - ');
-  }
-
-  function extractVerseFields(v) {
-    var ar = String((v && (v.arabic || v.ar)) || '').replace(/[\uE000-\uF8FF]/g, '').trim();
-    var en = stripEmDash((v && (v.trans_en || v.en)) || '').trim();
-    var ur = stripEmDash((v && (v.trans_ur || v.ur)) || '').trim();
-    var tr = stripEmDash((v && v.tr) || '');
-    if (!tr && v && Array.isArray(v.words) && v.words.length) {
-      var trParts = [];
-      for (var wi = 0; wi < v.words.length; wi++) {
-        if (v.words[wi] && v.words[wi].tr) trParts.push(v.words[wi].tr);
-      }
-      tr = stripEmDash(trParts.join(' '));
-    }
-    return { ar: ar, en: en, ur: ur, tr: tr };
-  }
-
   var CURATED_TOPICS = [
     { slug: 'manzil-sharif', group: 'zikr', badge: 'Quranic Wazaif', badgeUr: 'قرآنی وظائف', title: 'Manzil Sharif', titleUr: 'منزل شریف', sub: '33 Qur\'anic passages for protection & spiritual shield', subUr: 'حفاظت اور روحانی حصار کی 33 قرآنی آیات', kw: 'manzil sharif protection shield black magic sihr nazar evil eye 33 verses', route: 'zikr-quranic', params: { slug: 'manzil-sharif' } },
     { slug: 'seven-munjiyat', group: 'zikr', badge: 'Quranic Wazaif', badgeUr: 'قرآنی وظائف', title: 'Seven Munjiyat', titleUr: 'آیاتِ منجیات (7 آیات)', sub: '7 verses of deliverance, relief & deep tawakkul', subUr: 'نجات، راحت اور کامل توکل کی 7 قرآنی آیات', kw: 'seven munjiyat 7 ayat deliverance relief tawakkul hardship', route: 'zikr-quranic', params: { slug: 'seven-munjiyat' } },
@@ -2505,782 +2489,7 @@
     { slug: 'ramadan-fasting-and-laylatul-qadr', group: 'masaail', badge: 'Fasting & Ramadan', badgeUr: 'رمضان اور روزے', title: 'Ramadan Fasting & Laylatul Qadr', titleUr: 'رمضان، روزے اور شبِ قدر', sub: 'Suhoor, Iftar, Taraweeh, Itikaf & Laylatul Qadr duas', subUr: 'سحری، افطار، تراویح، اعتکاف اور شبِ قدر کے مسائل و دعائیں', kw: 'ramadan ramazan fasting roza sawm laylatul qadr shab e qadr taraweeh itikaf suhoor iftar', route: 'masaail-cat', params: { cat: 'fasting' } }
   ];
 
-  function verseMatchesQuery(fields, qRaw, qLow, qNorm, qArClean) {
-    if (fields.en && fields.en.toLowerCase().indexOf(qLow) !== -1) return true;
-    if (fields.ur && (fields.ur.toLowerCase().indexOf(qLow) !== -1 || fields.ur.indexOf(qRaw) !== -1)) return true;
-    if (fields.tr) {
-      if (fields.tr.toLowerCase().indexOf(qLow) !== -1) return true;
-      if (qNorm.length >= 2 && normalizeSearchKey(fields.tr).indexOf(qNorm) !== -1) return true;
-    }
-    if (fields.ar) {
-      if (fields.ar.indexOf(qRaw) !== -1) return true;
-      if (qArClean.length >= 2 && stripArabicDiacritics(fields.ar).indexOf(qArClean) !== -1) return true;
-    }
-    return false;
-  }
-
-  function runUniversalSearch(rawQuery, filter) {
-    var q = String(rawQuery || '').trim();
-    var qLow = q.toLowerCase();
-    var qNorm = normalizeSearchKey(q);
-    var qPhon = normalizePhonetic(q);
-    var qArClean = stripArabicDiacritics(q);
-    var out = { quran: [], duas: [], masaail: [], zikr: [] };
-    if (!q) return out;
-
-    // 0. Curated Verified Topic Litanies (all 28 bundled offline topics)
-    for (var ti = 0; ti < CURATED_TOPICS.length; ti++) {
-      var tp = CURATED_TOPICS[ti];
-      if (filter !== 'all' && filter !== tp.group) continue;
-      var tHay = (tp.title + ' ' + tp.titleUr + ' ' + tp.sub + ' ' + tp.kw + ' ' + tp.slug.replace(/-/g, ' ')).toLowerCase();
-      var tNorm = normalizeSearchKey(tp.title + ' ' + tp.kw + ' ' + tp.slug);
-      var tPhon = normalizePhonetic(tp.title + ' ' + tp.kw);
-      var tHit =
-        tHay.indexOf(qLow) !== -1 ||
-        tp.titleUr.indexOf(q) !== -1 ||
-        (qNorm.length >= 2 && tNorm.indexOf(qNorm) !== -1) ||
-        (qPhon.length >= 3 && tPhon.indexOf(qPhon) !== -1);
-      if (tHit) {
-        out[tp.group].push({
-          badge: stripEmDash(AE.t(tp.badge, tp.badgeUr)),
-          title: stripEmDash(tp.title),
-          titleUr: stripEmDash(tp.titleUr),
-          sub: stripEmDash(AE.t(tp.sub, tp.subUr)),
-          route: tp.route,
-          params: tp.params
-        });
-      }
-    }
-
-    // 1. Quran: Direct Ayah jump, Aliases, 114 Surah names, Instant 6,236-Ayah Index, Loaded Surahs
-    if (filter === 'all' || filter === 'quran') {
-      var refMatch = q.match(/^(\d{1,3})\s*[:\s\-\/]\s*(\d{1,3})$/);
-      if (refMatch) {
-        var sNum = parseInt(refMatch[1], 10);
-        var aNum = parseInt(refMatch[2], 10);
-        if (sNum >= 1 && sNum <= 114) {
-          var sm = getSurahMeta(sNum);
-          var clampedAyah = Math.max(1, Math.min(aNum, sm.verses || aNum));
-          out.quran.push({
-            badge: sNum + ':' + clampedAyah,
-            title: 'Surah ' + sm.name_en + ' · Ayah ' + clampedAyah,
-            titleUr: 'سورۃ ' + (sm.name_ur || sm.name_en) + ' · آیت ' + clampedAyah,
-            sub: AE.t(sm.translation_en || '', sm.translation_ur || sm.name_ur || ''),
-            ar: sm.name_ar || '',
-            route: 'quran-reader',
-            params: { surah: sNum, ayah: clampedAyah }
-          });
-        }
-      }
-
-      if (qNorm.length >= 2) {
-        var aliasKeys = Object.keys(SURAH_ALIASES);
-        for (var ak = 0; ak < aliasKeys.length; ak++) {
-          var akNorm = normalizeSearchKey(aliasKeys[ak]);
-          var akPhon = normalizePhonetic(aliasKeys[ak]);
-          var aliasHit =
-            akNorm.indexOf(qNorm) !== -1 ||
-            qNorm.indexOf(akNorm) !== -1 ||
-            (qPhon.length >= 3 && (akPhon.indexOf(qPhon) !== -1 || qPhon.indexOf(akPhon) !== -1));
-          if (aliasHit) {
-            var al = SURAH_ALIASES[aliasKeys[ak]];
-            var dupAlias = out.quran.some(function (x) { return x.params.surah === al.surah && x.params.ayah === al.ayah; });
-            if (!dupAlias) {
-              out.quran.push({
-                badge: al.surah + ':' + al.ayah,
-                title: al.label,
-                titleUr: al.labelUr || al.label,
-                sub: AE.t('Direct Qur\'an Jump', 'قرآنِ کریم کی براہِ راست آیت'),
-                route: 'quran-reader',
-                params: { surah: al.surah, ayah: al.ayah }
-              });
-            }
-          }
-        }
-      }
-
-      var surahs = (global.QURAN_META && Array.isArray(global.QURAN_META.surahs)) ? global.QURAN_META.surahs : [];
-      for (var i = 0; i < surahs.length && out.quran.length < 25; i++) {
-        var s = surahs[i];
-        var hay = (s.id + ' ' + s.name_en + ' ' + s.name_ar + ' ' + (s.name_ur || '') + ' ' + (s.translation_en || '')).toLowerCase();
-        var sNorm = normalizeSearchKey(s.name_en + ' ' + (s.translation_en || ''));
-        var sPhon = normalizePhonetic(s.name_en);
-        var sArClean = stripArabicDiacritics((s.name_ar || '') + ' ' + (s.name_ur || ''));
-        var surahHit =
-          hay.indexOf(qLow) !== -1 ||
-          (qNorm.length >= 2 && sNorm.indexOf(qNorm) !== -1) ||
-          (qPhon.length >= 3 && (sPhon.indexOf(qPhon) !== -1 || qPhon.indexOf(sPhon) !== -1)) ||
-          (s.name_ar && s.name_ar.indexOf(q) !== -1) ||
-          (s.name_ur && s.name_ur.indexOf(q) !== -1) ||
-          (qArClean.length >= 2 && sArClean.indexOf(qArClean) !== -1);
-        if (surahHit) {
-          var exists = out.quran.some(function (x) { return x.params.surah === s.id && x.params.ayah === 1; });
-          if (!exists) {
-            out.quran.push({
-              badge: '#' + s.id,
-              title: s.name_en + ' (' + s.translation_en + ')',
-              titleUr: (s.name_ur || s.name_en) + ' (' + s.verses + ' آیات)',
-              sub: AE.t(s.revelation + ' · ' + s.verses + ' Ayahs', (s.revelation === 'Meccan' ? 'مکی' : 'مدنی') + ' · ' + s.verses + ' آیات'),
-              ar: s.name_ar,
-              route: 'quran-reader',
-              params: { surah: s.id, ayah: 1 }
-            });
-          }
-        }
-      }
-
-      // Instant 6,236-Ayah Search via lazy-loaded AYAH_SEARCH_INDEX
-      if (Array.isArray(global.AYAH_SEARCH_INDEX) && global.AYAH_SEARCH_INDEX.length && q.length >= 2) {
-        var idxArr = global.AYAH_SEARCH_INDEX;
-        for (var xi = 0; xi < idxArr.length && out.quran.length < 40; xi++) {
-          var rec = idxArr[xi];
-          var enTxt = rec.en || '';
-          var urTxt = rec.ur || '';
-          var arcTxt = rec.arc || '';
-          var arTxt = rec.ar || '';
-          var hitIdx =
-            (enTxt && enTxt.toLowerCase().indexOf(qLow) !== -1) ||
-            (urTxt && (urTxt.indexOf(q) !== -1 || urTxt.toLowerCase().indexOf(qLow) !== -1)) ||
-            (qArClean.length >= 2 && arcTxt && arcTxt.indexOf(qArClean) !== -1) ||
-            (arTxt && arTxt.indexOf(q) !== -1);
-          if (hitIdx) {
-            var dupIdx = out.quran.some(function (x) { return x.params.surah === rec.s && x.params.ayah === rec.a; });
-            if (!dupIdx) {
-              var rMeta = getSurahMeta(rec.s);
-              var cleanAr = String(arTxt).replace(/[\uE000-\uF8FF]/g, '').trim();
-              out.quran.push({
-                badge: rec.s + ':' + rec.a,
-                title: (rMeta.name_en || rec.sn || ('Surah ' + rec.s)) + ' · Ayah ' + rec.a,
-                titleUr: (rMeta.name_ur || rMeta.name_en) + ' · آیت ' + rec.a,
-                sub: stripEmDash(AE.isUr() ? (urTxt || enTxt) : (enTxt || urTxt)).slice(0, 125),
-                ar: cleanAr.slice(0, 72),
-                route: 'quran-reader',
-                params: { surah: rec.s, ayah: rec.a }
-              });
-            }
-          }
-        }
-      } else if (global.SURAH_DATA && q.length >= 3) {
-        var loadedIds = Object.keys(global.SURAH_DATA);
-        for (var li = 0; li < loadedIds.length && out.quran.length < 35; li++) {
-          var sd = global.SURAH_DATA[loadedIds[li]];
-          if (!sd || !Array.isArray(sd.verses)) continue;
-          for (var vi = 0; vi < sd.verses.length && out.quran.length < 35; vi++) {
-            var v = sd.verses[vi];
-            var vf = extractVerseFields(v);
-            if (verseMatchesQuery(vf, q, qLow, qNorm, qArClean)) {
-              var dupVerse = out.quran.some(function (x) { return x.params.surah === sd.id && x.params.ayah === v.ayah; });
-              if (!dupVerse) {
-                out.quran.push({
-                  badge: sd.id + ':' + v.ayah,
-                  title: (sd.name_en || ('Surah ' + sd.id)) + ' · Ayah ' + v.ayah,
-                  titleUr: (sd.name_ur || sd.name_en) + ' · آیت ' + v.ayah,
-                  sub: (AE.isUr() ? (vf.ur || vf.en) : (vf.en || vf.ur)).slice(0, 120),
-                  ar: vf.ar.slice(0, 72),
-                  route: 'quran-reader',
-                  params: { surah: sd.id, ayah: v.ayah }
-                });
-              }
-            }
-          }
-        }
-      }
-    }
-
-    // 2. Duas (Curated Need-Based Duas + 87 TALEEM_DUAS)
-    if (filter === 'all' || filter === 'duas') {
-      var needDuas = [
-        {
-          id: 'cur_karimah', cat: 'protection',
-          kw: 'anxiety distress relief hardship worry stress fear grief sorrow karimah yunus peace calm پریشانی غم مشکل',
-          badge: 'Protection & Distress', badgeUr: 'حفاظت و پریشانی',
-          title: 'Ayat-e-Karimah (Dua for Anxiety, Distress & Relief)',
-          titleUr: 'آیتِ کریمہ (پریشانی، غم اور مشکل سے نجات کی دعا)',
-          sub: 'Al-Anbiya 21:87 · Sahih Tirmidhi', subUr: 'سورۃ الانبیاء 21:87 · جامع ترمذی',
-          ar: 'لَاۤ إِلٰهَ إِلَّاۤ أَنْتَ سُبْحَانَكَ إِنِّيْ كُنْتُ مِنَ الظَّالِمِيْنَ'
-        },
-        {
-          id: 'cur_sayyid', cat: 'protection',
-          kw: 'forgiveness istighfar repentance mercy peace calm morning evening protection استغفار معافی',
-          badge: 'Protection & Distress', badgeUr: 'حفاظت و استغفار',
-          title: 'Sayyid-ul-Istighfar (Master Supplication for Forgiveness)',
-          titleUr: 'سید الاستغفار',
-          sub: 'Sahih al-Bukhari 6306', subUr: 'صحیح بخاری 6306',
-          ar: 'اَللّٰهُمَّ أَنْتَ رَبِّيْ لَاۤ إِلٰهَ إِلَّاۤ أَنْتَ خَلَقْتَنِيْ'
-        },
-        {
-          id: 'cur_travel', cat: 'travel',
-          kw: 'travel journey vehicle car flight safar trip returning سفر سواری',
-          badge: 'Travel & Movement', badgeUr: 'سفر و آمدورفت',
-          title: 'Dua for Starting a Journey & Boarding',
-          titleUr: 'سفر اور سواری کی مسنون دعا',
-          sub: 'Sahih Muslim 1342', subUr: 'صحیح مسلم 1342',
-          ar: 'سُبْحٰنَ الَّذِيْ سَخَّرَ لَنَا هٰذَا وَمَا كُنَّا لَهٗ مُقْرِنِيْنَ'
-        },
-        {
-          id: 'cur_sleep', cat: 'daily',
-          kw: 'sleep night bedtime waking peace rest insomnia سونا جاگنا',
-          badge: 'Daily Routines', badgeUr: 'روزمرہ دعائیں',
-          title: 'Dua Before Sleeping & Waking Up',
-          titleUr: 'سونے اور جاگنے کی مسنون دعا',
-          sub: 'Sahih al-Bukhari 6324', subUr: 'صحیح بخاری 6324',
-          ar: 'بِاسْمِكَ اللّٰهُمَّ أَمُوْتُ وَأَحْيَا'
-        },
-        {
-          id: 'cur_shifa', cat: 'social',
-          kw: 'healing sick shifa illness health cure pain fever شفا بیماری عیادت',
-          badge: 'Social & Milestones', badgeUr: 'معاشرتی دعائیں',
-          title: 'Dua for Healing & Visiting the Sick',
-          titleUr: 'شفاء اور عیادتِ مریض کی دعا',
-          sub: 'Sahih al-Bukhari 5675', subUr: 'صحیح بخاری 5675',
-          ar: 'أَذْهِبِ الْبَأْسَ رَبَّ النَّاسِ وَاشْفِ أَنْتَ الشَّافِيْ'
-        },
-        {
-          id: 'cur_hidayat', cat: 'misc',
-          kw: 'guidance hidayat peace tawfiq light wisdom ہدایت توفیق',
-          badge: 'Misc. Duas', badgeUr: 'متفرق دعائیں',
-          title: 'Dua for Guidance & Righteousness (Hidayat)',
-          titleUr: 'ہدایت اور توفیقِ خیر کی دعا',
-          sub: 'Masnoon & Ma\'thur Duas', subUr: 'مسنون و ماثور دعائیں',
-          ar: 'اَللّٰهُمَّ اهْدِنَا وَاهْدِ بِنَا وَاجْعَلْنَا سَبَبًا لِمَنِ اهْتَدٰى'
-        }
-      ];
-      for (var ni = 0; ni < needDuas.length; ni++) {
-        var nd = needDuas[ni];
-        var nHay = (nd.kw + ' ' + nd.title + ' ' + nd.titleUr + ' ' + nd.sub).toLowerCase();
-        if (nHay.indexOf(qLow) !== -1 || nd.titleUr.indexOf(q) !== -1 || nd.ar.indexOf(q) !== -1) {
-          out.duas.push({
-            badge: AE.t(nd.badge, nd.badgeUr),
-            title: nd.title,
-            titleUr: nd.titleUr,
-            sub: AE.t(nd.sub, nd.subUr),
-            ar: nd.ar,
-            route: 'duas-cat',
-            params: { cat: nd.cat, duaId: nd.id, q: q }
-          });
-        }
-      }
-
-      var duas = Array.isArray(global.TALEEM_DUAS) ? global.TALEEM_DUAS : [];
-      for (var di = 0; di < duas.length && out.duas.length < 25; di++) {
-        var d = duas[di];
-        var dHay = ((d.titleEn || '') + ' ' + (d.titleUr || '') + ' ' + (d.enTr || '') + ' ' + (d.urTr || '') + ' ' + (d.ar || '') + ' ' + (d.catEn || '') + ' ' + (d.catUr || '')).toLowerCase();
-        if (dHay.indexOf(qLow) !== -1 || (d.ar && d.ar.indexOf(q) !== -1) || (d.titleUr && d.titleUr.indexOf(q) !== -1)) {
-          out.duas.push({
-            badge: stripEmDash(AE.t(d.catEn || 'Dua', d.catUr || 'دعا')),
-            title: stripEmDash(d.titleEn || d.titleUr),
-            titleUr: stripEmDash(d.titleUr || d.titleEn),
-            sub: stripEmDash(AE.isUr() ? (d.urTr || d.enTr || '') : (d.enTr || d.urTr || '')).slice(0, 120),
-            ar: (d.ar || '').slice(0, 72),
-            route: 'duas-cat',
-            params: { cat: d.catId || 'daily', duaId: d.id, q: q }
-          });
-        }
-      }
-    }
-
-    // 3. Zikr (MASNOON_AZKAR + ASMA_UL_HUSNA_99)
-    if (filter === 'all' || filter === 'zikr') {
-      var azBadgeUr = { morning: 'صبح کے اذکار', evening: 'شام کے اذکار', salah: 'نماز کے اذکار', jumuah: 'جمعہ کے اذکار', sleep: 'سونے کے اذکار' };
-      var az = global.MASNOON_AZKAR || {};
-      var azKeys = Object.keys(az);
-      for (var zi = 0; zi < azKeys.length && out.zikr.length < 20; zi++) {
-        var catKey = azKeys[zi];
-        var arr = Array.isArray(az[catKey]) ? az[catKey] : [];
-        for (var ai = 0; ai < arr.length && out.zikr.length < 20; ai++) {
-          var item = arr[ai];
-          var aHay = ((item.title_en || '') + ' ' + (item.title_ur || '') + ' ' + (item.en || item.translation_en || '') + ' ' + (item.ur || item.translation_ur || '') + ' ' + (item.arabic || '') + ' ' + (item.ref || '')).toLowerCase();
-          if (aHay.indexOf(qLow) !== -1 || (item.arabic && item.arabic.indexOf(q) !== -1)) {
-            var zRoute = (catKey === 'morning' || catKey === 'salah' || catKey === 'jumuah')
-              ? 'zikr-morning'
-              : (catKey === 'evening' ? 'zikr-evening' : 'zikr-misc');
-            out.zikr.push({
-              badge: stripEmDash(AE.t(catKey.toUpperCase(), azBadgeUr[catKey] || 'اذکار')),
-              title: stripEmDash(item.title_en || item.title_ur || catKey),
-              titleUr: stripEmDash(item.title_ur || item.title_en || catKey),
-              sub: stripEmDash(item.ref || ''),
-              ar: (item.arabic || '').slice(0, 72),
-              route: zRoute,
-              params: { cat: catKey, id: item.id }
-            });
-          }
-        }
-      }
-
-      var asma = Array.isArray(global.ASMA_UL_HUSNA_99) ? global.ASMA_UL_HUSNA_99 : [];
-      for (var si = 0; si < asma.length && out.zikr.length < 28; si++) {
-        var row = asma[si];
-        var asHay = (row[0] + ' ' + (row[1] || '') + ' ' + (row[2] || '') + ' ' + (row[3] || '') + ' ' + (row[4] || '')).toLowerCase();
-        if (asHay.indexOf(qLow) !== -1 || (row[1] && row[1].indexOf(q) !== -1)) {
-          out.zikr.push({
-            badge: AE.t('Asma #' + row[0], 'اسم #' + row[0]),
-            title: stripEmDash(row[2] + ' - ' + row[3]),
-            titleUr: stripEmDash(row[2] + ' - ' + row[4]),
-            sub: stripEmDash(row[5] ? (AE.t('Ref: ', 'حوالہ: ') + row[5]) : AE.t('99 Names of Allah', 'اسماء الحسنیٰ')),
-            ar: row[1],
-            route: 'zikr-misc',
-            params: { tab: 'names', num: row[0] }
-          });
-        }
-      }
-    }
-
-    // 4. Masaail (684 TALEEM_CURRICULUM Q&As + 51 AE_SUNNAHS_51 + AE_EXTRA_MASAAIL)
-    if (filter === 'all' || filter === 'masaail') {
-      var curr = global.TALEEM_CURRICULUM;
-      var chapters = curr && Array.isArray(curr.chapters) ? curr.chapters : [];
-      for (var ci = 0; ci < chapters.length && out.masaail.length < 25; ci++) {
-        var ch = chapters[ci];
-        var items = Array.isArray(ch.items) ? ch.items : [];
-        for (var qi = 0; qi < items.length && out.masaail.length < 25; qi++) {
-          var qa = items[qi];
-          var mHay = ((qa.qEn || '') + ' ' + (qa.aEn || '') + ' ' + (qa.qUr || '') + ' ' + (qa.aUr || '') + ' ' + (ch.titleEn || '') + ' ' + (ch.titleUr || '')).toLowerCase();
-          if (mHay.indexOf(qLow) !== -1 || (qa.qUr && qa.qUr.indexOf(q) !== -1)) {
-            out.masaail.push({
-              badge: stripEmDash(ch.branchEn || ('Part ' + ch.part)),
-              title: stripEmDash(qa.qEn || qa.qUr || ch.titleEn),
-              titleUr: stripEmDash(qa.qUr || qa.qEn || ch.titleUr),
-              sub: stripEmDash(AE.isUr() ? (qa.aUr || qa.aEn || '') : (qa.aEn || qa.aUr || '')).slice(0, 120),
-              route: 'masaail-cat',
-              params: { cat: ch.branchId || 'aqaaid', chapterId: ch.id, qaId: qa.id || qi, q: q }
-            });
-          }
-        }
-      }
-
-      var sunnahs = Array.isArray(global.AE_SUNNAHS_51) ? global.AE_SUNNAHS_51 : [];
-      for (var sui = 0; sui < sunnahs.length && out.masaail.length < 32; sui++) {
-        var sn = sunnahs[sui];
-        var snHay = ((sn.stage || '') + ' ' + (sn.en || '') + ' ' + (sn.ur || '')).toLowerCase();
-        if (snHay.indexOf(qLow) !== -1 || (sn.ur && sn.ur.indexOf(q) !== -1)) {
-          out.masaail.push({
-            badge: 'Sunnah #' + sn.num,
-            title: stripEmDash(sn.en),
-            titleUr: stripEmDash(sn.ur),
-            sub: stripEmDash(sn.stage + ' · ' + (sn.hukm || 'Sunnah')),
-            route: 'masaail-cat',
-            params: { cat: 'sunnahs', num: sn.num }
-          });
-        }
-      }
-
-      var extra = global.AE_EXTRA_MASAAIL || {};
-      var exKeys = Object.keys(extra);
-      for (var ek = 0; ek < exKeys.length && out.masaail.length < 38; ek++) {
-        var eCat = exKeys[ek];
-        var eArr = Array.isArray(extra[eCat]) ? extra[eCat] : [];
-        for (var ei = 0; ei < eArr.length && out.masaail.length < 38; ei++) {
-          var ex = eArr[ei];
-          var eHay = ((ex.qEn || '') + ' ' + (ex.aEn || '') + ' ' + (ex.qUr || '') + ' ' + (ex.aUr || '')).toLowerCase();
-          if (eHay.indexOf(qLow) !== -1 || (ex.qUr && ex.qUr.indexOf(q) !== -1)) {
-            out.masaail.push({
-              badge: stripEmDash(eCat.toUpperCase()),
-              title: stripEmDash(ex.qEn || ex.qUr),
-              titleUr: stripEmDash(ex.qUr || ex.qEn),
-              sub: stripEmDash(AE.isUr() ? (ex.aUr || ex.aEn || '') : (ex.aEn || ex.aUr || '')).slice(0, 120),
-              route: 'masaail-cat',
-              params: { cat: eCat, q: q }
-            });
-          }
-        }
-      }
-    }
-
-    return out;
-  }
-
-  AE.registerView('search', function (container, params) {
-    AE.setTopbar({
-      title: AE.t('Universal Search', 'تلاش کریں'),
-      productKey: null,
-      showSearch: false
-    });
-
-    var activeFilter = (params && params.filter) || 'all';
-    var currentQuery = (params && (params.q || params.query)) || '';
-    var searchMounted = true;
-
-    var filters = [
-      { id: 'all',     en: 'All',     ur: 'سب' },
-      { id: 'quran',   en: 'Quran',   ur: 'قرآن' },
-      { id: 'duas',    en: 'Duas',    ur: 'دعائیں' },
-      { id: 'masaail', en: 'Masaail', ur: 'مسائل' },
-      { id: 'zikr',    en: 'Zikr',    ur: 'ذکر' }
-    ];
-
-    container.innerHTML =
-      '<section>' +
-        '<div class="ae-search-bar">' +
-          '<input id="ae-universal-search-input" class="ae-input" type="search" autocomplete="off" ' +
-            'placeholder="' + AE.esc(AE.t('Search 6,236 Ayahs, 2:255, Yaseen, Manzil, Wudu, Duas...', '6,236 آیات، 2:255، یٰسٓ، منزل، وضو، دعائیں اور مسائل تلاش کریں...')) + '" ' +
-            'value="' + AE.esc(currentQuery) + '">' +
-          '<button type="button" id="ae-search-mic" class="ae-icon-btn" aria-label="' + AE.esc(AE.t('Voice Search', 'صوتی تلاش')) + '" title="' + AE.esc(AE.t('Voice Search', 'صوتی تلاش')) + '" aria-pressed="false">' + ICONS.mic + '</button>' +
-          '<button type="button" id="ae-search-clear" class="ae-icon-btn" aria-label="' + AE.esc(AE.t('Clear search', 'تلاش صاف کریں')) + '" ' + (currentQuery ? '' : 'hidden') + '>✕</button>' +
-        '</div>' +
-        '<div class="ae-chip-row" id="ae-search-chips">' +
-          filters.map(function (f) {
-            return '<button type="button" class="ae-chip' + (activeFilter === f.id ? ' active' : '') + '" data-filter="' + f.id + '">' + AE.esc(AE.t(f.en, f.ur)) + '</button>';
-          }).join('') +
-        '</div>' +
-        '<div id="ae-search-index-bar" class="ae-muted" style="font-size:0.75rem;margin:-4px 2px 8px;">' +
-          AE.esc(Array.isArray(global.AYAH_SEARCH_INDEX) && global.AYAH_SEARCH_INDEX.length
-            ? AE.t('Instant 6,236-Ayah offline search ready', 'تمام 6,236 آیات کی فوری آف لائن تلاش تیار ہے')
-            : AE.t('Loading 6,236-Ayah offline search index...', 'تمام 6,236 آیات کا آف لائن انڈیکس لوڈ ہو رہا ہے...')) +
-        '</div>' +
-        '<div id="ae-search-results"></div>' +
-      '</section>';
-
-    var input = document.getElementById('ae-universal-search-input');
-    var micBtn = document.getElementById('ae-search-mic');
-    var clearBtn = document.getElementById('ae-search-clear');
-    var resultsEl = document.getElementById('ae-search-results');
-    var indexBarEl = document.getElementById('ae-search-index-bar');
-    var speechRec = null;
-    var listening = false;
-    var queryHistPushed = false;
-    var initialQueryAtMount = String(currentQuery || '').trim();
-
-    function syncSearchQueryHistory(q) {
-      if (q) {
-        if (!queryHistPushed && !initialQueryAtMount) {
-          queryHistPushed = true;
-          AE.pushHistoryStep('search-q');
-        }
-      } else {
-        initialQueryAtMount = '';
-        if (queryHistPushed) {
-          queryHistPushed = false;
-          AE.popHistoryStep(1);
-        }
-      }
-    }
-
-    AE.registerBackHandler(function (fromPopState) {
-      var q = input ? input.value.trim() : '';
-      if (!q) return false;
-      if (fromPopState && !queryHistPushed) return false;
-      if (input) input.value = '';
-      initialQueryAtMount = '';
-      if (queryHistPushed) {
-        queryHistPushed = false;
-        AE.popHistoryStep(1);
-      }
-      renderResults();
-      return true;
-    });
-
-    function renderResults() {
-      var q = input ? input.value.trim() : '';
-      if (clearBtn) clearBtn.hidden = !q;
-      syncSearchQueryHistory(q);
-
-      if (!q) {
-        var quickChips = [
-          { q: '2:255', en: '2:255', ur: '2:255' },
-          { q: 'Yaseen', en: 'Yaseen', ur: 'یٰسٓ' },
-          { q: 'Mulk', en: 'Mulk', ur: 'الملک' },
-          { q: 'Wudu', en: 'Wudu', ur: 'وضو' },
-          { q: 'Fasting', en: 'Fasting', ur: 'روزہ' },
-          { q: 'Patience', en: 'Patience', ur: 'صبر' },
-          { q: 'Morning', en: 'Morning', ur: 'صبح کے اذکار' }
-        ];
-        resultsEl.innerHTML =
-          '<div class="ae-card">' +
-            '<div class="ae-section-title" style="margin-top:0;">' + AE.esc(AE.t('Instant Offline Search', 'فوری آف لائن تلاش')) + '</div>' +
-            '<p class="ae-muted" style="margin:0 0 12px;">' +
-              AE.esc(AE.t(
-                'Search all 6,236 Ayahs in Arabic, English & Urdu (e.g. patience, mercy, 2:255), all 114 Surahs, 87+ Masnoon Duas, 99 Names, Azkar, and 684 verified Hanafi Masaail.',
-                'عربی، اردو اور انگریزی میں تمام 6,236 آیات (مثلاً صبر، رحمت، 2:255)، تمام 114 سورتیں، 87+ مسنون دعائیں، اسماء الحسنیٰ، اذکار اور 684 حنفی مسائل فوری تلاش کریں۔'
-              )) +
-            '</p>' +
-            '<div class="ae-chip-row">' +
-              quickChips.map(function (c) {
-                var val = AE.isUr() ? c.ur : c.q;
-                return '<button type="button" class="ae-chip ae-quick-q" data-qq="' + AE.esc(val) + '">' + AE.esc(AE.t(c.en, c.ur)) + '</button>';
-              }).join('') +
-            '</div>' +
-          '</div>';
-        resultsEl.querySelectorAll('.ae-quick-q').forEach(function (b) {
-          b.addEventListener('click', function () {
-            input.value = b.getAttribute('data-qq');
-            renderResults();
-          });
-        });
-        return;
-      }
-
-      var res = runUniversalSearch(q, activeFilter);
-      var groups = [
-        { key: 'quran',   en: 'Qur\'an',       ur: 'قرآنِ کریم', list: res.quran },
-        { key: 'duas',    en: 'Masnoon Duas',  ur: 'مسنون دعائیں', list: res.duas },
-        { key: 'masaail', en: 'Masaail',       ur: 'مسائل', list: res.masaail },
-        { key: 'zikr',    en: 'Zikr & Asma',   ur: 'ذکر و اسماء', list: res.zikr }
-      ];
-
-      var total = 0;
-      var html = '';
-      var flatItems = [];
-
-      for (var g = 0; g < groups.length; g++) {
-        var grp = groups[g];
-        if (!grp.list.length) continue;
-        total += grp.list.length;
-        html += '<div class="ae-section-title">' + AE.esc(AE.t(grp.en, grp.ur)) + ' (' + grp.list.length + ')</div>' +
-          '<div class="ae-list">';
-        for (var i = 0; i < grp.list.length; i++) {
-          var item = grp.list[i];
-          var idx = flatItems.length;
-          flatItems.push(item);
-          html +=
-            '<button type="button" class="ae-list-item" data-sidx="' + idx + '">' +
-              '<div class="ae-list-item-main">' +
-                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
-                  '<span class="ae-badge ae-badge-gold">' + AE.esc(item.badge) + '</span>' +
-                  (item.ar ? '<span class="ae-ar" lang="ar" dir="rtl" style="font-size:1.25rem;line-height:1.5;color:var(--accent);">' + AE.esc(item.ar) + '</span>' : '') +
-                '</div>' +
-                '<div class="ae-list-item-title">' + AE.esc(stripEmDash(AE.t(item.title, item.titleUr))) + '</div>' +
-                (item.sub ? '<div class="ae-list-item-sub">' + AE.esc(stripEmDash(item.sub)) + '</div>' : '') +
-              '</div>' +
-            '</button>';
-        }
-        html += '</div>';
-      }
-
-      var hasFastIndex = Array.isArray(global.AYAH_SEARCH_INDEX) && global.AYAH_SEARCH_INDEX.length > 0;
-      if ((activeFilter === 'all' || activeFilter === 'quran') && !hasFastIndex) {
-        html +=
-          '<div class="ae-card" style="margin-top:14px;">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-              '<div style="min-width:0;flex:1 1 180px;">' +
-                '<div class="ae-list-item-title">' + AE.esc(AE.t('Deep Qur\'an Ayah Search', 'قرآن کی تمام آیات میں گہری تلاش')) + '</div>' +
-                '<div class="ae-list-item-sub" id="ae-deep-status">' + AE.esc(AE.t('Scan all 114 offline Surah files for "' + q + '"', 'تمام 114 سورتوں میں "' + q + '" تلاش کریں')) + '</div>' +
-              '</div>' +
-              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-deep-search-btn">' + AE.esc(AE.t('Scan All 114', '114 سورتیں اسکین')) + '</button>' +
-            '</div>' +
-            '<div id="ae-deep-results" class="ae-list" style="margin-top:10px;"></div>' +
-          '</div>';
-      }
-
-      if (!total) {
-        html =
-          '<div class="ae-card">' +
-            '<p class="ae-muted" style="margin:0;">' + AE.esc(AE.t('No instant matches for "' + q + '". Try another term or Surah:Ayah (e.g. 2:255).', '"' + q + '" کے لیے کوئی فوری نتیجہ نہیں ملا۔ کوئی دوسرا لفظ یا سورۃ:آیت (مثلاً 2:255) آزمائیں۔')) + '</p>' +
-          '</div>' + html;
-      }
-
-      resultsEl.innerHTML = html;
-
-      resultsEl.querySelectorAll('[data-sidx]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var item = flatItems[parseInt(btn.getAttribute('data-sidx'), 10)];
-          if (item) AE.navigate(item.route, item.params || {});
-        });
-      });
-
-      var deepBtn = document.getElementById('ae-deep-search-btn');
-      if (deepBtn) {
-        deepBtn.addEventListener('click', function () {
-          runDeepQuranSearch(q);
-        });
-      }
-    }
-
-    function runDeepQuranSearch(query) {
-      var qRaw = String(query || '').trim();
-      var qLow = qRaw.toLowerCase();
-      var qNorm = normalizeSearchKey(qRaw);
-      var qArClean = stripArabicDiacritics(qRaw);
-      var statusEl = document.getElementById('ae-deep-status');
-      var listEl = document.getElementById('ae-deep-results');
-      var btnEl = document.getElementById('ae-deep-search-btn');
-      if (!statusEl || !listEl || deepSearchState.running) return;
-
-      deepSearchState = { running: true, done: 0, total: 114, matches: [] };
-      if (btnEl) btnEl.disabled = true;
-
-      var idx = 1;
-      function nextBatch() {
-        if (!document.getElementById('ae-deep-results')) {
-          deepSearchState.running = false;
-          return;
-        }
-        var batch = [];
-        for (var k = 0; k < 6 && idx <= 114; k++, idx++) {
-          batch.push(AE.loadSurah(idx).catch(function () { return null; }));
-        }
-        Promise.all(batch).then(function (arr) {
-          for (var i = 0; i < arr.length; i++) {
-            var sd = arr[i];
-            deepSearchState.done++;
-            if (!sd || !Array.isArray(sd.verses)) continue;
-            for (var v = 0; v < sd.verses.length && deepSearchState.matches.length < 40; v++) {
-              var verse = sd.verses[v];
-              var vf = extractVerseFields(verse);
-              if (verseMatchesQuery(vf, qRaw, qLow, qNorm, qArClean)) {
-                deepSearchState.matches.push({
-                  surah: sd.id,
-                  nameEn: sd.name_en,
-                  nameUr: sd.name_ur,
-                  ayah: verse.ayah,
-                  ar: vf.ar,
-                  text: AE.isUr() ? (vf.ur || vf.en) : (vf.en || vf.ur)
-                });
-              }
-            }
-          }
-
-          var curStatus = document.getElementById('ae-deep-status');
-          var curList = document.getElementById('ae-deep-results');
-          if (curStatus) {
-            curStatus.textContent = AE.t(
-              'Scanned ' + deepSearchState.done + '/114 Surahs · ' + deepSearchState.matches.length + ' matches',
-              deepSearchState.done + '/114 سورتیں اسکین · ' + deepSearchState.matches.length + ' نتائج'
-            );
-          }
-
-          if (idx <= 114 && deepSearchState.matches.length < 40) {
-            setTimeout(nextBatch, 15);
-          } else {
-            deepSearchState.running = false;
-            var curBtn = document.getElementById('ae-deep-search-btn');
-            if (curBtn) curBtn.disabled = false;
-            if (curList) {
-              if (!deepSearchState.matches.length) {
-                curList.innerHTML = '<p class="ae-muted" style="margin:4px 0 0;">' + AE.esc(AE.t('No verse matches found.', 'کوئی آیت نہیں ملی۔')) + '</p>';
-              } else {
-                curList.innerHTML = deepSearchState.matches.map(function (m, mi) {
-                  return (
-                    '<button type="button" class="ae-list-item" data-didx="' + mi + '">' +
-                      '<div class="ae-list-item-main">' +
-                        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
-                          '<span class="ae-badge ae-badge-emerald">' + m.surah + ':' + m.ayah + '</span>' +
-                          '<span class="ae-ar" lang="ar" dir="rtl" style="font-size:1.2rem;line-height:1.5;">' + AE.esc(m.ar.slice(0, 72)) + '</span>' +
-                        '</div>' +
-                        '<div class="ae-list-item-title">' + AE.esc(stripEmDash(AE.t(m.nameEn, m.nameUr))) + ' · ' + m.surah + ':' + m.ayah + '</div>' +
-                        '<div class="ae-list-item-sub">' + AE.esc(stripEmDash(m.text).slice(0, 120)) + '</div>' +
-                      '</div>' +
-                    '</button>'
-                  );
-                }).join('');
-                curList.querySelectorAll('[data-didx]').forEach(function (b) {
-                  b.addEventListener('click', function () {
-                    var m = deepSearchState.matches[parseInt(b.getAttribute('data-didx'), 10)];
-                    if (m) AE.navigate('quran-reader', { surah: m.surah, ayah: m.ayah });
-                  });
-                });
-              }
-            }
-          }
-        });
-      }
-      nextBatch();
-    }
-
-    var debounceTimer = null;
-    if (input) {
-      input.addEventListener('input', function () {
-        if (debounceTimer) clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(renderResults, 120);
-      });
-      setTimeout(function () { try { input.focus(); } catch (_) {} }, 60);
-    }
-    if (micBtn) {
-      micBtn.addEventListener('click', function () {
-        var SpeechCtor = global.SpeechRecognition || global.webkitSpeechRecognition;
-        if (!SpeechCtor) {
-          AE.toast(AE.t('Voice search requires browser speech support. Type to search offline.', 'صوتی تلاش دستیاب نہیں۔ آف لائن تلاش کے لیے لکھیں۔'));
-          if (input) input.focus();
-          return;
-        }
-        if (listening && speechRec) {
-          try { speechRec.stop(); } catch (_) {}
-          return;
-        }
-        try {
-          speechRec = new SpeechCtor();
-          speechRec.lang = AE.isUr() ? 'ur-PK' : 'en-US';
-          speechRec.interimResults = false;
-          speechRec.maxAlternatives = 1;
-          listening = true;
-          micBtn.setAttribute('aria-pressed', 'true');
-          micBtn.style.color = 'var(--accent)';
-          AE.toast(AE.t('Listening...', 'سن رہا ہے...'));
-          speechRec.onresult = function (ev) {
-            var transcript = ev && ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
-            if (transcript && input) {
-              input.value = transcript.trim();
-              renderResults();
-            }
-          };
-          speechRec.onerror = function () {
-            AE.toast(AE.t('Could not capture voice. Please type to search.', 'آواز سنائی نہیں دی، براہِ کرم لکھ کر تلاش کریں۔'));
-          };
-          speechRec.onend = function () {
-            listening = false;
-            if (micBtn) {
-              micBtn.setAttribute('aria-pressed', 'false');
-              micBtn.style.color = '';
-            }
-          };
-          speechRec.start();
-        } catch (_) {
-          listening = false;
-          micBtn.setAttribute('aria-pressed', 'false');
-          micBtn.style.color = '';
-          AE.toast(AE.t('Voice search unavailable offline.', 'صوتی تلاش آف لائن دستیاب نہیں۔'));
-        }
-      });
-    }
-    if (clearBtn) {
-      clearBtn.addEventListener('click', function () {
-        if (input) {
-          input.value = '';
-          input.focus();
-        }
-        renderResults();
-      });
-    }
-    container.querySelectorAll('#ae-search-chips .ae-chip').forEach(function (chip) {
-      chip.addEventListener('click', function () {
-        activeFilter = chip.getAttribute('data-filter') || 'all';
-        container.querySelectorAll('#ae-search-chips .ae-chip').forEach(function (c) {
-          c.classList.toggle('active', c === chip);
-        });
-        renderResults();
-      });
-    });
-
-    renderResults();
-
-    // Lazy-load the full 6,236-Ayah offline search index cleanly on Search open
-    AE.loadSearchIndex().then(function () {
-      if (!searchMounted) return;
-      if (indexBarEl) {
-        indexBarEl.textContent = AE.t('Instant 6,236-Ayah offline search ready', 'تمام 6,236 آیات کی فوری آف لائن تلاش تیار ہے');
-      }
-      if (input && input.value.trim()) {
-        renderResults();
-      }
-    }).catch(function () {
-      if (!searchMounted) return;
-      if (indexBarEl) {
-        indexBarEl.textContent = AE.t('Using Surah & Deep Scan offline search', 'سورتوں اور گہری تلاش کا آف لائن موڈ فعال ہے');
-      }
-    });
-
-    return function () {
-      searchMounted = false;
-      if (debounceTimer) {
-        clearTimeout(debounceTimer);
-        debounceTimer = null;
-      }
-      if (speechRec && listening) {
-        try { speechRec.abort(); } catch (_) {}
-      }
-      listening = false;
-      speechRec = null;
-    };
-  });
+  AE.CURATED_TOPICS = CURATED_TOPICS;
 
   // =========================================================================
   // CITY & PRAYER SCHOOL PICKER BOTTOM SHEET (350 CITIES + GPS)
@@ -3731,8 +2940,25 @@
               '<span class="ae-muted" style="font-size:0.78rem;font-weight:700;flex:0 0 auto;">64px</span>' +
             '</div>' +
             '<div id="ae-adv-font-preview" class="ae-ar" lang="ar" dir="rtl" ' +
-              'style="margin-top:8px;padding:12px 10px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--border);text-align:center;font-family:\'AlQuran Neo v5x1\',serif;font-size:' + (Math.max(22, Math.min(64, parseInt(AE.state.quran.fontSize, 10) || 32))) + 'px;line-height:1.95;max-width:100%;overflow-wrap:break-word;">' +
+              'style="margin-top:8px;padding:12px 10px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--border);text-align:center;font-family:\'AlQuran Neo v5x1\',serif;font-weight:400;-webkit-text-stroke:' + (FONT_WEIGHT_STROKES[sanitizeFontWeight(AE.state.quran.fontWeight)] || '0em') + ' currentColor;font-size:' + (Math.max(22, Math.min(64, parseInt(AE.state.quran.fontSize, 10) || 32))) + 'px;line-height:1.95;max-width:100%;overflow-wrap:break-word;">' +
               'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ' +
+            '</div>' +
+          '</div>' +
+          '<div class="ae-setting-row" style="flex-direction:column;align-items:stretch;">' +
+            '<div class="ae-list-item-main" style="margin-bottom:8px;">' +
+              '<div class="ae-list-item-title">' + AE.esc(AE.t('Arabic Script Weight', 'عربی خط کی موٹائی')) + '</div>' +
+              '<div class="ae-list-item-sub">' + AE.esc(AE.t('Calibrated stroke thickness preserving AlQuran Neo ligatures', 'القرآن نیو کے اصل حروف برقرار رکھتے ہوئے خط کی گہرائی')) + '</div>' +
+            '</div>' +
+            '<div class="ae-seg" id="ae-adv-fw-seg" role="group" aria-label="' + AE.esc(AE.t('Arabic Script Weight', 'عربی خط کی موٹائی')) + '" style="margin:0;">' +
+              [
+                { id: 'regular',  en: 'Regular',   ur: 'عام' },
+                { id: 'medium',   en: 'Medium',    ur: 'درمیانہ' },
+                { id: 'semibold', en: 'Semi-Bold', ur: 'نیم گہرا' },
+                { id: 'bold',     en: 'Bold',      ur: 'گہرا' }
+              ].map(function (fw) {
+                var act = sanitizeFontWeight(AE.state.quran.fontWeight) === fw.id;
+                return '<button type="button" class="ae-seg-btn' + (act ? ' active' : '') + '" data-arabic-fw="' + fw.id + '" aria-pressed="' + (act ? 'true' : 'false') + '">' + AE.esc(AE.t(fw.en, fw.ur)) + '</button>';
+              }).join('') +
             '</div>' +
           '</div>' +
           '<div class="ae-setting-row">' +
@@ -3986,6 +3212,24 @@
       });
     }
 
+    container.querySelectorAll('#ae-adv-fw-seg [data-arabic-fw]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var fw = sanitizeFontWeight(b.getAttribute('data-arabic-fw'));
+        AE.state.quran.fontWeight = fw;
+        container.querySelectorAll('#ae-adv-fw-seg [data-arabic-fw]').forEach(function (x) {
+          var act = x === b;
+          x.classList.toggle('active', act);
+          x.setAttribute('aria-pressed', act ? 'true' : 'false');
+        });
+        var prevEl = document.getElementById('ae-adv-font-preview');
+        if (prevEl) {
+          prevEl.style.webkitTextStroke = (FONT_WEIGHT_STROKES[fw] || '0em') + ' currentColor';
+        }
+        AE.applyQuranVisualVars();
+        AE.save();
+      });
+    });
+
     bindSwitch('ae-adv-tajweed', function (on) {
       AE.state.quran.tajweed = on;
       AE.applyQuranVisualVars();
@@ -4090,7 +3334,7 @@
       b.addEventListener('click', function () {
         var pk = b.getAttribute('data-off-p');
         var delta = parseInt(b.getAttribute('data-off-d'), 10) || 0;
-        if (!AE.state.prayerOffsets) AE.state.prayerOffsets = { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+        if (!AE.state.prayerOffsets) AE.state.prayerOffsets = { fajr: 0, dhuhr: 0, asr: 1, maghrib: 4, isha: 1 };
         var next = Math.max(-15, Math.min(15, (Number(AE.state.prayerOffsets[pk]) || 0) + delta));
         AE.state.prayerOffsets[pk] = next;
         AE.save();
@@ -4175,6 +3419,7 @@
             }
             var fsNum = parseInt(fresh.quran.fontSize, 10);
             fresh.quran.fontSize = (!isNaN(fsNum) && fsNum >= 20 && fsNum <= 64) ? fsNum : 32;
+            fresh.quran.fontWeight = sanitizeFontWeight(fresh.quran.fontWeight);
             var lsNum = parseInt(fresh.quran.lastSurah, 10);
             fresh.quran.lastSurah = (!isNaN(lsNum) && lsNum >= 1 && lsNum <= 114) ? lsNum : 67;
             var lpNum = parseInt(fresh.quran.lastPage, 10);
@@ -4346,15 +3591,17 @@
         }
       }
       var qaidaUrls = [
+        'noorani-qaida/', 'noorani-qaida/qaida_app.js', 'noorani-qaida/qaida_app.css',
         'data/qaida_chapter_guides.js', 'data/qaida_makharij.js', 'data/qaida_visuals.js',
-        'data/qaida_practice.js', 'data/taleem_quizzes.js', 'data/taleem_appendix.js',
+        'data/qaida_practice.js', 'data/qaida_videos.js', 'data/qaida_phonetic.js',
+        'data/taleem_quizzes.js', 'data/taleem_appendix.js',
         'data/ayah_search_index.js'
       ];
       for (var p = 1; p <= 56; p++) {
         qaidaUrls.push('art/qaida_pages/page-' + String(p).padStart(2, '0') + '.webp');
       }
       return {
-        core: ['./', 'al_ehsan.css', 'al_ehsan_app.js', 'data/mushaf15_indopak.js', 'data/quran_meta.js', 'data/taleem_curriculum.js', 'data/taleem_duas.js'],
+        core: ['./', 'al_ehsan.css', 'al_ehsan_search.css', 'al_ehsan_app.js', 'js/al_ehsan_search_engine.js', 'js/mod_search.js', 'data/search_worker.js', 'data/mushaf15_indopak.js', 'data/quran_meta.js', 'data/taleem_curriculum.js', 'data/taleem_duas.js'],
         surahs: surahUrls,
         tafsirs: tafsirUrls,
         topics: topicUrls,
@@ -4768,7 +4015,7 @@
     container.innerHTML =
       '<section>' +
         '<div class="ae-card" style="text-align:center;">' +
-          '<div style="color:var(--accent);margin-bottom:6px;">' + ICONS.star8 + '</div>' +
+          '<div style="display:flex;justify-content:center;margin-bottom:10px;"><img src="icons/icon-192.png" alt="Al-Ehsan Logo" width="68" height="68" style="width:68px;height:68px;border-radius:18px;object-fit:cover;box-shadow:0 8px 20px rgba(0,0,0,0.28),0 0 0 1.5px rgba(212,169,77,0.55);"></div>' +
           '<h2 style="margin:0 0 4px;">Al-Ehsan · <span class="ae-ar" lang="ar" dir="rtl" style="font-size:1.5rem;color:var(--accent);">الْإِحْسَانُ</span></h2>' +
           '<div class="ae-muted" style="font-size:0.84rem;margin-bottom:14px;">v' + AE.VERSION + ' (Build ' + AE.BUILD + ') · ' + AE.esc(AE.t('Darul-Ehsan Offline Sanctuary', 'دارالاحسان آف لائن روحانی مرکز')) + '</div>' +
           '<blockquote style="margin:0;padding:14px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--border);">' +
@@ -4900,6 +4147,10 @@
           return;
         }
         var act = btn.getAttribute('data-rail-action');
+        if (act === '__qaida__') {
+          global.location.href = './noorani-qaida/';
+          return;
+        }
         if (act === '__flag__') {
           openReporter();
           return;
@@ -4945,7 +4196,7 @@
           e.preventDefault();
           AE.navigate('search');
           setTimeout(function () {
-            var sInp = document.getElementById('ae-universal-search-input');
+            var sInp = document.getElementById('ae-search-input') || document.getElementById('ae-universal-search-input');
             if (sInp) sInp.focus();
           }, 30);
         }
@@ -4961,7 +4212,7 @@
         e.preventDefault();
         AE.navigate('search');
         setTimeout(function () {
-          var sInp = document.getElementById('ae-universal-search-input');
+          var sInp = document.getElementById('ae-search-input') || document.getElementById('ae-universal-search-input');
           if (sInp) sInp.focus();
         }, 30);
         return;
@@ -5074,6 +4325,7 @@
     if (AE.state.wuduGate === 'on-start' || AE.state.wuduGate === 'every-reopen') {
       AE.openWuduGate(AE.state.wuduGate);
     }
+    try { document.documentElement.removeAttribute('data-wudu-boot-gate'); } catch (_) {}
 
     if (!reminderTimer) {
       reminderTimer = setInterval(checkForegroundReminders, 60000);

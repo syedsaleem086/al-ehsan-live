@@ -500,7 +500,11 @@
     chev: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
     print: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
     eye: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
-    quiz: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+    quiz: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
+    download: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+    external: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+    prev: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>'
   };
 
   function icon(name) {
@@ -671,11 +675,69 @@
      Curated Authentic Static Constants (100% Hanafi Dual-Madd & Tashkeel)
      ------------------------------------------------------------------------ */
   var LATAIF = [
-    { id: 'qalb', en: 'Qalb', ur: 'قلب', ar: 'قَلْب', x: 78, y: 74, color: '#F3C65F', hintEn: 'Left chest (two fingers below left side) · Dhikr-e-Qalb', hintUr: 'بائیں سینے میں لطیفۂ قلب · ذکرِ قلب' },
-    { id: 'ruh', en: 'Ruh', ur: 'روح', ar: 'رُوْح', x: 46, y: 74, color: '#E88B72', hintEn: 'Right chest · Quiet illumination of spirit', hintUr: 'دائیں سینے میں لطیفۂ روح پر توجہ' },
-    { id: 'sirr', en: 'Sirr', ur: 'سرّ', ar: 'سِرّ', x: 78, y: 47, color: '#F4F1E8', hintEn: 'Upper left chest · Inner serenity & sincerity', hintUr: 'قلب کے اوپر لطیفۂ سرّ · خلوص و سکون' },
-    { id: 'khafi', en: 'Khafi', ur: 'خفی', ar: 'خَفِيّ', x: 46, y: 47, color: '#79DFC1', hintEn: 'Upper right chest · Subtle hidden remembrance', hintUr: 'روح کے اوپر لطیفۂ خفی · پوشیدہ یاد' },
-    { id: 'akhfa', en: 'Akhfa', ur: 'اخفیٰ', ar: 'أَخْفٰى', x: 62, y: 58, color: '#9BE8A8', hintEn: 'Center of chest · Deepest stillness in Allah', hintUr: 'سینے کے وسط میں لطیفۂ اخفیٰ · کامل حضور' }
+    {
+      num: 1, id: 'qalb', shortEn: 'Qalb', shortUr: 'قلب',
+      en: 'Latifa-e-Qalb', ur: 'لطیفۂ قلب', ar: 'قَلْب',
+      x: 65.5, y: 74.5,
+      color: '#FACC15', textColor: '#1A1405',
+      glow: 'rgba(250,204,21,0.72)', ring: 'rgba(254,240,138,0.92)', ringActive: '#FACC15',
+      hintEn: 'Left chest (two fingers below left side) · Dhikr-e-Qalb',
+      hintUr: 'بائیں سینے میں (دو انگل نیچے) · ذکرِ قلب'
+    },
+    {
+      num: 2, id: 'ruh', shortEn: 'Rooh', shortUr: 'روح',
+      en: 'Latifa-e-Rooh', ur: 'لطیفۂ روح', ar: 'رُوْح',
+      x: 34.5, y: 74.5,
+      color: '#EF4444', textColor: '#FFF5F5',
+      glow: 'rgba(239,68,68,0.72)', ring: 'rgba(254,202,202,0.88)', ringActive: '#EF4444',
+      hintEn: 'Right chest (two fingers below right side) · Illumination of spirit',
+      hintUr: 'دائیں سینے میں (دو انگل نیچے) · لطیفۂ روح'
+    },
+    {
+      num: 3, id: 'sirr', shortEn: 'Sirr', shortUr: 'سرّ',
+      en: 'Latifa-e-Sirr', ur: 'لطیفۂ سرّ', ar: 'سِرّ',
+      x: 59.5, y: 68.5,
+      color: '#F8FAFC', textColor: '#0F172A',
+      glow: 'rgba(248,250,252,0.85)', ring: 'rgba(148,163,184,0.88)', ringActive: '#F8FAFC',
+      hintEn: 'Upper left chest (above Qalb) · Inner serenity & sincerity',
+      hintUr: 'قلب کے اوپر بائیں جانب · لطیفۂ سرّ (خلوص و سکون)'
+    },
+    {
+      num: 4, id: 'khafi', shortEn: 'Khafi', shortUr: 'خفی',
+      en: 'Latifa-e-Khafi', ur: 'لطیفۂ خفی', ar: 'خَفِيّ',
+      x: 40.5, y: 68.5,
+      color: '#111827', textColor: '#F8FAFC',
+      glow: 'rgba(203,213,225,0.58)', ring: '#CBD5E1', ringActive: '#CBD5E1',
+      hintEn: 'Upper right chest (above Rooh) · Subtle hidden remembrance',
+      hintUr: 'روح کے اوپر دائیں جانب · لطیفۂ خفی (پوشیدہ یاد)'
+    },
+    {
+      num: 5, id: 'akhfa', shortEn: 'Akhfa', shortUr: 'اخفیٰ',
+      en: 'Latifa-e-Akhfa', ur: 'لطیفۂ اخفیٰ', ar: 'أَخْفٰى',
+      x: 50.0, y: 65.5,
+      color: '#22C55E', textColor: '#052E16',
+      glow: 'rgba(34,197,94,0.72)', ring: 'rgba(187,247,208,0.9)', ringActive: '#22C55E',
+      hintEn: 'Center of chest · Deepest stillness & presence in Allah',
+      hintUr: 'سینے کے عین وسط میں · لطیفۂ اخفیٰ (کامل حضور)'
+    },
+    {
+      num: 6, id: 'nafs', shortEn: 'Nafs', shortUr: 'نفس',
+      en: 'Latifa-e-Nafs', ur: 'لطیفۂ نفس', ar: 'نَفْس',
+      x: 50.0, y: 35.5,
+      color: '#A67C52', textColor: '#FFFBEB',
+      glow: 'rgba(166,124,82,0.72)', ring: 'rgba(238,214,185,0.88)', ringActive: '#C99B6B',
+      hintEn: 'Center of forehead · Purification & stillness of the nafs',
+      hintUr: 'پیشانی کے درمیان · لطیفۂ نفس (تزکیۂ نفس)'
+    },
+    {
+      num: 7, id: 'qalbia', shortEn: 'Qalbia', shortUr: 'قالبیہ',
+      en: 'Latifa-e-Qalbia', ur: 'لطیفۂ قالبیہ', ar: 'قَالَبِيَّة',
+      x: 50.0, y: 25.5,
+      color: '#C69765', textColor: '#FFFBEB',
+      glow: 'rgba(198,151,101,0.78)', ring: 'rgba(253,230,185,0.92)', ringActive: '#E5B863',
+      hintEn: 'Crown of the head · Sultani Dhikr permeating the entire being',
+      hintUr: 'سر کے وسط (چوٹی) پر · لطیفۂ قالبیہ (ذکرِ سلطانی)'
+    }
   ];
 
   var DAILY_AWRAD = [
@@ -943,7 +1005,7 @@
       '.ae-mz-wrap *,.ae-mz-sheet *{box-sizing:border-box;max-width:100%;}',
       '.ae-mz-wrap,.ae-mz-sheet{--mz-card:var(--surface,#fffdf8);--mz-card-2:var(--surface-alt,#f3ecdc);--mz-text:var(--text,#1c1914);--mz-muted:var(--text-muted,#575148);--mz-gold:var(--accent,#704904);--mz-emerald:var(--accent-emerald,#0c4a38);--mz-border:var(--border,rgba(112,73,4,0.22));--mz-shadow:var(--shadow-sm,0 2px 8px rgba(48,32,6,0.06));}',
       '.ae-mz-wrap .ae-ur,.ae-mz-sheet .ae-ur{font-family:"Jameel Noori Nastaleeq",serif;font-weight:400 !important;line-height:1.85;}',
-      '.ae-mz-wrap .ae-ar,.ae-mz-sheet .ae-ar{font-family:"AlQuran Neo v5x1",serif;font-weight:400 !important;}',
+      '.ae-mz-wrap .ae-ar,.ae-mz-sheet .ae-ar{font-family:"AlQuran Neo v5x1",serif;font-weight:var(--arabic-fw,400) !important;-webkit-text-stroke:var(--arabic-stroke,0em) currentColor;paint-order:stroke fill;}',
 
       /* Luxury Editorial Art Banner Surfaces */
       '.ae-mz-art-hero{position:relative;overflow:hidden;border-radius:20px;padding:16px;margin-bottom:14px;border:1px solid rgba(229,184,99,0.34);color:#FBF7EE;background-size:cover;background-position:center;box-shadow:var(--shadow-md,0 8px 22px rgba(10,32,24,0.22));}',
@@ -1023,9 +1085,34 @@
       '.ae-mz-halo-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;}',
       '.ae-mz-timer-digits{font-size:clamp(1.7rem,6.8vw,2.35rem);font-weight:700;letter-spacing:0.03em;color:#FAF4E6;line-height:1.1;font-variant-numeric:tabular-nums;}',
       '.ae-mz-timer-sub{font-size:0.78rem;color:#E5B863;margin-top:5px;line-height:1.3;}',
-      '.ae-mz-lataif-box{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:6px auto 10px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,0.04);border:1px solid rgba(229,184,99,0.18);max-width:420px;}',
-      '.ae-mz-lataif-svg{width:116px;height:110px;flex:0 0 auto;overflow:visible;}',
-      '.ae-mz-lataif-node{cursor:pointer;transition:transform 0.2s ease;}',
+      '.ae-mz-lataif-box{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin:0 auto 12px;padding:12px;border-radius:18px;background:rgba(255,255,255,0.035);border:1px solid rgba(229,184,99,0.22);}',
+      '.ae-mz-lataif-stage{position:relative;width:100%;max-width:240px;aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:#0b1e18;border:1px solid rgba(229,184,99,0.38);box-shadow:0 12px 28px rgba(0,0,0,0.44),inset 0 0 0 1px rgba(229,184,99,0.12);flex:0 0 auto;direction:ltr;}',
+      '.ae-mz-lataif-img{width:100%;height:100%;object-fit:cover;display:block;user-select:none;pointer-events:none;}',
+      '.ae-mz-lataif-pt{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;padding:0;border-radius:50%;border:1.5px solid var(--lf-ring,rgba(255,255,255,0.7));background:radial-gradient(circle at 34% 28%,rgba(255,255,255,0.3) 0%,transparent 54%),var(--lf-c);color:var(--lf-tc);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;transition:transform 0.22s cubic-bezier(0.22,1,0.36,1),box-shadow 0.22s ease,border-color 0.22s ease;box-shadow:0 0 10px 2px var(--lf-glow),0 2px 5px rgba(0,0,0,0.42);-webkit-tap-highlight-color:transparent;}',
+      '.ae-mz-lataif-pt:hover{transform:translate(-50%,-50%) scale(1.16);z-index:5;}',
+      '.ae-mz-lataif-pt:focus-visible{outline:2px solid #E5B863;outline-offset:3px;z-index:7;}',
+      '.ae-mz-lataif-pt.active{transform:translate(-50%,-50%) scale(1.28);z-index:6;box-shadow:0 0 0 1.8px rgba(229,184,99,0.92),0 0 16px 5px var(--lf-glow),0 3px 10px rgba(0,0,0,0.55);}',
+      '.ae-mz-lataif-pt.active::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1.8px solid var(--lf-ring-active,var(--lf-c));box-shadow:0 0 10px var(--lf-glow);animation:aeMzLatifaPulse 2.2s ease-out infinite;pointer-events:none;}',
+      '@keyframes aeMzLatifaPulse{0%{transform:scale(0.86);opacity:0.95;}70%{transform:scale(1.34);opacity:0.18;}100%{transform:scale(1.46);opacity:0;}}',
+      '.ae-mz-lataif-pt-ar{font-family:"AlQuran Neo v5x1",serif !important;font-weight:400 !important;font-size:10px !important;line-height:1 !important;direction:rtl;unicode-bidi:isolate;color:var(--lf-tc);display:block;transform:translateY(-0.5px);pointer-events:none;white-space:nowrap;}',
+      '.ae-mz-lataif-badge{position:absolute;top:-5px;right:-5px;width:12px;height:12px;border-radius:50%;background:#0b1e18;color:#FCE3A0;border:1px solid #E5B863;font-family:system-ui,-apple-system,sans-serif;font-size:7.5px;font-weight:800;line-height:1;display:none;align-items:center;justify-content:center;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,0.65);}',
+      '.ae-mz-lataif-pt.active .ae-mz-lataif-badge{display:flex;}',
+      '.ae-mz-lataif-info{flex:1 1 200px;text-align:start;min-width:0;display:flex;flex-direction:column;gap:5px;width:100%;}',
+      '.ae-mz-lataif-info-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}',
+      '.ae-mz-lataif-info-head{display:flex;align-items:center;gap:7px;min-width:0;flex:1 1 auto;}',
+      '.ae-mz-lataif-num{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:800;flex:0 0 22px;box-shadow:0 1px 4px rgba(0,0,0,0.35);}',
+      '.ae-mz-lataif-swatch{width:10px;height:10px;border-radius:50%;flex:0 0 10px;display:inline-block;}',
+      '.ae-mz-lataif-title{font-size:0.78rem;color:#E5B863;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;line-height:1.35;}',
+      '.ae-mz-lataif-title.ae-ur{text-transform:none;letter-spacing:0;font-size:1.05rem;line-height:1.65;}',
+      '.ae-mz-lataif-info-ar{font-size:1.32rem !important;line-height:1.4 !important;color:#FAF4E6;margin:0;flex:0 0 auto;}',
+      '.ae-mz-lataif-hint{font-size:0.84rem;color:#E2DDD0;margin:0;line-height:1.5;}',
+      '.ae-mz-lataif-hint.ae-ur{font-size:1.02rem;line-height:1.85;}',
+      '.ae-mz-lataif-pills{justify-content:center;gap:6px;margin:0 0 2px;}',
+      '.ae-mz-lataif-pills .ae-mz-pill{min-height:40px;min-width:0;padding:6px 11px;font-size:0.8rem;gap:6px;}',
+      '.ae-mz-pill-dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px;display:inline-block;box-shadow:0 0 0 1px rgba(255,255,255,0.45);}',
+      '.ae-mz-pill.active .ae-mz-pill-dot{box-shadow:0 0 0 1.5px rgba(10,18,15,0.65);}',
+      '.ae-mz-pill-num{font-weight:800;opacity:0.84;font-size:0.74rem;}',
+      '@media (max-width:640px){.ae-mz-lataif-stage{max-width:210px;}.ae-mz-lataif-pt{width:20px;height:20px;}.ae-mz-lataif-pt-ar{font-size:9.2px !important;}}',
       '.ae-mz-oled .ae-ar{font-size:clamp(1.1rem,4vw,1.35rem) !important;line-height:1.6 !important;}',
       '.ae-mz-oled .ae-mz-pill{background:rgba(255,255,255,0.08);color:#EFE8D8;border-color:rgba(229,184,99,0.28);}',
       '.ae-mz-oled .ae-mz-pill.active{background:#E5B863;color:#0A120F;border-color:#E5B863;}',
@@ -1135,6 +1222,36 @@
         '.ae-mz-tb-kbd-hint{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:0.76rem;color:var(--mz-muted);}' +
         '.ae-mz-tb-kbd-hint kbd{padding:2px 7px;border-radius:6px;border:1px solid var(--mz-border);background:var(--mz-card-2);font-family:ui-monospace,monospace;font-size:0.72rem;color:var(--mz-text);}' +
       '}',
+      /* Ma'mulat Card (PDF) Feature Tile & Offline High-Res Viewer */
+      '.ae-mz-feature-tile{width:100%;min-height:76px;padding:13px 15px;margin-bottom:14px;border-radius:16px;border:1px solid var(--mz-border);background:var(--mz-card);color:var(--mz-text);display:flex;align-items:center;gap:12px;text-align:start;cursor:pointer;box-shadow:var(--mz-shadow);transition:transform 0.15s ease,border-color 0.15s ease,box-shadow 0.15s ease;}',
+      '.ae-mz-feature-tile:hover{border-color:var(--mz-gold);box-shadow:var(--shadow-md,0 8px 24px rgba(48,32,6,0.1));transform:translateY(-1px);}',
+      '.ae-mz-feature-tile:active{transform:scale(0.99);}',
+      '.ae-mz-feature-copy{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px;}',
+      '.ae-mz-feature-title{font-size:0.96rem;font-weight:700;color:var(--mz-text);line-height:1.3;overflow-wrap:break-word;}',
+      '.ae-mz-feature-sub{font-size:0.8rem;color:var(--mz-muted);line-height:1.35;overflow-wrap:break-word;}',
+      '.ae-mz-feature-badge{padding:4px 9px;border-radius:999px;background:var(--emerald-soft,rgba(12,74,56,0.12));color:var(--mz-emerald);border:1px solid var(--mz-border);font-size:0.72rem;font-weight:700;letter-spacing:0.04em;flex:0 0 auto;}',
+      '[data-theme="dark-luxury"] .ae-mz-feature-badge{color:#8CE5C4;}',
+      '[dir="rtl"] .ae-mz-feature-chev{transform:rotate(180deg);}',
+      '.ae-mz-card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;}',
+      '.ae-mz-card-actions a{text-decoration:none;flex:1 1 220px;}',
+      '.ae-mz-card-actions a svg,.ae-mz-card-pager .ae-mz-btn svg{flex:0 0 auto;}',
+      '.ae-mz-card-pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px;}',
+      '@media (min-width:720px){.ae-mz-card-pills{grid-template-columns:repeat(4,minmax(0,1fr));}}',
+      '.ae-mz-card-pill{min-height:46px;padding:8px 10px;border-radius:13px;border:1px solid var(--mz-border);background:var(--mz-card);color:var(--mz-text);font-size:0.82rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.35;transition:border-color 0.15s ease,background 0.15s ease;}',
+      '.ae-mz-card-pill.ae-ur{font-size:0.96rem;line-height:1.65;}',
+      '.ae-mz-card-pill.active{background:var(--mz-emerald);color:#fff;border-color:var(--mz-emerald);}',
+      '.ae-mz-card-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;}',
+      '.ae-mz-card-zoom{display:inline-flex;align-items:center;gap:6px;}',
+      '.ae-mz-card-zoom .ae-mz-pill{min-height:40px;min-width:48px;padding:5px 11px;font-size:0.8rem;}',
+      '.ae-mz-card-viewport{width:100%;border-radius:14px;border:1px solid var(--mz-border);background:#ffffff;overflow:hidden;position:relative;}',
+      '.ae-mz-card-viewport.is-zoomed{overflow:auto;-webkit-overflow-scrolling:touch;max-height:74vh;cursor:grab;}',
+      '.ae-mz-card-viewport.is-zoomed.is-dragging{cursor:grabbing;user-select:none;}',
+      '.ae-mz-card-img{display:block;width:100%;max-width:100%;height:auto;border-radius:12px;user-select:none;-webkit-user-drag:none;}',
+      '.ae-mz-card-img.is-zoomed{max-width:none !important;border-radius:0;}',
+      '.ae-mz-card-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;}',
+      '.ae-mz-card-pager .ae-mz-btn{min-height:44px;padding:7px 13px;font-size:0.84rem;}',
+      '.ae-mz-card-pager .ae-mz-btn:disabled{opacity:0.45;cursor:not-allowed;}',
+
       '@media print{body *{visibility:hidden !important;}#ae-mz-print-area,#ae-mz-print-area *{visibility:visible !important;}#ae-mz-print-area{position:fixed;inset:0;width:100%;padding:18mm;background:#fff !important;color:#000 !important;z-index:99999;}}'
     ].join('\n');
 
@@ -1464,6 +1581,16 @@
           }).join('') +
         '</div>' +
 
+        '<button type="button" class="ae-mz-feature-tile" data-nav="mamulat-card"' + (isUr() ? ' dir="rtl"' : '') + '>' +
+          '<span class="ae-mz-tile-icon" aria-hidden="true">' + SVG.doc + '</span>' +
+          '<div class="ae-mz-feature-copy">' +
+            '<div class="ae-mz-feature-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(L("Ma'mulat Card (PDF)", 'معمولات کارڈ (PDF)')) + '</div>' +
+            '<div class="ae-mz-feature-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Wazaif, Khatmaat & Shajra Tayyiba', 'وظائف، ختمات اور شجرۂ طیبہ (PDF)')) + '</div>' +
+          '</div>' +
+          '<span class="ae-mz-feature-badge">EN · UR</span>' +
+          '<span class="ae-mz-feature-chev" aria-hidden="true" style="color:var(--mz-muted);display:inline-flex;">' + SVG.chev + '</span>' +
+        '</button>' +
+
         '<section class="ae-mz-card">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
             '<div style="font-weight:700;font-size:0.94rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('7-Day Gentle Istiqamah', '7 دن کی استقامت')) + '</div>' +
@@ -1496,22 +1623,43 @@
 
   /* 2. Muraqaba Sanctuary: 'mamulat-muraqaba' (Plate 07 Right) */
   function buildLataifDiagramSVG(activeId) {
-    var nodes = LATAIF.map(function (lf) {
+    var pts = LATAIF.map(function (lf) {
       var act = lf.id === activeId;
-      return '<g class="ae-mz-lataif-node" data-latifa="' + lf.id + '" role="button" tabindex="0" aria-label="' + esc(L(lf.en, lf.ur)) + '">' +
-        (act ? '<circle cx="' + lf.x + '" cy="' + lf.y + '" r="13.5" fill="' + lf.color + '" opacity="0.22"/>' : '') +
-        (act ? '<circle cx="' + lf.x + '" cy="' + lf.y + '" r="9" fill="none" stroke="' + lf.color + '" stroke-width="1.5" opacity="0.85"/>' : '') +
-        '<circle cx="' + lf.x + '" cy="' + lf.y + '" r="' + (act ? '5.4' : '3.8') + '" fill="' + (act ? lf.color : 'rgba(229,184,99,0.42)') + '"/>' +
-      '</g>';
+      var style = 'left:' + lf.x + '%;top:' + lf.y + '%;' +
+        '--lf-c:' + lf.color + ';' +
+        '--lf-tc:' + lf.textColor + ';' +
+        '--lf-glow:' + lf.glow + ';' +
+        '--lf-ring:' + lf.ring + ';' +
+        '--lf-ring-active:' + lf.ringActive + ';';
+      var lbl = L(lf.num + '. ' + lf.en, lf.num + '۔ ' + lf.ur);
+      return '<button type="button" class="ae-mz-lataif-pt' + (act ? ' active' : '') + '" data-latifa="' + lf.id + '" style="' + style + '" aria-label="' + esc(lbl) + '" aria-pressed="' + (act ? 'true' : 'false') + '" title="' + esc(lbl) + '">' +
+        '<span class="ae-mz-lataif-pt-ar" lang="ar" dir="rtl">اللّٰه</span>' +
+        '<span class="ae-mz-lataif-badge" aria-hidden="true">' + lf.num + '</span>' +
+      '</button>';
     }).join('');
 
-    return '<svg class="ae-mz-lataif-svg" viewBox="0 0 124 114" aria-label="' + esc(L('Lataif chest diagram', 'لطائف کا نقشہ')) + '">' +
-      /* Dignified minimal chest silhouette */
-      '<circle cx="62" cy="15" r="9.5" fill="none" stroke="rgba(229,184,99,0.42)" stroke-width="1.4"/>' +
-      '<path d="M55 25 Q62 29 69 25 L88 33 Q97 37 97 49 L93 98 Q62 106 31 98 L27 49 Q27 37 36 33 Z" fill="rgba(229,184,99,0.05)" stroke="rgba(229,184,99,0.42)" stroke-width="1.4" stroke-linejoin="round"/>' +
-      '<line x1="62" y1="30" x2="62" y2="96" stroke="rgba(229,184,99,0.16)" stroke-width="1" stroke-dasharray="2 3"/>' +
-      nodes +
-    '</svg>';
+    return '<div class="ae-mz-lataif-stage" role="group" aria-label="' + esc(L('Seven Points of Lataif diagram', 'سات لطائف کا نقشہ')) + '">' +
+      '<img class="ae-mz-lataif-img" src="art/lataif_torso.webp" alt="' + esc(L('Alabaster torso illustrating the 7 Lataif', 'سات لطائف کا تصویری نقشہ')) + '" width="640" height="853" loading="eager" decoding="async" draggable="false">' +
+      pts +
+    '</div>';
+  }
+
+  function buildLatifaInfoHTML(lat) {
+    var numStyle = 'background:' + lat.color + ';color:' + lat.textColor + ';border:1px solid ' + lat.ring + ';';
+    var swatchStyle = 'background:' + lat.color + ';border:1px solid ' + lat.ring + ';box-shadow:0 0 8px ' + lat.glow + ';';
+    return '<div class="ae-mz-lataif-info-top">' +
+        '<div class="ae-mz-lataif-info-head">' +
+          '<span class="ae-mz-lataif-num" style="' + numStyle + '">' + lat.num + '</span>' +
+          '<span class="ae-mz-lataif-swatch" style="' + swatchStyle + '" aria-hidden="true"></span>' +
+          '<div class="ae-mz-lataif-title' + (isUr() ? ' ae-ur' : '') + '">' +
+            esc(L('Active Latifa: ' + lat.num + '. ' + lat.en, 'فعال لطیفہ: ' + lat.num + '۔ ' + lat.ur)) +
+          '</div>' +
+        '</div>' +
+        '<div class="ae-ar ae-mz-lataif-info-ar" lang="ar" dir="rtl">' + esc(lat.ar) + '</div>' +
+      '</div>' +
+      '<p class="ae-mz-lataif-hint' + (isUr() ? ' ae-ur' : '') + '">' +
+        esc(L(lat.hintEn, lat.hintUr)) +
+      '</p>';
   }
 
   function renderMuraqaba(root) {
@@ -1593,7 +1741,7 @@
                     '<div class="ae-mz-timer-sub' + (isUr() ? ' ae-ur' : '') + '">' +
                       esc(L('Dhikr-e-Qalb · Quiet Presence', 'ذکرِ قلب · خاموش حضوری')) +
                     '</div>' +
-                    '<div class="ae-ar" lang="ar" dir="rtl" style="color:#FCE3A0;margin-top:4px;">' + esc(lat.ar) + '</div>' +
+                    '<div class="ae-ar" id="mz-mq-latifa-ar" lang="ar" dir="rtl" style="color:#FCE3A0;margin-top:4px;">' + esc(lat.ar) + '</div>' +
                   '</div>' +
                 '</div>' +
 
@@ -1624,20 +1772,18 @@
               '<section class="ae-mz-oled-side">' +
                 '<div class="ae-mz-lataif-box" style="margin-top:0;max-width:100%;">' +
                   buildLataifDiagramSVG(m.muraqabaLatifa) +
-                  '<div style="flex:1 1 160px;text-align:start;min-width:0;">' +
-                    '<div style="font-size:0.78rem;color:#E5B863;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">' +
-                      esc(L('Active Latifa: ' + lat.en, 'فعال لطیفہ: ' + lat.ur)) +
-                    '</div>' +
-                    '<p style="font-size:0.84rem;color:#E2DDD0;margin:4px 0 0;line-height:1.48;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                      esc(L(lat.hintEn, lat.hintUr)) +
-                    '</p>' +
+                  '<div class="ae-mz-lataif-info" id="mz-lataif-info">' +
+                    buildLatifaInfoHTML(lat) +
                   '</div>' +
                 '</div>' +
-                '<div class="ae-mz-pill-row" style="justify-content:center;margin-bottom:2px;" role="group" aria-label="' + esc(L('Lataif focus selector', 'لطائفِ ستہ')) + '">' +
+                '<div class="ae-mz-pill-row ae-mz-lataif-pills" role="group" aria-label="' + esc(L('7 Lataif focus selector', 'سات لطائف کا انتخاب')) + '">' +
                   LATAIF.map(function (lf) {
                     var act = lf.id === m.muraqabaLatifa;
-                    return '<button type="button" class="ae-mz-pill' + (act ? ' active' : '') + '" data-latifa="' + lf.id + '">' +
-                      esc(L(lf.en, lf.ur)) +
+                    var dotStyle = 'background:' + lf.color + ';border:1px solid ' + lf.ring + ';';
+                    return '<button type="button" class="ae-mz-pill' + (act ? ' active' : '') + '" data-latifa="' + lf.id + '" aria-pressed="' + (act ? 'true' : 'false') + '">' +
+                      '<span class="ae-mz-pill-dot" style="' + dotStyle + '" aria-hidden="true"></span>' +
+                      '<span class="ae-mz-pill-num">' + lf.num + '</span>' +
+                      '<span class="' + (isUr() ? 'ae-ur' : '') + '"' + (isUr() ? ' style="font-size:0.96rem;line-height:1.45;"' : '') + '>' + esc(L(lf.shortEn, lf.shortUr)) + '</span>' +
                     '</button>';
                   }).join('') +
                 '</div>' +
@@ -1673,12 +1819,27 @@
           '</div>' +
         '</div>';
 
+      function updateActiveLatifaUI(latId) {
+        m.muraqabaLatifa = latId;
+        saveState();
+        var nextLat = currentLatifa();
+        root.querySelectorAll('[data-latifa]').forEach(function (el) {
+          var isAct = el.getAttribute('data-latifa') === nextLat.id;
+          el.classList.toggle('active', isAct);
+          el.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+        });
+        var infoEl = root.querySelector('#mz-lataif-info');
+        if (infoEl) infoEl.innerHTML = buildLatifaInfoHTML(nextLat);
+        var arEl = root.querySelector('#mz-mq-latifa-ar');
+        if (arEl) arEl.textContent = nextLat.ar;
+      }
+
       root.querySelectorAll('[data-latifa]').forEach(function (b) {
         b.addEventListener('click', function () {
-          m.muraqabaLatifa = b.getAttribute('data-latifa');
-          saveState();
+          var latId = b.getAttribute('data-latifa');
+          if (!latId) return;
           haptic('light');
-          paint();
+          updateActiveLatifaUI(latId);
         });
       });
 
@@ -2427,6 +2588,9 @@
                     esc(showSilsilah ? L('Hide 41 Golden Links', 'سلسلہ چھپائیں') : L('View 41 Golden Links', '41 مشائخِ سلسلہ')) +
                   '</button>'
                 : '') +
+              '<button type="button" class="ae-mz-btn" id="mz-open-card-shajra" style="background:rgba(229,184,99,0.18);color:#FFFDF7;border-color:rgba(229,184,99,0.48);">' +
+                SVG.doc + ' <span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L("Open Official Ma'mulat Card & Shajra PDF", 'معمولات کارڈ اور شجرۂ طیبہ (PDF)')) + '</span>' +
+              '</button>' +
             '</div>' +
           '</section>' +
 
@@ -2488,6 +2652,14 @@
         });
       }
 
+      var cardBtn = root.querySelector('#mz-open-card-shajra');
+      if (cardBtn) {
+        cardBtn.addEventListener('click', function () {
+          haptic('light');
+          AE.navigate('mamulat-card', { page: 'shajra' });
+        });
+      }
+
       var recBtn = root.querySelector('[data-topic-recite-toggle]');
       if (recBtn) {
         recBtn.addEventListener('click', function () {
@@ -2508,6 +2680,198 @@
       var b = root.querySelector('#mz-shajrah-body');
       if (b) b.innerHTML = '<div class="ae-mz-card"><p class="ae-mz-en">' + esc(L('Unable to load Shajrah offline.', 'شجرہ لوڈ نہیں ہو سکا۔')) + '</p></div>';
     });
+  }
+
+  /* 6b. Official Ma'mulat Card & Shajra Tayyiba Viewer: 'mamulat-card' */
+  function renderMamulatCard(root, params) {
+    runCleanups();
+    setBar("Ma'mulat Card", 'معمولات کارڈ', 'mamulat', { showSearch: false });
+
+    var PDF_URL = 'docs/Mamulat-Card-Shajra-Tayyiba-EN-UR.pdf';
+    var PDF_NAME = 'Mamulat-Card-Shajra-Tayyiba-EN-UR.pdf';
+    var PAGES = [
+      {
+        id: 'en_wazaif',
+        src: 'art/mamulat_card/en_wazaif.webp',
+        pill: 'EN · Wazaif & Khatmaat',
+        urPill: false,
+        titleEn: 'English · Wazaif & Khatmaat Khwajgaan',
+        titleUr: 'انگریزی · وظائف و ختماتِ خواجگان'
+      },
+      {
+        id: 'en_shajra',
+        src: 'art/mamulat_card/en_shajra.webp',
+        pill: 'EN · Shajra Tayyiba',
+        urPill: false,
+        titleEn: 'English · Shajra Tayyiba (The Chain)',
+        titleUr: 'انگریزی · شجرۂ طیبہ (سلسلۂ عالیہ)'
+      },
+      {
+        id: 'ur_wazaif',
+        src: 'art/mamulat_card/ur_wazaif.webp',
+        pill: 'اردو · وظائف و ختمات',
+        urPill: true,
+        titleEn: 'Urdu · Wazaif & Khatmaat Khwajgaan',
+        titleUr: 'اردو · سلسلہ عالیہ نقشبندیہ مجددیہ کے وظائف و ختماتِ خواجگان'
+      },
+      {
+        id: 'ur_shajra',
+        src: 'art/mamulat_card/ur_shajra.webp',
+        pill: 'اردو · شجرۂ طیبہ',
+        urPill: true,
+        titleEn: 'Urdu · Shajra Tayyiba',
+        titleUr: 'اردو · شجرۂ طیبہ (سلسلۂ عالیہ نقشبندیہ مجددیہ)'
+      }
+    ];
+
+    function resolveInitialIdx() {
+      var req = params && params.page ? String(params.page) : '';
+      if (req === 'shajra') return isUr() ? 3 : 1;
+      if (req === 'wazaif') return isUr() ? 2 : 0;
+      for (var i = 0; i < PAGES.length; i++) {
+        if (PAGES[i].id === req) return i;
+      }
+      return isUr() ? 2 : 0;
+    }
+
+    var pageIdx = resolveInitialIdx();
+    var zoomPct = 100;
+
+    function paint() {
+      var cur = PAGES[pageIdx] || PAGES[0];
+      var isZoomed = zoomPct > 100;
+
+      root.innerHTML =
+        '<div class="ae-mz-wrap">' +
+          '<div class="ae-mz-card-actions">' +
+            '<a class="ae-mz-btn ae-mz-btn-primary" href="' + PDF_URL + '" download="' + PDF_NAME + '">' +
+              SVG.download +
+              '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Download Complete PDF (EN + UR)', 'مکمل پی ڈی ایف ڈاؤن لوڈ کریں (EN + UR)')) + '</span>' +
+            '</a>' +
+            '<a class="ae-mz-btn" href="' + PDF_URL + '" target="_blank" rel="noopener">' +
+              SVG.external +
+              '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Open PDF', 'پی ڈی ایف کھولیں')) + '</span>' +
+            '</a>' +
+          '</div>' +
+
+          '<div class="ae-mz-card-pills" role="tablist" aria-label="' + esc(L("Ma'mulat Card Pages", 'معمولات کارڈ کے صفحات')) + '">' +
+            PAGES.map(function (pg, idx) {
+              var act = idx === pageIdx;
+              return '<button type="button" role="tab" aria-selected="' + (act ? 'true' : 'false') + '" class="ae-mz-card-pill' + (pg.urPill ? ' ae-ur' : '') + (act ? ' active' : '') + '" data-card-idx="' + idx + '"' + (pg.urPill ? ' lang="ur" dir="rtl"' : ' lang="en" dir="ltr"') + '>' +
+                esc(pg.pill) +
+              '</button>';
+            }).join('') +
+          '</div>' +
+
+          '<section class="ae-mz-card">' +
+            '<div class="ae-mz-card-toolbar">' +
+              '<div style="min-width:0;flex:1 1 180px;">' +
+                '<div style="font-weight:700;font-size:0.92rem;color:var(--mz-text);line-height:1.35;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                  esc(L(cur.titleEn, cur.titleUr)) +
+                '</div>' +
+                '<div style="font-size:0.78rem;color:var(--mz-muted);margin-top:2px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                  esc(L('Page ' + (pageIdx + 1) + ' of ' + PAGES.length + (isZoomed ? ' · Drag or scroll to pan' : ' · Tap zoom to read fine text'), 'صفحہ ' + (pageIdx + 1) + ' از ' + PAGES.length + (isZoomed ? ' · دیکھنے کے لیے اسکرول کریں' : ' · قریب سے پڑھنے کے لیے زوم کریں'))) +
+                '</div>' +
+              '</div>' +
+              '<div class="ae-mz-card-zoom" role="group" aria-label="' + esc(L('Zoom controls', 'زوم کنٹرول')) + '">' +
+                [100, 150, 200].map(function (zVal) {
+                  var lbl = zVal === 100 ? L('Fit', 'فٹ') : (zVal + '%');
+                  return '<button type="button" class="ae-mz-pill' + (zoomPct === zVal ? ' active' : '') + (zVal === 100 && isUr() ? ' ae-ur' : '') + '" data-card-zoom="' + zVal + '" aria-pressed="' + (zoomPct === zVal ? 'true' : 'false') + '">' +
+                    esc(lbl) +
+                  '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+
+            '<div class="ae-mz-card-viewport' + (isZoomed ? ' is-zoomed' : '') + '" id="mz-card-viewport">' +
+              '<img id="mz-card-img" class="ae-mz-card-img' + (isZoomed ? ' is-zoomed' : '') + '" src="' + cur.src + '" alt="' + esc(L(cur.titleEn, cur.titleUr)) + '" width="1800" height="1268" loading="eager" decoding="async" draggable="false"' + (isZoomed ? ' style="width:' + zoomPct + '%;"' : '') + '>' +
+            '</div>' +
+
+            '<div class="ae-mz-card-pager"' + (isUr() ? ' dir="rtl"' : '') + '>' +
+              '<button type="button" class="ae-mz-btn" id="mz-card-prev"' + (pageIdx <= 0 ? ' disabled' : '') + '>' +
+                (isUr() ? SVG.chev : SVG.prev) +
+                '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Prev Page', 'پچھلا صفحہ')) + '</span>' +
+              '</button>' +
+              '<span dir="ltr" style="font-size:0.82rem;font-weight:700;color:var(--mz-muted);">' + (pageIdx + 1) + ' / ' + PAGES.length + '</span>' +
+              '<button type="button" class="ae-mz-btn" id="mz-card-next"' + (pageIdx >= PAGES.length - 1 ? ' disabled' : '') + '>' +
+                '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Next Page', 'اگلا صفحہ')) + '</span>' +
+                (isUr() ? SVG.prev : SVG.chev) +
+              '</button>' +
+            '</div>' +
+          '</section>' +
+        '</div>';
+
+      root.querySelectorAll('[data-card-idx]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var nextIdx = Number(btn.getAttribute('data-card-idx'));
+          if (!isNaN(nextIdx) && nextIdx >= 0 && nextIdx < PAGES.length) {
+            pageIdx = nextIdx;
+            haptic('light');
+            paint();
+          }
+        });
+      });
+
+      root.querySelectorAll('[data-card-zoom]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var nextZoom = Number(btn.getAttribute('data-card-zoom')) || 100;
+          if (zoomPct !== nextZoom) {
+            zoomPct = nextZoom;
+            haptic('light');
+            paint();
+          }
+        });
+      });
+
+      var prevBtn = root.querySelector('#mz-card-prev');
+      if (prevBtn) {
+        prevBtn.addEventListener('click', function () {
+          if (pageIdx > 0) {
+            pageIdx -= 1;
+            haptic('light');
+            paint();
+          }
+        });
+      }
+
+      var nextBtn = root.querySelector('#mz-card-next');
+      if (nextBtn) {
+        nextBtn.addEventListener('click', function () {
+          if (pageIdx < PAGES.length - 1) {
+            pageIdx += 1;
+            haptic('light');
+            paint();
+          }
+        });
+      }
+
+      /* Smooth mouse drag-to-pan when zoomed on desktop */
+      var vp = root.querySelector('#mz-card-viewport');
+      if (vp && isZoomed) {
+        var drag = { down: false, sx: 0, sy: 0, sl: 0, st: 0 };
+        vp.addEventListener('mousedown', function (e) {
+          drag.down = true;
+          drag.sx = e.clientX;
+          drag.sy = e.clientY;
+          drag.sl = vp.scrollLeft;
+          drag.st = vp.scrollTop;
+          vp.classList.add('is-dragging');
+        });
+        vp.addEventListener('mousemove', function (e) {
+          if (!drag.down) return;
+          vp.scrollLeft = drag.sl - (e.clientX - drag.sx);
+          vp.scrollTop = drag.st - (e.clientY - drag.sy);
+        });
+        var stopDrag = function () {
+          drag.down = false;
+          vp.classList.remove('is-dragging');
+        };
+        vp.addEventListener('mouseup', stopDrag);
+        vp.addEventListener('mouseleave', stopDrag);
+      }
+    }
+
+    paint();
   }
 
   /* 7. My Report - Private Muhasabah: 'mamulat-report' (30-Day Heatmap + Breakdown + PIN Confirm + View All) */
@@ -3497,6 +3861,18 @@
     };
   }
 
+  var TASBEEH_TAP_GUARD_MS = 500;
+  var _lastTasbeehTapMs = 0;
+
+  function tasbeehNowMs() {
+    try {
+      if (global.performance && typeof global.performance.now === 'function') {
+        return global.performance.now();
+      }
+    } catch (_) {}
+    return Date.now();
+  }
+
   function advanceNextDhikr() {
     var z = ensureState().zikr;
     if (z.presetId === 'fatimah') {
@@ -3509,6 +3885,7 @@
       z.stepIdx = 0;
       z.count = 0;
     }
+    _lastTasbeehTapMs = 0;
     z.target = getActiveTasbeehMeta().target;
     saveState();
     haptic('light');
@@ -3518,6 +3895,13 @@
   function tasbeehIncrement(fromHardwareKey) {
     var z = ensureState().zikr;
     if (fromHardwareKey && !z.volKey) return false;
+
+    // Monotonic >500ms anti-rapid-tap guard (matches MyQuran COUNTER_COOLDOWN_MS)
+    var nowMs = tasbeehNowMs();
+    if (_lastTasbeehTapMs > 0 && (nowMs - _lastTasbeehTapMs) <= TASBEEH_TAP_GUARD_MS) {
+      return false;
+    }
+    _lastTasbeehTapMs = nowMs;
 
     var meta = getActiveTasbeehMeta();
     z.count = (z.count || 0) + 1;
@@ -3742,6 +4126,7 @@
       var rst = root.querySelector('#mz-tb-reset');
       if (rst) {
         rst.addEventListener('click', function () {
+          _lastTasbeehTapMs = 0;
           z.count = 0;
           if (z.presetId === 'fatimah') z.stepIdx = 0;
           z.target = getActiveTasbeehMeta().target;
@@ -5139,6 +5524,7 @@
     AE.registerView('mamulat-tilawat', renderTilawat);
     AE.registerView('mamulat-wuquf', renderWuquf);
     AE.registerView('mamulat-rabt', renderRabt);
+    AE.registerView('mamulat-card', renderMamulatCard);
     AE.registerView('mamulat-report', renderReport);
 
     /* Product 3: Zikr & Wazaif Views */

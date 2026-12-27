@@ -1860,7 +1860,8 @@
     function isTouchPreferred() {
       try {
         return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
-          ('ontouchstart' in window && (window.innerWidth || 999) <= 900);
+          (navigator && navigator.maxTouchPoints > 0 && (window.innerWidth || 999) <= 1024) ||
+          ('ontouchstart' in window && (window.innerWidth || 999) <= 1024);
       } catch (e) {
         return false;
       }
@@ -2391,6 +2392,7 @@
       open,
       close,
       requestClose: close,
+      handleBack: (fromPopState) => close({ silentHistory: !!fromPopState }),
       isOpen: () => !!(st.open || st.opening),
       FLAG_SVG: ICONS.flag,
       SUPPORT_EMAIL: cfg.supportEmail,

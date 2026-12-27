@@ -8,13 +8,17 @@
  *   - renderWords(wordsArray, options): returns array of HTML strings (1 per word), applying cross-word Tajweed rules
  *   - renderText(text, options): applies Tajweed to a full Arabic verse/phrase string (preserving spaces/ornaments)
  *   - renderRuleSample(ruleOrId): renders a rule's legend sample highlighting ONLY that target rule
- *   - getRuleInfo(className): returns { id, cls, name, nameEn, nameUr, nameAr, desc, descUr } for a Tajweed class/id
+ *   - getRuleInfo(className): returns { id, cls, name, nameEn, nameRo, nameUr, nameAr, desc, descRo, descUr } for a Tajweed class/id
  *   - isUrduText(text): detects Urdu-specific Nastaliq characters so Urdu poetry is never colored as Quranic Tajweed
  */
 (function (root) {
     'use strict';
 
     const URDU_ONLY_RE = /[\u0679\u067E\u0686\u0688\u0691\u0698\u06A9\u06AF\u06BA\u06BE\u06C1\u06C2\u06C3\u06D2]/;
+    const WAQF_SALAY_RE = /^ص\u064E?ل[\u064E\u0670]?ے$/;
+    const PLAIN_HARD_STOP_WORDS = new Set(['سكتة', 'سَكْتَة', 'وقفة', 'وَقْفَة', 'قف', 'قِفْ', 'م', 'مـ']);
+    const PLAIN_WAQF_STOP_WORDS = new Set(['ط', 'ج', 'ز', 'ص', 'ق', 'ك']);
+    const PLAIN_PASS_WORDS = new Set(['صلے', 'صَلٰے', 'صلی', 'لا', 'مع']);
     const HTML_ESC_RE = /[&<>"']/;
 
     const QALQALAH_SET = new Set(['ق', 'ط', 'ب', 'ج', 'د']);
@@ -42,7 +46,7 @@
     const HARD_STOP_CODES = new Set([
         0xE03F, 0xE059, 0xE085,
         0xE026, 0xE035, 0xE03E, 0xE042,
-        0x06D8, 0x06DD
+        0x06D8, 0x06DD, 0x25CB, 0x06D4
     ]);
 
     // Waqf Mutlaq / Major stop marks that halt cross-word Tajweed whenever the next word's first letter
@@ -60,81 +64,97 @@
             id: 'ghunnah',
             cls: 'tj-ghunnah',
             nameEn: 'Ghunnah (Nasalization)',
+            nameRo: 'Ghunnah (2 Harakat)',
             nameAr: 'غُنَّة',
             nameUr: 'غنہ (۲ حرکات)',
             desc: 'Hold a clear nasal sound for 2 counts on Noon (نّ) or Meem (مّ) with Shaddah.',
+            descRo: 'Noon (نّ) ya Meem (مّ) mushaddad par naak mein waazeh aawaz ke saath 2 harakat ke barabar ghunnah karein.',
             descUr: 'نّ یا مّ (مشدد) پر ناک میں واضح آواز کے ساتھ ۲ حرکات کے برابر غنہ کریں۔',
-            sampleWords: ['اِنَّ', 'ثُمَّ', 'النَّاسِ']
+            sampleWords: ['اِنَّ اللّٰهَ', 'ثُمَّ', 'كَانَ النَّاسُ']
         },
         {
             id: 'idgham-ghunnah',
             cls: 'tj-idgham-ghunnah',
             nameEn: 'Idgham with Ghunnah',
+            nameRo: 'Idgham ma\'al-Ghunnah (2 Harakat)',
             nameAr: 'إِدْغَام بِغُنَّة',
             nameUr: 'ادغام مع الغنہ (۲ حرکات)',
             desc: 'Merge Noon Sakinah/Tanween into ی ن م و (across words), or Meem Sakinah into م, with 2 counts of nasalization.',
+            descRo: 'Noon Sakin ya Tanween ke baad (ی، ن، م، و) ya Meem Sakin ke baad (م) aaye to 2 harakat ghunnah ke saath mila kar parhein.',
             descUr: 'نون ساکن یا تنوین کے بعد (ی، ن، م، و) یا میم ساکن کے بعد (م) آئے تو ۲ حرکات غنہ کے ساتھ ملا کر پڑھیں۔',
-            sampleWords: ['اَنْ', 'یُّوْصَلَ', 'حَبْلٌ', 'مِّنْ', 'مَّسَدٍ']
+            sampleWords: ['مَنْ یَّقُوْلُ', 'صِرَاطًا مُّسْتَقِیْمًا', 'لَهُمْ مَّا یَشَآءُوْنَ']
         },
         {
             id: 'ikhfa',
             cls: 'tj-ikhfa',
             nameEn: 'Ikhfa & Ikhfa Shafawi',
+            nameRo: 'Ikhfa o Ikhfa-e-Shafawi (2 Harakat)',
             nameAr: 'إِخْفَاء',
             nameUr: 'اخفاء و اخفاءِ شفوی (۲ حرکات)',
             desc: 'Lightly conceal Noon Sakinah/Tanween before the 15 Ikhfa letters, or Meem Sakinah before ب, with 2 counts of nasalization.',
+            descRo: 'Noon Sakin ya Tanween ke baad Ikhfa ke 15 huroof, ya Meem Sakin ke baad (ب) aaye to 2 harakat ghunnah ke saath halka chhupa kar parhein.',
             descUr: 'نون ساکن یا تنوین کے بعد اخفاء کے ۱۵ حروف، یا میم ساکن کے بعد (ب) آئے تو ۲ حرکات غنہ کے ساتھ ہلکا چھپا کر پڑھیں۔',
-            sampleWords: ['مِنْ', 'قَبْلِ', 'تَرْمِیْهِمْ', 'بِحِجَارَةٍ']
+            sampleWords: ['مِنْ شَرٍّ', 'فَتْحٌ قَرِیْبٌ', 'تَرْمِیْهِمْ بِحِجَارَةٍ']
         },
         {
             id: 'iqlab',
             cls: 'tj-iqlab',
             nameEn: 'Iqlab (Conversion to Meem)',
+            nameRo: 'Iqlab (2 Harakat)',
             nameAr: 'إِقْلَاب',
             nameUr: 'اقلاب (۲ حرکات)',
             desc: 'Convert Noon Sakinah or Tanween into a soft Meem sound with Ghunnah before ب.',
+            descRo: 'Noon Sakin ya Tanween ke baad (ب) aaye to use 2 harakat ghunnah ke saath narm Meem ki aawaz mein badal kar parhein.',
             descUr: 'نون ساکن یا تنوین کے بعد (ب) آئے تو اسے ۲ حرکات غنہ کے ساتھ نرم میم کی آواز میں بدل کر پڑھیں۔',
-            sampleWords: ['مِنْ\uF65D', 'بَعْدِ', 'لَیُن\u06E2ْبَذَنَّ']
+            sampleWords: ['مِنْۢ بَعْدِ', 'سَمِیْعٌۢ بَصِیْرٌ', 'لَیُنْۢبَذَنَّ']
         },
         {
             id: 'qalqalah',
             cls: 'tj-qalqalah',
             nameEn: 'Qalqalah (Echoing Bounce)',
+            nameRo: 'Qalqalah (ق ط ب ج د)',
             nameAr: 'قَلْقَلَة',
             nameUr: 'قلقلہ (ق ط ب ج د)',
             desc: 'Produce a crisp echoing bounce on ق ط ب ج د when carrying a Sukun (ْ).',
+            descRo: 'Huroof-e-Qalqalah (ق، ط، ب، ج، د) par Jazm (ْ) ho to waazeh goonj aur jhatke ke saath ada karein.',
             descUr: 'حروفِ قلقلہ (ق، ط، ب، ج، د) پر جزم (ْ) ہو تو واضح گونج اور جھٹکے کے ساتھ ادا کریں۔',
-            sampleWords: ['قَبْلِ', 'لَمْ', 'یَلِدْ', 'وَلَمْ', 'یُوْلَدْ']
+            sampleWords: ['یَجْعَلْ', 'خَلَقْنَا', 'لَقَدْ']
         },
         {
             id: 'madd-oblig',
             cls: 'tj-madd-oblig',
             nameEn: 'Madd Lazim / Muttasil (4-6 Counts)',
+            nameRo: 'Madd-e-Lazim o Muttasil (4-6 Harakat)',
             nameAr: 'مَدّ لَازِم / مُتَّصِل',
             nameUr: 'مدِ لازم و متصل (۴ تا ۶ حرکات)',
-            desc: 'Prolong the vowel for 4-5 counts (Muttasil) or 6 counts (Lazim / Huruf Muqatta‘at).',
+            desc: 'Prolong the vowel for 4-5 counts (Muttasil) or 6 counts (Lazim / Huruf Muqatta\'at).',
+            descRo: 'Madd-e-Muttasil mein 4 se 5 harakat aur Madd-e-Lazim ya Huroof-e-Muqatta\'at mein 6 harakat ke barabar kheench kar parhein.',
             descUr: 'مدِ متصل میں ۴ تا ۵ حرکات اور مدِ لازم یا حروفِ مقطعات میں ۶ حرکات کے برابر کھینچ کر پڑھیں۔',
-            sampleWords: ['الضَّآلِّیْنَ', 'الٓمّٓ', 'اُولٰٓىِٕكَ']
+            sampleWords: ['الضَّآلِّیْنَ', 'الٓمّٓ', 'اُولٰٓئِكَ']
         },
         {
             id: 'madd-jaiz',
             cls: 'tj-madd-jaiz',
             nameEn: 'Madd Munfasil / Jaiz (4-5 Counts)',
+            nameRo: 'Madd-e-Munfasil o Jaiz (4-5 Harakat)',
             nameAr: 'مَدّ مُنْفَصِل / جَائِز',
             nameUr: 'مدِ منفصل و جائز (۴ تا ۵ حرکات)',
             desc: 'Prolong the vowel for 4-5 counts (Hanafi / Hafs) when a Madd letter meets Hamza in the next word.',
+            descRo: 'Harf-e-Madd ke baad agle kalime mein Hamzah aaye to Hanafi/Hafs riwayat ke mutabiq 4 se 5 harakat kheench kar parhein.',
             descUr: 'حرفِ مد کے بعد اگلے کلمے میں ہمزہ آئے تو حنفی/حفص روایت کے مطابق ۴ تا ۵ حرکات کھینچ کر پڑھیں۔',
-            sampleWords: ['بِمَاۤ', 'لَاۤ', 'اِلٰهَ', 'اِلَّاۤ']
+            sampleWords: ['فِیْۤ اَمْرِنَا', 'لَاۤ اِلٰهَ', 'اِلَّاۤ اَنْتَ', 'قَالُوْۤا اِنَّا']
         },
         {
             id: 'silent',
             cls: 'tj-silent',
             nameEn: 'Silent Letter / Idgham without Ghunnah',
+            nameRo: 'Huroof-e-Samitah o Idgham Bila Ghunnah',
             nameAr: 'حُرُوف صَامِتَة / إِدْغَام بِلَا غُنَّة',
             nameUr: 'حروفِ صامتہ و ادغام بلا غنہ',
             desc: 'Written but not pronounced in continuous recitation (Lam Shamsiyyah, silent Alif, Hamzatul-Wasl, or Noon/Tanween merging silently into ل / ر).',
+            descRo: 'Ye huroof likhe jaate hain magar mila kar parhne mein ada nahi hote (Laam-e-Shamsiyyah, Alif-e-Samitah, Hamzat-ul-Wasl, ya ل / ر mein bina ghunnah Idgham).',
             descUr: 'یہ حروف لکھے جاتے ہیں مگر ملا کر پڑھنے میں ادا نہیں ہوتے (لامِ شمسیہ، الفِ صامتہ، ہمزۃ الوصل، یا ل / ر میں بلا غنہ ادغام)۔',
-            sampleWords: ['اٰمَنُوْا', 'هُدًی', 'لِّلْمُتَّقِیْنَ', 'الرَّحْمٰنِ']
+            sampleWords: ['قَالُوْا', 'مِنْ رَّبِّكَ', 'اِذَا الشَّمْسُ']
         }
     ];
 
@@ -159,8 +179,20 @@
             .replace(/'/g, '&#39;');
     }
 
+    function isUrduWord(word) {
+        if (!word) return false;
+        const t = String(word).trim();
+        if (!t || WAQF_SALAY_RE.test(t)) return false;
+        return URDU_ONLY_RE.test(t);
+    }
+
     function isUrduText(str) {
-        return !!(str && URDU_ONLY_RE.test(str));
+        if (!str) return false;
+        const toks = String(str).split(/\s+/);
+        for (let i = 0; i < toks.length; i++) {
+            if (isUrduWord(toks[i])) return true;
+        }
+        return false;
     }
 
     function normalizeRuleId(input) {
@@ -221,8 +253,39 @@
      * Tokenize a single word into atomic grapheme units (base char + all following combining marks)
      * using fast charCodeAt scanning with zero per-char regexes.
      */
-    function tokenizeWord(word, wordIdx, outUnits) {
+    function tokenizeWord(word, wordIdx, outUnits, contextHasVowels) {
         const str = word ? String(word) : '';
+        const trimmed = str.trim();
+        // Plain-text Indo-Pak Waqf stop/continue markers inside vowelled phrases (e.g. Takhti 27)
+        if (contextHasVowels && trimmed) {
+            let stopKind = null;
+            if (PLAIN_HARD_STOP_WORDS.has(trimmed)) stopKind = 'hard';
+            else if (PLAIN_WAQF_STOP_WORDS.has(trimmed)) stopKind = 'waqf';
+            else if (PLAIN_PASS_WORDS.has(trimmed) || WAQF_SALAY_RE.test(trimmed)) stopKind = 'pass';
+            if (stopKind) {
+                outUnits.push({
+                    wordIdx,
+                    code: stopKind === 'hard' ? 0x06D8 : (stopKind === 'waqf' ? 0x06D7 : 0),
+                    base: str,
+                    marks: '',
+                    raw: str,
+                    isLetter: false,
+                    isSpace: false,
+                    isOrnament: true,
+                    hasSukun: false,
+                    hasSilentCircle: false,
+                    hasShaddah: false,
+                    hasTanween: false,
+                    hasShortVowel: false,
+                    hasHamzaMark: false,
+                    hasMadd653: false,
+                    hasMadd6E4: false,
+                    hasIqlabMark: false,
+                    hasAnyVowel: false
+                });
+                return;
+            }
+        }
         const len = str.length;
         let i = 0;
         while (i < len) {
@@ -385,14 +448,16 @@
 
         const allahMask = buildAllahLigatureMask(units);
 
-        // Compute per-word letter bounds for clean start/end-of-word checks
+        // Compute per-word letter bounds and diacritic presence (guards unvowelled Murakkabat drills!)
         const wordFirstLetter = new Map();
         const wordLastLetter = new Map();
+        const wordHasDiacritics = new Map();
         for (let i = 0; i < n; i++) {
             if (!units[i].isLetter) continue;
             const w = units[i].wordIdx;
             if (!wordFirstLetter.has(w)) wordFirstLetter.set(w, i);
             wordLastLetter.set(w, i);
+            if (units[i].hasAnyVowel) wordHasDiacritics.set(w, true);
         }
 
         // PASS 1: Prolonged Madd (Lazim / Muttasil / Farq = madd-oblig, Munfasil / Jaiz / Silah Kubra = madd-jaiz)
@@ -426,7 +491,8 @@
         for (let i = 0; i < n; i++) {
             const u = units[i];
             if (!u.isLetter) continue;
-            const isNoonSakin = (u.base === 'ن' && (u.hasSukun || (!u.hasAnyVowel && !u.hasShaddah)));
+            const wVow = !!wordHasDiacritics.get(u.wordIdx);
+            const isNoonSakin = (u.base === 'ن' && (u.hasSukun || (wVow && !u.hasAnyVowel && !u.hasShaddah)));
             const isTanween = u.hasTanween;
 
             if (isNoonSakin || isTanween) {
@@ -444,7 +510,8 @@
         for (let i = 0; i < n; i++) {
             const u = units[i];
             if (!u.isLetter || cls[i]) continue;
-            const isNoonSakin = (u.base === 'ن' && (u.hasSukun || (!u.hasAnyVowel && !u.hasShaddah)));
+            const wVow = !!wordHasDiacritics.get(u.wordIdx);
+            const isNoonSakin = (u.base === 'ن' && (u.hasSukun || (wVow && !u.hasAnyVowel && !u.hasShaddah)));
             const isTanween = u.hasTanween;
             if (!isNoonSakin && !isTanween) continue;
 
@@ -456,6 +523,16 @@
             const isCrossWord = nextU.wordIdx !== u.wordIdx;
 
             if (IDGHAM_GHUNNAH_SET.has(nb)) {
+                // Noon Qutni guard: standalone 'نِ' linking word before Hamzat-ul-Wasl is NOT Idgham with Ghunnah
+                const isNoonQutni = (
+                    isCrossWord &&
+                    nb === 'ن' &&
+                    !nextU.hasShaddah &&
+                    nextU.marks === '\u0650' &&
+                    wordFirstLetter.get(nextU.wordIdx) === nextIdx &&
+                    wordLastLetter.get(nextU.wordIdx) === nextIdx
+                );
+                if (isNoonQutni) continue;
                 // Izhar Mutlaq protection: intra-word نْ + [ی/و] (الدُّنْیَا, بُنْیَان, قِنْوَان, صِنْوَان) is NOT Idgham!
                 if (isCrossWord || isTanween) {
                     cls[i] = 'idgham-ghunnah';
@@ -478,7 +555,8 @@
             const u = units[i];
             if (!u.isLetter || cls[i]) continue;
             if (u.base !== 'م') continue;
-            const isMeemSakin = u.hasSukun || (!u.hasAnyVowel && !u.hasShaddah);
+            const wVow = !!wordHasDiacritics.get(u.wordIdx);
+            const isMeemSakin = u.hasSukun || (wVow && !u.hasAnyVowel && !u.hasShaddah);
             if (!isMeemSakin) continue;
 
             const { nextIdx } = findNextLetter(units, i, false);
@@ -506,7 +584,8 @@
             const u = units[i];
             if (!u.isLetter || cls[i] || allahMask[i]) continue;
 
-            const isQuiescent = u.hasSukun || (!u.hasAnyVowel && !u.hasShaddah);
+            const wVow = !!wordHasDiacritics.get(u.wordIdx);
+            const isQuiescent = u.hasSukun || (wVow && !u.hasAnyVowel && !u.hasShaddah);
             if (!isQuiescent) continue;
 
             const isQalqalah = QALQALAH_SET.has(u.base) && u.hasSukun;
@@ -571,18 +650,18 @@
                 continue;
             }
 
-            // 7b. Silent plural Alif al-Fariqah (اٰمَنُوْا, كَفَرُوْا, قَالُوْۤا)
-            if (u.base === 'ا' && !u.hasAnyVowel && wordLastLetter.get(u.wordIdx) === i) {
-                if (i > 0 && units[i - 1].wordIdx === u.wordIdx && units[i - 1].base === 'و' && units[i - 1].hasSukun) {
+            // 7b. Silent plural Alif al-Fariqah (اٰمَنُوْا, كَفَرُوْا, قَالُوْۤا, اَقِیْمُوا)
+            if (u.base === 'ا' && !u.hasAnyVowel && wordLastLetter.get(u.wordIdx) === i && wordHasDiacritics.get(u.wordIdx)) {
+                if (i > 0 && units[i - 1].wordIdx === u.wordIdx && units[i - 1].base === 'و' && (units[i - 1].hasSukun || !units[i - 1].hasAnyVowel)) {
                     cls[i] = 'silent';
                     continue;
                 }
             }
 
-            // 7c. Silent Lam Shamsiyyah (bare ل with no vowel/sukun/shaddah before a Shaddah Sun letter)
+            // 7c. Silent Lam Shamsiyyah (bare ل with no vowel/sukun/shaddah before a Shaddah Sun letter or double-Lam non-Allah)
             if (u.base === 'ل' && !u.hasAnyVowel) {
                 const nxt = i + 1 < n && units[i + 1].wordIdx === u.wordIdx ? units[i + 1] : null;
-                if (nxt && nxt.isLetter && nxt.hasShaddah && SUN_LETTERS_SET.has(nxt.base)) {
+                if (nxt && nxt.isLetter && nxt.hasShaddah && (SUN_LETTERS_SET.has(nxt.base) || nxt.base === 'ل')) {
                     cls[i] = 'silent';
                     continue;
                 }
@@ -719,9 +798,11 @@
             return cached.slice();
         }
 
-        // Guard: if any word contains Urdu-specific Nastaliq letters, return plain escaped text
+        // Guard: if any non-Waqf word contains Urdu-specific Nastaliq letters, return plain escaped text
+        let contextHasVowels = false;
         for (let i = 0; i < wordsArray.length; i++) {
-            if (URDU_ONLY_RE.test(wordsArray[i] || '')) {
+            const w = wordsArray[i] || '';
+            if (isUrduWord(w)) {
                 const plain = wordsArray.map(escapeHtml);
                 if (renderCache.size >= MAX_CACHE) {
                     renderCache.delete(renderCache.keys().next().value);
@@ -729,13 +810,14 @@
                 renderCache.set(cacheKey, plain);
                 return plain.slice();
             }
+            if (!contextHasVowels && /[\u064B-\u0657\u0670]/.test(w)) contextHasVowels = true;
         }
 
         const allUnits = [];
         const ranges = new Array(wordsArray.length);
         for (let wi = 0; wi < wordsArray.length; wi++) {
             const start = allUnits.length;
-            tokenizeWord(wordsArray[wi], wi, allUnits);
+            tokenizeWord(wordsArray[wi], wi, allUnits, contextHasVowels);
             ranges[wi] = [start, allUnits.length];
         }
 
@@ -760,7 +842,7 @@
         if (!text) return '';
         const str = String(text);
         const enabled = !options || options.enabled !== false;
-        if (!enabled || URDU_ONLY_RE.test(str)) {
+        if (!enabled || isUrduText(str)) {
             return escapeHtml(str);
         }
 
@@ -789,7 +871,9 @@
             ? ruleOrId
             : RULE_BY_ID.get(normalizeRuleId(ruleOrId));
         if (!rule || !Array.isArray(rule.sampleWords)) return '';
-        return renderWords(rule.sampleWords, { enabled: true, onlyRule: rule.id }).join(' ');
+        return rule.sampleWords
+            .map(w => renderText(w, { enabled: true, onlyRule: rule.id }))
+            .join(' ');
     }
 
     /**
@@ -806,9 +890,11 @@
             cls: r.cls,
             name: r.nameEn,
             nameEn: r.nameEn,
+            nameRo: r.nameRo,
             nameUr: r.nameUr,
             nameAr: r.nameAr,
             desc: r.desc,
+            descRo: r.descRo,
             descUr: r.descUr
         };
     }

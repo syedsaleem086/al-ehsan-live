@@ -14,6 +14,53 @@
   <script>
     (function () {
       try {
+        var br = window.AndroidBridge;
+        var ls = window.localStorage;
+        if (!br || !ls || typeof br.saveNativeKv !== 'function' || typeof br.loadAllNativeKvJson !== 'function') return;
+        var MIRROR = { 'ae_state_v1': 1, 'ae_recent_searches_v1': 1 };
+        var origSet = Storage.prototype.setItem;
+        var origRem = Storage.prototype.removeItem;
+        try {
+          var rawAll = br.loadAllNativeKvJson();
+          var nativeMap = rawAll ? JSON.parse(rawAll) : null;
+          if (nativeMap && typeof nativeMap === 'object') {
+            for (var k in nativeMap) {
+              if (!Object.prototype.hasOwnProperty.call(nativeMap, k) || !MIRROR[k]) continue;
+              var nv = nativeMap[k];
+              if (typeof nv !== 'string') continue;
+              var lv = null;
+              try { lv = ls.getItem(k); } catch (_) {}
+              if (lv === nv) continue;
+              if (lv === null || lv === '') {
+                try { origSet.call(ls, k, nv); } catch (_) {}
+              }
+            }
+          }
+        } catch (_) {}
+        Storage.prototype.setItem = function (k, v) {
+          var ks = String(k);
+          var vs = String(v);
+          origSet.call(this, ks, vs);
+          if (this === ls && MIRROR[ks]) {
+            try { br.saveNativeKv(ks, vs); } catch (_) {}
+          }
+        };
+        Storage.prototype.removeItem = function (k) {
+          var ks = String(k);
+          origRem.call(this, ks);
+          if (this === ls && MIRROR[ks]) {
+            try {
+              if (typeof br.removeNativeKv === 'function') br.removeNativeKv(ks);
+              else br.saveNativeKv(ks, null);
+            } catch (_) {}
+          }
+        };
+      } catch (_) {}
+    })();
+  </script>
+  <script>
+    (function () {
+      try {
         var r = document.documentElement;
         var ls = window.localStorage;
         var raw = ls ? ls.getItem('ae_state_v1') : null;
@@ -52,6 +99,12 @@
         if (isNaN(af) || af < 20 || af > 64) af = 32;
         r.style.setProperty('--arabic-fs', af + 'px');
 
+        var fwStrokes = { regular: '0em', medium: '0.015em', semibold: '0.026em', bold: '0.038em' };
+        var fwKey = (typeof q.fontWeight === 'string' && fwStrokes[q.fontWeight]) ? q.fontWeight : 'regular';
+        r.style.setProperty('--arabic-fw', '400');
+        r.style.setProperty('--arabic-stroke', fwStrokes[fwKey]);
+        r.setAttribute('data-arabic-fw', fwKey);
+
         if (q.tajweed === true) {
           r.setAttribute('data-tajweed', 'on');
         } else {
@@ -62,6 +115,11 @@
           r.setAttribute('data-tajweed-cb', 'on');
         } else {
           r.setAttribute('data-tajweed-cb', 'off');
+        }
+
+        if (st.wuduGate === 'on-start') {
+          r.setAttribute('data-wudu-boot-gate', 'pending');
+          setTimeout(function () { r.removeAttribute('data-wudu-boot-gate'); }, 3200);
         }
 
         var mc = document.querySelector('meta[name="theme-color"]');
@@ -104,6 +162,7 @@
   <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167.png">
   <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152.png">
   <link rel="stylesheet" href="al_ehsan.css">
+  <link rel="stylesheet" href="al_ehsan_search.css">
   <link rel="stylesheet" href="js/al_ehsan_help.css">
   <link rel="stylesheet" href="js/al_ehsan_wazifa_studio.css">
 </head>
@@ -119,11 +178,7 @@
     </button>
 
     <button id="ae-brand-trigger" class="ae-brand-btn" type="button" aria-label="Al-Ehsan Quick Menu" aria-haspopup="menu" aria-expanded="false">
-      <svg class="ae-brand-star" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect x="4.5" y="4.5" width="15" height="15" rx="1.2" stroke="currentColor" stroke-width="1.6"/>
-        <rect x="4.5" y="4.5" width="15" height="15" rx="1.2" transform="rotate(45 12 12)" stroke="currentColor" stroke-width="1.6"/>
-        <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
-      </svg>
+      <img class="ae-brand-star ae-brand-icon-img" src="icons/icon-192.png" alt="" width="28" height="28" aria-hidden="true">
       <span id="ae-topbar-title" class="ae-topbar-title">Al-Ehsan</span>
     </button>
 
@@ -186,6 +241,8 @@
   <script src="data/salah_flight_map.js"></script>
   <script src="data/wbw_timestamps.js" defer></script>
   <script src="al_ehsan_app.js"></script>
+  <script src="js/al_ehsan_search_engine.js"></script>
+  <script src="js/mod_search.js"></script>
   <script src="js/mod_quran.js"></script>
   <script src="js/al_ehsan_wazifa_studio.js"></script>
   <script src="js/mod_mamulat_zikr.js"></script>

@@ -964,7 +964,7 @@
       '  --ql-svg-badge: #ffffff;',
       '  --ql-svg-badge-text: #1c1713;',
       '  --ql-svg-band-hot-text: #ffffff;',
-      '  max-width: 1120px;',
+      '  max-width: var(--container-max, 1160px);',
       '  margin: 0 auto;',
       '  padding: 10px 12px 28px;',
       '  box-sizing: border-box;',
@@ -1287,6 +1287,14 @@
       '}',
       '@media (min-width: 880px) {',
       '  .ql-mk-layout { grid-template-columns: minmax(350px, 1.08fr) minmax(330px, 1fr); }',
+      '  .ql-mk-left {',
+      '    position: sticky;',
+      '    top: calc(var(--header-h, 64px) + 14px);',
+      '    align-self: start;',
+      '    max-height: calc(100dvh - var(--header-h, 64px) - 24px);',
+      '    overflow-y: auto;',
+      '    scrollbar-width: thin;',
+      '  }',
       '}',
       '.ql-mk-left { display: flex; flex-direction: column; gap: 14px; }',
       '.ql-svg-stage {',
@@ -3891,13 +3899,23 @@
     syncToggleAllHidayatBtn();
   }
 
-  function updateTajweedInnerTabInPlace(tabId) {
+  function updateTajweedInnerTabInPlace(tabId, opts) {
     if (!state.container) return;
+    var o = opts || {};
+    var prevSub = state.subView;
+    var prevTajweedTab = state.tajweedTab;
+    var prevHandbookTab = state.handbookTab;
+    var nextSub = tabId === 'waqf' ? 'waqf' : 'tajweed';
+    var changed = (prevTajweedTab !== tabId || prevSub !== nextSub);
     state.tajweedTab = tabId;
-    state.subView = tabId === 'waqf' ? 'waqf' : 'tajweed';
+    state.subView = nextSub;
     var nq = getNQ();
     if (nq && typeof nq.setLabSub === 'function') {
-      nq.setLabSub(state.subView);
+      nq.setLabSub(state.subView, {
+        before: (!o.skipHistory && changed) ? { subView: prevSub, tajweedTab: prevTajweedTab, handbookTab: prevHandbookTab } : null,
+        tag: 'lab:tajweed:' + tabId,
+        skipHistory: !!o.skipHistory
+      });
     }
     var pills = state.container.querySelectorAll('[data-ql-action="tajweed-tab"]');
     for (var i = 0; i < pills.length; i++) {
@@ -3913,14 +3931,24 @@
     }
   }
 
-  function updateHandbookInnerTabInPlace(tabId) {
+  function updateHandbookInnerTabInPlace(tabId, opts) {
     if (!state.container) return;
+    var o = opts || {};
     stopActiveVideo();
+    var prevSub = state.subView;
+    var prevTajweedTab = state.tajweedTab;
+    var prevHandbookTab = state.handbookTab;
+    var nextSub = tabId === 'videos' ? 'videos' : 'handbook';
+    var changed = (prevHandbookTab !== tabId || prevSub !== nextSub);
     state.handbookTab = tabId;
-    state.subView = tabId === 'videos' ? 'videos' : 'handbook';
+    state.subView = nextSub;
     var nq = getNQ();
     if (nq && typeof nq.setLabSub === 'function') {
-      nq.setLabSub(state.subView);
+      nq.setLabSub(state.subView, {
+        before: (!o.skipHistory && changed) ? { subView: prevSub, tajweedTab: prevTajweedTab, handbookTab: prevHandbookTab } : null,
+        tag: 'lab:handbook:' + tabId,
+        skipHistory: !!o.skipHistory
+      });
     }
     var pills = state.container.querySelectorAll('[data-ql-action="handbook-tab"]');
     for (var i = 0; i < pills.length; i++) {
@@ -4110,13 +4138,19 @@
       var jmObj = findLetter(jmAr);
       stopSequence(false);
       stopActiveVideo();
+      var prevJumpSub = state.subView;
+      var prevJumpTj = state.tajweedTab;
+      var prevJumpHb = state.handbookTab;
       state.subView = 'makharij';
       state.activeZone = (jmObj && jmObj.zone) ? jmObj.zone : (ZONE_META[jmZone] ? jmZone : 'lisan');
       state.activePointId = (jmObj && jmObj.makhraj) ? jmObj.makhraj : 1;
       if (jmAr) state.activeLetterAr = jmAr;
       var nqJump = getNQ();
       if (nqJump && typeof nqJump.setLabSub === 'function') {
-        nqJump.setLabSub('makharij');
+        nqJump.setLabSub('makharij', {
+          before: prevJumpSub !== 'makharij' ? { subView: prevJumpSub, tajweedTab: prevJumpTj, handbookTab: prevJumpHb } : null,
+          tag: 'lab:makharij'
+        });
       }
       renderBody();
       return;
@@ -4226,7 +4260,7 @@
     }
   }
 
-  function render(container, subView) {
+  function render(container, subView, opts) {
     if (!container) return;
     stopSequence(false);
     clearBeaconTimer();
@@ -4237,25 +4271,65 @@
     if (subView && SUBVIEWS.indexOf(subView) !== -1) {
       syncSubViewState(subView);
     }
+    if (opts && opts.tajweedTab) state.tajweedTab = opts.tajweedTab;
+    if (opts && opts.handbookTab) state.handbookTab = opts.handbookTab;
     renderBody();
   }
 
-  function setSubView(sv) {
+  function setSubView(sv, opts) {
     if (!sv || SUBVIEWS.indexOf(sv) === -1) return;
+    var o = opts || {};
+    var prevSub = state.subView;
+    var prevTj = state.tajweedTab;
+    var prevHb = state.handbookTab;
     stopSequence(false);
     clearBeaconTimer();
     stopActiveVideo();
     syncSubViewState(sv);
+    var changed = (prevSub !== state.subView || prevTj !== state.tajweedTab || prevHb !== state.handbookTab);
     var nq = getNQ();
     if (nq && typeof nq.setLabSub === 'function') {
-      nq.setLabSub(sv);
+      nq.setLabSub(state.subView, {
+        before: (!o.skipHistory && changed) ? { subView: prevSub, tajweedTab: prevTj, handbookTab: prevHb } : null,
+        tag: 'lab:' + state.subView,
+        skipHistory: !!o.skipHistory
+      });
     }
     renderBody();
   }
 
+  function getSubState() {
+    return {
+      subView: state.subView || 'makharij',
+      tajweedTab: state.tajweedTab || 'diagrams',
+      handbookTab: state.handbookTab || 'guide'
+    };
+  }
+
+  function setSubState(sv, tajweedTab, handbookTab) {
+    if (sv && SUBVIEWS.indexOf(sv) !== -1) {
+      state.subView = sv;
+    }
+    if (tajweedTab === 'diagrams' || tajweedTab === 'rasm' || tajweedTab === 'waqf') {
+      state.tajweedTab = tajweedTab;
+    }
+    if (handbookTab === 'guide' || handbookTab === 'videos') {
+      state.handbookTab = handbookTab;
+    }
+  }
+
   function goBack() {
+    var pillar = getActivePillar();
+    if (pillar === 'tajweed' && state.tajweedTab && state.tajweedTab !== 'diagrams') {
+      updateTajweedInnerTabInPlace('diagrams', { skipHistory: true });
+      return true;
+    }
+    if (pillar === 'handbook' && state.handbookTab && state.handbookTab !== 'guide') {
+      updateHandbookInnerTabInPlace('guide', { skipHistory: true });
+      return true;
+    }
     if (state.subView && state.subView !== 'makharij') {
-      setSubView('makharij');
+      setSubView('makharij', { skipHistory: true });
       return true;
     }
     return false;
@@ -4265,6 +4339,8 @@
     render: render,
     renderLab: render,
     setSubView: setSubView,
+    getSubState: getSubState,
+    setSubState: setSubState,
     goBack: goBack,
     stopSequence: function () { stopSequence(false); }
   };

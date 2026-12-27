@@ -1199,6 +1199,19 @@
 
     function computePrayerDay(dateOrOpts, lat, lon, opts) {
         var parsed = parsePrayerDayArgs(dateOrOpts, lat, lon, opts);
+        if (!Number.isFinite(parsed.lat) || !Number.isFinite(parsed.lon) || Math.abs(parsed.lat) > 90 || Math.abs(parsed.lon) > 180 || !Number.isFinite(parsed.year) || !Number.isFinite(parsed.month) || !Number.isFinite(parsed.day)) {
+            return {
+                error: 'invalid_input',
+                fajr: null, sunrise: null, dhuhr: null, asr: null, maghrib: null, isha: null,
+                transit: null, sunset: null, imsak: null, ishraq: null, duhaStart: null, duhaEnd: null,
+                makruh: null, islamicMidnight: null, tahajjudLastThird: null, tomorrowFajr: null,
+                times: { fajr: null, sunrise: null, dhuhr: null, asr: null, maghrib: null, isha: null },
+                dates: { fajr: null, sunrise: null, dhuhr: null, asr: null, maghrib: null, isha: null },
+                formatted: { fajr: '--:--', sunrise: '--:--', dhuhr: '--:--', asr: '--:--', maghrib: '--:--', isha: '--:--', imsak: '--:--', ishraq: '--:--', duhaEnd: '--:--', islamicMidnight: '--:--', tahajjudLastThird: '--:--' },
+                formatted12: { fajr: '--:--', sunrise: '--:--', dhuhr: '--:--', asr: '--:--', maghrib: '--:--', isha: '--:--', imsak: '--:--', ishraq: '--:--', duhaEnd: '--:--', islamicMidnight: '--:--', tahajjudLastThird: '--:--' },
+                meta: { error: 'invalid_input', lat: null, lon: null }
+            };
+        }
         var o = parsed.opts;
         var method = resolveMethod(o.method || o.methodId || recommendMethod(parsed.lat, parsed.lon));
         var madhabRaw = (o.madhab || 'hanafi').toLowerCase();
@@ -1250,6 +1263,18 @@
         var imsak = core.fajr - 10 * MS_PER_MIN;
         var ishraq = core.sunrise + 15 * MS_PER_MIN;
         var duhaEnd = core.transit - 10 * MS_PER_MIN;
+        if (duhaEnd <= ishraq) {
+            // Extreme sub-polar winter guard when sunrise-to-zawal < 25 min
+            var morningSpan = core.transit - core.sunrise;
+            if (morningSpan > 2 * MS_PER_MIN) {
+                ishraq = Math.round(core.sunrise + morningSpan * 0.4);
+                duhaEnd = Math.round(core.transit - morningSpan * 0.2);
+                if (duhaEnd <= ishraq) duhaEnd = ishraq + MS_PER_MIN;
+            } else {
+                ishraq = null;
+                duhaEnd = null;
+            }
+        }
         var makruh = {
             sunrise: [core.sunrise, core.sunrise + 15 * MS_PER_MIN],
             istiwa: [core.transit - 5 * MS_PER_MIN, core.transit],
@@ -1431,7 +1456,7 @@
             nextPrayer = 'dhuhr';
             segStartMs = todayDay.sunrise;
             segEndMs = todayDay.dhuhr;
-            if (now >= todayDay.ishraq && now <= todayDay.duhaEnd) {
+            if (todayDay.ishraq != null && todayDay.duhaEnd != null && now >= todayDay.ishraq && now <= todayDay.duhaEnd) {
                 spiritualBadge = (now < todayDay.ishraq + 20 * MS_PER_MIN) ? 'ishraq' : 'duha';
             }
         } else if (now < todayDay.asr) {
@@ -1521,6 +1546,23 @@
     }
 
     function computeQibla(lat, lon) {
+        var latN = (lat === null || lat === undefined || lat === '') ? NaN : Number(lat);
+        var lonN = (lon === null || lon === undefined || lon === '') ? NaN : Number(lon);
+        if (!Number.isFinite(latN) || !Number.isFinite(lonN) || Math.abs(latN) > 90 || Math.abs(lonN) > 180) {
+            return {
+                bearing: null,
+                sphericalBearing: null,
+                distKm: null,
+                distMi: null,
+                cardinal16: null,
+                status: 'invalid_coords',
+                isAtKaaba: false,
+                isAntipode: false,
+                method: 'invalid'
+            };
+        }
+        lat = latN;
+        lon = lonN;
         var phi1 = lat * DEG2RAD;
         var phi2 = KAABA_LAT * DEG2RAD;
         var dLon = normalizeSigned180(KAABA_LON - lon) * DEG2RAD;
@@ -2601,7 +2643,7 @@
             lat: 21.9306,
             lon: 40.4267,
             sectorStart: 5,
-            sectorEnd: 55,
+            sectorEnd: 50,
             radiusKm: 84.0
         },
         {
@@ -2611,8 +2653,8 @@
             nameUr: '\u0642\u0631\u0646 \u0627\u0644\u0645\u0646\u0627\u0632\u0644 (\u0627\u0644\u0633\u06cc\u0644 \u0627\u0644\u06a9\u0628\u06cc\u0631)',
             lat: 21.6331,
             lon: 40.4272,
-            sectorStart: 55,
-            sectorEnd: 115,
+            sectorStart: 50,
+            sectorEnd: 90,
             radiusKm: 67.0
         },
         {
@@ -2622,7 +2664,7 @@
             nameUr: '\u06cc\u0644\u0645\u0644\u0645 (\u0627\u0644\u0633\u0639\u062f\u06cc\u06c1)',
             lat: 20.5175,
             lon: 39.8589,
-            sectorStart: 115,
+            sectorStart: 90,
             sectorEnd: 245,
             radiusKm: 101.0
         },
@@ -2664,9 +2706,12 @@
     function detectMiqatCrossing(traj, tStart, tEnd, destIata) {
         if (!traj || !(tEnd > tStart)) return null;
         var code = destIata ? String(destIata).trim().toUpperCase() : '';
-        var isHajjDest = (code === 'JED' || code === 'TIF' || code === 'MED');
+        // Only Makkah-bound gateways (Jeddah / Taif) require in-flight Ihram.
+        // Madinah (MED) arrivals and non-Hajj overflights do NOT emit an in-flight Miqat alert.
+        if (code && code !== 'JED' && code !== 'TIF') return null;
+        var isHajjDest = (code === 'JED' || code === 'TIF');
 
-        // Scan trajectory at 240 steps to find minimum distance to Kaaba & inbound Miqat boundary crossing
+        // Scan trajectory at 240 steps to find minimum distance to Kaaba & inbound approach
         var steps = 240;
         var minDist = Infinity;
         var minIdx = 0;
@@ -2674,43 +2719,51 @@
         for (var i = 0; i <= steps; i++) {
             var f = i / steps;
             var pos = evalTrajectory(traj, f);
-            var azK = bearingFromKaaba(pos.lat, pos.lon);
-            var mq = miqatForAzimuthFromKaaba(azK);
-            pts[i] = { f: f, pos: pos, distKm: pos.distToKaabaKm, azK: azK, mq: mq };
+            pts[i] = { f: f, pos: pos, distKm: pos.distToKaabaKm };
             if (pos.distToKaabaKm < minDist) {
                 minDist = pos.distToKaabaKm;
                 minIdx = i;
             }
         }
 
-        if (!isHajjDest && minDist > 350) return null;
+        // If no IATA code was provided, require landing near Makkah (<= 100 km, e.g. JED/TIF)
+        if (!isHajjDest && pts[steps].distKm > 100) return null;
 
-        // If departing outward from Makkah/Jeddah/Taif (minDist right at start), do not emit inbound Miqat
-        if (minIdx === 0 && pts[0].distKm < pts[steps].distKm && pts[0].distKm < 120) {
+        // If departing outward or stationary inside Makkah/Jeddah/Taif, do not emit inbound Miqat
+        if (pts[0].distKm < 120 && pts[0].distKm <= pts[steps].distKm + 1) {
             return null;
         }
 
-        // 1. Primary: find exact inbound crossing of active Miqat radial arc (distKm crosses <= mq.radiusKm)
-        var crossIdx = -1;
-        for (var j = 1; j <= steps; j++) {
-            var pA = pts[j - 1];
-            var pB = pts[j];
-            // Require approaching Makkah (distance decreasing)
-            if (pB.distKm < pA.distKm) {
-                var rTarget = pB.mq.radiusKm;
-                if (pA.distKm > rTarget && pB.distKm <= rTarget) {
-                    crossIdx = j;
+        // Select classical Miqat corridor from far-field inbound approach bearing from Kaaba
+        // (~500 km out, or origin if origin is closer than 500 km like MED), avoiding Jeddah's 74 km NW offset skew.
+        var farPt = pts[0];
+        if (pts[0].distKm > 500) {
+            for (var k = 1; k <= minIdx; k++) {
+                if (pts[k].distKm <= 500) {
+                    farPt = pts[k];
                     break;
                 }
             }
         }
+        var approachAz = bearingFromKaaba(farPt.pos.lat, farPt.pos.lon);
+        var chosenMiqat = miqatForAzimuthFromKaaba(approachAz);
+        var targetR = chosenMiqat.radiusKm;
 
-        var crossFrac, chosenMiqat;
+        // 1. Primary: find exact inbound crossing of chosen Miqat parallel circle (Muhadhat)
+        var crossIdx = -1;
+        for (var j = 1; j <= steps; j++) {
+            var pA = pts[j - 1];
+            var pB = pts[j];
+            if (pB.distKm < pA.distKm && pA.distKm > targetR && pB.distKm <= targetR) {
+                crossIdx = j;
+                break;
+            }
+        }
+
+        var crossFrac;
         if (crossIdx !== -1) {
             var lo = pts[crossIdx - 1].f;
             var hi = pts[crossIdx].f;
-            chosenMiqat = pts[crossIdx].mq;
-            var targetR = chosenMiqat.radiusKm;
             for (var it = 0; it < 14; it++) {
                 var mid = 0.5 * (lo + hi);
                 var pMid = evalTrajectory(traj, mid);
@@ -2718,18 +2771,8 @@
                 else hi = mid;
             }
             crossFrac = 0.5 * (lo + hi);
-        } else if (isHajjDest || minDist <= 350) {
-            // 2. Fallback Muhadhat (abeam / closest approach): aircraft passes just outside circle on approach to JED/TIF/MED
-            // Identify entry-sector Miqat at ~250 km out (or point of closest approach)
-            var refPt = pts[minIdx];
-            for (var k = minIdx; k >= 0; k--) {
-                if (pts[k].distKm >= 120 && pts[k].distKm <= 380) {
-                    refPt = pts[k];
-                    break;
-                }
-            }
-            chosenMiqat = refPt.mq;
-            // Refine closest approach to chosen Miqat point itself (abeam line)
+        } else {
+            // 2. Fallback Muhadhat (abeam / closest approach to chosen Miqat point)
             var mqUnit = latLonToUnit(chosenMiqat.lat, chosenMiqat.lon);
             var bestD = Infinity;
             var bestF = pts[minIdx].f;
@@ -2742,7 +2785,6 @@
                     bestF = pts[s].f;
                 }
             }
-            // Golden-section local refinement around bestF
             var aF = Math.max(0, bestF - 1 / steps);
             var bF = Math.min(1, bestF + 1 / steps);
             for (var g = 0; g < 12; g++) {
@@ -2754,8 +2796,6 @@
                 else aF = f1;
             }
             crossFrac = 0.5 * (aF + bF);
-        } else {
-            return null;
         }
 
         var crossPos = evalTrajectory(traj, crossFrac);
@@ -2773,6 +2813,7 @@
             frac: crossFrac,
             distToKaabaKm: crossPos.distToKaabaKm,
             azimuthFromKaaba: bearingFromKaaba(crossPos.lat, crossPos.lon),
+            approachAzimuthFromKaaba: approachAz,
             destIata: code || null
         };
     }
