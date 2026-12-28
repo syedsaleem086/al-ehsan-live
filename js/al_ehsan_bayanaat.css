@@ -1131,6 +1131,48 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
   display: block;
 }
 
+/* Zero-Toast App Fullscreen Overlay (Mobile & APK) */
+body.ae-bay-fs-lock {
+  overflow: hidden !important;
+}
+.ae-bay-stage-wrap.is-app-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  z-index: 2500 !important;
+  background: #000 !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.ae-bay-stage-wrap.is-app-fullscreen .ae-bay-stage {
+  flex: 1 1 auto;
+  width: 100%;
+  max-height: calc(100dvh - 46px);
+  margin: auto 0;
+}
+.ae-bay-stage-wrap.is-app-fullscreen .ae-bay-ctrl-bar {
+  background: rgba(12, 16, 18, 0.94);
+  border-top-color: rgba(255, 255, 255, 0.14);
+  padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+}
+.ae-bay-stage-wrap.is-app-fullscreen .ae-bay-ctrl-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.ae-bay-stage-wrap.is-app-fullscreen .ae-bay-time-readout {
+  color: rgba(255, 255, 255, 0.8);
+}
+
 .ae-bay-watch-main {
   grid-column: 1;
   grid-row: 2;

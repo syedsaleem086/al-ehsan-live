@@ -358,7 +358,7 @@
       }
     } catch (_) {}
     var url = 'https://www.youtube-nocookie.com/embed/' + enc +
-      '?autoplay=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1';
+      '?autoplay=1&playsinline=1&rel=0&fs=0&modestbranding=1&iv_load_policy=3&enablejsapi=1';
     if (isShort) {
       url += '&controls=0&loop=1&playlist=' + enc;
     }
@@ -925,7 +925,7 @@
         '<iframe src="' + AE.esc(src) + '" ' +
           'referrerpolicy="strict-origin-when-cross-origin" ' +
           'sandbox="allow-scripts allow-same-origin allow-presentation" ' +
-          'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" ' +
+          'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" ' +
           'title="' + AE.esc(item ? item.t : 'Bayan') + '"></iframe>' +
       '</div>' +
       '<div class="ae-yt-mini-bar">' +
@@ -2181,7 +2181,7 @@
           : '<iframe id="ae-bay-player-iframe" src="' + AE.esc(embedUrl) + '" ' +
               'referrerpolicy="strict-origin-when-cross-origin" ' +
               'sandbox="allow-scripts allow-same-origin allow-presentation" ' +
-              'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" ' +
+              'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" ' +
               'title="' + AE.esc(item.t) + '"></iframe>');
 
     var queueHtml = '';
@@ -2410,12 +2410,7 @@
         } else if (act === 'mini') {
           minimizeToBayanaatFeed(vid, Math.floor(runtime.currentTime || resumeSec || 0), plId);
         } else if (act === 'fullscreen') {
-          var stageWrap = watchRoot.querySelector('#ae-bay-stage-wrap');
-          if (document.fullscreenElement) {
-            document.exitFullscreen().catch(function () {});
-          } else if (stageWrap && stageWrap.requestFullscreen) {
-            stageWrap.requestFullscreen().catch(function () {});
-          }
+          toggleStageFullscreen(watchRoot.querySelector('#ae-bay-stage-wrap'));
         }
         return;
       }
@@ -2463,9 +2458,9 @@
       } else if (k === 'i') {
         minimizeToBayanaatFeed(vid, Math.floor(runtime.currentTime || resumeSec || 0), plId);
       } else if (k === 'f') {
-        var sw = watchRoot.querySelector('#ae-bay-stage-wrap');
-        if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
-        else if (sw && sw.requestFullscreen) sw.requestFullscreen().catch(function () {});
+        toggleStageFullscreen(watchRoot.querySelector('#ae-bay-stage-wrap'));
+      } else if (k === 'escape' && watchRoot.querySelector('#ae-bay-stage-wrap.is-app-fullscreen')) {
+        exitAppFullscreen(watchRoot.querySelector('#ae-bay-stage-wrap'));
       } else if (ev.shiftKey && k === 'n' && nextId) {
         AE.navigate('bayanaat-watch', { id: nextId, playlist: plId });
       } else if (ev.shiftKey && k === 'p' && prevId) {
@@ -2476,6 +2471,7 @@
 
     return function () {
       document.removeEventListener('keydown', onKeyDown);
+      exitAppFullscreen(watchRoot.querySelector('#ae-bay-stage-wrap'));
       if (runtime.watchId && runtime.currentTime > 3) {
         saveVideoProgress(runtime.watchId, runtime.currentTime, runtime.duration);
       }
@@ -2483,6 +2479,51 @@
       runtime.watchIframe = null;
     };
   });
+
+  function exitAppFullscreen(stageWrap) {
+    if (stageWrap) stageWrap.classList.remove('is-app-fullscreen');
+    document.body.classList.remove('ae-bay-fs-lock');
+    try {
+      if (global.AndroidBridge && typeof global.AndroidBridge.setImmersiveFullscreen === 'function') {
+        global.AndroidBridge.setImmersiveFullscreen(false);
+      }
+    } catch (_) {}
+  }
+
+  function toggleStageFullscreen(stageWrap) {
+    if (!stageWrap) return;
+    // On mobile/touch viewports or Android APK: zero-toast app cinema fullscreen
+    if (global.innerWidth <= 1020 || Boolean(global.AndroidBridge)) {
+      var entering = !stageWrap.classList.contains('is-app-fullscreen');
+      if (entering) {
+        stageWrap.classList.add('is-app-fullscreen');
+        document.body.classList.add('ae-bay-fs-lock');
+        try {
+          if (global.AndroidBridge && typeof global.AndroidBridge.setImmersiveFullscreen === 'function') {
+            global.AndroidBridge.setImmersiveFullscreen(true);
+          }
+        } catch (_) {}
+        if (typeof AE.registerBackHandler === 'function') {
+          AE.registerBackHandler(function () {
+            if (stageWrap.classList.contains('is-app-fullscreen')) {
+              exitAppFullscreen(stageWrap);
+              return true;
+            }
+            return false;
+          });
+        }
+      } else {
+        exitAppFullscreen(stageWrap);
+      }
+      return;
+    }
+    // On desktop: requestFullscreen on Al-Ehsan's own stage wrapper
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(function () {});
+    } else if (stageWrap.requestFullscreen) {
+      stageWrap.requestFullscreen().catch(function () {});
+    }
+  }
 
   function renderUpNextListHtml(list) {
     var bs = getBayState();
@@ -2710,7 +2751,7 @@
           '<iframe src="' + AE.esc(src) + '" ' +
             'referrerpolicy="strict-origin-when-cross-origin" ' +
             'sandbox="allow-scripts allow-same-origin allow-presentation" ' +
-            'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" ' +
+            'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" ' +
             'title="' + AE.esc(it.t) + '"></iframe>';
         var ifr = host.querySelector('iframe');
         runtime.shortsIframe = ifr;
