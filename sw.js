@@ -12,8 +12,8 @@
 
 'use strict';
 
-const SW_VERSION = '4.0.0';
-const CORE_CACHE = 'al-ehsan-core-v6-20261228-r19';
+const SW_VERSION = '4.1.0';
+const CORE_CACHE = 'al-ehsan-core-v6-20261229-r25';
 const FONTS_CACHE = 'al-ehsan-fonts-v4';
 const DATA_CACHE = 'al-ehsan-data-v4';
 const AUDIO_CACHE = 'al-ehsan-audio-v3';
@@ -53,6 +53,8 @@ const CORE_ASSETS = [
   './js/al_ehsan_wazifa_studio.css',
   './js/mod_mamulat_zikr.js',
   './js/mod_duas_salat_masaail.js',
+  './js/mod_bayanaat.js',
+  './js/al_ehsan_bayanaat.css',
   './js/al_ehsan_help.js',
   './js/al_ehsan_help.css',
   './js/al_ehsan_reporter.js',
@@ -79,6 +81,7 @@ const CORE_ASSETS = [
   './data/taleem_guides.js',
   './data/qaida_audio_map.js',
   './data/salah_flight_map.js',
+  './data/bayanaat_catalog.js',
   './art/lataif_torso.webp',
   './art/qibla_kaaba.webp',
   './noorani-qaida/',
@@ -88,6 +91,10 @@ const CORE_ASSETS = [
 
 // Best-effort secondary assets & icons precached into CORE_CACHE without aborting strict install
 const OPTIONAL_CORE_ASSETS = [
+  './data/qaida_chapter_guides.js',
+  './data/qaida_visuals.js',
+  './data/qaida_makharij.js',
+  './data/qaida_practice.js',
   './noorani-qaida/data/nq_reporter.js',
   './noorani-qaida/icons/icon-72.webp',
   './noorani-qaida/icons/icon-192.png',
@@ -111,7 +118,9 @@ const OPTIONAL_CORE_ASSETS = [
   './art/mamulat_card/en_wazaif.webp',
   './art/mamulat_card/en_shajra.webp',
   './art/mamulat_card/ur_wazaif.webp',
-  './art/mamulat_card/ur_shajra.webp'
+  './art/mamulat_card/ur_shajra.webp',
+  './art/bayanaat_avatar.jpg',
+  './art/bayanaat_banner.jpg'
 ];
 
 // Fast .woff2 fonts precached directly into FONTS_CACHE (5.5MB JameelNooriNastaleeq.woff2 caches lazily)
@@ -773,4 +782,72 @@ self.addEventListener('fetch', (event) => {
 
   // Shell CSS, JS, top-level data/*.js, manifest.json, icons/*: Network-First (3.5s timeout, no-cache)
   event.respondWith(networkFirstAsset(event, req, CORE_CACHE, p));
+});
+
+// Background periodic check for new bayans (Chrome/Edge/Android installed PWA)
+self.addEventListener('periodicsync', (event) => {
+  if (!event || event.tag !== 'ae-bayanaat-check') return;
+  event.waitUntil((async () => {
+    try {
+      const res = await fetch('./api/bayanaat/feed', { cache: 'no-store' });
+      if (!res || !res.ok) return;
+      const data = await res.json();
+      if (!data || !data.ok) return;
+      const cache = await caches.open(DATA_CACHE);
+      const markerReq = new Request(self.registration.scope + '__ae_bay_last_id__');
+      const prevRes = await cache.match(markerReq);
+      const prevId = prevRes ? (await prevRes.text()).trim() : '';
+
+      let target = null;
+      let isLive = false;
+      if (data.live && data.live.live && data.live.id) {
+        target = { id: data.live.id, t: data.live.title || 'Live Majlis' };
+        isLive = true;
+      } else if (Array.isArray(data.items) && data.items[0] && data.items[0].id) {
+        target = data.items[0];
+      }
+      if (!target || !target.id) return;
+
+      if (!prevId) {
+        await cache.put(markerReq, new Response(target.id));
+        return;
+      }
+      if (target.id !== prevId) {
+        await cache.put(markerReq, new Response(target.id));
+        await self.registration.showNotification(
+          isLive ? 'Live Majlis Started' : 'New Bayan Available',
+          {
+            body: target.t || 'Peer Talha Qasmi Naqshbandi Official',
+            icon: './icons/icon-192.png',
+            badge: './icons/icon-192.png',
+            tag: 'ae-bayan-' + target.id,
+            data: { url: './#bayanaat-watch?v=' + encodeURIComponent(target.id) }
+          }
+        );
+      }
+    } catch (_) { }
+  })());
+});
+
+self.addEventListener('notificationclick', (event) => {
+  if (!event || !event.notification) return;
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil((async () => {
+    const absUrl = new URL(targetUrl, self.registration.scope).href;
+    const allClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (let i = 0; i < allClients.length; i++) {
+      const c = allClients[i];
+      if (c.url && c.url.indexOf(self.registration.scope) === 0 && 'focus' in c) {
+        await c.focus();
+        if ('navigate' in c) {
+          try { await c.navigate(absUrl); } catch (_) { }
+        }
+        return;
+      }
+    }
+    if (self.clients.openWindow) {
+      await self.clients.openWindow(absUrl);
+    }
+  })());
 });

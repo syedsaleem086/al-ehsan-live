@@ -44,5 +44,59 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Holy Qur'an",
+      "short_name": "Qur'an",
+      "description": "Open the 15-Line IndoPak Mushaf and Surah reader",
+      "url": "./?route=quran",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Qibla Compass",
+      "short_name": "Qibla",
+      "description": "Find Qibla direction offline",
+      "url": "./?route=salat-qibla",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Zikr & Wazaif",
+      "short_name": "Zikr",
+      "description": "Open Smart Tasbeeh, Azkar, and Wazifa Studio",
+      "url": "./?route=zikr",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Salat Times",
+      "short_name": "Salat",
+      "description": "View offline Hanafi prayer timings",
+      "url": "./?route=salat-timings",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

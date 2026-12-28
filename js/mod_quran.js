@@ -1698,7 +1698,7 @@
       return;
     }
     rt.audioState.phase = 'ar';
-    if (rt.abRepeat.enabled && cur) {
+    if (rt.abRepeat.enabled && cur && (!rt.abRepeat.surahId || rt.abRepeat.surahId === cur.s)) {
       const nextA = cur.a + 1;
       if (nextA <= rt.abRepeat.endA) {
         const nextIdx = rt.playingQueue.findIndex(function (x) { return x.s === cur.s && x.a === nextA; });
@@ -1722,14 +1722,19 @@
     }
   }
 
-  function playAyahFromSurah(sId, ayahNum, totalVerses) {
+  function playAyahFromSurah(sId, ayahNum, totalVerses, forceStart) {
     const vk = sId + ':' + ayahNum;
-    if (rt.playingVk === vk) { stopQuranAudio(false); return; }
+    if (!forceStart && rt.playingVk === vk) { stopQuranAudio(false); return; }
     const count = totalVerses || getSurahMeta(sId).verses || 7;
     const queue = [];
     for (let a = 1; a <= count; a++) queue.push({ s: sId, a: a });
     rt.playingQueue = queue;
     rt.abRepeat.done = 0;
+    if (forceStart && rt.playingVk === vk && rt.audioEl && !rt.audioEl.paused) {
+      rt.playingIdx = Math.max(0, ayahNum - 1);
+      updateAudioUiHighlights(false);
+      return;
+    }
     playQueueIndex(Math.max(0, ayahNum - 1));
   }
 
@@ -3495,11 +3500,11 @@
 
       /* 15-Line IndoPak Mushaf (100% Edge-to-Edge Full-Screen, Zero-Scroll, Strictly 1 Line per Row) */
       '.ae-m15-shell{width:100%;height:100%;max-width:var(--ae-mushaf-max,740px);margin:0 auto;padding:0;display:flex;flex-direction:column;gap:0;box-sizing:border-box;overflow:hidden;background:var(--bg);position:relative;}',
-      '.ae-m15-topbar{flex:0 0 30px;height:30px;min-height:30px;padding:0 6px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:4px;background:var(--surface);border-bottom:1px solid var(--border);overflow:hidden;z-index:5;}',
-      '.ae-m15-tb-btn{flex:0 0 auto;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;border:none;border-radius:7px;background:transparent;color:var(--text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}',
-      '.ae-m15-tb-btn .material-symbols-rounded{font-size:18px;line-height:1;}',
+      '.ae-m15-topbar{flex:0 0 36px;height:36px;min-height:36px;padding:0 6px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:4px;background:var(--surface);border-bottom:1px solid var(--border);overflow:hidden;z-index:5;}',
+      '.ae-m15-tb-btn{flex:0 0 auto;width:36px;height:36px;min-width:36px;min-height:36px;padding:0;border:none;border-radius:8px;background:transparent;color:var(--text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}',
+      '.ae-m15-tb-btn .material-symbols-rounded{font-size:19px;line-height:1;}',
       '.ae-m15-tb-btn:hover,.ae-m15-tb-btn.active{background:var(--accent-soft);color:var(--accent);}',
-      '.ae-m15-tb-pill{flex:1 1 auto;min-width:0;height:24px;padding:0 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font-size:0.72rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;}',
+      '.ae-m15-tb-pill{flex:1 1 auto;min-width:0;height:28px;padding:0 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font-size:0.72rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;}',
       '.ae-m15-tb-pill:hover{border-color:var(--accent);color:var(--accent);}',
       '.ae-m15-tb-actions{display:flex;align-items:center;gap:2px;flex:0 0 auto;}',
 
@@ -3559,19 +3564,27 @@
       '[data-theme="dark-luxury"] .ae-m15-bism{color:var(--accent);}',
 
       /* Illuminated Manuscript Opening/Closing Frame (Pages 1, 2, 610) */
-      '.ae-m15-orn{height:100%;min-height:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2px;border:1.2px solid var(--border-strong);border-radius:8px;margin:0;background:radial-gradient(ellipse at center,var(--accent-soft) 0%,var(--surface) 82%);overflow:hidden;}',
-      '.ae-m15-orn-inner{position:relative;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 10px;border:1px solid var(--border-strong);border-radius:6px;overflow:hidden;}',
-      '.ae-m15-orn-filigree{position:absolute;width:16px;height:16px;color:var(--accent);opacity:0.72;pointer-events:none;}',
-      '.ae-m15-orn-filigree.tl{top:3px;left:3px;}',
-      '.ae-m15-orn-filigree.tr{top:3px;right:3px;transform:scaleX(-1);}',
-      '.ae-m15-orn-filigree.bl{bottom:3px;left:3px;transform:scaleY(-1);}',
-      '.ae-m15-orn-filigree.br{bottom:3px;right:3px;transform:scale(-1,-1);}',
+      '.ae-m15-orn{height:100%;min-height:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px;border:1.5px solid var(--border-strong);border-radius:10px;margin:0;background:radial-gradient(ellipse at 50% 42%,rgba(12,74,56,0.11) 0%,var(--accent-soft) 52%,var(--surface) 100%);overflow:hidden;box-shadow:inset 0 0 24px rgba(182,137,52,0.12);}',
+      '[data-theme="dark-luxury"] .ae-m15-orn{background:radial-gradient(ellipse at 50% 42%,rgba(229,184,99,0.14) 0%,rgba(12,74,56,0.18) 54%,var(--surface) 100%);}',
+      '.ae-m15-orn-inner{position:relative;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 12px;border:1px solid var(--border-strong);border-radius:7px;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(182,137,52,0.10);}',
+      '.ae-m15-orn-filigree{position:absolute;width:18px;height:18px;color:var(--accent);opacity:0.78;pointer-events:none;}',
+      '.ae-m15-orn-filigree.tl{top:4px;left:4px;}',
+      '.ae-m15-orn-filigree.tr{top:4px;right:4px;transform:scaleX(-1);}',
+      '.ae-m15-orn-filigree.bl{bottom:4px;left:4px;transform:scaleY(-1);}',
+      '.ae-m15-orn-filigree.br{bottom:4px;right:4px;transform:scale(-1,-1);}',
+      '.ae-m15-orn-badge{position:relative;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;color:var(--accent);font-size:0.78rem;font-weight:800;flex-shrink:0;margin-bottom:1px;}',
+      '.ae-m15-orn-badge svg{position:absolute;inset:0;width:100%;height:100%;opacity:0.86;pointer-events:none;}',
+      '.ae-m15-orn-badge span{position:relative;z-index:1;}',
+      '.ae-m15-orn-rule{display:flex;align-items:center;justify-content:center;gap:8px;width:min(180px,70%);margin:1px 0;}',
+      '.ae-m15-orn-rule::before,.ae-m15-orn-rule::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0.55;}',
+      '.ae-m15-orn-diamond{width:6px;height:6px;background:var(--accent);transform:rotate(45deg);opacity:0.8;flex-shrink:0;}',
+      '.ae-m15-orn-pill{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:3px 11px;border-radius:999px;background:var(--accent-soft);border:1px solid var(--border-strong);color:var(--text);font-size:0.74rem;font-weight:600;max-width:94%;}',
 
-      /* MyQuran-Parity Edge-to-Edge Docked Reading Footer (Reader) + Ultra-Slim 34px Mushaf Footer Dock */
+      /* MyQuran-Parity Edge-to-Edge Docked Reading Footer (Reader) + Ultra-Slim 38px Mushaf Footer Dock */
       '.ae-m15-dock{position:fixed;left:var(--ae-rail-w,0px);right:0;bottom:0;width:auto;max-width:none;transform:none;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px max(6px,env(safe-area-inset-bottom,6px));min-height:50px;border-radius:0;background:var(--surface);border:none;border-top:1px solid var(--border-strong);box-shadow:0 -4px 18px rgba(0,0,0,0.12);z-index:45;overflow:visible;box-sizing:border-box;transition:opacity 0.2s ease,transform 0.2s ease;}',
       '.ae-m15-dock.ae-chrome-hidden{opacity:0;pointer-events:none;transform:translateY(100%);}',
-      '.ae-m15-shell .ae-m15-dock{position:relative;left:auto;right:auto;bottom:auto;transform:none;width:100%;max-width:none;flex:0 0 34px;height:34px;min-height:34px;padding:0 4px;margin:0;border-radius:0;border:none;border-top:1px solid var(--border);box-shadow:none;background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:2px;overflow:hidden;z-index:5;transition:none;}',
-      '.ae-m15-shell .ae-m15-dock .aeq-dock-btn{min-width:26px;height:28px;min-height:28px;padding:0 4px;border-radius:8px;font-size:0.70rem;}',
+      '.ae-m15-shell .ae-m15-dock{position:relative;left:auto;right:auto;bottom:auto;transform:none;width:100%;max-width:none;flex:0 0 38px;height:38px;min-height:38px;padding:0 4px;margin:0;border-radius:0;border:none;border-top:1px solid var(--border);box-shadow:none;background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:2px;overflow:hidden;z-index:5;transition:none;}',
+      '.ae-m15-shell .ae-m15-dock .aeq-dock-btn{min-width:32px;height:36px;min-height:36px;padding:0 5px;border-radius:8px;font-size:0.70rem;}',
       '.ae-m15-shell .ae-m15-dock .aeq-dock-btn .material-symbols-rounded{font-size:17px;line-height:1;}',
       '.ae-m15-shell .ae-m15-dock .aeq-dock-btn.primary{min-width:28px;}',
       '.ae-m15-shell .ae-m15-dock .aeq-dock-btn.is-bm{color:var(--accent);background:var(--accent-soft);}',
@@ -4320,7 +4333,7 @@
     container.innerHTML =
       '<div class="ae-q-wrap">' +
         '<div class="ae-search-input-row aeq-search-row">' +
-          '<div class="ae-search-field' + (rt.surahSearch ? ' has-query' : '') + '" id="ae-surah-search-field">' +
+          '<div class="ae-search-field has-inline-voice' + (rt.surahSearch ? ' has-query' : '') + '" id="ae-surah-search-field">' +
             '<span class="material-symbols-rounded ae-search-ico" aria-hidden="true">search</span>' +
             '<input type="search" id="ae-surah-search" class="ae-search-input" dir="auto" autocomplete="off" value="' + esc(rt.surahSearch) + '" placeholder="' + esc(L('Surah, 2:255, or speak...', 'سورت، 2:255 یا بولیں...')) + '" aria-label="Search Surahs, Ayah, or Speak">' +
             '<button type="button" id="ae-surah-search-clear" class="ae-search-clear-btn" aria-label="Clear search"' + (rt.surahSearch ? '' : ' hidden') + '>' +
@@ -4824,9 +4837,11 @@
     if (pageNum === 1) {
       return '<div class="ae-m15-orn"' + spanStyle + '>' +
         '<div class="ae-m15-orn-inner" dir="' + ornDir + '">' + cornersHtml +
-          '<div class="aeq-accent' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.74rem;' + (isUr() ? '' : 'letter-spacing:0.05em;text-transform:uppercase;font-weight:700;') + '">' + esc(L('15-Line IndoPak Huffaz Mushaf', '۱۵ سطری انڈوپاک حفاظی مصحف')) + '</div>' +
-          '<div class="ae-ar aeq-emerald" lang="ar" dir="rtl" style="font-size:1.75rem;line-height:1.5;margin:4px 0;">سُوْرَةُ الْفَاتِحَةِ</div>' +
-          '<div class="aeq-muted' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.78rem;">' + esc(L('Makki · 7 Ayahs · Para 1 (', 'مکی · ۷ آیات · پارہ ۱ (')) + '<span class="ae-ar" lang="ar" dir="rtl">الٓمّٓ</span>)</div>' +
+          '<div class="ae-m15-orn-badge" aria-hidden="true">' + STAR_BADGE_SVG + '<span>1</span></div>' +
+          '<div class="aeq-accent' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.72rem;' + (isUr() ? '' : 'letter-spacing:0.06em;text-transform:uppercase;font-weight:700;') + '">' + esc(L('15-Line IndoPak Huffaz Mushaf', '۱۵ سطری انڈوپاک حفاظی مصحف')) + '</div>' +
+          '<div class="ae-ar aeq-emerald" lang="ar" dir="rtl" style="font-size:clamp(1.55rem,5.2vw,1.95rem);line-height:1.45;margin:1px 0;">سُوْرَةُ الْفَاتِحَةِ</div>' +
+          '<div class="ae-m15-orn-rule" aria-hidden="true"><span class="ae-m15-orn-diamond"></span></div>' +
+          '<div class="ae-m15-orn-pill' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Makki · 7 Ayahs · Para 1 (', 'مکی · ۷ آیات · پارہ ۱ (')) + '<span class="ae-ar" lang="ar" dir="rtl">الٓمّٓ</span>)</div>' +
         '</div>' +
       '</div>';
     }
@@ -4957,7 +4972,11 @@
       toCenter[c].classList.add('ae-m15-centered', 'ae-m15-auto-centered');
     }
 
-    rt.m15FittedFs = Math.round(pageFs);
+    let minLineFs = pageFs;
+    for (let i = 0; i < lineFs.length; i++) {
+      if (lineFs[i] < minLineFs) minLineFs = lineFs[i];
+    }
+    rt.m15FittedFs = Math.round(minLineFs);
   }
 
   function syncM15NormalSuggest() {
@@ -5144,8 +5163,13 @@
   function exitMushafFullscreen() {
     document.documentElement.classList.remove('ae-m15-fullscreen', 'ae-m15-hud-hidden');
     document.body.classList.remove('ae-chrome-hidden');
+    const hadFsHist = Boolean(rt.mushafFullscreenHistPushed);
     rt.mushafChromeHidden = false;
     rt.mushafFullscreenHistPushed = false;
+    if (hadFsHist) {
+      const aeFs = getAE();
+      if (aeFs && typeof aeFs.popHistoryStep === 'function') aeFs.popHistoryStep(1);
+    }
     if (rt.m15ResizeObs) {
       try { rt.m15ResizeObs.disconnect(); } catch (_) {}
       rt.m15ResizeObs = null;
@@ -5190,7 +5214,7 @@
     });
   }
 
-  function setMushafChromeHidden(hidden) {
+  function setMushafChromeHidden(hidden, opts) {
     const next = Boolean(hidden);
     if (rt.mushafChromeHidden === next) return;
     rt.mushafChromeHidden = next;
@@ -5206,7 +5230,7 @@
       }
     } else if (rt.mushafFullscreenHistPushed) {
       rt.mushafFullscreenHistPushed = false;
-      if (AE && typeof AE.popHistoryStep === 'function') AE.popHistoryStep(1);
+      if (!(opts && opts.silentHistory) && AE && typeof AE.popHistoryStep === 'function') AE.popHistoryStep(1);
     }
     scheduleM15Refit();
   }
@@ -5223,13 +5247,14 @@
     const renderSeq = ++rt.m15RenderSeq;
     const AE0 = getAE();
     if (AE0 && typeof AE0.registerBackHandler === 'function') {
-      AE0.registerBackHandler(function () {
+      AE0.registerBackHandler(function (fromPopState) {
         if (rt.rangeSel) {
           clearRangeSelection();
           return true;
         }
         if (rt.mushafChromeHidden) {
-          setMushafChromeHidden(false);
+          if (fromPopState && !rt.mushafFullscreenHistPushed) return false;
+          setMushafChromeHidden(false, { silentHistory: Boolean(fromPopState) });
           return true;
         }
         return false;
@@ -5908,9 +5933,9 @@
         const rng = readRange();
         const entered = repsInput ? parseInt(repsInput.value, 10) : lastNum;
         const reps = infiniteOn ? 0 : Math.max(1, Math.min(999, Number.isFinite(entered) && entered >= 1 ? entered : lastNum));
-        rt.abRepeat = { enabled: true, startA: rng.a, endA: rng.end, reps: reps, done: 0 };
+        rt.abRepeat = { enabled: true, surahId: rt.readerSurahId, startA: rng.a, endA: rng.end, reps: reps, done: 0 };
         closeSheet();
-        playAyahFromSurah(rt.readerSurahId, rng.a, totalVerses);
+        playAyahFromSurah(rt.readerSurahId, rng.a, totalVerses, true);
       });
 
       const copyBtn = root.querySelector('#ae-ab-copy');
@@ -6566,7 +6591,7 @@
         const key = btn.getAttribute('data-wbw-tog');
         const curQ = getQState();
         curQ[key] = !curQ[key];
-        // Prevent turning all 3 off simultaneously — keep at least English visible
+        // Prevent turning all 3 off simultaneously - keep at least English visible
         if (!curQ.wbwEn && !curQ.wbwUr && !curQ.wbwTr) curQ.wbwEn = true;
         saveState();
         haptic('light');
@@ -6757,8 +6782,9 @@
         setControlsSheetOpen(rdControlsSheet.hidden);
       });
     }
-    if (typeof AE.registerBackHandler === 'function') {
-      AE.registerBackHandler(function () {
+    const aeReg = getAE();
+    if (aeReg && typeof aeReg.registerBackHandler === 'function') {
+      aeReg.registerBackHandler(function () {
         if (rt.autoScrollSpeedPanelOpen) {
           setAutoScrollSpeedPanelOpen(false);
           return true;
@@ -7174,6 +7200,7 @@
       '</div>';
 
     const body = container.querySelector('#ae-tafsir-body');
+    let tafsirSeq = 0;
 
     function buildPickerHtml(sId, aNum) {
       const surahs = getSurahList();
@@ -7194,6 +7221,7 @@
     }
 
     async function renderTab() {
+      const mySeq = ++tafsirSeq;
       const AE = getAE();
       const sId = rt.tafsirSurah || 67;
       const sm = getSurahMeta(sId);
@@ -7222,7 +7250,7 @@
           typeof AE.loadSurah === 'function' ? AE.loadSurah(sId).catch(function () { return null; }) : Promise.resolve(global.SURAH_DATA && global.SURAH_DATA[sId]),
           tafsirPromise
         ]);
-        if (rt.currentView !== 'quran-tafsir' || rt.tafsirTab !== 'tafsir' || rt.tafsirLang !== tfLang) return;
+        if (mySeq !== tafsirSeq || rt.currentView !== 'quran-tafsir' || rt.tafsirTab !== 'tafsir' || rt.tafsirLang !== tfLang || !container.isConnected) return;
 
         const vObj = sData && sData.verses ? sData.verses[aNum - 1] : null;
         let tafGroup = null;
@@ -7322,7 +7350,7 @@
         body.innerHTML = buildPickerHtml(sId, aNum) +
           '<div class="aeq-card" style="text-align:center;padding:24px;">' + esc(L('Loading Hifz verses...', 'آیات لوڈ ہو رہی ہیں...')) + '</div>';
         const sData = typeof AE.loadSurah === 'function' ? await AE.loadSurah(sId).catch(function () { return null; }) : (global.SURAH_DATA && global.SURAH_DATA[sId]);
-        if (rt.currentView !== 'quran-tafsir' || rt.tafsirTab !== 'hifz') return;
+        if (mySeq !== tafsirSeq || rt.currentView !== 'quran-tafsir' || rt.tafsirTab !== 'hifz' || !container.isConnected) return;
 
         const sliceEnd = Math.min(sm.verses, aNum + 6);
         const verses = sData && sData.verses ? sData.verses.slice(aNum - 1, sliceEnd) : [];
@@ -7377,6 +7405,13 @@
           w.addEventListener('click', function () {
             haptic('light');
             w.classList.toggle('revealed');
+          });
+          w.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              haptic('light');
+              w.classList.toggle('revealed');
+            }
           });
         });
         return;
@@ -7543,6 +7578,7 @@
     });
 
     renderTab();
+    return function () { tafsirSeq++; };
   }
 
   /* ------------------------------------------------------------------------

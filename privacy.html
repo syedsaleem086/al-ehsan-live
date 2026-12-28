@@ -4,6 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Privacy Policy - Al-Ehsan</title>
+  <script>
+    (function () {
+      try {
+        var raw = window.localStorage ? window.localStorage.getItem('ae_state_v1') : null;
+        var st = raw ? JSON.parse(raw) : null;
+        var th = st && typeof st.theme === 'string' ? st.theme : '';
+        if (th === 'dark-luxury' || th === 'golden-glint' || th === 'classic-light') {
+          document.documentElement.setAttribute('data-theme', th);
+        }
+      } catch (_) {}
+    })();
+  </script>
   <style>
     :root {
       --bg: #f8f4ea;
@@ -17,7 +29,7 @@
       --pledge-border: rgba(12, 74, 56, 0.28);
     }
     @media (prefers-color-scheme: dark) {
-      :root {
+      :root:not([data-theme="golden-glint"]):not([data-theme="classic-light"]) {
         --bg: #071012;
         --surface: #0f1d20;
         --border: rgba(229, 184, 99, 0.24);
@@ -28,6 +40,28 @@
         --pledge-bg: rgba(19, 84, 67, 0.24);
         --pledge-border: rgba(229, 184, 99, 0.34);
       }
+    }
+    html[data-theme="dark-luxury"] {
+      --bg: #071012;
+      --surface: #0f1d20;
+      --border: rgba(229, 184, 99, 0.24);
+      --accent: #e5b863;
+      --emerald: #135443;
+      --text: #fffdf6;
+      --muted: #a6b4b0;
+      --pledge-bg: rgba(19, 84, 67, 0.24);
+      --pledge-border: rgba(229, 184, 99, 0.34);
+    }
+    html[data-theme="classic-light"] {
+      --bg: #f5f5f0;
+      --surface: #ffffff;
+      --border: rgba(12, 79, 69, 0.20);
+      --accent: #0c4f45;
+      --emerald: #0c4f45;
+      --text: #101d1b;
+      --muted: #405451;
+      --pledge-bg: rgba(12, 79, 69, 0.08);
+      --pledge-border: rgba(12, 79, 69, 0.26);
     }
     * { box-sizing: border-box; }
     html, body {
@@ -195,10 +229,15 @@
       If you choose to use GPS for Salat timings or Qibla direction, your coordinates and compass sensor readings are processed exclusively in device memory (RAM) to calculate astronomical prayer times and Qibla bearing locally on your device. Coordinates are never uploaded to any server. You may also choose any city manually from the built-in offline city directory without enabling GPS.
     </p>
 
-    <h2>4. Optional Online Qur'an Audio Streaming</h2>
+    <h2>4. Optional Online Services &amp; Audio Streaming</h2>
     <p>
-      Al-Ehsan works 100% offline for all reading, study, Azkar, Salat timings, Qibla, and Masaail. Only if you explicitly tap Play on an online Qur'an reciter will the app request audio files directly from public Qur'an audio mirrors (<code>everyayah.com</code>, <code>verses.quran.foundation</code>, or <code>cdn.islamic.network</code>). No personal identifiers are sent with those audio requests.
+      Al-Ehsan works 100% offline for all reading, study, Azkar, Salat timings, Qibla, and Masaail. External network requests occur only when you explicitly invoke an optional online feature:
     </p>
+    <ul>
+      <li><strong>Online Qur'an Audio Reciters:</strong> Only if you tap Play on a streaming reciter will the app request audio files directly from public Qur'an audio mirrors (<code>everyayah.com</code>, <code>www.everyayah.com</code>, <code>verses.quran.foundation</code>, <code>cdn.islamic.network</code>, <code>mirrors.quranicaudio.com</code>, <code>audios.quranwbw.com</code>, <code>verses.quran.com</code>, or <code>al-ehsan-live.pages.dev</code>). No personal identifiers are sent with those audio requests.</li>
+      <li><strong>Nearby Masjids Finder:</strong> Only if you explicitly search for nearby masjids will the app send your chosen area coordinates to the public OpenStreetMap Overpass API (<code>overpass-api.de</code>) to display nearby masjid locations.</li>
+      <li><strong>Optional Noorani Qaida Video Lessons:</strong> Only if you explicitly open a video lesson inside Noorani Qaida will embedded YouTube instructional videos (<code>youtube.com</code>, <code>youtube-nocookie.com</code>, and thumbnails from <code>i.ytimg.com</code>) load on demand.</li>
+    </ul>
 
     <h2>5. Contact &amp; Feedback</h2>
     <p>

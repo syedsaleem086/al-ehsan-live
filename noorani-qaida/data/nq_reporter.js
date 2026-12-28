@@ -79,7 +79,10 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: max(10px, env(safe-area-inset-top, 10px)) max(10px, env(safe-area-inset-right, 10px)) max(10px, env(safe-area-inset-bottom, 10px)) max(10px, env(safe-area-inset-left, 10px));
+        padding-top: calc(10px + env(safe-area-inset-top, 0px));
+        padding-right: calc(10px + env(safe-area-inset-right, 0px));
+        padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        padding-left: calc(10px + env(safe-area-inset-left, 0px));
         box-sizing: border-box;
       }
       .def-backdrop[hidden] { display: none !important; }
@@ -89,9 +92,10 @@
         --def-border: var(--border, var(--theme-card-border, rgba(15, 23, 42, 0.16)));
         --def-text: var(--text, var(--theme-text, #0f172a));
         --def-muted: var(--muted, var(--theme-text-muted, #475569));
-        --def-accent: var(--accent, var(--theme-accent, #0044cb));
+        --def-accent: var(--accent, var(--theme-accent, #744a04));
         width: 100%;
         max-width: 580px;
+        max-height: 92vh;
         max-height: 92dvh;
         background: var(--def-bg);
         color: var(--def-text);
@@ -114,8 +118,24 @@
       }
       .def-modal.is-expanded {
         max-width: 96vw;
+        max-height: 96vh;
         max-height: 96dvh;
+        height: 96vh;
         height: 96dvh;
+      }
+      .def-modal[dir="rtl"] .def-title,
+      .def-modal[dir="rtl"] .def-mode-btn,
+      .def-modal[dir="rtl"] .def-hint,
+      .def-modal[dir="rtl"] .def-tool-btn span,
+      .def-modal[dir="rtl"] .def-cat,
+      .def-modal[dir="rtl"] .def-textarea,
+      .def-modal[dir="rtl"] .def-send-cta span,
+      .def-modal[dir="rtl"] .def-util-btn span,
+      .def-modal[dir="rtl"] .def-ready-banner,
+      .def-modal[dir="rtl"] .def-diag summary {
+        font-family: 'Jameel Noori Nastaleeq', serif !important;
+        font-weight: 400 !important;
+        line-height: 1.9 !important;
       }
       .def-head {
         display: flex;
@@ -811,8 +831,13 @@
   }
 
   async function getInlinedStylesheetText() {
-    const useJameel = document.documentElement.getAttribute('data-ur-font') === 'jameel';
-    const cacheKey = useJameel ? 'jameel' : 'default';
+    const hEl = document.documentElement;
+    const useJameel = hEl.getAttribute('data-ur-font') === 'jameel' || hEl.getAttribute('data-lang') === 'ur' || hEl.dir === 'rtl';
+    const sheetSig = (document.styleSheets ? document.styleSheets.length : 0) + ':' +
+      (document.getElementById('ae-dsm-styles') ? 'd' : '') +
+      (document.getElementById('ae-mz-styles') ? 'm' : '') +
+      (document.getElementById('ae-quran-styles') ? 'q' : '');
+    const cacheKey = (useJameel ? 'jameel' : 'default') + '|' + sheetSig;
     if (_cssBaseCache && _cssBaseCache.key === cacheKey) return _cssBaseCache;
 
     const parts = [];
@@ -2350,7 +2375,7 @@
       }
     }
 
-    function close() {
+    function close(opts) {
       const wasOpen = !!st.open;
       const wasExpanded = !!(st.open && st.expanded);
       st.openToken++;
@@ -2369,7 +2394,7 @@
         try { st.openerEl.focus(); } catch (e) { /* ignore */ }
       }
       st.openerEl = null;
-      if (wasOpen && global.NQ && typeof global.NQ.popHistoryStep === 'function') {
+      if (wasOpen && !(opts && opts.silentHistory) && global.NQ && typeof global.NQ.popHistoryStep === 'function') {
         try { global.NQ.popHistoryStep(wasExpanded ? 2 : 1); } catch (_) {}
       }
     }
@@ -2378,6 +2403,7 @@
       open,
       close,
       requestClose: close,
+      handleBack: (fromPopState) => close({ silentHistory: !!fromPopState }),
       isOpen: () => !!(st.open || st.opening),
       isExpanded: () => !!(st.open && st.expanded),
       collapse: () => setExpanded(false),
@@ -2440,7 +2466,7 @@
       }
     }
     return {
-      version: '3.3.0',
+      version: '3.3.3',
       tab: tab,
       locationLabel: loc,
       extraLines: extra,
@@ -2464,7 +2490,7 @@
     appId: 'nq',
     appName: 'Noorani Qaida',
     appNameUr: 'مکمل نورانی قاعدہ',
-    appVersion: function () { return '3.3.0'; },
+    appVersion: function () { return '3.3.3'; },
     supportEmail: 'jamiasupport1@gmail.com',
     orgName: 'Jamia Abi Hurairah',
     orgNameUr: 'جامعہ ابی ہریرہ',

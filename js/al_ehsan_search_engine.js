@@ -2187,6 +2187,7 @@
     }
 
     function pauseAllPlayingAudioForMic() {
+        try { if (global.AE && typeof global.AE.stopQuranAudio === 'function') global.AE.stopQuranAudio(false); } catch (_) { }
         try { if (global.AE && typeof global.AE.stopAudio === 'function') global.AE.stopAudio(); } catch (_) { }
         try {
             document.querySelectorAll('audio').forEach((a) => {

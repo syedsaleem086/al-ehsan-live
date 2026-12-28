@@ -528,7 +528,7 @@
     var src = '';
     if (idx) {
       var keyTakbir = normAudioKey('اَللّٰهُ أَكْبَرُ');
-      var keyAdhan = normAudioKey('اَللّٰهُ أَكْبَرُ ۝ اَللّٰهُ أَكْبَرُ ۝ اَللّٰهُ أَكْبَرُ ۝ اَللّٰهُ أَكْبَرُ ۝ أَشْهَدُ أَنْ لَّا إِلٰهَ إِلَّا اللّٰهُ ۝ أَشْهَدُ أَنْ لَّا إِلٰهَ إِلَّا اللّٰهُ ۝ أَشْهَدُ أَنَّ مُحَمَّدًا رَّسُوْلُ اللّٰهِ ۝ أَشْهَدُ أَنَّ مُحَمَّدًا رَّسُوْلُ اللّٰهِ ۝ حَيَّ عَلَى الصَّلَاةِ ۝ حَيَّ عَلَى الصَّلَاةِ ۝ حَيَّ عَلَى الْفَلَاحِ ۝ حَيَّ عَلَى الْفَلَاحِ ۝ اَللّٰهُ أَكْبَرُ ۝ اَللّٰهُ أَكْبَرُ ۝ لَا إِلٰهَ إِلَّا اللّٰهُ');
+      var keyAdhan = normAudioKey('اَللّٰهُ أَكْبَرُ ۝ اَللّٰهُ أَكْبَرُ ۝ اَللّٰهُ أَكْبَرُ ۝ اَللّٰهُ أَكْبَرُ ۝ أَشْهَدُ أَنْ لَّاۤ إِلٰهَ إِلَّا اللّٰهُ ۝ أَشْهَدُ أَنْ لَّاۤ إِلٰهَ إِلَّا اللّٰهُ ۝ أَشْهَدُ أَنَّ مُحَمَّدًا رَّسُوْلُ اللّٰهِ ۝ أَشْهَدُ أَنَّ مُحَمَّدًا رَّسُوْلُ اللّٰهِ ۝ حَيَّ عَلَى الصَّلَاةِ ۝ حَيَّ عَلَى الصَّلَاةِ ۝ حَيَّ عَلَى الْفَلَاحِ ۝ حَيَّ عَلَى الْفَلَاحِ ۝ اَللّٰهُ أَكْبَرُ ۝ اَللّٰهُ أَكْبَرُ ۝ لَاۤ إِلٰهَ إِلَّا اللّٰهُ');
       var hash = (preferFullAdhan && idx.norm[keyAdhan]) || idx.norm[keyTakbir] || '';
       if (hash) src = 'audio/taleem/' + hash + '.mp3';
     }
@@ -775,6 +775,8 @@
       '.dsm-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }',
       '.dsm-chips-scroll { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }',
       '.dsm-chips-scroll::-webkit-scrollbar { display: none; }',
+      '#dsm-dua-chips { gap: 6px; margin-bottom: 12px; }',
+      '#dsm-dua-chips .dsm-chip { min-height: 40px; padding: 6px 11px; font-size: 0.81rem; }',
       '.dsm-chip { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--dsm-border); background: var(--dsm-surface); color: var(--dsm-text); font-size: 0.86rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s, border-color 0.15s, color 0.15s; max-width: 100%; flex-shrink: 0; }',
       '.dsm-chip.is-active { background: var(--dsm-emerald); border-color: var(--dsm-emerald); color: #ffffff; }',
       /* Signature 6-Tile Sanctuary Grid */
@@ -922,6 +924,7 @@
       '.dsm-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 4px; background: var(--dsm-surface-2); border-radius: 14px; border: 1px solid var(--dsm-border); }',
       '.dsm-seg-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }',
       '.dsm-seg button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--dsm-muted); font-weight: 700; cursor: pointer; font-size: 0.85rem; }',
+      '.dsm-seg-3 button { white-space: nowrap; font-size: 0.82rem; padding: 0 6px; }',
       '.dsm-seg button.is-active { background: var(--dsm-emerald); color: #ffffff; }',
       '.dsm-iqamah-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0 10px; }',
       /* Senior mode safe adjustments */
@@ -1361,7 +1364,7 @@
       tags: 'travel safar family companion protection hardship departure',
       titleEn: 'Seeking Protection for Family & Journey Ease',
       titleUr: 'سفر میں ہمراہی، اہلِ خانہ اور مشقت سے پناہ کی دعا',
-      ar: 'اَللّٰهُمَّ أَنْتَ الصَّاحِبُ فِي السَّفَرِ وَالْخَلِيْفَةُ فِي الْأَهْلِ، اَللّٰهُمَّ إِنِّيْۤ أَعُوْذُ بِكَ مِنْ وَّعْثَآءِ السَّفَرِ وَكَآبَةِ الْمَنْظَرِ وَسُوْٓءِ الْمُنْقَلَبِ فِي الْمَالِ وَالْأَهْلِ',
+      ar: 'اَللّٰهُمَّ أَنْتَ الصَّاحِبُ فِي السَّفَرِ وَالْخَلِيْفَةُ فِي الْأَهْلِ، اَللّٰهُمَّ إِنِّيْۤ أَعُوْذُ بِكَ مِنْ وَّعْثَآءِ السَّفَرِ وَكَاٰبَةِ الْمَنْظَرِ وَسُوْٓءِ الْمُنْقَلَبِ فِي الْمَالِ وَالْأَهْلِ',
       tr: "Allahumma Antas-sahibu fis-safari wal-khalifatu fil-ahl. Allahumma inni a'udhu bika min wa'tha'is-safari wa ka'abatil-manzari wa su'il-munqalabi fil-mali wal-ahl.",
       en: 'O Allah, You are the Companion on the journey and the Guardian over the family. O Allah, I seek refuge in You from the hardships of travel, gloomy sights, and finding an evil change in wealth or family upon return.',
       ur: 'اے اللہ! تو ہی سفر میں رفیق اور گھر والوں کا نگہبان ہے۔ اے اللہ! میں سفر کی مشقت، تکلیف دہ منظر اور مال و اہلِ خانہ میں بری حالت پر لوٹنے سے تیری پناہ مانگتا ہوں۔',
@@ -1909,7 +1912,7 @@
     shellHtml += '<input id="dsm-dua-q" data-dua-search="1" class="dsm-search-input" type="search" value="" placeholder="' + esc(tr('Need a dua? (Travel, Anxiety, Sleep...)', 'دعا تلاش کریں (سفر، پریشانی، نیند...)')) + '" aria-label="' + esc(tr('Search Masnoon Duas', 'مسنون دعائیں تلاش کریں')) + '">';
     shellHtml += '<button type="button" id="dsm-dua-clear" class="dsm-clear-btn" aria-label="' + esc(tr('Clear search', 'تلاش صاف کریں')) + '" hidden>✕</button>';
     shellHtml += '</div>';
-    shellHtml += '<div id="dsm-dua-chips" class="dsm-chips" role="group" aria-label="' + esc(tr('Filter by need', 'ضرورت کے مطابق')) + '"></div>';
+    shellHtml += '<div id="dsm-dua-chips" class="dsm-chips dsm-chips-scroll" role="group" aria-label="' + esc(tr('Filter by need', 'ضرورت کے مطابق')) + '"></div>';
     shellHtml += '<div id="dsm-dua-results"></div>';
 
     // Signature 6-Tile Sanctuary Grid (2x3 centered)
@@ -1990,9 +1993,12 @@
     updateChips();
     updateResults();
 
+    var disposed = false;
+    addCleanup(function () { disposed = true; });
+
     // Preload all 11 bundled offline Dua topics immediately so Hub badges & search cover 160+ Duas
     preloadAllDuaTopics().then(function () {
-      if (document.body.contains(root)) {
+      if (!disposed && document.body.contains(root)) {
         updateBadges();
         if (query || activeChip) updateResults();
       }
@@ -2141,23 +2147,25 @@
     }
     syncJumpIndex();
 
+    var disposed = false;
     // Subscribe to ae:audio-change so Play/Stop ALWAYS resets cleanly when audio finishes or errors
     var onAudioChange = function (ev) {
       var detail = ev && ev.detail ? ev.detail : (AE && AE.audioState ? AE.audioState : null);
       if (detail && !detail.playing && _audioPlayingId !== null) {
         _audioPlayingId = null;
-        if (document.body.contains(root)) draw();
+        if (!disposed && document.body.contains(root)) draw();
       }
     };
     document.addEventListener('ae:audio-change', onAudioChange);
     addCleanup(function () {
+      disposed = true;
       document.removeEventListener('ae:audio-change', onAudioChange);
       stopAnyAudio();
     });
 
     // Ensure Qari audio map + topic Duas are loaded
     preloadAllDuaTopics().then(function () {
-      if (document.body.contains(root)) {
+      if (!disposed && document.body.contains(root)) {
         syncJumpIndex();
         draw();
       }
@@ -2320,7 +2328,7 @@
         var cpBtn = root.querySelector('#dsm-dua-copy');
         if (cpBtn) cpBtn.addEventListener('click', function () {
           haptic(10);
-          var out = [dua.titleEn, dua.ar, dua.tr, dua.en, dua.ur, dua.source].filter(Boolean).join('\n\n');
+          var out = [tr(dua.titleEn, dua.titleUr), dua.ar, dua.tr, dua.en, dua.ur, localizeSource(dua.source)].filter(Boolean).join('\n\n');
           copyPlain(out, tr('Dua copied (PUA-free)', 'دعا کاپی ہو گئی'));
         });
         var prevBtn = root.querySelector('#dsm-dua-prev');
@@ -3281,7 +3289,7 @@
       html += '<div class="dsm-seg dsm-seg-3 dsm-timings-tabs" style="margin-bottom:12px;">';
       html += '<button type="button" data-sl-tab="today" class="' + (activeTab === 'today' ? 'is-active' : '') + '">' + esc(tr('Today', 'آج')) + '</button>';
       html += '<button type="button" data-sl-tab="7d" class="' + (activeTab === '7d' ? 'is-active' : '') + '">' + esc(tr('7 Days', '۷ دن')) + '</button>';
-      html += '<button type="button" data-sl-tab="30d" class="' + (activeTab === '30d' ? 'is-active' : '') + '">' + esc(tr('30-Day / Ramadan', '۳۰ دن / رمضان')) + '</button>';
+      html += '<button type="button" data-sl-tab="30d" class="' + (activeTab === '30d' ? 'is-active' : '') + '">' + esc(tr('30-Day', '۳۰ دن')) + '</button>';
       html += '</div>';
 
       if (activeTab !== 'today') {
@@ -3364,7 +3372,8 @@
       return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
     }
 
-    if (!inf.depDate) inf.depDate = getDefaultDateStr();
+    var todayISO = getDefaultDateStr();
+    if (!inf.depDate || inf.depDate < todayISO) inf.depDate = todayISO;
     if (!inf.depTime) inf.depTime = getDefaultTimeStr();
 
     var pickingField = null; // 'from' | 'to' | null
@@ -3372,8 +3381,10 @@
     var progressFrac = 0.5;
     var showFiqh = false;
     var flightMapInst = null;
+    var disposed = false;
 
     addCleanup(function () {
+      disposed = true;
       if (flightMapInst && typeof flightMapInst.destroy === 'function') {
         try { flightMapInst.destroy(); } catch (_) {}
       }
@@ -3437,7 +3448,7 @@
 
     // Ensure MyQuranFlightMap script is loaded
     ensureFlightMap().then(function (lib) {
-      if (lib && document.body.contains(root) && !flightMapInst) draw();
+      if (!disposed && lib && document.body.contains(root) && !flightMapInst) draw();
     });
 
     function draw() {
@@ -3910,6 +3921,7 @@
     var rafId = 0;
     var watchdogId = 0;
     var sensorPaused = false;
+    var disposed = false;
     var reducedMotion = Boolean(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     function clearWatchdog() {
@@ -4048,7 +4060,7 @@
     }
 
     function onAbsOrient(ev) {
-      if (simMode || sensorPaused) return;
+      if (disposed || simMode || sensorPaused || (root && root.dataset && root.dataset.route && root.dataset.route !== 'salat-qibla')) return;
       if (lockedSource && lockedSource !== 'abs') return;
       if (!ev || ev.absolute === false || typeof ev.alpha !== 'number' || !isFinite(ev.alpha)) return;
       lockToSource('abs');
@@ -4061,7 +4073,7 @@
     }
 
     function onRelativeOrient(ev) {
-      if (simMode || sensorPaused || !ev) return;
+      if (disposed || simMode || sensorPaused || !ev || (root && root.dataset && root.dataset.route && root.dataset.route !== 'salat-qibla')) return;
       // iOS WebKit compass path
       if (typeof ev.webkitCompassHeading === 'number' && isFinite(ev.webkitCompassHeading)) {
         // Reject iOS invalid sentinel (< 0, e.g. -1)
@@ -4112,6 +4124,8 @@
 
     function attachSensors() {
       detachSensors();
+      if (disposed) return;
+      if (root && root.dataset && root.dataset.route && root.dataset.route !== 'salat-qibla') return;
       if (global.isSecureContext === false) {
         sensorWarning = tr('HTTPS required for live compass · Use Simulator or Sun/Shadow', 'لائیو کمپاس کے لیے HTTPS درکار ہے · سمیلیٹر یا سایہ استعمال کریں');
         updateDialDom(false);
@@ -4123,6 +4137,7 @@
       }
       watchdogId = setTimeout(function () {
         watchdogId = 0;
+        if (disposed) return;
         if (!sensorLive && !simMode && !sensorWarning) {
           sensorWarning = tr('No compass sensor detected · Use Simulator or Sun/Shadow', 'کمپاس سینسر دستیاب نہیں · سمیلیٹر یا سورج/سایہ استعمال کریں');
           updateDialDom(false);
@@ -4130,25 +4145,71 @@
       }, 4500);
     }
 
-    var needsIosPerm = typeof global.DeviceOrientationEvent !== 'undefined' &&
+    var hasIosPermApi = typeof global.DeviceOrientationEvent !== 'undefined' &&
       typeof global.DeviceOrientationEvent.requestPermission === 'function';
-    if (!needsIosPerm) {
-      attachSensors();
+    var iosPermRequested = false;
+
+    function tryIosAutoPermission() {
+      if (disposed || !hasIosPermApi || sensorLive || iosPermRequested) return;
+      iosPermRequested = true;
+      try {
+        var res = global.DeviceOrientationEvent.requestPermission();
+        if (res && typeof res.then === 'function') {
+          res.then(function (r) {
+            if (disposed) return;
+            if (r === 'granted') {
+              hasIosPermApi = false;
+              attachSensors();
+            } else {
+              iosPermRequested = false;
+            }
+          }).catch(function () {
+            iosPermRequested = false;
+          });
+        }
+      } catch (_) {
+        iosPermRequested = false;
+      }
+    }
+
+    // Always start compass sensors automatically ONLY while on salat-qibla (no "Enable Compass" button)
+    attachSensors();
+    if (hasIosPermApi) {
+      tryIosAutoPermission();
     }
 
     function onVisibilityChange() {
+      if (disposed) return;
       if (document.hidden) {
         sensorPaused = true;
         detachSensors();
       } else {
         sensorPaused = false;
-        if (!needsIosPerm && !simMode) attachSensors();
+        if (!simMode) attachSensors();
       }
     }
+    function onRouteChange(ev) {
+      var rName = ev && ev.detail ? ev.detail.route : '';
+      if (rName && rName !== 'salat-qibla') {
+        disposed = true;
+        detachSensors();
+      }
+    }
+    function onFirstGesturePerm() {
+      if (disposed || !hasIosPermApi || sensorLive || simMode) return;
+      tryIosAutoPermission();
+    }
     document.addEventListener('visibilitychange', onVisibilityChange);
+    document.addEventListener('ae:route', onRouteChange);
+    root.addEventListener('pointerdown', onFirstGesturePerm, { passive: true });
+    root.addEventListener('touchstart', onFirstGesturePerm, { passive: true });
     addCleanup(function () {
+      disposed = true;
       detachSensors();
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      document.removeEventListener('ae:route', onRouteChange);
+      root.removeEventListener('pointerdown', onFirstGesturePerm);
+      root.removeEventListener('touchstart', onFirstGesturePerm);
     });
 
     var QIBLA_TOLERANCE_DEG = 15;
@@ -4519,8 +4580,6 @@
           sensorEl.textContent = sensorWarning;
         } else if (sensorLive) {
           sensorEl.textContent = tr('Live Magnetometer Active ✓', 'لائیو کمپاس سینسر فعال ✓');
-        } else if (needsIosPerm) {
-          sensorEl.textContent = tr('Tap "Enable Compass Sensor" to activate live heading', 'لائیو کمپاس کے لیے "سینسر آن کریں" دبائیں');
         } else {
           sensorEl.textContent = tr('Static Preview · Use Calibrate / Test Dial or open on phone', 'ساکن پیش نظارہ · کیلیبریشن / سمیلیٹر استعمال کریں یا فون پر کھولیں');
         }
@@ -4562,9 +4621,9 @@
         var resBtn = bEl.querySelector('#dsm-sim-resume');
         if (resBtn) resBtn.addEventListener('click', function () {
           simMode = false;
-          if (!needsIosPerm) attachSensors();
+          attachSensors();
           updateDialDom(false);
-          closeSheet();
+          if (AE && typeof AE.closeSheet === 'function') AE.closeSheet();
         });
       });
     }
@@ -4702,9 +4761,6 @@
 
     html += '<div class="dsm-row" style="flex-wrap:wrap;">';
     html += '<button type="button" class="dsm-btn dsm-btn-primary" id="dsm-qibla-calib" style="flex:1;min-width:160px;">' + esc(tr('Calibrate / Test Dial', 'کیلیبریشن / سمیلیٹر')) + '</button>';
-    if (needsIosPerm) {
-      html += '<button type="button" class="dsm-btn" id="dsm-qibla-perm" style="flex:1;min-width:140px;">' + esc(tr('Enable Compass Sensor', 'سینسر آن کریں')) + '</button>';
-    }
     html += '</div>';
     html += '</div>'; // end .dsm-qibla-info-col
     html += '</div>'; // end .dsm-qibla-deck
@@ -4769,24 +4825,6 @@
 
     var calBtn = root.querySelector('#dsm-qibla-calib');
     if (calBtn) calBtn.addEventListener('click', function () { haptic(10); openCalibrationSheet(); });
-    var permBtn = root.querySelector('#dsm-qibla-perm');
-    if (permBtn) permBtn.addEventListener('click', function () {
-      global.DeviceOrientationEvent.requestPermission().then(function (r) {
-        if (r === 'granted') {
-          permBtn.hidden = true;
-          needsIosPerm = false;
-          attachSensors();
-          toast(tr('Compass sensor enabled', 'کمپاس سینسر فعال ہو گیا'));
-        } else {
-          sensorWarning = tr('Compass permission denied · Use Simulator or Sun/Shadow', 'کمپاس اجازت مسترد · سمیلیٹر یا سایہ استعمال کریں');
-          updateDialDom(false);
-          toast(tr('Sensor permission denied', 'اجازت مسترد'));
-        }
-      }).catch(function () {
-        sensorWarning = tr('Compass sensor could not start · Use Simulator', 'کمپاس شروع نہ ہو سکا · سمیلیٹر استعمال کریں');
-        updateDialDom(false);
-      });
-    });
 
     return function () { runCleanups(); };
   }
@@ -4806,6 +4844,12 @@
     var osmLoading = false;
     var osmError = '';
     var osmResults = [];
+    var disposed = false;
+    var activeCtrl = null;
+    addCleanup(function () {
+      disposed = true;
+      if (activeCtrl) { try { activeCtrl.abort(); } catch (_) {} activeCtrl = null; }
+    });
 
     function haversineKm(lat1, lon1, lat2, lon2) {
       var R = 6371, rad = Math.PI / 180;
@@ -4821,6 +4865,7 @@
       draw();
       var q = '[out:json][timeout:10];(node["amenity"="place_of_worship"]["religion"="muslim"](around:6000,' + lat + ',' + lon + ');way["amenity"="place_of_worship"]["religion"="muslim"](around:6000,' + lat + ',' + lon + '););out center 20;';
       var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      activeCtrl = ctrl;
       var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 8500) : null;
       fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q), ctrl ? { signal: ctrl.signal } : {})
         .then(function (r) {
@@ -4831,6 +4876,8 @@
         })
         .then(function (json) {
           if (timer) clearTimeout(timer);
+          if (activeCtrl === ctrl) activeCtrl = null;
+          if (disposed) return;
           var els = (json && Array.isArray(json.elements)) ? json.elements : [];
           var seen = {};
           osmResults = els.map(function (el) {
@@ -4850,13 +4897,15 @@
           if (!osmResults.length) {
             osmError = tr('No Masjids mapped in OpenStreetMap within 6 km. Use Maps or add your local Masjid below.', '۶ کلومیٹر میں کوئی مسجد نہیں ملی۔ گوگل میپس استعمال کریں یا نیچے خود شامل کریں۔');
           }
-          if (document.body.contains(root)) draw();
+          if (!disposed && document.body.contains(root)) draw();
         })
         .catch(function () {
           if (timer) clearTimeout(timer);
+          if (activeCtrl === ctrl) activeCtrl = null;
+          if (disposed) return;
           osmLoading = false;
           osmError = tr('Offline or OSM busy. Open Google Maps above or manage your saved offline Masjids below.', 'آف لائن ہونے کی وجہ سے لائیو تلاش ممکن نہیں۔ نقشہ کھولیں یا نیچے محفوظ مساجد دیکھیں۔');
-          if (document.body.contains(root)) draw();
+          if (!disposed && document.body.contains(root)) draw();
         });
     }
 
@@ -5493,6 +5542,8 @@
         PRAYERS_6.forEach(function (pk) { qz[pk] = netDays; });
         qz.totalInitial = netDays * 6;
         qz.loggedDays = 0;
+        qz.manualCompleted = { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0, witr: 0 };
+        qz.history = [];
         qz.femaleExemptionDays = ex;
         saveState();
         showSetup = false;
@@ -5536,12 +5587,24 @@
       root.querySelectorAll('[data-qz-undo]').forEach(function (b) {
         b.addEventListener('click', function () {
           var pk = b.getAttribute('data-qz-undo');
-          if (qz.manualCompleted && qz.manualCompleted[pk] > 0 && qz[pk] === 0 && qz.totalInitial === 0) {
+          var sumRem = PRAYERS_6.reduce(function (s, k) { return s + (qz[k] || 0); }, 0);
+          var maxPerPrayer = qz.totalInitial > 0 ? Math.ceil(qz.totalInitial / 6) : 0;
+          var undone = false;
+          if (qz.manualCompleted && qz.manualCompleted[pk] > 0) {
             qz.manualCompleted[pk]--;
-          } else {
+            undone = true;
+          } else if (qz.totalInitial > 0 && sumRem < qz.totalInitial && (qz[pk] || 0) < maxPerPrayer) {
             qz[pk] = (qz[pk] || 0) + 1;
-            var sumRem = PRAYERS_6.reduce(function (s, k) { return s + (qz[k] || 0); }, 0);
-            if (qz.totalInitial < sumRem) qz.totalInitial = sumRem;
+            undone = true;
+          }
+          if (!undone) {
+            toast(tr('Nothing to undo for ' + prayerLabel(pk), prayerLabel(pk) + ' کے لیے واپس کرنے کا اندراج نہیں'));
+            return;
+          }
+          if (Array.isArray(qz.history) && qz.history.length) {
+            var lblEn = 'Prayed 1 Qaza ' + PRAYER_LABELS[pk].en;
+            var hIdx = qz.history.findIndex(function (e) { return e && e.en === lblEn; });
+            if (hIdx !== -1) qz.history.splice(hIdx, 1);
           }
           saveState();
           haptic(10);
@@ -5824,15 +5887,18 @@
     MASAAIL_CATEGORIES.forEach(function (c) { counts[c.id] = 0; });
     allItems.forEach(function (it) { if (counts[it.cat] !== undefined) counts[it.cat]++; });
 
+    var disposed = false;
+    addCleanup(function () { disposed = true; });
+
     ensureTaleemGuides().then(function () {
-      if (document.body.contains(root) && refTab) updateRefPanel();
+      if (!disposed && document.body.contains(root) && refTab) updateRefPanel();
     });
 
     // Mount static shell once so #dsm-ms-q NEVER loses focus on Android WebView IME
     var shellHtml = '<div class="dsm-wrap">';
     shellHtml += '<div class="dsm-search-box">';
     shellHtml += '<span style="color:var(--dsm-muted);display:inline-flex">' + ICONS.search + '</span>';
-    shellHtml += '<input id="dsm-ms-q" data-ms-search="1" class="dsm-search-input" type="search" value="" placeholder="' + esc(tr('Search rulings, Wudu, Salah, Hajj, Nikah, Riba...', 'مسائل تلاش کریں (وضو، نماز، حج، نکاح، سود...)')) + '" aria-label="' + esc(tr('Search Hanafi Masaail', 'مسائل تلاش کریں')) + '">';
+    shellHtml += '<input id="dsm-ms-q" data-ms-search="1" class="dsm-search-input" type="search" value="" placeholder="' + esc(tr('Search rulings, Wudu, Salah, Hajj...', 'مسائل تلاش کریں (وضو، نماز، حج، نکاح...)')) + '" aria-label="' + esc(tr('Search Hanafi Masaail', 'مسائل تلاش کریں')) + '">';
     shellHtml += '<button type="button" id="dsm-ms-clear" class="dsm-clear-btn" aria-label="' + esc(tr('Clear', 'صاف کریں')) + '" hidden>✕</button>';
     shellHtml += '</div>';
     shellHtml += '<div id="dsm-ms-results"></div>';
@@ -5931,13 +5997,13 @@
     if (ladderBtn) ladderBtn.addEventListener('click', function () {
       haptic(8);
       refTab = refTab === 'ladder' ? '' : 'ladder';
-      ensureTaleemGuides().then(updateRefPanel);
+      ensureTaleemGuides().then(function () { if (!disposed && document.body.contains(root)) updateRefPanel(); });
       updateRefPanel();
     });
     if (glossBtn) glossBtn.addEventListener('click', function () {
       haptic(8);
       refTab = refTab === 'glossary' ? '' : 'glossary';
-      ensureTaleemGuides().then(updateRefPanel);
+      ensureTaleemGuides().then(function () { if (!disposed && document.body.contains(root)) updateRefPanel(); });
       updateRefPanel();
     });
 
@@ -6049,20 +6115,23 @@
     var romanOpen = {};    // cardId -> bool
     var sunnahStage = 'all';
 
+    var disposed = false;
+
     // Load TALEEM_GUIDES + TALEEM_AUDIO_MAP for Illustrated Visual Steps, Footnotes & Qari Audio
     Promise.all([ensureTaleemGuides(), ensureTaleemAudioMap()]).then(function () {
-      if (document.body.contains(root)) draw();
+      if (!disposed && document.body.contains(root)) draw();
     });
 
     var onAudioChange = function (ev) {
       var detail = ev && ev.detail ? ev.detail : (AE && AE.audioState ? AE.audioState : null);
       if (detail && !detail.playing && _audioPlayingId !== null) {
         _audioPlayingId = null;
-        if (document.body.contains(root)) draw();
+        if (!disposed && document.body.contains(root)) draw();
       }
     };
     document.addEventListener('ae:audio-change', onAudioChange);
     addCleanup(function () {
+      disposed = true;
       document.removeEventListener('ae:audio-change', onAudioChange);
       stopAnyAudio();
     });
@@ -6426,6 +6495,7 @@
         b.addEventListener('click', function () {
           haptic(8);
           partFilter = parseInt(b.getAttribute('data-part'), 10) || 0;
+          chapterFilter = '';
           pageLimit = 30;
           draw();
         });

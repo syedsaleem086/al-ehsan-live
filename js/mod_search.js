@@ -678,7 +678,7 @@
   ];
 
   function searchAlEhsanDomains(AE, rawQuery) {
-    var out = { topics: [], duas: [], masaail: [], zikr: [], qaida: [] };
+    var out = { topics: [], duas: [], masaail: [], zikr: [], qaida: [], bayanaat: [] };
     var q = String(rawQuery || '').trim();
     if (!q || q.length < 2) return out;
     var stripEm = function (s) { return String(s || '').replace(/\u2014/g, ' - '); };
@@ -917,6 +917,36 @@
     out.qaida.sort(function (a, b) { return b.score - a.score; });
     out.qaida = out.qaida.slice(0, 18);
 
+    // 6. Bayanaat (Peer Talha Qasmi Naqshbandi Official catalog)
+    if (global.AEBayanaat && typeof global.AEBayanaat.searchCatalog === 'function') {
+      var bayRes = global.AEBayanaat.searchCatalog(q);
+      for (var bp = 0; bp < bayRes.playlists.length && out.bayanaat.length < 4; bp++) {
+        var pl = bayRes.playlists[bp];
+        out.bayanaat.push({
+          score: 88,
+          badge: AE.t('Playlist · ' + pl.vids.length, 'پلے لسٹ · ' + pl.vids.length),
+          title: stripEm(pl.t),
+          titleUr: stripEm(pl.t),
+          sub: AE.t('Peer Talha Qasmi Naqshbandi Official', 'پیر طلحہ قاسمی نقشبندی آفیشل'),
+          route: 'bayanaat',
+          params: { tab: 'playlists', playlist: pl.id }
+        });
+      }
+      for (var bi = 0; bi < bayRes.items.length && out.bayanaat.length < 18; bi++) {
+        var bit = bayRes.items[bi];
+        var kindLbl = bit.k === 's' ? AE.t('Short', 'شارٹ') : (bit.k === 'l' ? AE.t('Live Majlis', 'لائیو مجلس') : AE.t('Bayan', 'بیان'));
+        out.bayanaat.push({
+          score: 80 - bi,
+          badge: kindLbl,
+          title: stripEm(bit.t),
+          titleUr: stripEm(bit.t),
+          sub: stripEm([bit.vs ? bit.vs + ' views' : '', bit.p].filter(Boolean).join(' · ')),
+          route: bit.k === 's' ? 'bayanaat-shorts' : 'bayanaat-watch',
+          params: { id: bit.id }
+        });
+      }
+    }
+
     return out;
   }
 
@@ -945,9 +975,10 @@
       var mounted = true;
       var debounceTimer = null;
       var recentSaveTimer = null;
+      var coldLoadTimer = null;
       var searchReqSeq = 0;
-      var queryHistPushed = false;
-      var initialQueryAtMount = initialQuery.trim();
+      var queryHistPushed = Boolean(params && params._qHist);
+      var initialQueryAtMount = queryHistPushed ? '' : initialQuery.trim();
       var activePlayVk = '';
 
       var state = {
@@ -967,7 +998,7 @@
         matchedSurahs: [],
         navPillsCount: 0,
         refMatch: null,
-        domains: { topics: [], duas: [], masaail: [], zikr: [], qaida: [] }
+        domains: { topics: [], duas: [], masaail: [], zikr: [], qaida: [], bayanaat: [] }
       };
 
       var popularQueries = [
@@ -1050,6 +1081,7 @@
           '<div id="ae-search-duas" hidden></div>' +
           '<div id="ae-search-masaail" hidden></div>' +
           '<div id="ae-search-zikr" hidden></div>' +
+          '<div id="ae-search-bayanaat" hidden></div>' +
 
           '<div id="ae-search-empty" class="ae-search-empty">' +
             '<span class="material-symbols-rounded" aria-hidden="true" style="font-size:44px;color:var(--accent);">manage_search</span>' +
@@ -1097,10 +1129,29 @@
       var duasEl = document.getElementById('ae-search-duas');
       var masaailEl = document.getElementById('ae-search-masaail');
       var zikrEl = document.getElementById('ae-search-zikr');
+      var bayanaatEl = document.getElementById('ae-search-bayanaat');
       var emptyEl = document.getElementById('ae-search-empty');
       var recentBoxEl = document.getElementById('ae-recent-box');
       var ayahResultsEl = document.getElementById('ae-ayah-results');
       var loadMoreEl = document.getElementById('ae-load-more');
+
+      function persistNavQuery(q) {
+        var top = (AE.navStack && AE.navStack.length) ? AE.navStack[AE.navStack.length - 1] : null;
+        if (!top || top.route !== 'search') return;
+        if (!top.params || typeof top.params !== 'object') top.params = {};
+        if (q) top.params.q = q;
+        else delete top.params.q;
+        if (queryHistPushed) top.params._qHist = 1;
+        else delete top.params._qHist;
+      }
+
+      function releaseQueryHistoryForNav() {
+        if (queryHistPushed) {
+          queryHistPushed = false;
+          persistNavQuery(inputEl ? inputEl.value.trim() : state.rawQuery);
+          AE.popHistoryStep(1);
+        }
+      }
 
       function syncQueryHistory(q) {
         if (q) {
@@ -1115,6 +1166,7 @@
             AE.popHistoryStep(1);
           }
         }
+        persistNavQuery(q);
       }
 
       AE.registerBackHandler(function (fromPopState) {
@@ -1129,8 +1181,9 @@
         initialQueryAtMount = '';
         if (queryHistPushed) {
           queryHistPushed = false;
-          AE.popHistoryStep(1);
+          if (!fromPopState) AE.popHistoryStep(1);
         }
+        persistNavQuery('');
         performSearch('');
         return true;
       });
@@ -1339,6 +1392,7 @@
         if (duasEl && duasEl.innerHTML.trim()) duasEl.hidden = !(c === 'all' || c === 'duas');
         if (masaailEl && masaailEl.innerHTML.trim()) masaailEl.hidden = !(c === 'all' || c === 'masaail');
         if (zikrEl && zikrEl.innerHTML.trim()) zikrEl.hidden = !(c === 'all' || c === 'zikr');
+        if (bayanaatEl && bayanaatEl.innerHTML.trim()) bayanaatEl.hidden = !(c === 'all' || c === 'bayanaat');
         var showAyahs = (c === 'all' || c === 'ayahs');
         if (ayahResultsEl) ayahResultsEl.hidden = !showAyahs;
         if (loadMoreEl && loadMoreEl.innerHTML.trim()) loadMoreEl.hidden = !showAyahs;
@@ -1414,7 +1468,7 @@
           if (loadMoreEl) { loadMoreEl.hidden = true; loadMoreEl.innerHTML = ''; }
           var d = state.domains;
           var hasOtherHits = state.matchedSurahs.length > 0 || state.navPillsCount > 0 || !!state.refMatch ||
-            d.topics.length > 0 || d.duas.length > 0 || d.masaail.length > 0 || d.zikr.length > 0 || d.qaida.length > 0;
+            d.topics.length > 0 || d.duas.length > 0 || d.masaail.length > 0 || d.zikr.length > 0 || d.qaida.length > 0 || (d.bayanaat && d.bayanaat.length > 0);
           if (hasOtherHits) {
             ayahResultsEl.innerHTML = '';
           } else {
@@ -1517,6 +1571,7 @@
           if (duasEl) { duasEl.hidden = true; duasEl.innerHTML = ''; }
           if (masaailEl) { masaailEl.hidden = true; masaailEl.innerHTML = ''; }
           if (zikrEl) { zikrEl.hidden = true; zikrEl.innerHTML = ''; }
+          if (bayanaatEl) { bayanaatEl.hidden = true; bayanaatEl.innerHTML = ''; }
           if (ayahResultsEl) { ayahResultsEl.hidden = false; ayahResultsEl.innerHTML = ''; }
           if (loadMoreEl) { loadMoreEl.hidden = true; loadMoreEl.innerHTML = ''; }
           if (emptyEl) emptyEl.hidden = false;
@@ -1537,7 +1592,7 @@
         // 1. Al-Ehsan Domains (Topics, Duas, Masaail, Zikr, Qaida) - skip only on explicit Surah:Ayah or narrow non-all scope
         var domains = (!isExplicitVerseRef && !partialSurahColon && scope === 'all')
           ? searchAlEhsanDomains(AE, rawQuery)
-          : { topics: [], duas: [], masaail: [], zikr: [], qaida: [] };
+          : { topics: [], duas: [], masaail: [], zikr: [], qaida: [], bayanaat: [] };
 
         // 2. Direct Jump Banner (Reader + 15-Line Mushaf) + Qaida Hero Jump
         var jumpHtml = '';
@@ -1665,6 +1720,7 @@
         renderDomainSection(duasEl, 'duas', 'volunteer_activism', 'Masnoon Duas', 'مسنون دعائیں', domains.duas, 4);
         renderDomainSection(masaailEl, 'masaail', 'balance', 'Hanafi Masaail', 'حنفی مسائل', domains.masaail, 4);
         renderDomainSection(zikrEl, 'zikr', 'brightness_7', 'Zikr & 99 Names', 'ذکر اور اسماء الحسنیٰ', domains.zikr, 4);
+        renderDomainSection(bayanaatEl, 'bayanaat', 'play_circle', 'Bayanaat · Peer Talha Qasmi DB', 'بیانات · پیر طلحہ قاسمی دامت برکاتہم', domains.bayanaat || [], 4);
 
         // 6. Search All 6,236 Ayahs (Off-Main-Thread Web Worker -> Main-Thread Fallback)
         var allItems = [];
@@ -1680,6 +1736,16 @@
         var skipTextScan = (hadSurahPrefix && matchedSurahs.length > 0 && !isExplicitVerseRef) || isExplicitVerseRef || !!partialSurahColon;
 
         var workerOk = false;
+        clearTimeout(coldLoadTimer);
+        coldLoadTimer = setTimeout(function () {
+          if (!mounted || reqSeq !== searchReqSeq) return;
+          if (ayahResultsEl && !ayahResultsEl.querySelector('.ae-ayah-card')) {
+            ayahResultsEl.innerHTML =
+              '<div class="ae-search-loading" role="status" aria-live="polite" style="padding:18px 12px;text-align:center;color:var(--text-muted);font-size:0.86rem;">' +
+                AE.esc(AE.t('Searching 6,236 Ayahs...', '6,236 آیات میں تلاش جاری ہے...')) +
+              '</div>';
+          }
+        }, 150);
         if (canUseWorker()) {
           try {
             if (isExplicitVerseRef && refMatch && refMatch.surah) {
@@ -1783,6 +1849,9 @@
           }
         }
 
+        clearTimeout(coldLoadTimer);
+        coldLoadTimer = null;
+
         var totalVerses = allItems.length || surahPreviewItems.length;
         state.rawQuery = rawQuery;
         state.highlightQuery = activeHighlightQuery;
@@ -1799,7 +1868,7 @@
 
         // Debounced Recent Search save (and immediate flush on clear/navigation)
         clearTimeout(recentSaveTimer);
-        var grandTotal = totalVerses + matchedSurahs.length + domains.topics.length + domains.duas.length + domains.masaail.length + domains.zikr.length + domains.qaida.length;
+        var grandTotal = totalVerses + matchedSurahs.length + domains.topics.length + domains.duas.length + domains.masaail.length + domains.zikr.length + domains.qaida.length + (domains.bayanaat ? domains.bayanaat.length : 0);
         state.lastGrandTotal = grandTotal;
         if (grandTotal > 0) {
           recentSaveTimer = setTimeout(function () {
@@ -1818,6 +1887,7 @@
         if (domains.masaail.length) cats.push({ id: 'masaail', lbl: AE.t('Masaail', 'مسائل'), cnt: domains.masaail.length });
         if (domains.zikr.length) cats.push({ id: 'zikr', lbl: AE.t('Zikr', 'ذکر'), cnt: domains.zikr.length });
         if (domains.qaida.length) cats.push({ id: 'qaida', lbl: AE.t('Qaida', 'قاعدہ'), cnt: domains.qaida.length });
+        if (domains.bayanaat && domains.bayanaat.length) cats.push({ id: 'bayanaat', lbl: AE.t('Bayanaat', 'بیانات'), cnt: domains.bayanaat.length });
 
         var desiredCat = (state.activeCat !== 'all' && cats.some(function (c) { return c.id === state.activeCat; }))
           ? state.activeCat
@@ -1894,8 +1964,10 @@
       // --- Event Wiring ---
       if (inputEl) {
         inputEl.addEventListener('input', function () {
-          if (fieldEl) fieldEl.classList.toggle('has-query', Boolean(inputEl.value.trim()));
-          if (clearBtn) clearBtn.hidden = !inputEl.value.trim();
+          var liveQ = inputEl.value.trim();
+          if (fieldEl) fieldEl.classList.toggle('has-query', Boolean(liveQ));
+          if (clearBtn) clearBtn.hidden = !liveQ;
+          persistNavQuery(liveQ);
           clearTimeout(debounceTimer);
           debounceTimer = setTimeout(function () {
             performSearch();
@@ -2105,6 +2177,7 @@
           var navP = { page: mP };
           if (mS) navP.surah = mS;
           if (mA) navP.ayah = mA;
+          releaseQueryHistoryForNav();
           AE.navigate('quran-mushaf', navP);
           return;
         }
@@ -2113,6 +2186,7 @@
         if (openSurahBtn) {
           var oS = parseInt(openSurahBtn.getAttribute('data-open-surah'), 10) || 1;
           var oA = parseInt(openSurahBtn.getAttribute('data-open-ayah'), 10) || 1;
+          releaseQueryHistoryForNav();
           AE.navigate('quran-reader', { surah: oS, ayah: oA });
           return;
         }
@@ -2131,6 +2205,7 @@
           var list = state.domains[secName];
           var item = Array.isArray(list) ? list[idx] : null;
           if (item && item.route) {
+            releaseQueryHistoryForNav();
             AE.navigate(item.route, item.params || {});
           }
         }
@@ -2157,6 +2232,7 @@
         mounted = false;
         clearTimeout(debounceTimer);
         clearTimeout(recentSaveTimer);
+        clearTimeout(coldLoadTimer);
         container.removeEventListener('click', onContainerClick);
         document.removeEventListener('ae:audio-change', onAudioChange);
         if (eng) {

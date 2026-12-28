@@ -87,11 +87,11 @@
       }
       .def-backdrop[hidden] { display: none !important; }
       .def-modal {
-        --def-bg: var(--card, var(--theme-card, #ffffff));
-        --def-surface: var(--surface-2, var(--theme-surface, #f1f5f9));
+        --def-bg: var(--surface, var(--card, var(--theme-card, #ffffff)));
+        --def-surface: var(--surface-alt, var(--surface-2, var(--theme-surface, #f1f5f9)));
         --def-border: var(--border, var(--theme-card-border, rgba(15, 23, 42, 0.16)));
         --def-text: var(--text, var(--theme-text, #0f172a));
-        --def-muted: var(--muted, var(--theme-text-muted, #475569));
+        --def-muted: var(--text-muted, var(--muted, var(--theme-text-muted, #475569)));
         --def-accent: var(--accent, var(--theme-accent, #744a04));
         width: 100%;
         max-width: 580px;
@@ -109,11 +109,11 @@
         box-sizing: border-box;
       }
       .def-modal.is-dark {
-        --def-bg: var(--card, var(--theme-card, #111827));
-        --def-surface: var(--surface-2, var(--theme-surface, #1e293b));
+        --def-bg: var(--surface, var(--card, var(--theme-card, #111827)));
+        --def-surface: var(--surface-alt, var(--surface-2, var(--theme-surface, #1e293b)));
         --def-border: var(--border, var(--theme-card-border, rgba(255, 255, 255, 0.14)));
         --def-text: var(--text, var(--theme-text, #f8fafc));
-        --def-muted: var(--muted, var(--theme-text-muted, #94a3b8));
+        --def-muted: var(--text-muted, var(--muted, var(--theme-text-muted, #94a3b8)));
         --def-accent: var(--accent, var(--theme-accent, #e4b85b));
       }
       .def-modal.is-expanded {
@@ -1093,9 +1093,13 @@
       const tEl = document.getElementById('ae-toast') || document.getElementById('ats-toast') || document.getElementById('ti-toast') || document.getElementById('nq-toast') || document.getElementById('toast');
       if (tEl) {
         tEl.textContent = msg;
+        tEl.hidden = false;
         tEl.classList.add('show');
         clearTimeout(tEl._defTimer);
-        tEl._defTimer = setTimeout(() => tEl.classList.remove('show'), 2600);
+        tEl._defTimer = setTimeout(() => {
+          tEl.classList.remove('show');
+          tEl.hidden = true;
+        }, 2600);
       }
     }
 
@@ -2549,9 +2553,13 @@
       var t = document.getElementById('ae-toast') || document.getElementById('toast');
       if (t) {
         t.textContent = msg;
+        t.hidden = false;
         t.classList.add('show');
         clearTimeout(t._defTimer);
-        t._defTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+        t._defTimer = setTimeout(function () {
+          t.classList.remove('show');
+          t.hidden = true;
+        }, 2600);
       }
     }
   });

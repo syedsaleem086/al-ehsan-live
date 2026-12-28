@@ -59,6 +59,10 @@
     return esc(cleanText(s));
   }
 
+  function formatHonorificBdi(s) {
+    return escClean(s).replace(/\(([^()]*[\u0600-\u06FF][^()]*)\)/g, '<bdi dir="ltr" style="white-space:nowrap;">(<span dir="rtl">$1</span>)</bdi>');
+  }
+
   function todayKey() {
     var d = new Date();
     var m = String(d.getMonth() + 1);
@@ -655,7 +659,11 @@
       if (now >= m.wuqufNextDue) {
         m.wuqufNextDue = now + mins * 60000;
         saveState();
-        playWarmChime('start');
+        var audioBusy = Boolean(
+          (AE && AE.audioState && AE.audioState.playing) ||
+          (global.AEWazifaStudio && typeof global.AEWazifaStudio.isPlaying === 'function' && global.AEWazifaStudio.isPlaying())
+        );
+        if (!audioBusy) playWarmChime('start');
         haptic('medium', true);
         toast(
           'Wuquf-e-Qalbi check-in: Pause gently and turn your heart toward Allah.',
@@ -1054,14 +1062,16 @@
       '.ae-mz-tile-sub{font-size:0.78rem;color:var(--mz-muted);line-height:1.3;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
 
       /* Smart Tasbeeh Bottom Bar - Strictly Single Row <= 58px at 390px */
-      '.ae-mz-tb-actions{display:grid;grid-template-columns:auto 1fr auto;gap:8px;width:100%;align-items:center;}',
-      '.ae-mz-tb-actions .ae-mz-btn{white-space:nowrap;padding:8px 12px;font-size:0.84rem;min-width:0;gap:4px;min-height:48px;max-height:54px;}',
-      '@media (max-width:360px){.ae-mz-tb-actions{gap:6px;}.ae-mz-tb-actions .ae-mz-btn{padding:8px 8px;font-size:0.78rem;}}',
+      '.ae-mz-tb-actions{display:grid;grid-template-columns:auto auto 1fr auto;gap:6px;width:100%;align-items:center;}',
+      '.ae-mz-tb-actions .ae-mz-btn{white-space:nowrap;padding:8px 10px;font-size:0.82rem;min-width:0;gap:4px;min-height:48px;max-height:54px;}',
+      '@media (max-width:360px){.ae-mz-tb-actions{gap:4px;}.ae-mz-tb-actions .ae-mz-btn{padding:8px 6px;font-size:0.76rem;}}',
 
       '.ae-mz-card{background:var(--mz-card);border:1px solid var(--mz-border);border-radius:18px;padding:15px;margin-bottom:12px;box-shadow:var(--mz-shadow);transition:border-color 0.2s ease,box-shadow 0.2s ease;}',
       '.ae-mz-card.is-playing{border-color:var(--mz-gold);box-shadow:0 0 0 2px rgba(212,162,76,0.34),var(--mz-shadow);}',
       '.ae-mz-card.is-highlighted{border-color:var(--mz-emerald);box-shadow:0 0 0 2px rgba(12,74,56,0.3);}',
       '.ae-mz-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;-webkit-overflow-scrolling:touch;}',
+      '.ae-mz-tabs.ae-mz-tabs-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible;padding-bottom:0;}',
+      '.ae-mz-tabs.ae-mz-tabs-3 .ae-mz-tab{padding:8px 6px;font-size:0.82rem;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis;}',
       '.ae-mz-tab{min-height:48px;padding:8px 14px;border-radius:12px;border:1px solid var(--mz-border);background:var(--mz-card);color:var(--mz-text);font-size:0.86rem;font-weight:600;cursor:pointer;white-space:nowrap;flex:0 0 auto;}',
       '.ae-mz-tab.active{background:var(--mz-emerald);color:#fff;border-color:var(--mz-emerald);}',
       '.ae-mz-btn{min-height:48px;padding:9px 14px;border-radius:13px;border:1px solid var(--mz-border);background:var(--mz-card-2);color:var(--mz-text);font-size:0.88rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center;}',
@@ -1199,8 +1209,8 @@
       'html.senior-mode .ae-mz-tile,html.senior-mode .ae-mz-card{border:2px solid var(--mz-gold);}',
       'html.senior-mode .ae-mz-tile{padding:14px 10px;min-height:130px;}',
       'html.senior-mode .ae-mz-tile-title,html.senior-mode .ae-mz-tile-sub{white-space:normal;overflow-wrap:break-word;}',
-      'html.senior-mode .ae-mz-tb-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}',
-      'html.senior-mode .ae-mz-tb-actions .ae-mz-btn{padding:8px 6px;font-size:0.74rem;}',
+      'html.senior-mode .ae-mz-tb-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}',
+      'html.senior-mode .ae-mz-tb-actions .ae-mz-btn{padding:8px 6px;font-size:0.76rem;}',
 
       /* Desktop Split Studios: Muraqaba & Smart Tasbeeh */
       '.ae-mz-muraqaba-deck{display:flex;flex-direction:column;gap:0;}',
@@ -1677,6 +1687,7 @@
     ];
     var totalSec = (Number(m.muraqabaMin) || 20) * 60;
     var remaining = totalSec;
+    var endAt = 0;
     var running = false;
     var timerId = null;
 
@@ -1685,6 +1696,10 @@
         clearInterval(timerId);
         timerId = null;
       }
+      if (running && endAt > 0) {
+        remaining = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      }
+      endAt = 0;
       running = false;
       keepScreenOn(false);
     }
@@ -1866,10 +1881,11 @@
           } else {
             if (remaining <= 0) remaining = totalSec;
             running = true;
+            endAt = Date.now() + remaining * 1000;
             keepScreenOn(true);
             haptic('light');
             timerId = setInterval(function () {
-              remaining--;
+              remaining = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
               if (remaining <= 0) {
                 remaining = 0;
                 stopTimer();
@@ -1894,7 +1910,7 @@
                   tip.setAttribute('cy', (110 + Math.sin(ang) * 92).toFixed(1));
                 }
               }
-            }, 1000);
+            }, 500);
             paint();
           }
         });
@@ -1933,6 +1949,7 @@
     }
 
     paint();
+    return function () { runCleanups(); };
   }
 
   /* 3. Tasbiyat & Khatmat: 'mamulat-tasbiyat' (Deep-Link Aware + Inline Counters) */
@@ -1957,6 +1974,8 @@
     var activeTab = resolveTasbiyatTab(params);
     var loadedTopics = {};
     var recitationOnly = false;
+    var disposed = false;
+    activeCleanups.push(function () { disposed = true; });
 
     function paint() {
       root.innerHTML =
@@ -2079,6 +2098,7 @@
       body.innerHTML = '<div class="ae-mz-card"><p class="ae-mz-en">' + esc(L('Loading verified offline Khatm...', 'مستند ختم لوڈ ہو رہا ہے...')) + '</p></div>';
       var promise = loadedTopics[slug] ? Promise.resolve(loadedTopics[slug]) : AE.loadTopic(slug);
       promise.then(function (topic) {
+        if (disposed || !document.body.contains(root) || activeTab !== slug) return;
         if (!topic) {
           body.innerHTML = '<div class="ae-mz-card"><p class="ae-mz-en">' + esc(L('Could not load topic data offline.', 'ڈیٹا لوڈ نہیں ہو سکا۔')) + '</p></div>';
           return;
@@ -2173,11 +2193,13 @@
 
         paintKhatmInner();
       }).catch(function () {
+        if (disposed || !document.body.contains(root) || activeTab !== slug) return;
         body.innerHTML = '<div class="ae-mz-card"><p class="ae-mz-en">' + esc(L('Unable to load offline topic.', 'موضوع لوڈ نہیں ہو سکا۔')) + '</p></div>';
       });
     }
 
     paint();
+    return function () { runCleanups(); };
   }
 
   /* 4. Daily Tilawat: 'mamulat-tilawat' (Per-Surah Checkmarks + Daily Juz Quick-Launch) */
@@ -2326,6 +2348,7 @@
     setBar('Wuquf-e-Qalbi', 'وقوفِ قلبی', 'mamulat', { showSearch: false });
 
     var secLeft = 60;
+    var wuqufEndAt = 0;
     var running = false;
     var timerId = null;
     var cdTickerId = null;
@@ -2341,6 +2364,10 @@
         clearInterval(timerId);
         timerId = null;
       }
+      if (running && wuqufEndAt > 0) {
+        secLeft = Math.max(0, Math.ceil((wuqufEndAt - Date.now()) / 1000));
+      }
+      wuqufEndAt = 0;
       running = false;
       keepScreenOn(false);
     }
@@ -2465,11 +2492,12 @@
           } else {
             if (secLeft <= 0) secLeft = 60;
             running = true;
+            wuqufEndAt = Date.now() + secLeft * 1000;
             keepScreenOn(true);
             haptic('light');
             playWarmChime('start');
             timerId = setInterval(function () {
-              secLeft--;
+              secLeft = Math.max(0, Math.ceil((wuqufEndAt - Date.now()) / 1000));
               if (secLeft <= 0) {
                 secLeft = 0;
                 stopWuqufTimer();
@@ -2489,7 +2517,7 @@
               if (el) el.textContent = formatMMSS(secLeft);
               var ring = root.querySelector('#mz-wq-ring');
               if (ring) ring.setAttribute('stroke-dashoffset', (2 * Math.PI * 64 * (secLeft / 60)).toFixed(1));
-            }, 1000);
+            }, 500);
             paint();
           }
         });
@@ -2552,6 +2580,7 @@
     }
 
     paint();
+    return function () { runCleanups(); };
   }
 
   /* 6. Rabt-e-Shaikh & Shajrah: 'mamulat-rabt' (Vertical Golden Chain Timeline + Recitation Toggle) */
@@ -2563,6 +2592,8 @@
     var showSilsilah = false;
     var recitationOnly = false;
     var topicCache = null;
+    var disposed = false;
+    activeCleanups.push(function () { disposed = true; });
 
     function paint(topic) {
       var isDone = !!m.todayDone.rabt;
@@ -2608,7 +2639,7 @@
                     var isArUr = /[\u0600-\u06FF]/.test(cleanName);
                     return '<div class="ae-mz-chain-item' + (idx === 0 ? ' first' : '') + '">' +
                       '<span class="ae-mz-chain-node">' + (idx + 1) + '</span>' +
-                      '<div style="font-size:0.88rem;color:var(--mz-text);line-height:1.45;" class="' + (isArUr ? 'ae-ur' : '') + '">' + esc(cleanName) + '</div>' +
+                      '<div style="font-size:0.88rem;color:var(--mz-text);line-height:1.45;" class="' + (isArUr && !/[a-zA-Z]/.test(cleanName) ? 'ae-ur' : '') + '">' + formatHonorificBdi(cleanName) + '</div>' +
                     '</div>';
                   }).join('') +
                 '</div>' +
@@ -2622,7 +2653,7 @@
                     esc(getTopicTitle(topic, 'shajrah-tayyibah')) +
                   '</h3>' +
                   (getTopicIntro(topic, 'shajrah-tayyibah')
-                    ? '<p class="ae-mz-en' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.85rem;color:var(--mz-muted);margin:0;">' + esc(getTopicIntro(topic, 'shajrah-tayyibah')) + '</p>'
+                    ? '<p class="ae-mz-en' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.85rem;color:var(--mz-muted);margin:0;">' + formatHonorificBdi(getTopicIntro(topic, 'shajrah-tayyibah')) + '</p>'
                     : '') +
                   buildTopicControlsHTML(topic, 'shajrah-tayyibah', recitationOnly) +
                 '</div>' + buildTopicCardsHTML(topic, 'shajrah-tayyibah', { showCheckbox: false, recitationOnly: recitationOnly })
@@ -2661,6 +2692,18 @@
         });
       }
 
+      var playAllBtn = root.querySelector('[data-topic-playall]');
+      if (playAllBtn && topic) {
+        playAllBtn.addEventListener('click', function () {
+          if (seqState.active) {
+            stopSequence(false);
+            paint(topicCache);
+          } else {
+            startAudioSequence(getPlayableTopicEntries(topic, 'shajrah-tayyibah'), function () { paint(topicCache); });
+          }
+        });
+      }
+
       var recBtn = root.querySelector('[data-topic-recite-toggle]');
       if (recBtn) {
         recBtn.addEventListener('click', function () {
@@ -2675,12 +2718,15 @@
 
     paint(null);
     AE.loadTopic('shajrah-tayyibah').then(function (t) {
+      if (disposed || !document.body.contains(root)) return;
       topicCache = t;
       paint(t);
     }).catch(function () {
+      if (disposed || !document.body.contains(root)) return;
       var b = root.querySelector('#mz-shajrah-body');
       if (b) b.innerHTML = '<div class="ae-mz-card"><p class="ae-mz-en">' + esc(L('Unable to load Shajrah offline.', 'شجرہ لوڈ نہیں ہو سکا۔')) + '</p></div>';
     });
+    return function () { runCleanups(); };
   }
 
   /* 6b. Official Ma'mulat Card & Shajra Tayyiba Viewer: 'mamulat-card' */
@@ -2884,6 +2930,7 @@
     var pinEntry = '';
     var pinErr = '';
     var selectedMood = 'Peaceful';
+    var draftReflection = '';
     var showAllReflections = false;
 
     function buildExportText() {
@@ -3577,7 +3624,7 @@
                 return '<button type="button" class="ae-mz-pill' + (selectedMood === md.id ? ' active' : '') + '" data-mood="' + esc(md.id) + '">' + esc(L(md.id, md.ur)) + '</button>';
               }).join('') +
             '</div>' +
-            '<textarea id="mz-ref-text" class="ae-mz-textarea" placeholder="' + esc(L('Write a brief private reflection...', 'مختصر نجی محاسبہ تحریر کریں...')) + '"></textarea>' +
+            '<textarea id="mz-ref-text" class="ae-mz-textarea" placeholder="' + esc(L('Write a brief private reflection...', 'مختصر نجی محاسبہ تحریر کریں...')) + '">' + esc(draftReflection) + '</textarea>' +
             '<div class="ae-mz-btn-row" style="margin-top:10px;">' +
               '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-save-ref" style="flex:1 1 180px;">' +
                 SVG.check + ' <span>' + esc(L('Save Evening Reflection', 'محاسبہ محفوظ کریں')) + '</span>' +
@@ -3638,8 +3685,17 @@
           '</section>' +
         '</div>';
 
+      var refInputEl = root.querySelector('#mz-ref-text');
+      if (refInputEl) {
+        refInputEl.addEventListener('input', function () {
+          draftReflection = refInputEl.value;
+        });
+      }
+
       root.querySelectorAll('[data-rep-chk]').forEach(function (b) {
         b.addEventListener('click', function () {
+          var taNow = root.querySelector('#mz-ref-text');
+          if (taNow) draftReflection = taNow.value;
           var k = b.getAttribute('data-rep-chk');
           m.todayDone[k] = !m.todayDone[k];
           syncTodayHistory();
@@ -3650,6 +3706,8 @@
 
       root.querySelectorAll('[data-mood]').forEach(function (b) {
         b.addEventListener('click', function () {
+          var taNow = root.querySelector('#mz-ref-text');
+          if (taNow) draftReflection = taNow.value;
           selectedMood = b.getAttribute('data-mood');
           paintUnlocked();
         });
@@ -3674,6 +3732,7 @@
             mood: selectedMood,
             text: val
           });
+          draftReflection = '';
           m.todayDone.report = true;
           syncTodayHistory();
           haptic('success', true);
@@ -3910,7 +3969,7 @@
     z.totalLifetime = (z.totalLifetime || 0) + 1;
     z.target = meta.target;
 
-    var hitTarget = z.count >= meta.target;
+    var hitTarget = z.count === meta.target;
     var milestone = (z.count === 33 || z.count === 66 || z.count === 99 || z.count === 100 || hitTarget);
 
     if (z.soundClick) {
@@ -4051,6 +4110,7 @@
               '</div>' +
 
               '<div class="ae-mz-tb-actions">' +
+                '<button type="button" class="ae-mz-btn" id="mz-tb-undo" aria-label="' + esc(L('Undo 1 count', '1 کم کریں')) + '"' + (countNow <= 0 ? ' disabled style="opacity:0.48;"' : '') + '>-1</button>' +
                 '<button type="button" class="ae-mz-btn" id="mz-tb-reset">' + esc(L('Reset', 'صفر')) + '</button>' +
                 '<button type="button" class="ae-mz-btn" id="mz-tb-haptic">' +
                   esc(L('Haptics: ' + (z.haptics ? 'On' : 'Off'), 'وائبریشن: ' + (z.haptics ? 'آن' : 'بند'))) +
@@ -4124,6 +4184,20 @@
         });
       }
 
+      var undoBtn = root.querySelector('#mz-tb-undo');
+      if (undoBtn) {
+        undoBtn.addEventListener('click', function () {
+          if ((z.count || 0) <= 0) return;
+          _lastTasbeehTapMs = 0;
+          z.count = Math.max(0, (z.count || 0) - 1);
+          z.totalToday = Math.max(0, (z.totalToday || 0) - 1);
+          z.totalLifetime = Math.max(0, (z.totalLifetime || 0) - 1);
+          saveState();
+          haptic('light');
+          paint(false);
+        });
+      }
+
       var rst = root.querySelector('#mz-tb-reset');
       if (rst) {
         rst.addEventListener('click', function () {
@@ -4168,6 +4242,7 @@
     });
 
     paint(false);
+    return function () { runCleanups(); };
   }
 
   /* 3. Adaab-e-Zikr: 'zikr-adaab' */
@@ -4442,6 +4517,7 @@
     });
 
     paint();
+    return function () { runCleanups(); };
   }
 
   /* 5. Quranic Wazaif: 'zikr-quranic' (Deep-Link params.slug + Play All + Tafseer + Recitation Mode) */
@@ -4454,6 +4530,8 @@
     var searchQ = '';
     var recitationOnly = false;
     var readerHistPushed = false;
+    var disposed = false;
+    activeCleanups.push(function () { disposed = true; });
 
     function exitReader() {
       activeSlug = null;
@@ -4516,11 +4594,11 @@
       }
       root.innerHTML = '<div class="ae-mz-wrap"><div class="ae-mz-card"><p class="ae-mz-en">' + esc(L('Loading verified collection...', 'مجموعہ لوڈ ہو رہا ہے...')) + '</p></div></div>';
       AE.loadTopic(slug).then(function (topic) {
-        if (activeSlug !== slug) return;
+        if (disposed || !document.body.contains(root) || activeSlug !== slug) return;
         activeTopic = topic;
         paintReader();
       }).catch(function () {
-        if (activeSlug !== slug) return;
+        if (disposed || !document.body.contains(root) || activeSlug !== slug) return;
         root.innerHTML = '<div class="ae-mz-wrap"><div class="ae-mz-card"><p class="ae-mz-en">' + esc(L('Could not load collection offline.', 'لوڈ نہیں ہو سکا۔')) + '</p><button type="button" class="ae-mz-btn" id="mz-qw-back">' + esc(L('Back', 'واپس')) + '</button></div></div>';
         var bk = root.querySelector('#mz-qw-back');
         if (bk) bk.addEventListener('click', exitReader);
@@ -4596,10 +4674,11 @@
       var valid = QURANIC_WAZAIF_LIST.some(function (w) { return w.slug === targetSlug; });
       if (valid) {
         openSlug(targetSlug, true);
-        return;
+        return function () { runCleanups(); };
       }
     }
     paintList();
+    return function () { runCleanups(); };
   }
 
   /* 6. Misc. Zikr: 'zikr-misc' (Deep Links + Jumu'ah & Salat-ul-Tasbih + 99 Names Audio & Quiz + Custom Builder) */
@@ -4624,13 +4703,15 @@
     var quizState = { idx: -1, options: [], picked: -1, score: 0, total: 0, streak: 0 };
     var editingWazifaId = null;
     var initialAsmaNum = (params && params.num) ? Number(params.num) : 0;
+    var disposed = false;
+    var pTab = (params && params.tab) ? String(params.tab).toLowerCase() : '';
+    var reqSlug = (params && params.slug) ? String(params.slug).toLowerCase().trim() : '';
+    var initialLitanySlug = (reqSlug && MISC_TOPICS.some(function (t) { return t.slug === reqSlug; })) ? reqSlug : '';
 
-    if (params) {
-      var pTab = String(params.tab || '').toLowerCase();
-      if (pTab === 'names' || pTab === 'asma') activeSection = 'names';
-      else if (pTab === 'custom' || pTab === 'builder') activeSection = 'builder';
-      else if (pTab === 'litanies') activeSection = 'litanies';
-    }
+    if (pTab === 'names' || pTab === 'asma') activeSection = 'names';
+    else if (pTab === 'custom' || pTab === 'builder') activeSection = 'builder';
+    else if (pTab === 'litanies' || initialLitanySlug) activeSection = 'litanies';
+    if (activeSection !== 'litanies') initialLitanySlug = '';
 
     function exitLitanyReader(repaint) {
       stopSequence(false);
@@ -4691,11 +4772,11 @@
         targetBody.innerHTML = '<div class="ae-mz-card"><p class="ae-mz-en">' + esc(L('Loading verified litany...', 'وظیفہ لوڈ ہو رہا ہے...')) + '</p></div>';
       }
       AE.loadTopic(slug).then(function (topic) {
-        if (openLitanySlug !== slug) return;
+        if (disposed || !document.body.contains(root) || openLitanySlug !== slug) return;
         openLitanyTopic = topic;
         paintLitanies(root.querySelector('#mz-misc-body'));
       }).catch(function () {
-        if (openLitanySlug !== slug) return;
+        if (disposed || !document.body.contains(root) || openLitanySlug !== slug) return;
         var b = root.querySelector('#mz-misc-body');
         if (b) b.innerHTML = '<div class="ae-mz-card"><p class="ae-mz-en">' + esc(L('Could not load litany.', 'لوڈ نہیں ہو سکا۔')) + '</p></div>';
       });
@@ -4704,10 +4785,10 @@
     function paint() {
       root.innerHTML =
         '<div class="ae-mz-wrap">' +
-          '<div class="ae-mz-tabs" role="tablist">' +
-            '<button type="button" role="tab" class="ae-mz-tab' + (activeSection === 'litanies' ? ' active' : '') + '" data-misc-tab="litanies">' + esc(L('Classical Litanies', 'عظیم وظائف و درود')) + '</button>' +
-            '<button type="button" role="tab" class="ae-mz-tab' + (activeSection === 'names' ? ' active' : '') + '" data-misc-tab="names">' + esc(L('99 Names of Allah', 'اسمائے حسنیٰ (99)')) + '</button>' +
-            '<button type="button" role="tab" class="ae-mz-tab' + (activeSection === 'builder' ? ' active' : '') + '" data-misc-tab="builder">' + esc(L('Custom Wazifa Builder', 'ذاتی وظیفہ بلڈر')) + '</button>' +
+          '<div class="ae-mz-tabs ae-mz-tabs-3" role="tablist">' +
+            '<button type="button" role="tab" class="ae-mz-tab' + (activeSection === 'litanies' ? ' active' : '') + '" data-misc-tab="litanies" data-section="litanies">' + esc(L('Litanies', 'وظائف و درود')) + '</button>' +
+            '<button type="button" role="tab" class="ae-mz-tab' + (activeSection === 'names' ? ' active' : '') + '" data-misc-tab="names" data-section="names">' + esc(L('99 Names', '99 اسماء')) + '</button>' +
+            '<button type="button" role="tab" class="ae-mz-tab' + (activeSection === 'builder' ? ' active' : '') + '" data-misc-tab="builder" data-section="builder">' + esc(L('Wazifa Studio', 'وظیفہ اسٹوڈیو')) + '</button>' +
           '</div>' +
           '<div id="mz-misc-body"></div>' +
         '</div>';
@@ -4721,6 +4802,18 @@
             global.AEWazifaStudio.resetSubTabHistory();
           }
           activeSection = b.getAttribute('data-misc-tab');
+          if (params && typeof params === 'object') {
+            params.tab = activeSection;
+            if (activeSection !== 'litanies' && params.slug) delete params.slug;
+          }
+          if (AE && Array.isArray(AE.navStack) && AE.navStack.length) {
+            var topEntry = AE.navStack[AE.navStack.length - 1];
+            if (topEntry && topEntry.route === 'zikr-misc') {
+              topEntry.params = topEntry.params || {};
+              topEntry.params.tab = activeSection;
+              if (activeSection !== 'litanies' && topEntry.params.slug) delete topEntry.params.slug;
+            }
+          }
           openLitanySlug = null;
           openLitanyTopic = null;
           paint();
@@ -4776,8 +4869,9 @@
         return;
       }
 
-      body.innerHTML = MISC_TOPICS.map(function (t) {
-        return '<button type="button" class="ae-mz-card" data-lit-slug="' + t.slug + '" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:start;cursor:pointer;">' +
+      body.innerHTML = MISC_TOPICS.map(function (t, idx) {
+        var accent = idx % 2 === 0 ? 'var(--accent-emerald, #0f5132)' : 'var(--accent-gold, #b8860b)';
+        return '<button type="button" class="ae-mz-card" data-lit-slug="' + t.slug + '" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:start;cursor:pointer;border-inline-start:3.5px solid ' + accent + ';">' +
           '<div style="min-width:0;flex:1;">' +
             '<div style="font-weight:700;font-size:1rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L(t.titleEn, t.titleUr)) + '</div>' +
             '<div style="font-size:0.82rem;color:var(--mz-muted);margin-top:3px;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L(t.descEn, t.descUr)) + '</div>' +
@@ -5205,25 +5299,36 @@
     }
 
     var onMiscAudioChange = function () {
-      if (activeSection === 'litanies' && openLitanyTopic && !seqState.active) {
+      if (!disposed && activeSection === 'litanies' && openLitanyTopic && !seqState.active) {
         paintLitanies(root.querySelector('#mz-misc-body'));
       }
     };
     document.addEventListener('ae:audio-change', onMiscAudioChange);
     activeCleanups.push(function () {
+      disposed = true;
       document.removeEventListener('ae:audio-change', onMiscAudioChange);
+      if (global.AEWazifaStudio) {
+        if (typeof global.AEWazifaStudio.resetSubTabHistory === 'function') {
+          global.AEWazifaStudio.resetSubTabHistory({ silentHistory: true });
+        }
+        if (typeof global.AEWazifaStudio.closeStepSheet === 'function') {
+          global.AEWazifaStudio.closeStepSheet({ silentHistory: true });
+        }
+      }
+      var wzOv = document.getElementById('ae-wz-sheet-overlay');
+      if (wzOv && wzOv.classList.contains('open')) {
+        wzOv.classList.remove('open');
+        wzOv.setAttribute('aria-hidden', 'true');
+      }
     });
 
     paint();
 
-    if (params && params.slug) {
-      var slug = String(params.slug).toLowerCase().trim();
-      var known = MISC_TOPICS.some(function (t) { return t.slug === slug; });
-      if (known) {
-        activeSection = 'litanies';
-        openLitanyBySlug(slug, root.querySelector('#mz-misc-body'), true);
-      }
+    if (initialLitanySlug) {
+      openLitanyBySlug(initialLitanySlug, root.querySelector('#mz-misc-body'), true);
     }
+
+    return function () { runCleanups(); };
   }
 
   /* ========================================================================
@@ -5473,7 +5578,7 @@
         if (entry) {
           z.presetId = 'custom';
           z.customTitle = entry[2] + ' (' + entry[3] + ')';
-          z.customArabic = 'يَا ' + entry[1].replace(/^ال/, '');
+          z.customArabic = 'يَا ' + String(entry[1] || '').replace(/^(?:اَلْ?|الْ?)/, '').replace(/^([\u0621-\u064A])\u0651/, '$1');
           z.customTarget = 99;
           z.target = 99;
           z.count = 0;
@@ -5499,16 +5604,13 @@
     bindGlobalAudioSequenceListener();
     startWuqufGlobalMonitor();
 
-    /* Cleanup timers/wakelock/volume-tasbeeh whenever route changes away */
+    /* Cleanup volume-tasbeeh bridge whenever route changes away */
     if (!global.__aeMzRouteBound) {
       global.__aeMzRouteBound = true;
       document.addEventListener('ae:route', function (ev) {
         var r = ev && ev.detail ? ev.detail.route : '';
         if (r !== 'zikr-tasbeeh') {
           setVolumeTasbeehBridge(false);
-        }
-        if (r !== 'mamulat-muraqaba' && r !== 'mamulat-wuquf' && r !== 'zikr-tasbeeh') {
-          runCleanups();
         }
       });
     }

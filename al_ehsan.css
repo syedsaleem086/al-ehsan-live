@@ -407,7 +407,7 @@ html[data-theme="classic-light"] {
   --tj-madd-jaiz: #a14d00;
   --tj-madd-normal: #9a3412;
   --tj-silent: #5b687a;
-  --tj-lam-shams: #64748b;
+  --tj-lam-shams: #556275;
 }
 
 html[data-theme="dark-luxury"] {
@@ -1831,6 +1831,10 @@ html[lang="ur"] .ae-hub-banner-eyebrow {
 
 .ae-drawer-overlay {
   position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   z-index: 90;
   background: var(--scrim);
@@ -1931,6 +1935,10 @@ html[dir="rtl"] .ae-brand-menu {
 /* Bottom Sheet */
 .ae-sheet-overlay {
   position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   z-index: 95;
   background: var(--scrim);
@@ -1985,6 +1993,10 @@ html[dir="rtl"] .ae-brand-menu {
 /* Optional Wudu Gate Modal */
 .ae-modal-overlay {
   position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   z-index: 100;
   background: var(--scrim);
@@ -2227,7 +2239,7 @@ html[dir="rtl"] .ae-brand-menu {
   left: calc(50% + var(--ae-rail-shift, 0px));
   transform: translateX(-50%);
   bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  z-index: 110;
+  z-index: 1500;
   max-width: calc(100vw - var(--ae-rail-w, 0px) - 32px);
   padding: 12px 18px;
   border-radius: 999px;
@@ -2476,15 +2488,16 @@ html[data-senior="on"] .ae-ar {
   }
 
   .ae-icon-btn {
-    width: 38px;
-    min-width: 38px;
-    height: 38px;
-    min-height: 38px;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
   }
 
   .ae-lang-pill {
-    min-width: 38px;
-    padding: 0 5px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0 6px;
     font-size: 0.68rem;
   }
 
@@ -2518,6 +2531,7 @@ html[data-senior="on"] .ae-ar {
     padding-right: 6px;
     font-size: 0.72rem;
     min-width: 0;
+    min-height: 40px;
   }
 
   .ae-tile-grid {
@@ -3555,13 +3569,15 @@ html[data-senior="on"] .ae-daily-whisper {
     border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
+    box-shadow: 0 0 0 1.5px var(--accent);
   }
 
   .ae-rail-theme-dot {
-    width: 10px;
-    height: 10px;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
     border: 1.5px solid currentColor;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
     flex: 0 0 auto;
   }
 
@@ -3587,17 +3603,32 @@ html[data-senior="on"] .ae-daily-whisper {
     border-color: var(--accent);
   }
 
-  /* Offset Topbar & Main Workspace by Rail Width */
+  /* Offset Topbar & Main Workspace by Rail Width (zero geometric overlap with rail) */
   header.ae-topbar,
   .ae-topbar {
+    width: calc(100% - var(--ae-rail-w));
+    margin-inline-start: var(--ae-rail-w);
+    inset-inline-start: var(--ae-rail-w);
+    inset-inline-end: 0;
     padding-left: 0;
     padding-right: 0;
-    padding-inline-start: calc(var(--ae-rail-w) + 24px);
+    padding-inline-start: 24px;
     padding-inline-end: 24px;
   }
 
   /* Hide redundant Home hamburger when rail is visible; keep Back arrow on subviews */
   #ae-topbar[data-home="1"] #ae-btn-menu {
+    display: none;
+  }
+
+  /* Keep #ae-brand-trigger clickable for Quick Menu while hiding duplicate icon next to rail brand */
+  #ae-topbar[data-home="1"] #ae-brand-trigger {
+    flex: 0 1 auto;
+    margin-inline-end: auto;
+    padding: 0 10px;
+  }
+
+  #ae-topbar[data-home="1"] #ae-brand-trigger .ae-brand-icon-img {
     display: none;
   }
 

@@ -5899,11 +5899,18 @@ body.has-audio-bar .nq-toast {
 /* Mid-Desktop (900px-1080px): Tighten paddings slightly for guaranteed zero overlap */
 @media (min-width: 900px) and (max-width: 1080px) {
   .nq-header-main {
-    gap: 6px;
-    padding: 6px 10px;
+    gap: 5px;
+    padding: 6px 8px;
+  }
+  .nq-ae-back-btn {
+    padding: 0 7px;
+    min-width: 36px;
+  }
+  .nq-ae-back-lbl {
+    display: none;
   }
   .nq-brand-btn {
-    max-width: 158px;
+    max-width: 140px;
     gap: 6px;
   }
   .nq-brand-icon {
@@ -5911,27 +5918,30 @@ body.has-audio-bar .nq-toast {
     height: 28px;
   }
   .nq-brand-title {
-    font-size: 14px;
+    font-size: 13.5px;
   }
   html[data-lang="ur"] .nq-brand-title {
-    font-size: 17.5px;
+    font-size: 17px;
   }
   #nq-header-nav-slot .nq-nav-btn {
-    padding: 4px 8px;
+    padding: 4px 7px;
     gap: 4px;
   }
   #nq-header-nav-slot .nq-nav-btn .msr {
     font-size: 18px;
   }
   #nq-header-nav-slot .nq-nav-lbl {
-    font-size: 12.5px;
+    font-size: 12px;
   }
   html[data-lang="ur"] #nq-header-nav-slot .nq-nav-lbl {
-    font-size: 15.5px;
+    font-size: 15px;
   }
   .nq-header-center {
-    flex: 0 1 182px;
-    min-width: 158px;
+    flex: 0 1 168px;
+    min-width: 136px;
+  }
+  .nq-header-actions {
+    gap: 3px;
   }
 }
 
@@ -6180,6 +6190,26 @@ html[data-lang="ur"] .nq-home-stage-pills .nq-tool-btn {
 .nq-view-toggle-btn.is-active {
   background: var(--accent);
   color: var(--accent-text);
+}
+@media (max-width: 560px) {
+  .nq-home-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .nq-home-stage-pills {
+    flex: 1 1 100%;
+    gap: 4px;
+  }
+  .nq-home-stage-pills .nq-tool-btn {
+    padding: 0 8px;
+  }
+  html[data-lang="ur"] .nq-home-stage-pills .nq-tool-btn {
+    padding: 0 9px;
+    font-size: 15.5px;
+  }
+  .nq-home-bar-right {
+    margin-inline-start: auto;
+  }
 }
 
 /* Duolingo-Inspired Vertical Guided Learning Path */
@@ -7221,6 +7251,7 @@ html[data-lang="ur"] .nq-drawer-meta {
 .nq-lesson-sheet {
   width: 100%;
   max-width: 560px;
+  max-height: 82vh;
   max-height: min(82vh, 84dvh);
   background: var(--surface-solid);
   border-top: 1.5px solid var(--border-strong);
@@ -7485,6 +7516,7 @@ html[data-lang="ur"] .nq-search-input {
   #nq-search-modal .nq-search-sheet {
     height: auto;
     max-width: 580px;
+    max-height: calc(100vh - 80px);
     max-height: calc(100dvh - 80px);
     border-radius: var(--radius-xl);
     border: 1px solid var(--border-strong);
@@ -7856,6 +7888,7 @@ body.nq-doc-hidden *::after {
     text-align: center;
   }
   .nq-scan-img {
+    max-height: calc(100vh - 210px);
     max-height: calc(100dvh - 210px);
     width: auto;
     max-width: 100%;
@@ -9230,6 +9263,7 @@ html[data-lang="ur"] .nq-ctx-foot-btn {
 .nq-sheet.nq-tspot-dialog {
   max-width: min(940px, 95vw);
   width: 100%;
+  max-height: 92vh;
   max-height: 92dvh;
 }
 .nq-tspot-head {
@@ -9368,6 +9402,7 @@ html[data-lang="ur"] .nq-tspot-body .nq-ctx-tip-copy {
     flex-direction: column;
     position: sticky;
     top: calc(var(--nq-rail-top, 124px) + 12px);
+    max-height: calc(100vh - var(--nq-rail-top, 124px) - 28px);
     max-height: calc(100dvh - var(--nq-rail-top, 124px) - 28px);
     overflow: hidden;
     border-radius: var(--radius-lg);
@@ -9465,7 +9500,7 @@ html[data-lang="ur"] .nq-tspot-body .nq-ctx-tip-copy {
   padding: 0 10px 0 8px;
   border-radius: 999px;
   border: 1px solid var(--border, rgba(184, 134, 11, 0.28));
-  background: var(--surface-alt, rgba(184, 134, 11, 0.08));
+  background: var(--surface-2, rgba(184, 134, 11, 0.08));
   color: var(--accent, currentColor);
   text-decoration: none;
   font-size: 0.78rem;

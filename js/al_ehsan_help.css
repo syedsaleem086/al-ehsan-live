@@ -26,6 +26,10 @@
     --aeh-success: #046c4e;
     --aeh-success-bg: rgba(4, 108, 78, 0.11);
     position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     inset: 0;
     z-index: 1150;
     display: none;
@@ -1241,6 +1245,7 @@ html[dir="rtl"] .aeh-flip-rtl {
 }
 
 .aeh-tour-dot {
+    position: relative;
     width: 9px;
     height: 9px;
     border-radius: 999px;
@@ -1249,6 +1254,15 @@ html[dir="rtl"] .aeh-flip-rtl {
     background: var(--aeh-border-strong);
     cursor: pointer;
     transition: width 0.2s ease, background 0.2s ease;
+}
+
+.aeh-tour-dot::after {
+    content: '';
+    position: absolute;
+    top: -15px;
+    right: -7px;
+    bottom: -15px;
+    left: -7px;
 }
 
 .aeh-tour-dot.active {

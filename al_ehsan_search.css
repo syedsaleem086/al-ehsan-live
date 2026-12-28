@@ -86,6 +86,8 @@ html[dir="rtl"] .ae-search-field.has-query .ae-search-input {
 /* Full-width inline embedded voice pill inside .ae-search-field & .aeq-search-wrap */
 .ae-search-field.has-inline-voice .ae-search-input,
 .ae-search-field:has(.ae-voice-pill-group) .ae-search-input,
+.aeq-search-wrap.has-inline-voice .ae-search-input,
+.aeq-search-wrap.has-inline-voice input[type="search"],
 .aeq-search-wrap:has(.ae-voice-pill-group) .ae-search-input,
 .aeq-search-wrap:has(.ae-voice-pill-group) input[type="search"] {
   padding-right: 88px;
@@ -93,6 +95,8 @@ html[dir="rtl"] .ae-search-field.has-query .ae-search-input {
 
 html[dir="rtl"] .ae-search-field.has-inline-voice .ae-search-input,
 html[dir="rtl"] .ae-search-field:has(.ae-voice-pill-group) .ae-search-input,
+html[dir="rtl"] .aeq-search-wrap.has-inline-voice .ae-search-input,
+html[dir="rtl"] .aeq-search-wrap.has-inline-voice input[type="search"],
 html[dir="rtl"] .aeq-search-wrap:has(.ae-voice-pill-group) .ae-search-input,
 html[dir="rtl"] .aeq-search-wrap:has(.ae-voice-pill-group) input[type="search"] {
   padding-left: 88px;
@@ -101,6 +105,8 @@ html[dir="rtl"] .aeq-search-wrap:has(.ae-voice-pill-group) input[type="search"] 
 
 .ae-search-field.has-inline-voice.has-query .ae-search-input,
 .ae-search-field.has-query:has(.ae-voice-pill-group) .ae-search-input,
+.aeq-search-wrap.has-inline-voice.has-query .ae-search-input,
+.aeq-search-wrap.has-inline-voice.has-query input[type="search"],
 .aeq-search-wrap.has-query:has(.ae-voice-pill-group) .ae-search-input,
 .aeq-search-wrap.has-query:has(.ae-voice-pill-group) input[type="search"] {
   padding-right: 118px;
@@ -108,6 +114,8 @@ html[dir="rtl"] .aeq-search-wrap:has(.ae-voice-pill-group) input[type="search"] 
 
 html[dir="rtl"] .ae-search-field.has-inline-voice.has-query .ae-search-input,
 html[dir="rtl"] .ae-search-field.has-query:has(.ae-voice-pill-group) .ae-search-input,
+html[dir="rtl"] .aeq-search-wrap.has-inline-voice.has-query .ae-search-input,
+html[dir="rtl"] .aeq-search-wrap.has-inline-voice.has-query input[type="search"],
 html[dir="rtl"] .aeq-search-wrap.has-query:has(.ae-voice-pill-group) .ae-search-input,
 html[dir="rtl"] .aeq-search-wrap.has-query:has(.ae-voice-pill-group) input[type="search"] {
   padding-left: 118px;
@@ -151,8 +159,18 @@ html[dir="rtl"] .aeq-search-wrap.has-query:has(.ae-voice-pill-group) input[type=
   padding: 0;
 }
 
+.ae-search-clear-btn::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  bottom: -6px;
+  left: -6px;
+}
+
 .ae-search-field.has-inline-voice .ae-search-clear-btn,
 .ae-search-field:has(.ae-voice-pill-group) .ae-search-clear-btn,
+.aeq-search-wrap.has-inline-voice .ae-search-clear-btn,
 .aeq-search-wrap:has(.ae-voice-pill-group) .ae-search-clear-btn {
   inset-inline-end: 84px;
   width: 30px;
@@ -202,6 +220,7 @@ html[dir="rtl"] .aeq-search-wrap.has-query:has(.ae-voice-pill-group) input[type=
 }
 
 .ae-voice-pill-group .ds-voice-mic-btn {
+  position: relative;
   width: 38px;
   height: 38px;
   min-width: 38px;
@@ -218,12 +237,22 @@ html[dir="rtl"] .aeq-search-wrap.has-query:has(.ae-voice-pill-group) input[type=
   transition: background 0.15s ease;
 }
 
+.ae-voice-pill-group .ds-voice-mic-btn::after,
+.ae-voice-lang-pill::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: -2px;
+  bottom: -5px;
+  left: -2px;
+}
+
 .ae-search-field .ae-voice-pill-group .ds-voice-mic-btn,
 .aeq-search-wrap .ae-voice-pill-group .ds-voice-mic-btn {
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
-  min-height: 34px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
 }
 
 .ae-voice-pill-group .ds-voice-mic-btn:hover {
@@ -244,6 +273,7 @@ html[dir="rtl"] .aeq-search-wrap.has-query:has(.ae-voice-pill-group) input[type=
 }
 
 .ae-voice-lang-pill {
+  position: relative;
   appearance: none;
   display: inline-flex;
   align-items: center;
@@ -266,9 +296,9 @@ html[dir="rtl"] .aeq-search-wrap.has-query:has(.ae-voice-pill-group) input[type=
 
 .ae-search-field .ae-voice-pill-group .ae-voice-lang-pill,
 .aeq-search-wrap .ae-voice-pill-group .ae-voice-lang-pill {
-  min-height: 34px;
-  height: 34px;
-  min-width: 34px;
+  min-height: 36px;
+  height: 36px;
+  min-width: 36px;
   padding: 0 7px;
   font-size: 0.74rem;
   line-height: 1.5;
@@ -376,6 +406,7 @@ html[dir="rtl"] .aewz-search-box.aewz-has-mic .aewz-search-in {
 
 .ae-scope-btn,
 .ae-sort-btn {
+  position: relative;
   appearance: none;
   border: none;
   background: transparent;
@@ -383,12 +414,22 @@ html[dir="rtl"] .aewz-search-box.aewz-has-mic .aewz-search-in {
   font-family: inherit;
   font-size: 0.75rem;
   font-weight: 700;
-  min-height: 34px;
-  padding: 5px 11px;
+  min-height: 38px;
+  padding: 6px 11px;
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ae-scope-btn::after,
+.ae-sort-btn::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: 0;
+  bottom: -3px;
+  left: 0;
 }
 
 .ae-scope-btn:hover,
@@ -920,7 +961,7 @@ html[lang="ur"] .ae-s-sec-title {
   font-family: inherit;
   font-size: 0.78rem;
   font-weight: 600;
-  min-height: 34px;
+  min-height: 38px;
   padding: 4px 10px;
   cursor: pointer;
 }
@@ -935,9 +976,10 @@ html[lang="ur"] .ae-s-sec-title {
   border-inline-start: 1px solid var(--border);
   background: transparent;
   color: var(--text-muted);
-  width: 28px;
-  min-height: 34px;
-  font-size: 0.9rem;
+  width: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  font-size: 0.95rem;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -1119,10 +1161,11 @@ html[lang="ur"] .ae-s-sec-title {
 }
 
 .ae-s-act-btn {
+  position: relative;
   appearance: none;
-  min-width: 38px;
-  min-height: 38px;
-  padding: 0 8px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 9px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface-alt);
@@ -1136,6 +1179,15 @@ html[lang="ur"] .ae-s-sec-title {
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.ae-s-act-btn::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  bottom: -2px;
+  left: -2px;
 }
 
 .ae-s-act-btn .material-symbols-rounded {
@@ -1650,38 +1702,47 @@ html.senior-mode .ae-pop-chip {
   }
   .ae-search-field.has-inline-voice .ae-search-input,
   .ae-search-field:has(.ae-voice-pill-group) .ae-search-input,
+  .aeq-search-wrap.has-inline-voice .ae-search-input,
+  .aeq-search-wrap.has-inline-voice input[type="search"],
   .aeq-search-wrap:has(.ae-voice-pill-group) .ae-search-input,
   .aeq-search-wrap:has(.ae-voice-pill-group) input[type="search"] {
-    padding-right: 80px;
+    padding-right: 84px;
   }
   html[dir="rtl"] .ae-search-field.has-inline-voice .ae-search-input,
   html[dir="rtl"] .ae-search-field:has(.ae-voice-pill-group) .ae-search-input,
+  html[dir="rtl"] .aeq-search-wrap.has-inline-voice .ae-search-input,
+  html[dir="rtl"] .aeq-search-wrap.has-inline-voice input[type="search"],
   html[dir="rtl"] .aeq-search-wrap:has(.ae-voice-pill-group) .ae-search-input,
   html[dir="rtl"] .aeq-search-wrap:has(.ae-voice-pill-group) input[type="search"] {
-    padding-left: 80px;
+    padding-left: 84px;
     padding-right: 34px;
   }
   .ae-search-field.has-inline-voice.has-query .ae-search-input,
   .ae-search-field.has-query:has(.ae-voice-pill-group) .ae-search-input,
+  .aeq-search-wrap.has-inline-voice.has-query .ae-search-input,
+  .aeq-search-wrap.has-inline-voice.has-query input[type="search"],
   .aeq-search-wrap.has-query:has(.ae-voice-pill-group) .ae-search-input,
   .aeq-search-wrap.has-query:has(.ae-voice-pill-group) input[type="search"] {
-    padding-right: 112px;
+    padding-right: 116px;
   }
   html[dir="rtl"] .ae-search-field.has-inline-voice.has-query .ae-search-input,
   html[dir="rtl"] .ae-search-field.has-query:has(.ae-voice-pill-group) .ae-search-input,
+  html[dir="rtl"] .aeq-search-wrap.has-inline-voice.has-query .ae-search-input,
+  html[dir="rtl"] .aeq-search-wrap.has-inline-voice.has-query input[type="search"],
   html[dir="rtl"] .aeq-search-wrap.has-query:has(.ae-voice-pill-group) .ae-search-input,
   html[dir="rtl"] .aeq-search-wrap.has-query:has(.ae-voice-pill-group) input[type="search"] {
-    padding-left: 112px;
+    padding-left: 116px;
     padding-right: 34px;
   }
   .ae-search-field.has-inline-voice .ae-search-clear-btn,
   .ae-search-field:has(.ae-voice-pill-group) .ae-search-clear-btn,
+  .aeq-search-wrap.has-inline-voice .ae-search-clear-btn,
   .aeq-search-wrap:has(.ae-voice-pill-group) .ae-search-clear-btn {
-    inset-inline-end: 78px;
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
-    min-height: 28px;
+    inset-inline-end: 82px;
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
   }
   .ae-search-ico {
     inset-inline-start: 10px;
@@ -1690,24 +1751,24 @@ html.senior-mode .ae-pop-chip {
   .ae-search-field .ae-voice-pill-group,
   .aeq-search-wrap .ae-voice-pill-group {
     inset-inline-end: 3px;
-    height: 34px;
-    min-height: 34px;
+    height: 36px;
+    min-height: 36px;
     padding: 0 2px;
   }
   .ae-voice-pill-group .ds-voice-mic-btn,
   .ae-search-field .ae-voice-pill-group .ds-voice-mic-btn,
   .aeq-search-wrap .ae-voice-pill-group .ds-voice-mic-btn {
-    width: 32px;
-    height: 32px;
-    min-width: 32px;
-    min-height: 32px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
   }
   .ae-voice-lang-pill,
   .ae-search-field .ae-voice-pill-group .ae-voice-lang-pill,
   .aeq-search-wrap .ae-voice-pill-group .ae-voice-lang-pill {
-    min-width: 32px;
-    height: 32px;
-    min-height: 32px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
     padding: 0 6px;
     font-size: 0.71rem;
   }

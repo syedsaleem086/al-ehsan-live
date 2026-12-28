@@ -203,6 +203,20 @@
         completed: [],
         quizBest: 0
       },
+      bayanaat: {
+        history: [],
+        watchLater: [],
+        liked: [],
+        queue: [],
+        progress: {},
+        autoplay: true,
+        notifyEnabled: false,
+        unreadIds: [],
+        liveItems: [],
+        seenFeedIds: [],
+        lastNotifiedId: '',
+        speed: 1
+      },
       profile: {
         name: '',
         dailyAyahGoal: 10,
@@ -352,6 +366,11 @@
       '<path d="M6.8 10.6L4.2 17.6H9.4L6.8 10.6Z" fill="currentColor" fill-opacity="0.18"/>' +
       '<path d="M25.2 10.6L22.6 17.6H27.8L25.2 10.6Z" fill="currentColor" fill-opacity="0.18"/>' +
       '<circle cx="16" cy="6" r="1.7" fill="var(--accent)" stroke="none"/>'
+    ),
+    bayanaat: svgPillar(
+      '<rect x="4.5" y="7" width="23" height="18" rx="4.5" fill="currentColor" fill-opacity="0.12"/>' +
+      '<path d="M13.6 12.2L20.4 16L13.6 19.8V12.2Z" fill="var(--accent)" stroke="var(--accent)" stroke-linejoin="round"/>' +
+      '<path d="M9.5 4.6C11.4 3.4 20.6 3.4 22.5 4.6" stroke="var(--accent)" stroke-opacity="0.7"/>'
     ),
     star8: svgWrap('<rect x="6" y="6" width="16" height="16" rx="1.4"/><rect x="6" y="6" width="16" height="16" rx="1.4" transform="rotate(45 14 14)"/><circle cx="14" cy="14" r="2.2"/>'),
     surahs: svgWrap('<path d="M6 7H22M6 12H22M6 17H18M6 22H14"/><circle cx="21" cy="19.5" r="2.5"/>'),
@@ -697,13 +716,41 @@
     }
   }
 
+  var WAZIFA_BACKUP_KEYS = [
+    'ae_wazifa_studio_v1',
+    'ae_wazifa_draft_v1',
+    'ae_wazifa_checkpoints_v1',
+    'ae_wazifa_settings_v1'
+  ];
+
   AE.exportBackup = function () {
-    var payload = JSON.stringify({
+    var backupObj = {
       app: 'al-ehsan',
       version: AE.VERSION,
       exportedAt: new Date().toISOString(),
       state: AE.state
-    }, null, 2);
+    };
+    try {
+      if (global.localStorage) {
+        var wz = {};
+        var hasWz = false;
+        for (var wi = 0; wi < WAZIFA_BACKUP_KEYS.length; wi++) {
+          var wk = WAZIFA_BACKUP_KEYS[wi];
+          var wv = global.localStorage.getItem(wk);
+          if (typeof wv === 'string' && wv.length) {
+            wz[wk] = wv;
+            hasWz = true;
+          }
+        }
+        if (hasWz) backupObj.wazifaStudio = wz;
+        var nqRaw = global.localStorage.getItem('nq_state_v1');
+        if (typeof nqRaw === 'string' && nqRaw.length) {
+          backupObj.nqState = nqRaw;
+        }
+      }
+    } catch (_) {}
+
+    var payload = JSON.stringify(backupObj, null, 2);
 
     try {
       if (global.AndroidBridge && typeof global.AndroidBridge.exportBackupJson === 'function') {
@@ -948,11 +995,16 @@
       return Promise.reject(new Error('Invalid tafsir surah id'));
     }
     if (tafsirCache[num]) return Promise.resolve(tafsirCache[num]);
-    return fetchJsonSafe('data/tafsir/en-tafsir-maarif-ul-quran/' + num + '.json', 'Tafsir')
+    tafsirCache[num] = fetchJsonSafe('data/tafsir/en-tafsir-maarif-ul-quran/' + num + '.json', 'Tafsir')
       .then(function (json) {
         tafsirCache[num] = json;
         return json;
+      })
+      .catch(function (err) {
+        delete tafsirCache[num];
+        throw err;
       });
+    return tafsirCache[num];
   };
 
   AE.loadTafsirUrdu = function (surahId) {
@@ -961,11 +1013,16 @@
       return Promise.reject(new Error('Invalid Urdu tafsir surah id'));
     }
     if (tafsirUrduCache[num]) return Promise.resolve(tafsirUrduCache[num]);
-    return fetchJsonSafe('data/tafsir/ur-tafseer-ibn-e-kaseer/' + num + '.json', 'Urdu Tafsir')
+    tafsirUrduCache[num] = fetchJsonSafe('data/tafsir/ur-tafseer-ibn-e-kaseer/' + num + '.json', 'Urdu Tafsir')
       .then(function (json) {
         tafsirUrduCache[num] = json;
         return json;
+      })
+      .catch(function (err) {
+        delete tafsirUrduCache[num];
+        throw err;
       });
+    return tafsirUrduCache[num];
   };
 
   // =========================================================================
@@ -1331,7 +1388,8 @@
       { route: 'zikr',    icon: 'zikr',    en: 'Zikr & Wazaif',ur: 'ذکر و وظائف',  active: primaryKey === 'zikr' },
       { route: 'duas',    icon: 'duas',    en: 'Masnoon Duas', ur: 'مسنون دعائیں', active: primaryKey === 'duas' },
       { route: 'salat',   icon: 'salat',   en: 'Salat',        ur: 'نماز',         active: primaryKey === 'salat' },
-      { route: 'masaail', icon: 'masaail', en: 'Masaail',      ur: 'مسائل',        active: primaryKey === 'masaail' }
+      { route: 'masaail', icon: 'masaail', en: 'Masaail',      ur: 'مسائل',        active: primaryKey === 'masaail' },
+      { route: 'bayanaat', icon: 'bayanaat', en: 'Bayanaat',   ur: 'بیانات',       active: primaryKey === 'bayanaat', bayBadge: true }
     ].filter(function (it) { return !it.hide; });
 
     var utilLinks = [
@@ -1344,15 +1402,15 @@
     ];
 
     var themeBtns = [
-      { id: 'golden-glint',  en: 'Gold',  ur: 'سنہری' },
-      { id: 'dark-luxury',   en: 'Dark',  ur: 'تاریک' },
-      { id: 'classic-light', en: 'Light', ur: 'روشن' }
+      { id: 'golden-glint',  en: 'Gold',  ur: 'سنہری', dotBg: '#b8860b', dotRing: '#8a6206' },
+      { id: 'dark-luxury',   en: 'Dark',  ur: 'تاریک', dotBg: '#0f1d20', dotRing: '#e5b863' },
+      { id: 'classic-light', en: 'Light', ur: 'روشن',  dotBg: '#ffffff', dotRing: '#1b5e46' }
     ].map(function (th) {
       var meta = THEME_META[th.id] || {};
       var active = AE.state.theme === th.id;
       return (
         '<button type="button" class="ae-rail-theme-btn' + (active ? ' active' : '') + urCls + '" data-rail-theme="' + th.id + '" aria-pressed="' + (active ? 'true' : 'false') + '" title="' + AE.esc(AE.t(meta.en || th.en, meta.ur || th.ur)) + '">' +
-          '<span class="ae-rail-theme-dot" style="background:' + (meta.dotBg || '#f8f4ea') + ';border-color:' + (meta.dotRing || 'currentColor') + ';"></span>' +
+          '<span class="ae-rail-theme-dot" aria-hidden="true" style="background:' + th.dotBg + ';border-color:' + th.dotRing + ';"></span>' +
           '<span>' + AE.esc(AE.t(th.en, th.ur)) + '</span>' +
         '</button>'
       );
@@ -1363,10 +1421,17 @@
         ? ' data-rail-route="' + it.route + '"'
         : ' data-rail-action="' + it.action + '"';
       var helpAttr = it.helpAttr ? ' data-ae-open-help="1"' : '';
+      var bayCnt = (it.bayBadge && global.AEBayanaat && typeof global.AEBayanaat.getUnreadCount === 'function')
+        ? global.AEBayanaat.getUnreadCount()
+        : 0;
+      var bayBadgeHtml = it.bayBadge
+        ? '<span class="ae-bay-nav-badge" data-ae-bay-badge="1"' + (bayCnt > 0 ? '' : ' hidden') + '>' + (bayCnt > 9 ? '9+' : bayCnt) + '</span>'
+        : '';
       return (
         '<button type="button" class="ae-rail-item' + (it.active ? ' is-active' : '') + urCls + '"' + actAttr + helpAttr + (it.active ? ' aria-current="page"' : '') + '>' +
           '<span class="ae-rail-ico">' + (ICONS[it.icon] || '') + '</span>' +
           '<span class="ae-rail-lbl">' + AE.esc(AE.t(it.en, it.ur)) + '</span>' +
+          bayBadgeHtml +
           (it.kbd ? '<kbd class="ae-rail-kbd">' + it.kbd + '</kbd>' : '') +
         '</button>'
       );
@@ -1729,6 +1794,7 @@
     if (!overlay || !drawer) return;
 
     var rows = [
+      { id: 'bayanaat',        icon: 'bayanaat', en: 'Bayanaat · Peer Talha Qasmi DB', ur: 'بیانات · پیر طلحہ قاسمی دامت برکاتہم' },
       { id: '__qaida__',       icon: 'qaida',    en: 'Noorani Qaida (Hardoi)',      ur: 'مکمل نورانی قاعدہ (ہردوئی)' },
       { id: 'profile',         icon: 'profile',  en: 'My Profile & Goals',          ur: 'میری پروفائل اور اہداف' },
       { id: 'settings',        icon: 'settings', en: 'Settings',                    ur: 'ترتیبات' },
@@ -2099,6 +2165,16 @@
     try {
       AE.stopAudio();
     } catch (_) {}
+    try {
+      if (global.AEWazifaStudio && typeof global.AEWazifaStudio.pause === 'function') {
+        global.AEWazifaStudio.pause();
+      }
+    } catch (_) {}
+    try {
+      if (global.AEBayanaat && typeof global.AEBayanaat.pausePlayback === 'function') {
+        global.AEBayanaat.pausePlayback();
+      }
+    } catch (_) {}
   };
 
   global.onAppResume = function () {
@@ -2281,6 +2357,14 @@
         subEn: 'Verified Hanafi Fiqh', subUr: 'مستند حنفی فقہ',
         metricEn: '684+ Masaail',
         metricUr: '684+ مسائل'
+      },
+      {
+        route: 'bayanaat', icon: 'bayanaat',
+        en: 'Bayanaat', ur: 'بیانات',
+        subEn: 'Peer Talha Qasmi DB', subUr: 'پیر طلحہ قاسمی دامت برکاتہم',
+        metricEn: (global.AE_BAYANAAT_CATALOG && global.AE_BAYANAAT_CATALOG.items ? global.AE_BAYANAAT_CATALOG.items.length + '+ Talks' : 'Videos & Live'),
+        metricUr: (global.AE_BAYANAAT_CATALOG && global.AE_BAYANAAT_CATALOG.items ? global.AE_BAYANAAT_CATALOG.items.length + '+ بیانات' : 'بیانات و مجالس'),
+        bayBadge: true
       }
     ].filter(function (t) { return !t.hide; });
 
@@ -2294,8 +2378,15 @@
       : '';
 
     var tilesHtml = tiles.map(function (t) {
+      var bayCnt = (t.bayBadge && global.AEBayanaat && typeof global.AEBayanaat.getUnreadCount === 'function')
+        ? global.AEBayanaat.getUnreadCount()
+        : 0;
+      var badgeHtml = t.bayBadge
+        ? '<span class="ae-bay-bell-badge" style="top:10px;right:10px;" data-ae-bay-badge="1"' + (bayCnt > 0 ? '' : ' hidden') + '>' + (bayCnt > 9 ? '9+' : bayCnt) + '</span>'
+        : '';
       return (
-        '<button type="button" class="ae-tile" data-route="' + t.route + '" data-pillar="' + t.route + '">' +
+        '<button type="button" class="ae-tile" style="position:relative;" data-route="' + t.route + '" data-pillar="' + t.route + '">' +
+          badgeHtml +
           '<span class="ae-tile-icon">' + (ICONS[t.icon] || '') + '</span>' +
           '<span class="ae-tile-title' + urCls + '">' + AE.esc(AE.t(t.en, t.ur)) + '</span>' +
           '<span class="ae-tile-sub' + urCls + '">' + AE.esc(AE.t(t.subEn, t.subUr)) + '</span>' +
@@ -3115,9 +3206,9 @@
                   '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);">' +
                     '<span style="font-size:0.84rem;font-weight:600;">' + AE.esc(AE.t(nm.en, nm.ur)) + '</span>' +
                     '<div style="display:inline-flex;align-items:center;gap:4px;">' +
-                      '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" style="min-width:34px;min-height:34px;padding:0;" data-off-p="' + pk + '" data-off-d="-1" aria-label="Decrease ' + nm.en + '">-</button>' +
+                      '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" style="min-width:44px;min-height:44px;padding:0;" data-off-p="' + pk + '" data-off-d="-1" aria-label="Decrease ' + nm.en + '">-</button>' +
                       '<span style="min-width:34px;text-align:center;font-size:0.82rem;font-weight:700;" id="ae-off-val-' + pk + '">' + (val > 0 ? '+' + val : val) + 'm</span>' +
-                      '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" style="min-width:34px;min-height:34px;padding:0;" data-off-p="' + pk + '" data-off-d="1" aria-label="Increase ' + nm.en + '">+</button>' +
+                      '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" style="min-width:44px;min-height:44px;padding:0;" data-off-p="' + pk + '" data-off-d="1" aria-label="Increase ' + nm.en + '">+</button>' +
                     '</div>' +
                   '</div>'
                 );
@@ -3484,6 +3575,32 @@
 
             AE.state = fresh;
             AE.save();
+            try {
+              if (global.localStorage && isPlainObject(parsed)) {
+                if (isPlainObject(parsed.wazifaStudio)) {
+                  for (var wzIdx = 0; wzIdx < WAZIFA_BACKUP_KEYS.length; wzIdx++) {
+                    var wzKey = WAZIFA_BACKUP_KEYS[wzIdx];
+                    if (!Object.prototype.hasOwnProperty.call(parsed.wazifaStudio, wzKey)) continue;
+                    var wzVal = parsed.wazifaStudio[wzKey];
+                    if (typeof wzVal === 'string') {
+                      JSON.parse(wzVal);
+                      global.localStorage.setItem(wzKey, wzVal);
+                    } else if (wzVal && typeof wzVal === 'object') {
+                      global.localStorage.setItem(wzKey, JSON.stringify(wzVal));
+                    }
+                  }
+                }
+                if (Object.prototype.hasOwnProperty.call(parsed, 'nqState')) {
+                  var nqVal = parsed.nqState;
+                  if (typeof nqVal === 'string') {
+                    JSON.parse(nqVal);
+                    global.localStorage.setItem('nq_state_v1', nqVal);
+                  } else if (nqVal && typeof nqVal === 'object') {
+                    global.localStorage.setItem('nq_state_v1', JSON.stringify(nqVal));
+                  }
+                }
+              }
+            } catch (_) {}
             AE.setTheme(AE.state.theme, { rerender: false });
             AE.setLang(AE.state.lang, { rerender: false });
             AE.setSeniorMode(AE.state.seniorMode, { rerender: false });
@@ -3632,7 +3749,16 @@
         qaidaUrls.push('art/qaida_pages/page-' + String(p).padStart(2, '0') + '.webp');
       }
       return {
-        core: ['./', 'al_ehsan.css', 'al_ehsan_search.css', 'al_ehsan_app.js', 'js/al_ehsan_search_engine.js', 'js/mod_search.js', 'data/search_worker.js', 'data/mushaf15_indopak.js', 'data/quran_meta.js', 'data/wbw_timestamps.js', 'data/taleem_curriculum.js', 'data/taleem_duas.js'],
+        core: [
+          './', 'al_ehsan.css', 'al_ehsan_search.css', 'al_ehsan_app.js',
+          'fonts/JameelNooriNastaleeq.woff2',
+          'js/al_ehsan_search_engine.js', 'js/mod_search.js',
+          'js/mod_quran.js', 'js/mod_mamulat_zikr.js', 'js/mod_duas_salat_masaail.js',
+          'js/al_ehsan_wazifa_studio.js', 'js/al_ehsan_wazifa_studio.css',
+          'js/al_ehsan_help.js', 'js/al_ehsan_help.css', 'js/al_ehsan_reporter.js',
+          'data/search_worker.js', 'data/mushaf15_indopak.js', 'data/quran_meta.js',
+          'data/wbw_timestamps.js', 'data/taleem_curriculum.js', 'data/taleem_duas.js'
+        ],
         surahs: surahUrls,
         tafsirs: tafsirUrls,
         topics: topicUrls,
@@ -3853,8 +3979,9 @@
                   cachedOk++;
                   return;
                 }
+                var expectHtml = (u === './' || u.slice(-1) === '/' || /\.html?$/i.test(u));
                 return fetch(u, { credentials: 'same-origin' }).then(function (res) {
-                  if (res && res.ok && res.status === 200 && !isHtmlResponse(res)) {
+                  if (res && res.ok && res.status === 200 && (expectHtml || !isHtmlResponse(res))) {
                     cachedOk++;
                     return cache.put(u, res);
                   }
@@ -4293,6 +4420,9 @@
 
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible' && AE.state.wuduGate === 'every-reopen') {
+        if (isOverlayOpen('ae-wudu-modal')) return;
+        if (global.AE_REPORTER && typeof global.AE_REPORTER.isOpen === 'function' && global.AE_REPORTER.isOpen()) return;
+        if (global.AlEhsanHelp && typeof global.AlEhsanHelp.isOpen === 'function' && global.AlEhsanHelp.isOpen()) return;
         AE.session.wuduCleared = false;
         AE.openWuduGate('every-reopen');
       }
@@ -4352,6 +4482,13 @@
     bindShellEvents();
 
     AE.navigate('home', {}, { skipWuduGate: true });
+    try {
+      var sp = new URLSearchParams(global.location.search || '');
+      var startRoute = sp.get('route');
+      if (startRoute && startRoute !== 'home' && typeof views[startRoute] === 'function') {
+        AE.navigate(startRoute, {}, { skipWuduGate: true });
+      }
+    } catch (_) {}
 
     if (AE.state.wuduGate === 'on-start' || AE.state.wuduGate === 'every-reopen') {
       AE.openWuduGate(AE.state.wuduGate);

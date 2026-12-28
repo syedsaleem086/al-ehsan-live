@@ -10,6 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="Al-Ehsan">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#f8f4ea">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
   <script>
     (function () {
@@ -17,7 +18,7 @@
         var br = window.AndroidBridge;
         var ls = window.localStorage;
         if (!br || !ls || typeof br.saveNativeKv !== 'function' || typeof br.loadAllNativeKvJson !== 'function') return;
-        var MIRROR = { 'ae_state_v1': 1, 'ae_recent_searches_v1': 1 };
+        var MIRROR = { 'ae_state_v1': 1, 'ae_recent_searches_v1': 1, 'ae_wazifa_studio_v1': 1, 'ae_wazifa_draft_v1': 1, 'ae_wazifa_checkpoints_v1': 1, 'ae_wazifa_settings_v1': 1, 'nq_state_v1': 1 };
         var origSet = Storage.prototype.setItem;
         var origRem = Storage.prototype.removeItem;
         try {
@@ -165,6 +166,7 @@
   <link rel="stylesheet" href="al_ehsan_search.css">
   <link rel="stylesheet" href="js/al_ehsan_help.css">
   <link rel="stylesheet" href="js/al_ehsan_wazifa_studio.css">
+  <link rel="stylesheet" href="js/al_ehsan_bayanaat.css">
 </head>
 <body>
   <aside id="ae-desktop-rail" class="ae-desktop-rail" aria-label="Primary Navigation"></aside>
@@ -178,7 +180,7 @@
     </button>
 
     <button id="ae-brand-trigger" class="ae-brand-btn" type="button" aria-label="Al-Ehsan Quick Menu" aria-haspopup="menu" aria-expanded="false">
-      <img class="ae-brand-star ae-brand-icon-img" src="icons/icon-192.png" alt="" width="28" height="28" aria-hidden="true">
+      <img class="ae-brand-star ae-brand-icon-img" src="icons/icon-192.png" alt="" width="28" height="28">
       <span id="ae-topbar-title" class="ae-topbar-title">Al-Ehsan</span>
     </button>
 
@@ -196,10 +198,10 @@
     </div>
   </header>
 
-  <main id="ae-main" class="ae-main" role="main"></main>
+  <main id="ae-main" class="ae-main"></main>
 
   <aside id="ae-drawer-overlay" class="ae-drawer-overlay" hidden>
-    <nav id="ae-drawer" class="ae-drawer" role="dialog" aria-modal="true" aria-label="App Menu"></nav>
+    <div id="ae-drawer" class="ae-drawer" role="dialog" aria-modal="true" aria-label="App Menu"></div>
   </aside>
 
   <div id="ae-brand-menu" class="ae-brand-menu" role="menu" hidden></div>
@@ -240,6 +242,7 @@
   <script src="data/qaida_audio_map.js"></script>
   <script src="data/salah_flight_map.js"></script>
   <script src="data/wbw_timestamps.js" defer></script>
+  <script src="data/bayanaat_catalog.js"></script>
   <script src="al_ehsan_app.js"></script>
   <script src="js/al_ehsan_search_engine.js"></script>
   <script src="js/mod_search.js"></script>
@@ -247,6 +250,7 @@
   <script src="js/al_ehsan_wazifa_studio.js"></script>
   <script src="js/mod_mamulat_zikr.js"></script>
   <script src="js/mod_duas_salat_masaail.js"></script>
+  <script src="js/mod_bayanaat.js"></script>
   <script src="js/al_ehsan_help.js"></script>
   <script src="js/al_ehsan_reporter.js"></script>
 

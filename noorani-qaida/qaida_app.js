@@ -2063,16 +2063,6 @@
       }
     }
 
-    const switcher = document.getElementById('nq-lang-switcher');
-    if (switcher) {
-      switcher.setAttribute('aria-label', tr('زبان منتخب کریں', 'Zaban Muntakhab Karein', 'Select Language'));
-      switcher.querySelectorAll('[data-set-lang]').forEach(function (btn) {
-        const isOn = btn.getAttribute('data-set-lang') === state.lang;
-        btn.classList.toggle('is-active', isOn);
-        btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
-      });
-    }
-
     const searchPh = document.getElementById('nq-search-ph');
     if (searchPh) {
       searchPh.className = 'nq-pill-search-ph ' + langCls();
@@ -8734,19 +8724,6 @@
 
     const backBtn = document.getElementById('nq-back-btn');
     if (backBtn) backBtn.addEventListener('click', function () { window.handleAndroidBack(); });
-
-    const langSwitcher = document.getElementById('nq-lang-switcher');
-    if (langSwitcher) {
-      langSwitcher.addEventListener('click', function (e) {
-        const btn = e.target instanceof Element ? e.target.closest('[data-set-lang]') : null;
-        if (!btn) return;
-        const lg = btn.getAttribute('data-set-lang');
-        if (lg === 'ur' || lg === 'ro' || lg === 'en') {
-          setLang(lg);
-          showToast(lg === 'ur' ? 'زبان: اردو' : (lg === 'ro' ? 'Zaban: Roman Urdu' : 'Language: English'));
-        }
-      });
-    }
 
     const themeBtn = document.getElementById('nq-theme-btn');
     if (themeBtn) {

@@ -1399,7 +1399,8 @@
             if (e.key === 'Escape' && isOpen()) {
                 e.preventDefault();
                 e.stopPropagation();
-                handleBack();
+                e.stopImmediatePropagation();
+                closeHelp();
                 return;
             }
             if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -1407,6 +1408,12 @@
                 if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
                 if (isOpen()) return;
                 if (global.AE_REPORTER && typeof global.AE_REPORTER.isOpen === 'function' && global.AE_REPORTER.isOpen()) return;
+                if (global.AEWazifaStudio && typeof global.AEWazifaStudio.isOpen === 'function' && global.AEWazifaStudio.isOpen()) return;
+                const overlayIds = ['ae-wudu-modal', 'ae-sheet-overlay', 'ae-drawer-overlay', 'ae-brand-menu'];
+                for (let i = 0; i < overlayIds.length; i++) {
+                    const ov = document.getElementById(overlayIds[i]);
+                    if (ov && !ov.hidden) return;
+                }
                 e.preventDefault();
                 openHelp();
             }

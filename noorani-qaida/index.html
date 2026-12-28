@@ -16,6 +16,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon-180.png">
+  <link rel="manifest" href="../manifest.json">
   <script>
     (function () {
       try {
@@ -397,5 +398,12 @@
   <script src="../data/qaida_practice.js" defer></script>
   <script src="data/nq_reporter.js" defer></script>
   <script src="qaida_app.js" defer></script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {});
+      });
+    }
+  </script>
 </body>
 </html>

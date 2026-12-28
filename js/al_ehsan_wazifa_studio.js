@@ -192,7 +192,7 @@
       title: 'Durood Sharif (Short)',
       title_ur: 'درود شریف (مختصر)',
       repeat: 1,
-      arabic: 'اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَّعَلٰى اٰلِ مُحَمَّدٍ',
+      arabic: 'اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَّعَلٰۤى اٰلِ مُحَمَّدٍ',
       transliteration: "Allahumma salli 'ala Muhammadin wa 'ala aali Muhammad",
       translation_ur: 'اے اللہ! حضرت محمد ﷺ اور آپ کی آل پر رحمت نازل فرما۔',
       translation_en: 'O Allah, send blessings upon Muhammad (ﷺ) and the family of Muhammad.',
@@ -1869,7 +1869,7 @@
       return null;
     }
 
-    function getTrackIndexForStepCycle(stepIdx, cycleNumOpt) {
+    function getTrackIndexForStepCycle(stepIdx, cycleNumOpt, ayahOffOpt) {
       var sIdx = clampInt(stepIdx, 0, Math.max(0, steps.length - 1), 0);
       var st = steps[sIdx];
       if (!st || st.totalTracks <= 0) return -1;
@@ -1878,8 +1878,9 @@
       if (st.surah > 0) {
         if (st.repeatMode === 'per_ayah') {
           var leadBis = (st.bismillahMode === 'once' || st.bismillahMode === 'each_cycle') ? 1 : 0;
-          if (cyc === 1) return st.firstTrackIdx;
-          return st.firstTrackIdx + leadBis + (cyc - 1);
+          var aOff = clampInt(ayahOffOpt || 0, 0, Math.max(0, st.ayahCount - 1), 0);
+          if (cyc === 1 && aOff === 0) return st.firstTrackIdx;
+          return st.firstTrackIdx + leadBis + (aOff * st.repeat) + (cyc - 1);
         }
         if (st.bismillahMode === 'each_cycle') {
           return st.firstTrackIdx + (cyc - 1) * (1 + st.ayahCount);
@@ -2641,6 +2642,7 @@
     if (!runtime.active || !runtime.plan) return;
     if (runtime.status === 'paused' || runtime.status === 'completed' || runtime.status === 'idle') return;
 
+    var wasLoading = runtime.status === 'loading';
     var wasGap = runtime.status === 'gap';
     var wasGuided = runtime.status === 'guided';
     if (wasGuided && runtime.guidedTimer) {
@@ -2648,10 +2650,15 @@
       runtime.guidedRemainingMs = Math.max(500, runtime.guidedRemainingMs - elapsed);
     }
 
+    ++sessionToken;
     clearRuntimeTimers();
+    clearAudioListeners();
     var el = getTheaterAudio();
     if (!wasGap && !wasGuided && el) {
       try { el.pause(); } catch (_) {}
+    }
+    if (wasLoading) {
+      runtime.needsReloadTrack = true;
     }
 
     runtime.status = 'paused';
@@ -2775,9 +2782,9 @@
     ));
   }
 
-  function jumpToStep(stepIdx, cycleNumOpt) {
+  function jumpToStep(stepIdx, cycleNumOpt, ayahOffOpt) {
     if (!runtime.active || !runtime.plan) return;
-    var targetIdx = runtime.plan.getTrackIndexForStepCycle(stepIdx, cycleNumOpt || 1);
+    var targetIdx = runtime.plan.getTrackIndexForStepCycle(stepIdx, cycleNumOpt || 1, ayahOffOpt);
     if (targetIdx < 0) return;
     runtime.jumpInputOpen = false;
     closeTheaterDrawers();
@@ -2788,23 +2795,57 @@
   function prevCycle() {
     if (!runtime.active || !runtime.plan || !runtime.currentTrack) return;
     var tr = runtime.currentTrack;
+    var isPerAyah = tr.repeatMode === 'per_ayah' && tr.sourceSurah > 0;
+    if (isPerAyah) {
+      if (!tr.isBismillah && tr.cycleNum > 1) {
+        jumpToStep(tr.stepIdx, tr.cycleNum - 1, tr.subIdx);
+      } else if (!tr.isBismillah && tr.subIdx > 0) {
+        jumpToStep(tr.stepIdx, tr.totalCycles, tr.subIdx - 1);
+      } else if (tr.stepIdx > 0) {
+        var prevStPA = runtime.plan.steps[tr.stepIdx - 1];
+        var prevAOff = (prevStPA && prevStPA.repeatMode === 'per_ayah' && prevStPA.ayahCount > 0) ? (prevStPA.ayahCount - 1) : 0;
+        jumpToStep(tr.stepIdx - 1, prevStPA ? prevStPA.totalCycles : 1, prevAOff);
+      } else {
+        jumpToStep(0, 1, 0);
+      }
+      return;
+    }
     if (tr.cycleNum > 1) {
       jumpToStep(tr.stepIdx, tr.cycleNum - 1);
     } else if (tr.stepIdx > 0) {
       var prevSt = runtime.plan.steps[tr.stepIdx - 1];
-      jumpToStep(tr.stepIdx - 1, prevSt ? prevSt.totalCycles : 1);
+      var prevOff = (prevSt && prevSt.repeatMode === 'per_ayah' && prevSt.ayahCount > 0) ? (prevSt.ayahCount - 1) : 0;
+      jumpToStep(tr.stepIdx - 1, prevSt ? prevSt.totalCycles : 1, prevOff);
     } else {
-      jumpToStep(0, 1);
+      jumpToStep(0, 1, 0);
     }
   }
 
   function nextCycle() {
     if (!runtime.active || !runtime.plan || !runtime.currentTrack) return;
     var tr = runtime.currentTrack;
+    var isPerAyah = tr.repeatMode === 'per_ayah' && tr.sourceSurah > 0;
+    if (isPerAyah) {
+      if (tr.isBismillah && tr.idx + 1 < runtime.plan.totalTracks) {
+        runtime.jumpInputOpen = false;
+        closeTheaterDrawers();
+        saveCheckpointForTrack(runtime.plan, tr.idx + 1);
+        executeTrack(tr.idx + 1, ++sessionToken);
+      } else if (tr.cycleNum < tr.totalCycles) {
+        jumpToStep(tr.stepIdx, tr.cycleNum + 1, tr.subIdx);
+      } else if (tr.subIdx + 1 < tr.totalSubsInCycle) {
+        jumpToStep(tr.stepIdx, 1, tr.subIdx + 1);
+      } else if (tr.stepIdx + 1 < runtime.plan.totalSteps) {
+        jumpToStep(tr.stepIdx + 1, 1, 0);
+      } else {
+        handleWazifaCompleted(sessionToken);
+      }
+      return;
+    }
     if (tr.cycleNum < tr.totalCycles) {
       jumpToStep(tr.stepIdx, tr.cycleNum + 1);
     } else if (tr.stepIdx + 1 < runtime.plan.totalSteps) {
-      jumpToStep(tr.stepIdx + 1, 1);
+      jumpToStep(tr.stepIdx + 1, 1, 0);
     } else {
       handleWazifaCompleted(sessionToken);
     }
@@ -3007,13 +3048,13 @@
     return modal;
   }
 
-  function closeTheaterDrawers() {
+  function closeTheaterDrawers(opts) {
     var wasOpen = runtime.queueDrawerOpen || runtime.reciterDrawerOpen;
     var hadHist = runtime.drawerHistPushed;
     runtime.queueDrawerOpen = false;
     runtime.reciterDrawerOpen = false;
     runtime.drawerHistPushed = false;
-    if (hadHist && global.AE && typeof global.AE.popHistoryStep === 'function') {
+    if (hadHist && !(opts && opts.silentHistory) && global.AE && typeof global.AE.popHistoryStep === 'function') {
       global.AE.popHistoryStep(1);
     }
     if (wasOpen) renderDrawers();
@@ -3038,7 +3079,7 @@
     renderTheaterDynamic();
   }
 
-  function minimizeTheater() {
+  function minimizeTheater(opts) {
     if (!isBrowser()) return;
     var popSteps = (runtime.drawerHistPushed ? 1 : 0) + (runtime.theaterHistPushed ? 1 : 0);
     runtime.queueDrawerOpen = false;
@@ -3053,7 +3094,7 @@
     }
     runtime.theaterOpen = false;
     runtime.minimized = runtime.active;
-    if (popSteps > 0 && global.AE && typeof global.AE.popHistoryStep === 'function') {
+    if (popSteps > 0 && !(opts && opts.silentHistory) && global.AE && typeof global.AE.popHistoryStep === 'function') {
       global.AE.popHistoryStep(popSteps);
     }
     renderMiniBar();
@@ -3090,7 +3131,8 @@
         var jInp = document.getElementById('aewz-jump-input');
         if (jInp && runtime.currentTrack) {
           var cyc = clampInt(jInp.value, 1, runtime.currentTrack.totalCycles, runtime.currentTrack.cycleNum);
-          jumpToStep(runtime.currentTrack.stepIdx, cyc);
+          var curAOff = (runtime.currentTrack.repeatMode === 'per_ayah' && runtime.currentTrack.sourceSurah > 0) ? runtime.currentTrack.subIdx : 0;
+          jumpToStep(runtime.currentTrack.stepIdx, cyc, curAOff);
         }
         break;
       }
@@ -3525,7 +3567,20 @@
       frame.srcdoc = html;
       toast(t('Opening A4 Print / PDF for "' + lit.title + '"', 'پرنٹ / پی ڈی ایف کھل رہا ہے'));
     } catch (_) {
-      try { global.print(); } catch (__) { toast(t('Print unavailable on this device.', 'اس ڈیوائس پر پرنٹ دستیاب نہیں۔')); }
+      var removePrintCls = function () {
+        try { if (document.body) document.body.classList.remove('aewz-printing'); } catch (__) {}
+      };
+      try {
+        if (document.body) document.body.classList.add('aewz-printing');
+        if (typeof global.addEventListener === 'function') {
+          global.addEventListener('afterprint', removePrintCls, { once: true });
+        }
+        global.print();
+        setTimeout(removePrintCls, 1500);
+      } catch (__) {
+        removePrintCls();
+        toast(t('Print unavailable on this device.', 'اس ڈیوائس پر پرنٹ دستیاب نہیں۔'));
+      }
     }
   }
 
@@ -5929,10 +5984,11 @@
     }
   }
 
-  function handleBack() {
+  function handleBack(fromPopState) {
+    var silentOpts = { silentHistory: Boolean(fromPopState) };
     var sheetOv = isBrowser() ? document.getElementById('ae-wz-sheet-overlay') : null;
     if (sheetState.open || (sheetOv && sheetOv.classList.contains('open'))) {
-      closeStepSheet();
+      closeStepSheet(silentOpts);
       return true;
     }
     var qDr = isBrowser() ? document.getElementById('aewz-drawer-queue') : null;
@@ -5943,12 +5999,12 @@
       (qDr && qDr.classList.contains('open')) ||
       (rDr && rDr.classList.contains('open'))
     ) {
-      closeTheaterDrawers();
+      closeTheaterDrawers(silentOpts);
       return true;
     }
     var thModal = isBrowser() ? document.getElementById('ae-wz-theater') : null;
     if (runtime.theaterOpen || (thModal && thModal.classList.contains('open'))) {
-      minimizeTheater();
+      minimizeTheater(silentOpts);
       return true;
     }
     return false;
@@ -5959,19 +6015,19 @@
     if (studioView.tab === 'read' || studioView.tab === 'builder') {
       if (fromPopState && !studioView.subTabHistPushed) return false;
       if (studioView.tab === 'builder') syncDraftHeaderInputs();
-      setStudioTab('manager');
+      setStudioTab('manager', { skipHistory: Boolean(fromPopState) });
+      if (fromPopState) studioView.subTabHistPushed = false;
       renderStudio();
       return true;
     }
     return false;
   }
 
-  function resetSubTabHistory() {
-    if (studioView.subTabHistPushed) {
-      studioView.subTabHistPushed = false;
-      if (global.AE && typeof global.AE.popHistoryStep === 'function') {
-        global.AE.popHistoryStep(1);
-      }
+  function resetSubTabHistory(opts) {
+    var hadSub = studioView.subTabHistPushed;
+    studioView.subTabHistPushed = false;
+    if (hadSub && !(opts && opts.silentHistory) && global.AE && typeof global.AE.popHistoryStep === 'function') {
+      global.AE.popHistoryStep(1);
     }
   }
 
@@ -6028,7 +6084,9 @@
     handleBack: handleBack,
     handleTabBack: handleTabBack,
     resetSubTabHistory: resetSubTabHistory,
+    closeStepSheet: closeStepSheet,
     playWazifa: playWazifa,
+    pause: pausePlayback,
     pausePlayback: pausePlayback,
     resumePlayback: resumePlayback,
     stopPlayback: stopPlayback,
