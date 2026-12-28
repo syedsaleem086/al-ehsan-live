@@ -648,6 +648,7 @@
     if (wuqufGlobalTickerId) return;
     wuqufGlobalTickerId = setInterval(function () {
       var m = ensureState().mamulat;
+      if (m.restPause) return;
       var mins = Number(m.wuqufIntervalMin) || 0;
       if (mins <= 0 || !m.wuqufNextDue) return;
       var now = Date.now();

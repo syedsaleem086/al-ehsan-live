@@ -854,12 +854,29 @@
       '.dsm-triple-cell { background: var(--dsm-surface-2); border-radius: 10px; padding: 7px 6px; text-align: center; min-width: 0; }',
       '.dsm-triple-lbl { font-size: 0.68rem; color: var(--dsm-muted); text-transform: uppercase; letter-spacing: 0.03em; }',
       '.dsm-triple-val { font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }',
-      /* Qibla Dial & High-Contrast Glass Pill */
-      '.dsm-qibla-stage { background: radial-gradient(circle at center, #112a2e 0%, #071316 100%); color: #f6f3ea; border-radius: 24px; padding: 18px 14px; text-align: center; border: 1.5px solid rgba(217, 181, 97, 0.35); margin-bottom: 12px; }',
-      '.dsm-qibla-aligned { background: rgba(29, 154, 121, 0.26); border: 1.5px solid #29c79b; color: #b6fce5; padding: 7px 14px; border-radius: 999px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 0.88rem; }',
-      '.dsm-qibla-turn-pill { background: rgba(242, 210, 130, 0.18); border: 1.25px solid rgba(242, 210, 130, 0.68); color: #fff5d6; padding: 7px 14px; border-radius: 999px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 0.88rem; }',
-      '.dsm-qibla-sensor-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); color: rgba(246, 243, 234, 0.9); font-size: 0.74rem; font-weight: 600; margin-top: 8px; max-width: 100%; }',
-      '.dsm-qibla-svg { width: min(270px, 78vw); height: min(270px, 78vw); display: block; margin: 4px auto; }',
+      /* Qibla Multi-Style Neon & Luxury Dial + High-Contrast Glass Pill */
+      '.dsm-qibla-stage { background: radial-gradient(circle at 50% 34%, #0b2625 0%, #051314 58%, #02080a 100%); color: #f6f3ea; border-radius: 26px; padding: 16px 14px 16px; text-align: center; border: 1.5px solid rgba(52, 211, 153, 0.36); box-shadow: 0 14px 36px rgba(2, 10, 12, 0.38), inset 0 1px 0 rgba(110, 231, 183, 0.14); margin-bottom: 12px; transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease; }',
+      '.dsm-qibla-stage[data-qstyle="gold-cyber-neon"] { background: radial-gradient(circle at 50% 34%, #0d1730 0%, #060b18 60%, #02040a 100%); border-color: rgba(255, 207, 92, 0.42); }',
+      '.dsm-qibla-stage[data-qstyle="royal-astrolabe"] { background: radial-gradient(circle at 50% 34%, #143635 0%, #091d1f 58%, #040d10 100%); border-color: rgba(223, 180, 88, 0.46); }',
+      '.dsm-qibla-stage[data-qstyle="luminous-halo"] { background: radial-gradient(circle at 50% 38%, #091f1d 0%, #040e0f 62%, #010506 100%); border-color: rgba(0, 255, 170, 0.32); }',
+      '.dsm-qibla-stage.is-locked { border-color: rgba(0, 255, 170, 0.88); box-shadow: 0 14px 40px rgba(0, 230, 153, 0.28), inset 0 0 32px rgba(0, 255, 170, 0.15); }',
+      '.dsm-qibla-styles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-bottom: 12px; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); }',
+      '.dsm-qibla-style-btn { min-height: 36px; padding: 5px 4px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: rgba(246, 243, 234, 0.78); font-size: 0.71rem; font-weight: 700; cursor: pointer; transition: all 0.18s ease; line-height: 1.15; }',
+      '.dsm-qibla-style-btn.is-active { background: rgba(0, 255, 170, 0.16); border-color: rgba(0, 255, 170, 0.65); color: #d1fae5; box-shadow: 0 0 12px rgba(0, 255, 170, 0.22); }',
+      '.dsm-qibla-stage[data-qstyle="gold-cyber-neon"] .dsm-qibla-style-btn.is-active { background: rgba(255, 207, 92, 0.18); border-color: rgba(255, 207, 92, 0.75); color: #fff4cc; box-shadow: 0 0 12px rgba(255, 207, 92, 0.25); }',
+      '.dsm-qibla-stage[data-qstyle="royal-astrolabe"] .dsm-qibla-style-btn.is-active { background: rgba(223, 180, 88, 0.22); border-color: rgba(242, 210, 130, 0.75); color: #fff6da; }',
+      '.dsm-qibla-aligned { background: linear-gradient(135deg, rgba(0, 214, 143, 0.34), rgba(11, 114, 88, 0.45)); border: 1.5px solid #00ffaa; color: #d8ffef; padding: 8px 16px; border-radius: 999px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 0.9rem; box-shadow: 0 0 22px rgba(0, 255, 170, 0.32); }',
+      '.dsm-qibla-turn-pill { background: rgba(242, 210, 130, 0.15); border: 1.25px solid rgba(242, 210, 130, 0.65); color: #fff6da; padding: 8px 16px; border-radius: 999px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 0.88rem; }',
+      '.dsm-qibla-sensor-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); color: rgba(246, 243, 234, 0.92); font-size: 0.74rem; font-weight: 600; margin-top: 8px; max-width: 100%; }',
+      '.dsm-qibla-legend { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 0.73rem; color: rgba(246, 243, 234, 0.82); }',
+      '.dsm-qibla-legend span { display: inline-flex; align-items: center; gap: 4px; }',
+      '.dsm-qibla-svg { width: min(308px, 85vw); height: min(308px, 85vw); display: block; margin: 2px auto 6px; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5)); }',
+      '.dsm-qibla-zone-wedge { fill: url(#dsm-ast-zone-idle); transition: opacity 0.22s ease; }',
+      '.dsm-qibla-stage.is-locked .dsm-qibla-zone-wedge { fill: url(#dsm-ast-zone-locked); }',
+      '.dsm-qibla-kaaba-halo { opacity: 0.56; transition: opacity 0.22s ease; }',
+      '.dsm-qibla-stage.is-locked .dsm-qibla-kaaba-halo { opacity: 1; }',
+      '.dsm-qibla-stage.is-locked .dsm-neon-outer-ring { stroke: #00ffaa; stroke-opacity: 1; }',
+      '.dsm-qibla-stage.is-locked .dsm-qibla-top-caret { fill: #00ffaa; }',
       /* Hijri Calendar Grid */
       '.dsm-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }',
       '.dsm-cal-dow { text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--dsm-muted); padding: 4px 0; }',
@@ -938,7 +955,7 @@
       '  .dsm-qibla-deck { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; align-items: start; }',
       '  .dsm-qibla-dial-col { position: sticky; top: calc(var(--topbar-h, 56px) + 18px); }',
       '  .dsm-qibla-dial-col .dsm-qibla-stage { margin-bottom: 0; }',
-      '  .dsm-qibla-svg { width: 320px; height: 320px; }',
+      '  .dsm-qibla-svg { width: 344px; height: 344px; }',
       '  .dsm-qibla-sim-desktop { display: block; }',
       '}',
       '@media (min-width: 1024px) {',
@@ -3218,7 +3235,7 @@
       var rows = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
       rows.forEach(function (pk) {
         var ms = today[pk];
-        var isCur = live.currentPrayer === pk;
+        var isCur = live.currentPrayer === pk && typeof ms === 'number' && ms <= nowMs;
         var isPast = !isCur && ms < nowMs;
         var bellOn = !!sl.bells[pk];
         var offVal = (sl.offsets && sl.offsets[pk]) || 0;
@@ -3363,13 +3380,43 @@
       flightMapInst = null;
     });
 
-    function computeDepartureMs() {
+    function wallClockInTzToUtcMs(y, m, d, hh, mm, tz) {
+      var guessUtc = Date.UTC(y, m - 1, d, hh, mm, 0);
+      if (!tz || typeof Intl === 'undefined' || !Intl.DateTimeFormat) {
+        var localDt = new Date(y, m - 1, d, hh, mm, 0);
+        return isFinite(localDt.getTime()) ? localDt.getTime() : Date.now();
+      }
+      try {
+        var fmt = new Intl.DateTimeFormat('en-US', {
+          timeZone: tz,
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit',
+          hour12: false
+        });
+        function partsToUtcMs(ms) {
+          var pts = fmt.formatToParts(new Date(ms));
+          var map = {};
+          for (var i = 0; i < pts.length; i++) map[pts[i].type] = parseInt(pts[i].value, 10);
+          var h24 = map.hour === 24 ? 0 : (map.hour || 0);
+          return Date.UTC(map.year, (map.month || 1) - 1, map.day || 1, h24, map.minute || 0, map.second || 0);
+        }
+        var off1 = partsToUtcMs(guessUtc) - guessUtc;
+        var refined = guessUtc - off1;
+        var off2 = partsToUtcMs(refined) - refined;
+        return guessUtc - off2;
+      } catch (_) {
+        var fb = new Date(y, m - 1, d, hh, mm, 0);
+        return isFinite(fb.getTime()) ? fb.getTime() : Date.now();
+      }
+    }
+
+    function computeDepartureMs(origTz) {
       if (inf.depDate && inf.depTime) {
         var dp = inf.depDate.split('-');
         var tp = inf.depTime.split(':');
         if (dp.length === 3 && tp.length >= 2) {
-          var dt = new Date(+dp[0], (+dp[1]) - 1, +dp[2], +tp[0], +tp[1], 0);
-          if (isFinite(dt.getTime())) return dt.getTime();
+          var ms = wallClockInTzToUtcMs(+dp[0], +dp[1], +dp[2], +tp[0], +tp[1], origTz);
+          if (isFinite(ms)) return ms;
         }
       }
       return Date.now();
@@ -3404,7 +3451,7 @@
       if (orig.iata === dest.iata && Airports) dest = Airports.get(orig.iata === 'DXB' ? 'LHR' : 'DXB') || dest;
 
       var durMin = (Airports && Airports.estimateDurationMin) ? Math.max(45, Airports.estimateDurationMin(orig, dest) || 410) : 410;
-      var tStart = computeDepartureMs() + (inf.delayMin || 0) * 60000;
+      var tStart = computeDepartureMs(orig && orig.tz) + (inf.delayMin || 0) * 60000;
       var tEnd = tStart + durMin * 60000;
       var altM = (inf.altFt || 37000) * 0.3048;
 
@@ -3742,7 +3789,7 @@
     return function () { runCleanups(); };
   }
 
-  // --- View: 'salat-qibla' (High-Contrast Glass Pill + Sensor Status + Rasd al-Qibla + Moon) ---
+  // --- View: 'salat-qibla' (3D SO(3) Tilt-Compensated Compass + Strict Source Lock + Edge Guards + City/GPS) ---
   function renderSalatQibla(arg1, arg2) {
     runCleanups();
     injectStyles();
@@ -3753,116 +3800,733 @@
     if (!root) return;
     setTopbar(tr('Qibla Compass', 'قبلہ کمپاس'), { back: 'salat', product: 'salat', showSearch: false });
 
+    var DEG = Math.PI / 180;
+    var RAD = 180 / Math.PI;
     var nowDt = new Date();
-    var qibla = Astro ? Astro.computeQibla(c.lat, c.lon) : { bearing: 118.9, distKm: 4795, distMi: 2979, cardinal16: 'ESE' };
-    var wmm = Astro ? Astro.wmm2025(c.lat, c.lon, nowDt) : { declination: 0, compassReliability: 'good' };
-    var sun = Astro ? Astro.sunPosition(nowDt, c.lat, c.lon) : { az: 180, alt: 10 };
-    var moon = (Astro && typeof Astro.moonPosition === 'function') ? Astro.moonPosition(nowDt, c.lat, c.lon) : null;
-    var rasd = (Astro && typeof Astro.getNextRasdAlQibla === 'function') ? Astro.getNextRasdAlQibla(nowDt) : null;
-    var nextRasd = (rasd && rasd.next) || (Array.isArray(rasd) ? rasd[0] : (rasd && rasd.timeMs ? rasd : null));
-    var shadow = Astro ? Astro.qiblaShadowTimes(nowDt, c.lat, c.lon, qibla.bearing, c.tz) : { events: [] };
+    var validCoords = typeof c.lat === 'number' && isFinite(c.lat) && Math.abs(c.lat) <= 90 &&
+      typeof c.lon === 'number' && isFinite(c.lon) && Math.abs(c.lon) <= 180;
 
-    var heading = 0;
-    var sensorLive = false;
-    var alignedNotified = false;
-    var simHoldUntil = 0;
+    var qibla = (Astro && validCoords)
+      ? Astro.computeQibla(c.lat, c.lon)
+      : { bearing: null, distKm: null, distMi: null, cardinal16: null, status: 'invalid_coords', isAtKaaba: false, isAntipode: false };
+    var hasValidQibla = Boolean(qibla && typeof qibla.bearing === 'number' && isFinite(qibla.bearing));
+    var qiblaBearing = hasValidQibla ? qibla.bearing : 0;
+    var isAtKaaba = Boolean(qibla && qibla.isAtKaaba);
+    var isAntipode = Boolean(qibla && qibla.isAntipode);
+
+    var wmm = (Astro && validCoords) ? Astro.wmm2025(c.lat, c.lon, nowDt) : { declination: 0, compassReliability: 'good' };
+    var declDeg = (wmm && typeof wmm.declination === 'number' && isFinite(wmm.declination)) ? wmm.declination : 0;
+    var isPolarWarn = Boolean(wmm && (wmm.compassReliability === 'blackout' || wmm.compassReliability === 'caution'));
+    var sun = (Astro && validCoords) ? Astro.sunPosition(nowDt, c.lat, c.lon) : { az: 180, alt: 10 };
+    var moon = (Astro && validCoords && typeof Astro.moonPosition === 'function') ? Astro.moonPosition(nowDt, c.lat, c.lon) : null;
+    var rasd = (Astro && typeof Astro.getNextRasdAlQibla === 'function') ? Astro.getNextRasdAlQibla(nowDt) : null;
+    var nextRasd = (rasd && rasd.nextDirect) || (rasd && rasd.next) || (Array.isArray(rasd) ? rasd[0] : (rasd && rasd.timeMs ? rasd : null));
+    var shadow = (Astro && validCoords && hasValidQibla)
+      ? Astro.qiblaShadowTimes(nowDt, c.lat, c.lon, qiblaBearing, c.tz)
+      : { events: [] };
+
+    function norm360(d) {
+      return ((d % 360) + 360) % 360;
+    }
 
     function diffAngle(a, b) {
-      return ((a - b + 540) % 360) - 180;
+      return (((a - b) % 360) + 540) % 360 - 180;
     }
 
-    function onOrientation(ev) {
-      if (Date.now() < simHoldUntil) return;
-      var h = null;
-      if (typeof ev.webkitCompassHeading === 'number' && isFinite(ev.webkitCompassHeading)) {
-        h = ev.webkitCompassHeading;
-      } else if (typeof ev.alpha === 'number' && isFinite(ev.alpha)) {
-        h = (360 - ev.alpha + (wmm.declination || 0)) % 360;
+    function getScreenAngleNorm() {
+      // Check window.orientation first to avoid iOS WebKit screen.orientation.angle bug (#254863)
+      if (typeof global.orientation === 'number' && isFinite(global.orientation)) {
+        return norm360(Math.round(global.orientation / 90) * 90);
       }
-      if (h !== null) {
-        sensorLive = true;
-        heading = (h + 360) % 360;
-        updateDialDom();
+      if (global.screen && global.screen.orientation && isFinite(global.screen.orientation.angle)) {
+        return norm360(Math.round(global.screen.orientation.angle / 90) * 90);
+      }
+      return 0;
+    }
+
+    function headingFromW3CEuler(alpha, beta, gamma, prevUpright) {
+      var a = alpha * DEG, b = beta * DEG, g = gamma * DEG;
+      var cA = Math.cos(a), sA = Math.sin(a);
+      var cB = Math.cos(b), sB = Math.sin(b);
+      var cG = Math.cos(g), sG = Math.sin(g);
+
+      var r00 = cA * cG - sA * sB * sG;
+      var r10 = sA * cG + cA * sB * sG;
+      var r01 = -sA * cB;
+      var r11 = cA * cB;
+      var r02 = cA * sG + sA * sB * cG;
+      var r12 = sA * sG - cA * sB * cG;
+      var r22 = cB * cG;
+
+      var psi = getScreenAngleNorm() * DEG;
+      var cP = Math.cos(psi), sP = Math.sin(psi);
+      var sy0 = sP * r00 + cP * r01;
+      var sy1 = sP * r10 + cP * r11;
+      var sz0 = -r02;
+      var sz1 = -r12;
+
+      var upright = typeof prevUpright === 'boolean'
+        ? (prevUpright ? (r22 < 0.38) : (r22 <= 0.30))
+        : (r22 <= 0.34);
+
+      var hE = upright ? sz0 : sy0;
+      var hN = upright ? sz1 : sy1;
+      if (Math.hypot(hE, hN) < 0.08) {
+        hE = upright ? sy0 : sz0;
+        hN = upright ? sy1 : sz1;
+      }
+      var hdg = norm360(Math.atan2(hE, hN) * RAD);
+      var tiltDeg = Math.acos(Math.max(-1, Math.min(1, r22))) * RAD;
+      return { heading: hdg, tiltDeg: tiltDeg, upright: upright, faceDown: r22 < -0.5 };
+    }
+
+    function circularMedian3(a, b, cVal) {
+      var dAB = Math.abs(diffAngle(a, b));
+      var dBC = Math.abs(diffAngle(b, cVal));
+      var dCA = Math.abs(diffAngle(cVal, a));
+      var sA = dAB + dCA, sB = dAB + dBC, sC = dBC + dCA;
+      if (sA <= sB && sA <= sC) return a;
+      if (sB <= sA && sB <= sC) return b;
+      return cVal;
+    }
+
+    var heading = 0;
+    var displayUnwrapped = 0;
+    var targetUnwrapped = 0;
+    var filteredHeading = null;
+    var rawRing = [];
+    var recentSamples = [];
+    var lastRawHeading = null;
+    var lastSampleMs = 0;
+    var sensorLive = false;
+    var sensorWarning = '';
+    var lockedSource = null; // 'abs' | 'webkit' | 'rel_abs' | 'native'
+    var uprightMode = false;
+    var faceDown = false;
+    var simMode = false;
+    var isAligned = false;
+    var alignEnterMs = 0;
+    var lastHapticMs = 0;
+    var rafId = 0;
+    var watchdogId = 0;
+    var sensorPaused = false;
+    var reducedMotion = Boolean(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    function clearWatchdog() {
+      if (watchdogId) {
+        clearTimeout(watchdogId);
+        watchdogId = 0;
       }
     }
 
-    if (typeof global.addEventListener === 'function') {
-      global.addEventListener('deviceorientationabsolute', onOrientation, true);
-      global.addEventListener('deviceorientation', onOrientation, true);
-      addCleanup(function () {
-        global.removeEventListener('deviceorientationabsolute', onOrientation, true);
-        global.removeEventListener('deviceorientation', onOrientation, true);
+    function stopDialRaf() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function applyRotorAngle(degUnwrapped) {
+      var rotor = root.querySelector('#dsm-qibla-rotor');
+      if (rotor) rotor.setAttribute('transform', 'rotate(' + (-degUnwrapped).toFixed(1) + ' 160 160)');
+      root.querySelectorAll('[data-qibla-upright]').forEach(function (el) {
+        var cx = el.getAttribute('data-cx') || '160';
+        var cy = el.getAttribute('data-cy') || '160';
+        var baseRot = parseFloat(el.getAttribute('data-base-rot') || '0') || 0;
+        var counter = degUnwrapped - baseRot;
+        el.setAttribute('transform', 'rotate(' + counter.toFixed(1) + ' ' + cx + ' ' + cy + ')');
       });
     }
 
-    function buildDialSvg() {
-      var ticks = '';
-      for (var deg = 0; deg < 360; deg += 5) {
-        var major = deg % 30 === 0;
-        var med = deg % 15 === 0;
-        var y1 = major ? 16 : (med ? 20 : 23);
-        ticks += '<line x1="130" y1="' + y1 + '" x2="130" y2="28" stroke="' + (major ? '#f2d282' : 'rgba(246,243,234,0.32)') + '" stroke-width="' + (major ? '2' : '1') + '" transform="rotate(' + deg + ' 130 130)"/>';
+    function stepDialRaf() {
+      rafId = 0;
+      if (!root || !document.body.contains(root)) return;
+      var err = targetUnwrapped - displayUnwrapped;
+      if (reducedMotion || Math.abs(err) < 0.2) {
+        displayUnwrapped = targetUnwrapped;
+        applyRotorAngle(displayUnwrapped);
+        return;
       }
-      var sunDot = '<g transform="rotate(' + sun.az.toFixed(1) + ' 130 130)" opacity="' + (sun.alt > -2 ? '0.95' : '0.35') + '">' +
-        '<circle cx="130" cy="40" r="6" fill="#ffcf5c"/><circle cx="130" cy="40" r="10" fill="rgba(255,207,92,0.22)"/></g>';
-      var moonDot = moon ? ('<g transform="rotate(' + moon.az.toFixed(1) + ' 130 130)" opacity="' + (moon.alt > -2 ? '0.92' : '0.32') + '">' +
-        '<circle cx="130" cy="54" r="4.5" fill="#d2ecff"/></g>') : '';
+      displayUnwrapped += err * 0.34;
+      applyRotorAngle(displayUnwrapped);
+      rafId = requestAnimationFrame(stepDialRaf);
+    }
 
-      var kaabaRim = '<g transform="rotate(' + qibla.bearing.toFixed(1) + ' 130 130)">' +
-        '<rect x="122" y="4" width="16" height="16" rx="2" fill="#141414" stroke="#f2d282" stroke-width="2"/>' +
-        '<line x1="122" y1="9" x2="138" y2="9" stroke="#f2d282" stroke-width="1.6"/>' +
-        '</g>';
+    function setHeadingImmediate(hDeg) {
+      heading = norm360(hDeg);
+      var step = diffAngle(heading, norm360(displayUnwrapped));
+      targetUnwrapped = displayUnwrapped + step;
+      displayUnwrapped = targetUnwrapped;
+      stopDialRaf();
+      applyRotorAngle(displayUnwrapped);
+      updateDialDom(true);
+    }
 
-      var needle = '<g transform="rotate(' + qibla.bearing.toFixed(1) + ' 130 130)">' +
-        '<polygon points="130,36 123,130 137,130" fill="#f2d282"/>' +
-        '<polygon points="130,192 125,130 135,130" fill="rgba(246,243,234,0.28)"/>' +
-        '<circle cx="130" cy="130" r="7" fill="#0d6650" stroke="#f2d282" stroke-width="2.5"/>' +
-        '</g>';
+    function ingestCompassSample(rawHdg, isTrueNorth, meta) {
+      if (simMode || sensorPaused) return;
+      var trueHdg = isTrueNorth ? norm360(rawHdg) : norm360(rawHdg + declDeg);
+      var now = Date.now();
+      clearWatchdog();
+
+      // Interference checks (accuracy, magnetic spike, oscillatory reversals)
+      var warnMsg = '';
+      if (meta && typeof meta.accuracy === 'number' && meta.accuracy > 25) {
+        warnMsg = tr('Magnetic interference detected · Move phone in a figure-8', 'مقناطیسی مداخلت · فون کو 8 کی شکل میں گھمائیں');
+      }
+      if (lastRawHeading !== null && lastSampleMs > 0) {
+        var dtMs = now - lastSampleMs;
+        if (dtMs > 0 && dtMs < 120 && Math.abs(diffAngle(trueHdg, lastRawHeading)) > 45) {
+          warnMsg = tr('Sudden magnetic interference · Keep away from metal', 'اچانک مقناطیسی مداخلت · دھات سے دور رکھیں');
+        }
+      }
+      recentSamples.push({ t: now, h: trueHdg });
+      while (recentSamples.length > 14 || (recentSamples.length > 0 && now - recentSamples[0].t > 2200)) {
+        recentSamples.shift();
+      }
+      if (!warnMsg && recentSamples.length >= 8) {
+        var sSin = 0, sCos = 0, revs = 0, prevSign = 0;
+        for (var i = 0; i < recentSamples.length; i++) {
+          sSin += Math.sin(recentSamples[i].h * DEG);
+          sCos += Math.cos(recentSamples[i].h * DEG);
+          if (i > 0) {
+            var stp = diffAngle(recentSamples[i].h, recentSamples[i - 1].h);
+            if (Math.abs(stp) >= 4) {
+              var sg = stp > 0 ? 1 : -1;
+              if (prevSign && sg !== prevSign) revs++;
+              prevSign = sg;
+            }
+          }
+        }
+        var R = Math.hypot(sSin, sCos) / recentSamples.length;
+        var circStd = Math.sqrt(Math.max(0, -2 * Math.log(Math.max(0.001, R)))) * RAD;
+        if (circStd > 14 && revs >= 3) {
+          warnMsg = tr('Unsteady compass · Calibrate in figure-8 motion', 'غیر مستحکم کمپاس · 8 کی شکل میں کیلیبریٹ کریں');
+        }
+      }
+      if (faceDown) {
+        warnMsg = tr('Hold phone screen-up to read Qibla accurately', 'درست قبلہ کے لیے فون کی اسکرین اوپر رکھیں');
+      }
+      sensorWarning = warnMsg;
+      lastRawHeading = trueHdg;
+      lastSampleMs = now;
+
+      // 3-sample circular median + adaptive circular EMA
+      rawRing.push(trueHdg);
+      if (rawRing.length > 3) rawRing.shift();
+      var med = rawRing.length === 3 ? circularMedian3(rawRing[0], rawRing[1], rawRing[2]) : trueHdg;
+
+      if (filteredHeading === null) {
+        filteredHeading = med;
+        displayUnwrapped = med;
+        targetUnwrapped = med;
+      } else {
+        var delta = diffAngle(med, filteredHeading);
+        var gain = Math.abs(delta) > 20 ? 0.55 : 0.35;
+        filteredHeading = norm360(filteredHeading + delta * gain);
+        targetUnwrapped = targetUnwrapped + diffAngle(filteredHeading, norm360(targetUnwrapped));
+      }
+
+      sensorLive = true;
+      heading = filteredHeading;
+      if (reducedMotion) {
+        displayUnwrapped = targetUnwrapped;
+        applyRotorAngle(displayUnwrapped);
+      } else if (!rafId) {
+        rafId = requestAnimationFrame(stepDialRaf);
+      }
+      updateDialDom(false);
+    }
+
+    function lockToSource(src) {
+      if (lockedSource) return;
+      lockedSource = src;
+      if (src === 'abs') {
+        try { global.removeEventListener('deviceorientation', onRelativeOrient, true); } catch (_) {}
+      } else if (src === 'webkit' || src === 'rel_abs') {
+        try { global.removeEventListener('deviceorientationabsolute', onAbsOrient, true); } catch (_) {}
+      }
+    }
+
+    function onAbsOrient(ev) {
+      if (simMode || sensorPaused) return;
+      if (lockedSource && lockedSource !== 'abs') return;
+      if (!ev || ev.absolute === false || typeof ev.alpha !== 'number' || !isFinite(ev.alpha)) return;
+      lockToSource('abs');
+      var beta = (typeof ev.beta === 'number' && isFinite(ev.beta)) ? ev.beta : 0;
+      var gamma = (typeof ev.gamma === 'number' && isFinite(ev.gamma)) ? ev.gamma : 0;
+      var r = headingFromW3CEuler(ev.alpha, beta, gamma, uprightMode);
+      uprightMode = r.upright;
+      faceDown = r.faceDown;
+      ingestCompassSample(r.heading, false, { tiltDeg: r.tiltDeg });
+    }
+
+    function onRelativeOrient(ev) {
+      if (simMode || sensorPaused || !ev) return;
+      // iOS WebKit compass path
+      if (typeof ev.webkitCompassHeading === 'number' && isFinite(ev.webkitCompassHeading)) {
+        // Reject iOS invalid sentinel (< 0, e.g. -1)
+        if (ev.webkitCompassHeading < 0) return;
+        if (lockedSource && lockedSource !== 'webkit') return;
+        var wkAcc = (typeof ev.webkitCompassAccuracy === 'number' && isFinite(ev.webkitCompassAccuracy))
+          ? ev.webkitCompassAccuracy : null;
+        // Reject uncalibrated negative accuracy (WebKit emits fake 0° North)
+        if (wkAcc !== null && wkAcc < 0) {
+          clearWatchdog();
+          sensorLive = false;
+          sensorWarning = tr('Compass needs calibration · Move phone in a figure-8', 'کمپاس کیلیبریشن درکار ہے · فون کو 8 کی شکل میں گھمائیں');
+          updateDialDom(false);
+          return;
+        }
+        lockToSource('webkit');
+        var rawWk = norm360(ev.webkitCompassHeading + getScreenAngleNorm());
+        if ((typeof ev.beta === 'number' && isFinite(ev.beta)) || (typeof ev.gamma === 'number' && isFinite(ev.gamma))) {
+          var rWk = headingFromW3CEuler(0, isFinite(ev.beta) ? ev.beta : 0, isFinite(ev.gamma) ? ev.gamma : 0, uprightMode);
+          uprightMode = rWk.upright;
+          faceDown = rWk.faceDown;
+        }
+        ingestCompassSample(rawWk, false, { accuracy: wkAcc });
+        return;
+      }
+      // Standard W3C deviceorientation ONLY when explicitly Earth-referenced (ev.absolute === true)
+      if (lockedSource !== 'abs' && ev.absolute === true && typeof ev.alpha === 'number' && isFinite(ev.alpha)) {
+        if (lockedSource && lockedSource !== 'rel_abs') return;
+        lockToSource('rel_abs');
+        var beta2 = (typeof ev.beta === 'number' && isFinite(ev.beta)) ? ev.beta : 0;
+        var gamma2 = (typeof ev.gamma === 'number' && isFinite(ev.gamma)) ? ev.gamma : 0;
+        var r2 = headingFromW3CEuler(ev.alpha, beta2, gamma2, uprightMode);
+        uprightMode = r2.upright;
+        faceDown = r2.faceDown;
+        ingestCompassSample(r2.heading, false, { tiltDeg: r2.tiltDeg });
+      }
+      // Note: relative-only events (ev.absolute === false or omitted without webkitCompassHeading) are strictly ignored!
+    }
+
+    function detachSensors() {
+      clearWatchdog();
+      stopDialRaf();
+      if (typeof global.removeEventListener === 'function') {
+        global.removeEventListener('deviceorientationabsolute', onAbsOrient, true);
+        global.removeEventListener('deviceorientation', onRelativeOrient, true);
+      }
+    }
+
+    function attachSensors() {
+      detachSensors();
+      if (global.isSecureContext === false) {
+        sensorWarning = tr('HTTPS required for live compass · Use Simulator or Sun/Shadow', 'لائیو کمپاس کے لیے HTTPS درکار ہے · سمیلیٹر یا سایہ استعمال کریں');
+        updateDialDom(false);
+        return;
+      }
+      if (typeof global.addEventListener === 'function') {
+        global.addEventListener('deviceorientationabsolute', onAbsOrient, true);
+        global.addEventListener('deviceorientation', onRelativeOrient, true);
+      }
+      watchdogId = setTimeout(function () {
+        watchdogId = 0;
+        if (!sensorLive && !simMode && !sensorWarning) {
+          sensorWarning = tr('No compass sensor detected · Use Simulator or Sun/Shadow', 'کمپاس سینسر دستیاب نہیں · سمیلیٹر یا سورج/سایہ استعمال کریں');
+          updateDialDom(false);
+        }
+      }, 4500);
+    }
+
+    var needsIosPerm = typeof global.DeviceOrientationEvent !== 'undefined' &&
+      typeof global.DeviceOrientationEvent.requestPermission === 'function';
+    if (!needsIosPerm) {
+      attachSensors();
+    }
+
+    function onVisibilityChange() {
+      if (document.hidden) {
+        sensorPaused = true;
+        detachSensors();
+      } else {
+        sensorPaused = false;
+        if (!needsIosPerm && !simMode) attachSensors();
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    addCleanup(function () {
+      detachSensors();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    });
+
+    var QIBLA_TOLERANCE_DEG = 15;
+    var QIBLA_RELEASE_DEG = 17.5;
+    var QIBLA_STYLES = [
+      { id: 'emerald-neon', en: 'Emerald Neon', ur: 'زمرد نیون' },
+      { id: 'gold-cyber-neon', en: 'Gold HUD', ur: 'گولڈ نیون' },
+      { id: 'royal-astrolabe', en: 'Royal Gold', ur: 'شاہی گولڈ' },
+      { id: 'luminous-halo', en: 'Neon Halo', ur: 'روشن ہالہ' }
+    ];
+    var validStyleIds = QIBLA_STYLES.map(function (s) { return s.id; });
+    var activeStyle = (AE.state && validStyleIds.indexOf(AE.state.qiblaStyle) !== -1)
+      ? AE.state.qiblaStyle
+      : 'emerald-neon';
+
+    function buildDialSvg(styleId) {
+      var stId = styleId || activeStyle;
+      var cx = 160, cy = 160;
+      function pt(r, deg) {
+        var rad = (deg - 90) * DEG;
+        return (cx + r * Math.cos(rad)).toFixed(1) + ' ' + (cy + r * Math.sin(rad)).toFixed(1);
+      }
 
       var nLbl = isUr() ? 'ش' : 'N';
       var eLbl = isUr() ? 'م' : 'E';
       var sLbl = isUr() ? 'ج' : 'S';
       var wLbl = isUr() ? 'غ' : 'W';
 
-      return '<svg viewBox="0 0 260 260" class="dsm-qibla-svg" role="img" aria-label="' + esc(tr('Qibla Compass Dial', 'قبلہ کمپاس ڈائل')) + '">' +
-        '<circle cx="130" cy="130" r="120" fill="rgba(255,255,255,0.03)" stroke="rgba(217,181,97,0.38)" stroke-width="2"/>' +
-        '<polygon points="130,2 125,10 135,10" fill="#29c79b"/>' +
-        '<g id="dsm-qibla-rotor" transform="rotate(' + (-heading).toFixed(1) + ' 130 130)">' +
-        ticks +
-        '<text x="130" y="46" text-anchor="middle" fill="#ff8585" font-size="13" font-weight="800">' + nLbl + '</text>' +
-        '<text x="214" y="135" text-anchor="middle" fill="#f6f3ea" font-size="12" font-weight="700">' + eLbl + '</text>' +
-        '<text x="130" y="224" text-anchor="middle" fill="#f6f3ea" font-size="12" font-weight="700">' + sLbl + '</text>' +
-        '<text x="46" y="135" text-anchor="middle" fill="#f6f3ea" font-size="12" font-weight="700">' + wLbl + '</text>' +
-        sunDot + moonDot + kaabaRim + needle +
-        '</g></svg>';
-    }
+      // Common SVG defs: real multi-stage neon bloom filters, metallic gold gradients, clip paths for Al-Ehsan Logo & Holy Kaaba
+      var commonDefs =
+        '<defs>' +
+          '<filter id="dsm-neon-glow" x="-35%" y="-35%" width="170%" height="170%">' +
+            '<feGaussianBlur stdDeviation="3.4" result="b1"/>' +
+            '<feGaussianBlur stdDeviation="7.5" result="b2"/>' +
+            '<feMerge><feMergeNode in="b2"/><feMergeNode in="b1"/><feMergeNode in="SourceGraphic"/></feMerge>' +
+          '</filter>' +
+          '<filter id="dsm-neon-soft" x="-25%" y="-25%" width="150%" height="150%">' +
+            '<feGaussianBlur stdDeviation="2.2" result="b"/>' +
+            '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
+          '</filter>' +
+          '<linearGradient id="dsm-ast-gold-outer" x1="12%" y1="8%" x2="88%" y2="92%">' +
+            '<stop offset="0%" stop-color="#faecc0"/><stop offset="28%" stop-color="#dfb458"/>' +
+            '<stop offset="55%" stop-color="#8b631d"/><stop offset="80%" stop-color="#f2d586"/><stop offset="100%" stop-color="#9c7023"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="dsm-ast-gold-bevel" x1="85%" y1="12%" x2="15%" y2="88%">' +
+            '<stop offset="0%" stop-color="#f4da8e"/><stop offset="48%" stop-color="#8f6722"/><stop offset="82%" stop-color="#fae9b7"/><stop offset="100%" stop-color="#7c5616"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="dsm-neon-emerald-grad" x1="0%" y1="0%" x2="100%" y2="100%">' +
+            '<stop offset="0%" stop-color="#00ffaa"/><stop offset="50%" stop-color="#10b981"/><stop offset="100%" stop-color="#ffd56b"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="dsm-cyber-gold-grad" x1="0%" y1="0%" x2="100%" y2="100%">' +
+            '<stop offset="0%" stop-color="#fff0a8"/><stop offset="50%" stop-color="#ffb830"/><stop offset="100%" stop-color="#22f5c8"/>' +
+          '</linearGradient>' +
+          '<radialGradient id="dsm-ast-dial-face" cx="50%" cy="44%" r="56%">' +
+            '<stop offset="0%" stop-color="' + (stId === 'gold-cyber-neon' ? '#0d1b38' : (stId === 'royal-astrolabe' ? '#133531' : '#092422')) + '"/>' +
+            '<stop offset="64%" stop-color="' + (stId === 'gold-cyber-neon' ? '#050b19' : '#051415') + '"/>' +
+            '<stop offset="100%" stop-color="#02080a"/>' +
+          '</radialGradient>' +
+          '<radialGradient id="dsm-ast-zone-idle" gradientUnits="userSpaceOnUse" cx="160" cy="160" r="138">' +
+            '<stop offset="0%" stop-color="#00ffaa" stop-opacity="0.04"/>' +
+            '<stop offset="60%" stop-color="#00e699" stop-opacity="0.16"/>' +
+            '<stop offset="100%" stop-color="#00ffaa" stop-opacity="0.34"/>' +
+          '</radialGradient>' +
+          '<radialGradient id="dsm-ast-zone-locked" gradientUnits="userSpaceOnUse" cx="160" cy="160" r="138">' +
+            '<stop offset="0%" stop-color="#a7f3d0" stop-opacity="0.24"/>' +
+            '<stop offset="55%" stop-color="#00e699" stop-opacity="0.38"/>' +
+            '<stop offset="100%" stop-color="#00ffaa" stop-opacity="0.62"/>' +
+          '</radialGradient>' +
+          '<linearGradient id="dsm-ast-needle-light" x1="0%" y1="0%" x2="100%" y2="100%">' +
+            '<stop offset="0%" stop-color="#fff6d4"/><stop offset="55%" stop-color="#ffd257"/><stop offset="100%" stop-color="#c9983c"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="dsm-ast-needle-dark" x1="0%" y1="0%" x2="100%" y2="100%">' +
+            '<stop offset="0%" stop-color="#d4a447"/><stop offset="55%" stop-color="#9d7023"/><stop offset="100%" stop-color="#6b4911"/>' +
+          '</linearGradient>' +
+          '<radialGradient id="dsm-ast-emerald-jewel" cx="35%" cy="30%" r="68%">' +
+            '<stop offset="0%" stop-color="#a7f3d0"/><stop offset="32%" stop-color="#00e699"/><stop offset="72%" stop-color="#047857"/><stop offset="100%" stop-color="#022c22"/>' +
+          '</radialGradient>' +
+          '<radialGradient id="dsm-ast-kaaba-glow" cx="50%" cy="50%" r="50%">' +
+            '<stop offset="38%" stop-color="#00ffaa" stop-opacity="0.62"/><stop offset="72%" stop-color="#ffd257" stop-opacity="0.32"/><stop offset="100%" stop-color="#00ffaa" stop-opacity="0"/>' +
+          '</radialGradient>' +
+          '<linearGradient id="dsm-ast-nose-gold" x1="50%" y1="0%" x2="50%" y2="100%">' +
+            '<stop offset="0%" stop-color="#fff5cc"/><stop offset="55%" stop-color="#ffd257"/><stop offset="100%" stop-color="#b58122"/>' +
+          '</linearGradient>' +
+          '<clipPath id="dsm-ast-logo-clip"><circle cx="160" cy="160" r="' + (stId === 'luminous-halo' ? '56' : '58') + '"/></clipPath>' +
+          '<radialGradient id="dsm-ast-logo-vignette" cx="50%" cy="50%" r="50%">' +
+            '<stop offset="54%" stop-color="#041312" stop-opacity="0"/>' +
+            '<stop offset="85%" stop-color="#041312" stop-opacity="0.52"/>' +
+            '<stop offset="100%" stop-color="#041312" stop-opacity="0.95"/>' +
+          '</radialGradient>' +
+          '<clipPath id="dsm-kaaba-photo-clip"><circle cx="160" cy="0" r="' + (stId === 'luminous-halo' ? '20.5' : '19') + '"/></clipPath>' +
+        '</defs>';
 
-    function updateDialDom() {
-      var rotor = root.querySelector('#dsm-qibla-rotor');
-      if (rotor) rotor.setAttribute('transform', 'rotate(' + (-heading).toFixed(1) + ' 130 130)');
-      var delta = Math.abs(diffAngle(heading, qibla.bearing));
-      var aligned = delta <= 5;
-      var badge = root.querySelector('#dsm-qibla-status');
-      if (badge) {
-        if (aligned) {
-          badge.className = 'dsm-qibla-aligned';
-          badge.textContent = tr('You are facing the Qibla ✓', 'آپ قبلہ رخ ہیں ✓');
-          if (!alignedNotified) { alignedNotified = true; haptic(20); }
+      // Upright Al-Ehsan Sanctuary Logo inside center of every compass design
+      var logoR = stId === 'luminous-halo' ? 57 : 59;
+      var logoRingColor = stId === 'gold-cyber-neon' ? '#ffcf5c' : (stId === 'royal-astrolabe' ? 'rgba(229,184,99,0.52)' : '#00ffaa');
+      var logoFilter = (stId === 'emerald-neon' || stId === 'gold-cyber-neon' || stId === 'luminous-halo') ? ' filter="url(#dsm-neon-soft)"' : '';
+      var logoEmblem =
+        '<g id="dsm-qibla-logo" aria-hidden="true">' +
+        '<circle cx="160" cy="160" r="' + logoR + '" fill="#051715"/>' +
+        '<image href="icons/icon-192.png" x="' + (160 - logoR + 3) + '" y="' + (160 - logoR + 3) + '" width="' + ((logoR - 3) * 2) + '" height="' + ((logoR - 3) * 2) + '" clip-path="url(#dsm-ast-logo-clip)" preserveAspectRatio="xMidYMid slice" opacity="' + (stId === 'luminous-halo' ? '0.66' : '0.6') + '"/>' +
+        '<circle cx="160" cy="160" r="' + logoR + '" fill="url(#dsm-ast-logo-vignette)"/>' +
+        '<circle cx="160" cy="160" r="' + (logoR + 1.5) + '" fill="none" stroke="' + logoRingColor + '" stroke-width="' + (stId === 'royal-astrolabe' ? '1.1' : '1.4') + '" opacity="' + (stId === 'royal-astrolabe' ? '0.6' : '0.68') + '"' + logoFilter + '/>' +
+        (stId === 'gold-cyber-neon'
+          ? '<circle cx="160" cy="160" r="' + (logoR + 6) + '" fill="none" stroke="#22f5c8" stroke-width="1" stroke-dasharray="14 8 4 8" opacity="0.55"/>'
+          : '') +
+        '</g>';
+
+      // Outer Frame per Style
+      var outerFrameSvg = '';
+      var wedgeR = 135;
+      if (stId === 'royal-astrolabe') {
+        var knurlSegs = [];
+        for (var k = 0; k < 144; k++) {
+          var kr = (k * 2.5 - 90) * DEG;
+          var kc = Math.cos(kr), ks = Math.sin(kr);
+          knurlSegs.push('M' + (cx + 156.2 * kc).toFixed(1) + ' ' + (cy + 156.2 * ks).toFixed(1) +
+            'L' + (cx + 159.2 * kc).toFixed(1) + ' ' + (cy + 159.2 * ks).toFixed(1));
+        }
+        var bezelOrnaments = '';
+        for (var bd = 90; bd < 360; bd += 90) {
+          var br = (bd - 90) * DEG;
+          var bx = (cx + 146.5 * Math.cos(br)).toFixed(1);
+          var by = (cy + 146.5 * Math.sin(br)).toFixed(1);
+          bezelOrnaments += '<g transform="translate(' + bx + ' ' + by + ')" stroke="#6a4811" stroke-width="0.9" fill="none">' +
+            '<rect x="-2.9" y="-2.9" width="5.8" height="5.8"/><rect x="-2.9" y="-2.9" width="5.8" height="5.8" transform="rotate(45)"/>' +
+            '<circle cx="0" cy="0" r="1.1" fill="#6a4811" stroke="none"/></g>';
+        }
+        for (var rd = 45; rd < 360; rd += 90) {
+          var rr = (rd - 90) * DEG;
+          var rx = (cx + 146.5 * Math.cos(rr)).toFixed(1);
+          var ry = (cy + 146.5 * Math.sin(rr)).toFixed(1);
+          bezelOrnaments += '<g transform="translate(' + rx + ' ' + ry + ') rotate(' + rd + ')">' +
+            '<polygon points="0,-2.9 2.9,0 0,2.9 -2.9,0" fill="#faecc0" stroke="#7c5616" stroke-width="0.8"/>' +
+            '<circle cx="0" cy="0" r="0.9" fill="#7c5616"/></g>';
+        }
+        outerFrameSvg =
+          '<circle cx="160" cy="160" r="158.5" fill="url(#dsm-ast-gold-outer)"/>' +
+          '<path d="' + knurlSegs.join('') + '" stroke="rgba(74,47,8,0.45)" stroke-width="0.9" fill="none"/>' +
+          '<circle cx="160" cy="160" r="153.5" fill="none" stroke="rgba(255,246,210,0.48)" stroke-width="0.8"/>' +
+          bezelOrnaments +
+          '<circle cx="160" cy="160" r="139.5" fill="url(#dsm-ast-gold-bevel)"/>' +
+          '<circle cx="160" cy="160" r="134.5" fill="url(#dsm-ast-dial-face)" stroke="#4c350d" stroke-width="1.2"/>';
+      } else if (stId === 'emerald-neon') {
+        wedgeR = 140;
+        outerFrameSvg =
+          '<circle cx="160" cy="160" r="152" fill="url(#dsm-ast-dial-face)"/>' +
+          '<circle class="dsm-neon-outer-ring" cx="160" cy="160" r="151" fill="none" stroke="url(#dsm-neon-emerald-grad)" stroke-width="3.2" filter="url(#dsm-neon-glow)" stroke-opacity="0.92"/>' +
+          '<circle cx="160" cy="160" r="144.5" fill="none" stroke="#ffd56b" stroke-width="1" stroke-dasharray="3 5" opacity="0.55"/>' +
+          '<circle cx="160" cy="160" r="138" fill="none" stroke="rgba(0,255,170,0.28)" stroke-width="1"/>';
+      } else if (stId === 'gold-cyber-neon') {
+        wedgeR = 139;
+        outerFrameSvg =
+          '<circle cx="160" cy="160" r="153" fill="url(#dsm-ast-dial-face)"/>' +
+          '<circle class="dsm-neon-outer-ring" cx="160" cy="160" r="151" fill="none" stroke="#ffcf5c" stroke-width="2.6" filter="url(#dsm-neon-glow)" stroke-opacity="0.88"/>' +
+          '<circle cx="160" cy="160" r="145" fill="none" stroke="#22f5c8" stroke-width="1.4" stroke-dasharray="24 8 6 8" opacity="0.72" filter="url(#dsm-neon-soft)"/>' +
+          '<circle cx="160" cy="160" r="137" fill="none" stroke="rgba(255,207,92,0.32)" stroke-width="1"/>';
+      } else {
+        // luminous-halo (Ultra-minimal sleek neon halo + prominent large Kaaba)
+        wedgeR = 144;
+        outerFrameSvg =
+          '<circle cx="160" cy="160" r="150" fill="url(#dsm-ast-dial-face)"/>' +
+          '<circle class="dsm-neon-outer-ring" cx="160" cy="160" r="146" fill="none" stroke="url(#dsm-neon-emerald-grad)" stroke-width="2.4" filter="url(#dsm-neon-glow)" stroke-opacity="0.85"/>' +
+          '<circle cx="160" cy="160" r="116" fill="none" stroke="rgba(255,213,107,0.18)" stroke-width="0.9"/>';
+      }
+
+      // Precision Compass Ticks & Degree Numerals
+      var tCard = [], tMaj = [], tMid = [], tMin = [];
+      var tickOuterR = stId === 'royal-astrolabe' ? 131 : (stId === 'luminous-halo' ? 140 : 135);
+      for (var deg = 0; deg < 360; deg += 5) {
+        var isCard = deg % 90 === 0;
+        var isMaj = !isCard && deg % 30 === 0;
+        var isMid = !isCard && !isMaj && deg % 15 === 0;
+        if (stId === 'luminous-halo' && !isCard && !isMaj && !isMid) continue;
+        var len = isCard ? 15 : (isMaj ? 11.5 : (isMid ? 8 : 5));
+        var r1 = tickOuterR - len, r2 = tickOuterR;
+        var rad = (deg - 90) * DEG;
+        var cs = Math.cos(rad), sn = Math.sin(rad);
+        var seg = 'M' + (cx + r1 * cs).toFixed(1) + ' ' + (cy + r1 * sn).toFixed(1) +
+          'L' + (cx + r2 * cs).toFixed(1) + ' ' + (cy + r2 * sn).toFixed(1);
+        if (isCard) tCard.push(seg);
+        else if (isMaj) tMaj.push(seg);
+        else if (isMid) tMid.push(seg);
+        else tMin.push(seg);
+      }
+      var cardColor = stId === 'emerald-neon' ? '#00ffaa' : (stId === 'gold-cyber-neon' ? '#ffcf5c' : '#faecc0');
+      var majColor = stId === 'emerald-neon' ? '#ffd56b' : (stId === 'gold-cyber-neon' ? '#22f5c8' : '#dfb458');
+      var ticksSvg =
+        '<path d="' + tCard.join('') + '" stroke="' + cardColor + '" stroke-width="2.5" stroke-linecap="round" fill="none"' + (stId !== 'royal-astrolabe' ? ' filter="url(#dsm-neon-soft)"' : '') + '/>' +
+        '<path d="' + tMaj.join('') + '" stroke="' + majColor + '" stroke-width="1.7" stroke-linecap="round" fill="none"/>' +
+        '<path d="' + tMid.join('') + '" stroke="rgba(242,210,130,0.58)" stroke-width="1.1" fill="none"/>' +
+        (tMin.length ? '<path d="' + tMin.join('') + '" stroke="rgba(246,243,234,0.24)" stroke-width="0.85" fill="none"/>' : '');
+
+      var numR = stId === 'luminous-halo' ? 118 : 107;
+      var degNums = (stId === 'luminous-halo' ? [] : [30, 60, 120, 150, 210, 240, 300, 330]).map(function (d) {
+        var r = (d - 90) * DEG;
+        var x = (cx + numR * Math.cos(r)).toFixed(1);
+        var y = (cy + numR * Math.sin(r)).toFixed(1);
+        var fillC = stId === 'gold-cyber-neon' ? 'rgba(130,255,224,0.82)' : 'rgba(242,210,130,0.78)';
+        return '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" fill="' + fillC + '" font-size="9.4" font-weight="700" transform="rotate(' + d + ' ' + x + ' ' + y + ')">' + d + '</text>';
+      }).join('');
+
+      // Qibla ±15° Acceptance Zone sits AT the actual Place of Qibla (rotated to qiblaBearing inside rotor)
+      // so there is zero confusion with 12 o'clock when the user is not yet facing Qibla.
+      var zLOuter = pt(wedgeR, -QIBLA_TOLERANCE_DEG);
+      var zROuter = pt(wedgeR, QIBLA_TOLERANCE_DEG);
+      var zLInner = pt(wedgeR - 26, -QIBLA_TOLERANCE_DEG);
+      var zRInner = pt(wedgeR - 26, QIBLA_TOLERANCE_DEG);
+      var zoneColor = stId === 'gold-cyber-neon' ? '#22f5c8' : '#00ffaa';
+      var zoneWedgeSvg = hasValidQibla ? (
+        '<g id="dsm-qibla-zone" transform="rotate(' + qiblaBearing.toFixed(1) + ' 160 160)" aria-hidden="true">' +
+        '<path class="dsm-qibla-zone-wedge" d="M 160 160 L ' + zLOuter + ' A ' + wedgeR + ' ' + wedgeR + ' 0 0 1 ' + zROuter + ' Z"/>' +
+        '<path d="M ' + zLOuter + ' A ' + wedgeR + ' ' + wedgeR + ' 0 0 1 ' + zROuter + '" fill="none" stroke="' + zoneColor + '" stroke-width="3.4" stroke-linecap="round" filter="url(#dsm-neon-glow)"/>' +
+        '<line x1="' + zLInner.split(' ')[0] + '" y1="' + zLInner.split(' ')[1] + '" x2="' + zLOuter.split(' ')[0] + '" y2="' + zLOuter.split(' ')[1] + '" stroke="' + zoneColor + '" stroke-width="1.5" stroke-dasharray="2.5 2.2" opacity="0.92"/>' +
+        '<line x1="' + zRInner.split(' ')[0] + '" y1="' + zRInner.split(' ')[1] + '" x2="' + zROuter.split(' ')[0] + '" y2="' + zROuter.split(' ')[1] + '" stroke="' + zoneColor + '" stroke-width="1.5" stroke-dasharray="2.5 2.2" opacity="0.92"/>' +
+        '</g>'
+      ) : '';
+
+      // Fixed 12 o'clock Phone Front Reference Index (clean downward caret just inside the top rim; zero overlap when Kaaba aligns at y=0)
+      var topPhoneIndexSvg =
+        '<g id="dsm-qibla-phone-top" aria-hidden="true">' +
+        '<polygon class="dsm-qibla-top-caret" points="160,34 152.5,21.5 160,24.5 167.5,21.5" fill="url(#dsm-ast-nose-gold)" stroke="#041513" stroke-width="1.1" stroke-linejoin="round" filter="url(#dsm-neon-soft)"/>' +
+        '</g>';
+
+      // Sun & Moon celestial indicators
+      var sunDot = '<g transform="rotate(' + (sun.az || 0).toFixed(1) + ' 160 160)" opacity="' + (sun.alt > -2 ? '0.98' : '0.35') + '">' +
+        '<circle cx="160" cy="96" r="9.5" fill="rgba(255,210,87,0.22)"/>' +
+        '<circle cx="160" cy="96" r="5" fill="#ffd257" stroke="#fff6d2" stroke-width="1.1"/></g>';
+      var moonDot = moon ? ('<g transform="rotate(' + (moon.az || 0).toFixed(1) + ' 160 160)" opacity="' + (moon.alt > -2 ? '0.94' : '0.34') + '">' +
+        '<circle cx="160" cy="109" r="4.8" fill="#d2ecff"/>' +
+        '<circle cx="162.2" cy="107.6" r="4" fill="#071a1a"/></g>') : '';
+
+      // Holy Kaaba Medallion seated ON THE OUTER BEZEL RIM (r = 160, y = 0) at the exact Place of Qibla,
+      // cleanly separated from the center needle tip so it marks Makkah's location (not the tip of the needle!).
+      var kCy = 0;
+      var kR = stId === 'luminous-halo' ? 21.5 : 20;
+      var kImgHalf = kR - 1;
+      var kStroke = stId === 'emerald-neon' ? '#00ffaa' : (stId === 'gold-cyber-neon' ? '#ffcf5c' : 'url(#dsm-ast-gold-outer)');
+      var kaabaRim = hasValidQibla ? ('<g id="dsm-qibla-kaaba" transform="rotate(' + qiblaBearing.toFixed(1) + ' 160 160)">' +
+        '<polygon points="160,26 154,18 166,18" fill="' + zoneColor + '" opacity="0.92"/>' +
+        '<g data-qibla-upright="1" data-cx="160" data-cy="' + kCy + '" data-base-rot="' + qiblaBearing.toFixed(1) + '">' +
+        '<circle class="dsm-qibla-kaaba-halo" cx="160" cy="' + kCy + '" r="' + (kR + 7) + '" fill="url(#dsm-ast-kaaba-glow)"/>' +
+        '<circle cx="160" cy="' + kCy + '" r="' + kR + '" fill="#071b18" stroke="' + kStroke + '" stroke-width="2.2" filter="url(#dsm-neon-soft)"/>' +
+        '<image href="art/qibla_kaaba.webp" x="' + (160 - kImgHalf) + '" y="' + (kCy - kImgHalf) + '" width="' + (kImgHalf * 2) + '" height="' + (kImgHalf * 2) + '" clip-path="url(#dsm-kaaba-photo-clip)" preserveAspectRatio="xMidYMid meet"/>' +
+        '<circle cx="160" cy="' + kCy + '" r="' + kR + '" fill="none" stroke="#faecc0" stroke-width="0.95" opacity="0.78"/>' +
+        '</g></g>') : '';
+
+      // Style-specific Center Compass Needle (stops cleanly at y = 84, leaving a wide open gap to the Kaaba on the outer rim)
+      var needle = '';
+      if (hasValidQibla) {
+        if (stId === 'emerald-neon') {
+          needle = '<g transform="rotate(' + qiblaBearing.toFixed(1) + ' 160 160)">' +
+            '<line x1="160" y1="160" x2="160" y2="85" stroke="#00ffaa" stroke-width="3.6" stroke-linecap="round" filter="url(#dsm-neon-glow)" opacity="0.65"/>' +
+            '<polygon points="160,84 154.5,160 160,160" fill="url(#dsm-ast-needle-light)"/>' +
+            '<polygon points="160,84 165.5,160 160,160" fill="url(#dsm-ast-needle-dark)"/>' +
+            '<line x1="160" y1="160" x2="160" y2="206" stroke="rgba(0,255,170,0.34)" stroke-width="2.4" stroke-linecap="round"/>' +
+            '<circle cx="160" cy="160" r="10.5" fill="#041917" stroke="#00ffaa" stroke-width="2" filter="url(#dsm-neon-soft)"/>' +
+            '<circle cx="160" cy="160" r="5" fill="#ffd56b"/>' +
+            '</g>';
+        } else if (stId === 'gold-cyber-neon') {
+          needle = '<g transform="rotate(' + qiblaBearing.toFixed(1) + ' 160 160)">' +
+            '<polygon points="160,84 153,152 160,145 167,152" fill="rgba(255,207,92,0.22)" stroke="#ffcf5c" stroke-width="2" stroke-linejoin="round" filter="url(#dsm-neon-glow)"/>' +
+            '<line x1="160" y1="88" x2="160" y2="146" stroke="#22f5c8" stroke-width="1.6" filter="url(#dsm-neon-soft)"/>' +
+            '<line x1="160" y1="170" x2="160" y2="206" stroke="rgba(255,207,92,0.4)" stroke-width="2" stroke-dasharray="4 3"/>' +
+            '<circle cx="160" cy="160" r="10" fill="#050c1d" stroke="#ffcf5c" stroke-width="2" filter="url(#dsm-neon-soft)"/>' +
+            '<circle cx="160" cy="160" r="4.5" fill="#22f5c8"/>' +
+            '</g>';
+        } else if (stId === 'luminous-halo') {
+          needle = '<g transform="rotate(' + qiblaBearing.toFixed(1) + ' 160 160)">' +
+            '<line x1="160" y1="146" x2="160" y2="86" stroke="url(#dsm-neon-emerald-grad)" stroke-width="3" stroke-linecap="round" filter="url(#dsm-neon-glow)"/>' +
+            '<polygon points="160,82 155,93 165,93" fill="#ffd56b" filter="url(#dsm-neon-soft)"/>' +
+            '<circle cx="160" cy="160" r="9.5" fill="#041816" stroke="#ffd56b" stroke-width="2" filter="url(#dsm-neon-soft)"/>' +
+            '<circle cx="160" cy="160" r="4" fill="#00ffaa"/>' +
+            '</g>';
         } else {
-          alignedNotified = false;
-          badge.className = 'dsm-qibla-turn-pill';
-          badge.textContent = tr('Turn ', 'گھومیں ') + Math.round(delta) + '° ' +
-            (diffAngle(qibla.bearing, heading) > 0 ? tr('right', 'دائیں') : tr('left', 'بائیں'));
+          needle = '<g transform="rotate(' + qiblaBearing.toFixed(1) + ' 160 160)">' +
+            '<polygon points="160,84 154,160 160,160" fill="url(#dsm-ast-needle-light)"/>' +
+            '<polygon points="160,84 166,160 160,160" fill="url(#dsm-ast-needle-dark)"/>' +
+            '<polygon points="160,210 155.8,160 160,160" fill="rgba(246,243,234,0.34)"/>' +
+            '<polygon points="160,210 164.2,160 160,160" fill="rgba(160,174,170,0.22)"/>' +
+            '<circle cx="160" cy="160" r="11" fill="url(#dsm-ast-gold-outer)" stroke="#5b3e0d" stroke-width="1"/>' +
+            '<circle cx="160" cy="160" r="7" fill="url(#dsm-ast-emerald-jewel)" stroke="#faecc0" stroke-width="1"/>' +
+            '<circle cx="157.8" cy="157.8" r="2" fill="rgba(255,255,255,0.55)"/>' +
+            '</g>';
         }
       }
+
+      var cardR = stId === 'luminous-halo' ? 88 : 80;
+      return '<svg viewBox="-30 -30 380 380" class="dsm-qibla-svg" dir="ltr" role="img" aria-label="' + esc(tr('Qibla Compass Dial with Holy Kaaba placed on the outer rim at the Qibla bearing and plus or minus 15 degree alignment zone', 'قبلہ کمپاس ڈائل: کعبہ کا نشان قبلہ کی سمت میں بیرونی کنارے پر')) + '">' +
+        commonDefs +
+        outerFrameSvg +
+        logoEmblem +
+        '<g id="dsm-qibla-rotor" transform="rotate(' + (-displayUnwrapped).toFixed(1) + ' 160 160)">' +
+        zoneWedgeSvg +
+        ticksSvg +
+        degNums +
+        '<g data-qibla-upright="1" data-cx="160" data-cy="' + (160 - cardR) + '" data-base-rot="0"><text x="160" y="' + (160 - cardR) + '" text-anchor="middle" dominant-baseline="central" fill="#ff7d7d" font-size="14.5" font-weight="900">' + nLbl + '</text></g>' +
+        '<g data-qibla-upright="1" data-cx="' + (160 + cardR) + '" data-cy="160" data-base-rot="0"><text x="' + (160 + cardR) + '" y="160" text-anchor="middle" dominant-baseline="central" fill="#f6f3ea" font-size="13.5" font-weight="800">' + eLbl + '</text></g>' +
+        '<g data-qibla-upright="1" data-cx="160" data-cy="' + (160 + cardR) + '" data-base-rot="0"><text x="160" y="' + (160 + cardR) + '" text-anchor="middle" dominant-baseline="central" fill="#f6f3ea" font-size="13.5" font-weight="800">' + sLbl + '</text></g>' +
+        '<g data-qibla-upright="1" data-cx="' + (160 - cardR) + '" data-cy="160" data-base-rot="0"><text x="' + (160 - cardR) + '" y="160" text-anchor="middle" dominant-baseline="central" fill="#f6f3ea" font-size="13.5" font-weight="800">' + wLbl + '</text></g>' +
+        sunDot + moonDot + needle + kaabaRim +
+        '</g>' +
+        topPhoneIndexSvg +
+        '</svg>';
+    }
+
+    function updateDialDom(immediateSim) {
+      var stageEl = root.querySelector('.dsm-qibla-stage');
+      var badge = root.querySelector('#dsm-qibla-status');
+      var lockedNow = false;
+      if (badge) {
+        if (!hasValidQibla) {
+          badge.className = 'dsm-qibla-turn-pill';
+          badge.textContent = tr('Select a city or tap GPS to compute Qibla', 'قبلہ کے لیے شہر منتخب کریں یا جی پی ایس دبائیں');
+        } else if (isAtKaaba) {
+          lockedNow = true;
+          badge.className = 'dsm-qibla-aligned';
+          badge.textContent = tr('You are at Masjid al-Haram, Makkah ✓', 'آپ مسجد الحرام، مکہ مکرمہ میں ہیں ✓');
+        } else if (isAntipode) {
+          lockedNow = true;
+          badge.className = 'dsm-qibla-aligned';
+          badge.textContent = tr('Qibla Antipode · Any direction faces Qibla ✓', 'مخالفِ قبلہ نقطہ · ہر سمت قبلہ رخ ہے ✓');
+        } else {
+          var delta = Math.abs(diffAngle(heading, qiblaBearing));
+          var now = Date.now();
+          if (immediateSim) {
+            isAligned = delta <= QIBLA_TOLERANCE_DEG;
+          } else if (isAligned) {
+            if (delta > QIBLA_RELEASE_DEG) {
+              isAligned = false;
+              alignEnterMs = 0;
+            }
+          } else {
+            if (delta <= QIBLA_TOLERANCE_DEG) {
+              if (!alignEnterMs) alignEnterMs = now;
+              if (now - alignEnterMs >= 140) {
+                isAligned = true;
+                if (now - lastHapticMs >= 1800) {
+                  lastHapticMs = now;
+                  haptic(20);
+                }
+              }
+            } else {
+              alignEnterMs = 0;
+            }
+          }
+          lockedNow = isAligned;
+          if (isAligned) {
+            badge.className = 'dsm-qibla-aligned';
+            badge.textContent = delta <= 3
+              ? tr('You are facing the Qibla · Exact ✓', 'آپ عین قبلہ رخ ہیں ✓')
+              : tr('You are facing the Qibla (±15° Zone) ✓', 'آپ قبلہ رخ ہیں (±15° حدود) ✓');
+          } else {
+            badge.className = 'dsm-qibla-turn-pill';
+            var turnRight = diffAngle(qiblaBearing, heading) > 0;
+            var dRound = Math.round(delta);
+            badge.textContent = isUr()
+              ? ((turnRight ? 'دائیں طرف ' : 'بائیں طرف ') + dRound + '° گھومیں')
+              : ('Turn ' + dRound + '° ' + (turnRight ? 'right' : 'left'));
+          }
+        }
+      }
+      if (stageEl) stageEl.classList.toggle('is-locked', lockedNow);
       var sensorEl = root.querySelector('#dsm-qibla-sensor-status');
       if (sensorEl) {
-        sensorEl.textContent = sensorLive
-          ? tr('Live Magnetometer Active ✓', 'لائیو کمپاس سینسر فعال ✓')
-          : tr('Static Preview · Use Calibrate / Test Dial or open on phone', 'ساکن پیش نظارہ · کیلیبریشن / سمیلیٹر استعمال کریں یا فون پر کھولیں');
+        if (simMode) {
+          sensorEl.textContent = tr('Heading Simulator Active · Live sensor paused', 'سمت سمیلیٹر فعال · لائیو سینسر موقوف');
+        } else if (sensorWarning) {
+          sensorEl.textContent = sensorWarning;
+        } else if (sensorLive) {
+          sensorEl.textContent = tr('Live Magnetometer Active ✓', 'لائیو کمپاس سینسر فعال ✓');
+        } else if (needsIosPerm) {
+          sensorEl.textContent = tr('Tap "Enable Compass Sensor" to activate live heading', 'لائیو کمپاس کے لیے "سینسر آن کریں" دبائیں');
+        } else {
+          sensorEl.textContent = tr('Static Preview · Use Calibrate / Test Dial or open on phone', 'ساکن پیش نظارہ · کیلیبریشن / سمیلیٹر استعمال کریں یا فون پر کھولیں');
+        }
       }
       var hRead = root.querySelector('#dsm-hdg-readout');
-      if (hRead) hRead.textContent = Math.round(heading) + '°';
+      if (hRead) hRead.innerHTML = '<bdi dir="ltr">' + Math.round(heading) + '°</bdi>';
       var inlineVal = root.querySelector('#dsm-sim-val-inline');
       if (inlineVal) inlineVal.textContent = Math.round(heading) + '°';
       var inlineRng = root.querySelector('#dsm-sim-hdg-inline');
@@ -3872,87 +4536,173 @@
     function openCalibrationSheet() {
       var sHtml = '<div class="dsm-col" style="padding:4px 0 18px;">' +
         '<p class="dsm-muted" style="margin:0;">' + esc(tr('Move your phone in a figure-8 motion to calibrate the magnetometer, or drag the Heading Simulator below to preview alignment.', 'کمپاس کیلیبریٹ کرنے کے لیے فون کو 8 کی شکل میں گھمائیں، یا نیچے ہیڈنگ سمیلیٹر استعمال کریں۔')) + '</p>' +
-        '<div><label for="dsm-sim-hdg" class="dsm-row-between" style="font-weight:700;margin-bottom:6px;"><span>' + esc(tr('Heading Simulator', 'سمت سمیلیٹر')) + '</span><span id="dsm-sim-val">' + Math.round(heading) + '°</span></label>' +
+        '<div><label for="dsm-sim-hdg" class="dsm-row-between" style="font-weight:700;margin-bottom:6px;"><span>' + esc(tr('Heading Simulator', 'سمت سمیلیٹر')) + '</span><span id="dsm-sim-val"><bdi dir="ltr">' + Math.round(heading) + '°</bdi></span></label>' +
         '<input id="dsm-sim-hdg" type="range" min="0" max="359" value="' + Math.round(heading) + '" style="width:100%;accent-color:var(--dsm-emerald);"></div>' +
-        '<button type="button" class="dsm-btn dsm-btn-primary" id="dsm-sim-align">' + esc(tr('Align Directly to Qibla', 'براہ راست قبلہ رخ کریں')) + ' (' + qibla.bearing.toFixed(1) + '°)</button>' +
+        '<button type="button" class="dsm-btn dsm-btn-primary" id="dsm-sim-align">' + esc(tr('Align Directly to Qibla', 'براہ راست قبلہ رخ کریں')) + (hasValidQibla ? ' (<bdi dir="ltr">' + qiblaBearing.toFixed(1) + '°</bdi>)' : '') + '</button>' +
+        '<button type="button" class="dsm-btn" id="dsm-sim-resume">' + esc(tr('Resume Live Sensor', 'لائیو سینسر دوبارہ چلائیں')) + '</button>' +
         '</div>';
       openSheet(tr('Calibration & Heading Simulator', 'کیلیبریشن اور سمیلیٹر'), sHtml, function (bEl) {
         var rng = bEl.querySelector('#dsm-sim-hdg');
         var val = bEl.querySelector('#dsm-sim-val');
         if (rng) rng.addEventListener('input', function () {
-          simHoldUntil = Date.now() + 8000;
-          heading = parseInt(rng.value, 10) || 0;
-          if (val) val.textContent = Math.round(heading) + '°';
-          updateDialDom();
+          simMode = true;
+          var v = parseInt(rng.value, 10) || 0;
+          if (val) val.innerHTML = '<bdi dir="ltr">' + Math.round(v) + '°</bdi>';
+          setHeadingImmediate(v);
         });
         var al = bEl.querySelector('#dsm-sim-align');
         if (al) al.addEventListener('click', function () {
           haptic(15);
-          simHoldUntil = Date.now() + 8000;
-          heading = Math.round(qibla.bearing) % 360;
-          if (rng) rng.value = heading;
-          if (val) val.textContent = heading + '°';
-          updateDialDom();
+          simMode = true;
+          var targetH = Math.round(qiblaBearing) % 360;
+          if (rng) rng.value = targetH;
+          if (val) val.innerHTML = '<bdi dir="ltr">' + targetH + '°</bdi>';
+          setHeadingImmediate(targetH);
+        });
+        var resBtn = bEl.querySelector('#dsm-sim-resume');
+        if (resBtn) resBtn.addEventListener('click', function () {
+          simMode = false;
+          if (!needsIosPerm) attachSensors();
+          updateDialDom(false);
+          closeSheet();
         });
       });
     }
 
-    var shadowStr = (shadow && shadow.events && shadow.events.length)
-      ? formatMsInTz(shadow.events[0].timeMs, c.tz, sl.format24)
-      : tr('No direct shadow crossing today', 'آج براہ راست سایہ کراسنگ نہیں');
+    function runQiblaGpsDetect(btnEl) {
+      if (!navigator || !navigator.geolocation) {
+        toast(tr('GPS unavailable on this device · Select a city', 'اس آلے پر جی پی ایس دستیاب نہیں · شہر منتخب کریں'));
+        renderSalatSettingsSheet(null, function () { renderSalatQibla(root); });
+        return;
+      }
+      if (btnEl) btnEl.disabled = true;
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        var lat = pos.coords.latitude;
+        var lon = pos.coords.longitude;
+        if (!isFinite(lat) || !isFinite(lon) || (Math.abs(lat) < 0.01 && Math.abs(lon) < 0.01)) {
+          if (btnEl) btnEl.disabled = false;
+          toast(tr('Invalid GPS fix · Please choose your city', 'درست مقام نہیں ملا · شہر منتخب کریں'));
+          return;
+        }
+        var nearest = (Cities && typeof Cities.nearest === 'function') ? Cities.nearest(lat, lon) : null;
+        var cityObj = (nearest && nearest.city) ? nearest.city : nearest;
+        // Round stored coordinates to 2 decimals (~1.1 km) for privacy while keeping Qibla accurate to <0.02°
+        AE.state.cityLat = Math.round(lat * 100) / 100;
+        AE.state.cityLon = Math.round(lon * 100) / 100;
+        if (cityObj && cityObj.name) {
+          AE.state.cityKey = cityObj.key || String(cityObj.name).toLowerCase().replace(/\s+/g, '-');
+          AE.state.cityName = cityObj.name + ' (GPS)';
+          AE.state.cityTz = cityObj.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || AE.state.cityTz;
+        } else {
+          AE.state.cityName = tr('Current Location (GPS)', 'موجودہ مقام (جی پی ایس)');
+          AE.state.cityTz = Intl.DateTimeFormat().resolvedOptions().timeZone || AE.state.cityTz;
+        }
+        saveState();
+        toast(tr('Qibla updated for ' + AE.state.cityName, 'قبلہ اپڈیٹ ہو گیا: ' + AE.state.cityName));
+        renderSalatQibla(root);
+      }, function () {
+        if (btnEl) btnEl.disabled = false;
+        toast(tr('Could not get GPS fix · Search 385+ cities', 'جی پی ایس نہیں مل سکا · شہر تلاش کریں'));
+      }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 });
+    }
 
-    var rasdStr = tr('Annual May 28 / Jul 15', 'سالانہ ۲۸ مئی / ۱۵ جولائی');
+    // Format Shadow Time with explicit 180° direction mode (Face the Sun vs Shadow points to Qibla)
+    var shadowStr = tr('No direct shadow crossing today', 'آج براہ راست سایہ کراسنگ نہیں');
+    if (shadow && Array.isArray(shadow.events) && shadow.events.length) {
+      shadowStr = shadow.events.slice(0, 2).map(function (ev) {
+        var tStr = formatMsInTz(ev.timeMs, c.tz, sl.format24);
+        var modeLbl = ev.mode === 'face_sun'
+          ? tr('Face Sun', 'سورج کی طرف رخ')
+          : tr('Shadow points to Qibla', 'سایہ قبلہ کی طرف');
+        return tStr + ' (' + modeLbl + ')';
+      }).join(' · ');
+    }
+
+    // Format Next Rasd al-Qibla with explicit event type (Direct Overhead vs Antipode)
+    var rasdStr = tr('Direct Overhead · May 28 / Jul 15', 'براہ راست رصد · ۲۸ مئی / ۱۵ جولائی');
     if (nextRasd && nextRasd.timeMs) {
       var rDt = new Date(nextRasd.timeMs);
       var rDateFmt = rDt.toLocaleDateString(isUr() ? 'ur-PK' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
       var rDays = Math.max(0, Math.round(nextRasd.daysUntil || 0));
-      rasdStr = rDateFmt + ' · ' + formatMsInTz(nextRasd.timeMs, c.tz, sl.format24) + ' (' + rDays + ' ' + tr('days', 'دن') + ')';
+      var rTypeLbl = nextRasd.type === 'antipode'
+        ? tr('Antipode', 'مخالف نقطہ')
+        : tr('Direct Overhead', 'براہ راست');
+      rasdStr = rTypeLbl + ' · ' + rDateFmt + ' · ' + formatMsInTz(nextRasd.timeMs, c.tz, sl.format24) + ' (' + rDays + ' ' + tr('days', 'دن') + ')';
     }
 
     var moonStr = moon
-      ? (Math.round(moon.az) + '° · ' + Math.round((moon.illum || 0) * 100) + '%')
+      ? ('<bdi dir="ltr">' + Math.round(moon.az) + '°</bdi> · <bdi dir="ltr">' + Math.round((moon.illum || 0) * 100) + '%</bdi>')
       : '--';
+    var declText = (declDeg >= 0 ? '+' : '') + declDeg.toFixed(1) + '°';
 
     var html = '<div class="dsm-wrap">';
+    // Interactive On-Screen Location & GPS Bar
+    html += '<div class="dsm-card" style="padding:10px 12px;margin-bottom:12px;">';
+    html += '<div class="dsm-row-between" style="gap:8px;flex-wrap:wrap;">';
+    html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-qibla-city-btn" style="flex:1;min-width:150px;justify-content:flex-start;">' + ICONS.pin + ' <span>' + esc(c.name) + ' · ' + esc(tr('Change City', 'شہر بدلیں')) + '</span></button>';
+    html += '<button type="button" class="dsm-btn dsm-btn-sm dsm-btn-primary" id="dsm-qibla-gps-btn" style="flex:0 0 auto;">' + ICONS.compass + ' <span>' + esc(tr('Use GPS', 'جی پی ایس')) + '</span></button>';
+    html += '</div></div>';
+
+    if (isPolarWarn) {
+      html += '<div class="dsm-card" style="border-color:rgba(242,210,130,0.65);background:rgba(217,155,48,0.12);margin-bottom:12px;font-size:0.86rem;">';
+      html += '<strong>' + esc(tr('Magnetic Pole Caution:', 'قطبی مقناطیسی انتباہ:')) + '</strong> ' +
+        esc(tr('Magnetic compass may be unreliable at this latitude. Verify Qibla using the Sun/Shadow time below.', 'اس عرض البلد پر مقناطیسی کمپاس غیر یقینی ہو سکتا ہے۔ نیچے سورج/سایہ کے وقت سے تصدیق کریں۔'));
+      html += '</div>';
+    }
+
     html += '<div class="dsm-qibla-deck">';
     html += '<div class="dsm-qibla-dial-col">';
-    html += '<div class="dsm-qibla-stage">';
+    html += '<div class="dsm-qibla-stage" data-qstyle="' + esc(activeStyle) + '" dir="ltr">';
+    html += '<div class="dsm-qibla-styles" role="group" aria-label="' + esc(tr('Compass Design Style', 'کمپاس ڈیزائن')) + '">';
+    QIBLA_STYLES.forEach(function (stOpt) {
+      html += '<button type="button" class="dsm-qibla-style-btn' + (activeStyle === stOpt.id ? ' is-active' : '') + '" data-qibla-style="' + stOpt.id + '" aria-pressed="' + (activeStyle === stOpt.id ? 'true' : 'false') + '">' + esc(tr(stOpt.en, stOpt.ur)) + '</button>';
+    });
+    html += '</div>';
     html += '<div id="dsm-qibla-status" class="dsm-qibla-turn-pill">' + esc(tr('Align Kaaba marker to top', 'کعبہ نشان کو اوپر لائیں')) + '</div>';
-    html += buildDialSvg();
-    html += '<div style="font-size:1.55rem;font-weight:800;color:#f2d282;margin-top:6px;">' + qibla.bearing.toFixed(1) + '° ' + esc(localizeCardinal(qibla.cardinal16)) + '</div>';
-    html += '<div style="font-size:0.86rem;opacity:0.9;margin-top:2px;">' + esc(c.name) + ' · ' + Math.round(qibla.distKm).toLocaleString() + ' ' + esc(tr('km', 'کلومیٹر')) + ' (' + Math.round(qibla.distMi).toLocaleString() + ' ' + esc(tr('mi', 'میل')) + ') ' + esc(tr('to Makkah', 'مکہ مکرمہ تک')) + '</div>';
+    html += '<div id="dsm-qibla-dial-slot">' + buildDialSvg(activeStyle) + '</div>';
+    if (hasValidQibla) {
+      html += '<div style="font-size:1.55rem;font-weight:800;color:#f2d282;margin-top:6px;"><bdi dir="ltr">' + qiblaBearing.toFixed(1) + '°</bdi> ' + esc(localizeCardinal(qibla.cardinal16 || '')) + '</div>';
+      html += '<div style="font-size:0.86rem;opacity:0.9;margin-top:2px;">' + esc(c.name) + ' · <bdi dir="ltr">' + Math.round(qibla.distKm || 0).toLocaleString() + '</bdi> ' + esc(tr('km', 'کلومیٹر')) + ' (<bdi dir="ltr">' + Math.round(qibla.distMi || 0).toLocaleString() + '</bdi> ' + esc(tr('mi', 'میل')) + ') ' + esc(tr('to Makkah', 'مکہ مکرمہ تک')) + '</div>';
+    } else {
+      html += '<div style="font-size:1.1rem;font-weight:700;color:#f2d282;margin-top:6px;">' + esc(tr('Coordinates unavailable', 'مقام کے اعداد دستیاب نہیں')) + '</div>';
+    }
     html += '<div><span id="dsm-qibla-sensor-status" class="dsm-qibla-sensor-pill"></span></div>';
+    html += '<div class="dsm-qibla-legend">' +
+      '<span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#34d399;"></i>' + esc(tr('±15° Qibla Zone', '±15° قبلہ حدود')) + '</span>' +
+      '<span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#ffd257;"></i>' + esc(tr('Sun', 'سورج')) + '</span>' +
+      '<span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#d2ecff;"></i>' + esc(tr('Moon', 'چاند')) + '</span>' +
+      '</div>';
     html += '</div>';
     html += '</div>'; // end .dsm-qibla-dial-col
 
     html += '<div class="dsm-qibla-info-col">';
-    // Celestial Telemetry Card (Heading, WMM Declination, Sun Azimuth, Moon Azimuth, Shadow & Next Rasd al-Qibla)
+    // Celestial Telemetry Card
     html += '<div class="dsm-card">';
     html += '<div class="dsm-triple-grid" style="margin-top:0;">';
-    html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(tr('Heading', 'سمت')) + '</div><div class="dsm-triple-val" id="dsm-hdg-readout">' + Math.round(heading) + '°</div></div>';
-    html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(tr('WMM Decl.', 'مقناطیسی فرق')) + '</div><div class="dsm-triple-val">' + (wmm.declination >= 0 ? '+' : '') + wmm.declination.toFixed(1) + '°</div></div>';
-    html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(tr('Sun Azimuth', 'سورج کی سمت')) + '</div><div class="dsm-triple-val">' + Math.round(sun.az) + '°</div></div>';
+    html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(tr('Heading', 'سمت')) + '</div><div class="dsm-triple-val" id="dsm-hdg-readout"><bdi dir="ltr">' + Math.round(heading) + '°</bdi></div></div>';
+    html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(tr('WMM Decl.', 'مقناطیسی فرق')) + '</div><div class="dsm-triple-val"><bdi dir="ltr">' + esc(declText) + '</bdi></div></div>';
+    html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(tr('Sun Azimuth', 'سورج کی سمت')) + '</div><div class="dsm-triple-val"><bdi dir="ltr">' + Math.round(sun.az || 0) + '°</bdi></div></div>';
     html += '</div>';
     html += '<div class="dsm-row-between" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--dsm-border);">';
-    html += '<span class="dsm-muted">' + esc(tr('Moon Azimuth & Phase:', 'چاند کی سمت اور روشنی:')) + '</span><strong>' + esc(moonStr) + '</strong>';
+    html += '<span class="dsm-muted">' + esc(tr('Moon Azimuth & Phase:', 'چاند کی سمت اور روشنی:')) + '</span><strong>' + moonStr + '</strong>';
     html += '</div>';
-    html += '<div class="dsm-row-between" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--dsm-border);">';
-    html += '<span class="dsm-muted">' + esc(tr('Qibla Shadow Time:', 'قبلہ سایہ وقت:')) + '</span><strong>' + esc(shadowStr) + '</strong>';
+    html += '<div class="dsm-row-between" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--dsm-border);gap:8px;">';
+    html += '<span class="dsm-muted">' + esc(tr('Qibla Shadow Time:', 'قبلہ سایہ وقت:')) + '</span><strong style="text-align:end;font-size:0.86rem;">' + esc(shadowStr) + '</strong>';
     html += '</div>';
-    html += '<div class="dsm-row-between" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--dsm-border);">';
-    html += '<span class="dsm-muted">' + esc(tr('Next Rasd al-Qibla:', 'اگلا رصدُ القبلہ:')) + '</span><strong style="font-size:0.86rem;">' + esc(rasdStr) + '</strong>';
+    html += '<div class="dsm-row-between" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--dsm-border);gap:8px;">';
+    html += '<span class="dsm-muted">' + esc(tr('Next Rasd al-Qibla:', 'اگلا رصدُ القبلہ:')) + '</span><strong style="text-align:end;font-size:0.86rem;">' + esc(rasdStr) + '</strong>';
     html += '</div></div>';
 
-    // Inline Desktop Heading Simulator Control (visible at >= 960px, preserves simHoldUntil & updateDialDom)
+    // Inline Desktop Heading Simulator Control
     html += '<div class="dsm-card dsm-qibla-sim-desktop">';
     html += '<div class="dsm-row-between" style="margin-bottom:8px;"><strong>' + esc(tr('Heading Simulator', 'سمت سمیلیٹر')) + '</strong><span class="dsm-source-pill" id="dsm-sim-val-inline">' + Math.round(heading) + '°</span></div>';
     html += '<input id="dsm-sim-hdg-inline" type="range" min="0" max="359" value="' + Math.round(heading) + '" aria-label="' + esc(tr('Heading Simulator', 'سمت سمیلیٹر')) + '" style="width:100%;accent-color:var(--dsm-emerald);margin-bottom:10px;">';
-    html += '<button type="button" class="dsm-btn dsm-btn-primary" id="dsm-sim-align-inline" style="width:100%;">' + esc(tr('Align Directly to Qibla', 'براہ راست قبلہ رخ کریں')) + ' (' + qibla.bearing.toFixed(1) + '°)</button>';
+    html += '<button type="button" class="dsm-btn dsm-btn-primary" id="dsm-sim-align-inline" style="width:100%;">' + esc(tr('Align Directly to Qibla', 'براہ راست قبلہ رخ کریں')) + (hasValidQibla ? ' (<bdi dir="ltr">' + qiblaBearing.toFixed(1) + '°</bdi>)' : '') + '</button>';
     html += '</div>';
 
     html += '<div class="dsm-row" style="flex-wrap:wrap;">';
     html += '<button type="button" class="dsm-btn dsm-btn-primary" id="dsm-qibla-calib" style="flex:1;min-width:160px;">' + esc(tr('Calibrate / Test Dial', 'کیلیبریشن / سمیلیٹر')) + '</button>';
-    if (typeof global.DeviceOrientationEvent !== 'undefined' && typeof global.DeviceOrientationEvent.requestPermission === 'function') {
+    if (needsIosPerm) {
       html += '<button type="button" class="dsm-btn" id="dsm-qibla-perm" style="flex:1;min-width:140px;">' + esc(tr('Enable Compass Sensor', 'سینسر آن کریں')) + '</button>';
     }
     html += '</div>';
@@ -3961,23 +4711,59 @@
 
     html += '</div>';
     root.innerHTML = html;
-    updateDialDom();
+    applyRotorAngle(displayUnwrapped);
+    updateDialDom(false);
+
+    var qCityBtn = root.querySelector('#dsm-qibla-city-btn');
+    if (qCityBtn) qCityBtn.addEventListener('click', function () {
+      haptic(10);
+      if (typeof AE.openCitySchoolSheet === 'function') {
+        AE.openCitySchoolSheet(function () { renderSalatQibla(root); });
+      } else {
+        renderSalatSettingsSheet();
+      }
+    });
+    var qGpsBtn = root.querySelector('#dsm-qibla-gps-btn');
+    if (qGpsBtn) qGpsBtn.addEventListener('click', function () {
+      haptic(10);
+      runQiblaGpsDetect(qGpsBtn);
+    });
+
+    root.querySelectorAll('[data-qibla-style]').forEach(function (sBtn) {
+      sBtn.addEventListener('click', function () {
+        var nextStyle = sBtn.getAttribute('data-qibla-style');
+        if (!nextStyle || validStyleIds.indexOf(nextStyle) === -1 || nextStyle === activeStyle) return;
+        haptic(8);
+        activeStyle = nextStyle;
+        AE.state.qiblaStyle = activeStyle;
+        saveState();
+        var stg = root.querySelector('.dsm-qibla-stage');
+        if (stg) stg.setAttribute('data-qstyle', activeStyle);
+        root.querySelectorAll('[data-qibla-style]').forEach(function (b) {
+          var on = b.getAttribute('data-qibla-style') === activeStyle;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        var slot = root.querySelector('#dsm-qibla-dial-slot');
+        if (slot) slot.innerHTML = buildDialSvg(activeStyle);
+        applyRotorAngle(displayUnwrapped);
+        updateDialDom(simMode);
+      });
+    });
 
     var inlineRngEl = root.querySelector('#dsm-sim-hdg-inline');
     if (inlineRngEl) {
       inlineRngEl.addEventListener('input', function () {
-        simHoldUntil = Date.now() + 8000;
-        heading = parseInt(inlineRngEl.value, 10) || 0;
-        updateDialDom();
+        simMode = true;
+        setHeadingImmediate(parseInt(inlineRngEl.value, 10) || 0);
       });
     }
     var inlineAlignEl = root.querySelector('#dsm-sim-align-inline');
     if (inlineAlignEl) {
       inlineAlignEl.addEventListener('click', function () {
         haptic(15);
-        simHoldUntil = Date.now() + 8000;
-        heading = Math.round(qibla.bearing) % 360;
-        updateDialDom();
+        simMode = true;
+        setHeadingImmediate(Math.round(qiblaBearing) % 360);
       });
     }
 
@@ -3986,8 +4772,20 @@
     var permBtn = root.querySelector('#dsm-qibla-perm');
     if (permBtn) permBtn.addEventListener('click', function () {
       global.DeviceOrientationEvent.requestPermission().then(function (r) {
-        toast(r === 'granted' ? tr('Compass sensor enabled', 'کمپاس سینسر فعال ہو گیا') : tr('Sensor permission denied', 'اجازت مسترد'));
-      }).catch(function () {});
+        if (r === 'granted') {
+          permBtn.hidden = true;
+          needsIosPerm = false;
+          attachSensors();
+          toast(tr('Compass sensor enabled', 'کمپاس سینسر فعال ہو گیا'));
+        } else {
+          sensorWarning = tr('Compass permission denied · Use Simulator or Sun/Shadow', 'کمپاس اجازت مسترد · سمیلیٹر یا سایہ استعمال کریں');
+          updateDialDom(false);
+          toast(tr('Sensor permission denied', 'اجازت مسترد'));
+        }
+      }).catch(function () {
+        sensorWarning = tr('Compass sensor could not start · Use Simulator', 'کمپاس شروع نہ ہو سکا · سمیلیٹر استعمال کریں');
+        updateDialDom(false);
+      });
     });
 
     return function () { runCleanups(); };
@@ -4673,7 +5471,7 @@
         draw();
       });
       var pinLockNow = root.querySelector('#dsm-pin-locknow');
-      if (pinLockNow) pinLockNow.addEventListener('click', function () { _qazaSessionUnlocked = false; draw(); });
+      if (pinLockNow) pinLockNow.addEventListener('click', function () { showPinBox = false; _qazaSessionUnlocked = false; draw(); });
 
       root.querySelectorAll('[data-qz-pace]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -5581,10 +6379,24 @@
           });
           html += '</div>';
         }
-        if (availChapters.length > 1) {
+        var scopedChapters = partFilter > 0
+          ? (function () {
+              var out = [], scSeen = {};
+              allCatItems.forEach(function (it) {
+                if (it.part !== partFilter) return;
+                var ck = it.chapterEn || '';
+                if (ck && !scSeen[ck]) {
+                  scSeen[ck] = true;
+                  out.push({ en: it.chapterEn, ur: it.chapterUr || it.chapterEn });
+                }
+              });
+              return out;
+            })()
+          : availChapters;
+        if (scopedChapters.length > 1) {
           html += '<select id="dsm-ch-select" class="dsm-select" style="margin-bottom:10px;min-height:44px;" aria-label="' + esc(tr('Filter by Chapter', 'باب منتخب کریں')) + '">';
-          html += '<option value="">' + esc(tr('All Chapters (' + availChapters.length + ')', 'تمام ابواب (' + availChapters.length + ')')) + '</option>';
-          availChapters.forEach(function (ch) {
+          html += '<option value="">' + esc(tr('All Chapters (' + scopedChapters.length + ')', 'تمام ابواب (' + scopedChapters.length + ')')) + '</option>';
+          scopedChapters.forEach(function (ch) {
             html += '<option value="' + esc(ch.en) + '"' + (chapterFilter === ch.en ? ' selected' : '') + '>' + esc(tr(ch.en, ch.ur)) + '</option>';
           });
           html += '</select>';

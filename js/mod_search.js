@@ -125,20 +125,38 @@
       var pages = global.MUSHAF15_INDOPAK.pages;
       for (var i = 0; i < pages.length; i++) {
         var pg = pages[i];
-        var pNum = pg && (pg.page || pg.p || (i + 1));
-        var lines = (pg && Array.isArray(pg.lines)) ? pg.lines : [];
-        for (var li = 0; li < lines.length; li++) {
-          var ln = lines[li];
-          var words = (ln && Array.isArray(ln.words)) ? ln.words : [];
-          for (var wi = 0; wi < words.length; wi++) {
-            var w = words[wi];
-            if (w && w.vk && !_m15PageByVk[w.vk]) _m15PageByVk[w.vk] = pNum;
-            else if (w && w.s && w.a) {
-              var k = w.s + ':' + w.a;
-              if (!_m15PageByVk[k]) _m15PageByVk[k] = pNum;
+        var pNum = i + 1;
+        // Compact tuple format: [paraNum, surahIds, slots] where slot = ['A', lineIdx, [[s, a, ...], ...]]
+        if (Array.isArray(pg) && Array.isArray(pg[2])) {
+          var slots = pg[2];
+          for (var li = 0; li < slots.length; li++) {
+            var sl = slots[li];
+            if (Array.isArray(sl) && sl[0] === 'A' && Array.isArray(sl[2])) {
+              for (var si = 0; si < sl[2].length; si++) {
+                var seg = sl[2][si];
+                if (seg && seg[0] && seg[1]) {
+                  var tk = seg[0] + ':' + seg[1];
+                  if (!_m15PageByVk[tk]) _m15PageByVk[tk] = pNum;
+                }
+              }
             }
           }
-          if (ln && ln.vk && !_m15PageByVk[ln.vk]) _m15PageByVk[ln.vk] = pNum;
+        } else if (pg && Array.isArray(pg.lines)) {
+          pNum = pg.page || pg.p || (i + 1);
+          var lines = pg.lines;
+          for (var l2 = 0; l2 < lines.length; l2++) {
+            var ln = lines[l2];
+            var words = (ln && Array.isArray(ln.words)) ? ln.words : [];
+            for (var wi = 0; wi < words.length; wi++) {
+              var w = words[wi];
+              if (w && w.vk && !_m15PageByVk[w.vk]) _m15PageByVk[w.vk] = pNum;
+              else if (w && w.s && w.a) {
+                var k = w.s + ':' + w.a;
+                if (!_m15PageByVk[k]) _m15PageByVk[k] = pNum;
+              }
+            }
+            if (ln && ln.vk && !_m15PageByVk[ln.vk]) _m15PageByVk[ln.vk] = pNum;
+          }
         }
       }
     }
@@ -378,17 +396,22 @@
     return out.join(' ');
   }
 
-  function renderRomanUrdu(AE, urText) {
+  function renderRomanUrdu(AE, urText, sId, aNum) {
     if (!(AE.state && AE.state.quran && AE.state.quran.romanUrdu)) return '';
     if (!urText) return '';
     try {
-      var fn = (global.DeenRomanUrdu && typeof global.DeenRomanUrdu.toRoman === 'function')
-        ? global.DeenRomanUrdu.toRoman
-        : (typeof global.urduToRoman === 'function' ? global.urduToRoman : null);
-      if (!fn) return '';
-      var ro = String(fn(urText) || '').trim();
+      var ro = '';
+      if (global.RomanUrduEngine && typeof global.RomanUrduEngine.getAyahRomanUrdu === 'function' && sId && aNum) {
+        ro = String(global.RomanUrduEngine.getAyahRomanUrdu(sId, aNum, urText) || '').trim();
+      } else if (global.RomanUrduEngine && typeof global.RomanUrduEngine.transliterate === 'function') {
+        ro = String(global.RomanUrduEngine.transliterate(urText) || '').trim();
+      } else if (global.DeenRomanUrdu && typeof global.DeenRomanUrdu.toRoman === 'function') {
+        ro = String(global.DeenRomanUrdu.toRoman(urText) || '').trim();
+      } else if (typeof global.urduToRoman === 'function') {
+        ro = String(global.urduToRoman(urText) || '').trim();
+      }
       if (!ro) return '';
-      return '<div class="ae-ayah-ro-line" dir="ltr">' + AE.esc(ro) + '</div>';
+      return '<div class="ae-ayah-ro-line ae-ayah-roman" dir="ltr">' + AE.esc(ro) + '</div>';
     } catch (_) {
       return '';
     }
@@ -1254,7 +1277,7 @@
             '<div class="ae-ayah-ar-block" lang="ar" dir="rtl">' + renderArabicWithHighlights(AE, v.ar || '', hlQ) + '</div>' +
             '<div class="ae-ayah-tr-block">' +
               (urHtml ? '<div class="ae-ayah-ur-line" lang="ur" dir="rtl">' + urHtml + '</div>' : '') +
-              renderRomanUrdu(AE, v.ur || '') +
+              renderRomanUrdu(AE, v.ur || '', v.s, v.a) +
               (enHtml ? '<div class="ae-ayah-en-line" lang="en" dir="ltr">' + enHtml + '</div>' : '') +
             '</div>' +
           '</article>'
@@ -1952,8 +1975,9 @@
         });
       }
 
-      // Single delegated click handler inside Search container
-      container.addEventListener('click', function (e) {
+      // Single delegated click handler inside Search container (removed on unmount to prevent duplicate listeners)
+      function onContainerClick(e) {
+        if (!mounted) return;
         var target = e.target;
         if (!target || !target.closest) return;
 
@@ -2022,16 +2046,19 @@
           var pS = parseInt(playBtn.getAttribute('data-play-s'), 10);
           var pA = parseInt(playBtn.getAttribute('data-play-a'), 10);
           if (AE.audioState && AE.audioState.playing && activePlayVk === pVk) {
+            if (typeof AE.stopQuranAudio === 'function') AE.stopQuranAudio(false);
             AE.stopAudio();
             activePlayVk = '';
           } else {
             activePlayVk = pVk;
             if (typeof AE.playSingleAyah === 'function') {
               AE.playSingleAyah(pS, pA);
+              if (AE.audioState && AE.audioState.playing) activePlayVk = pVk;
             } else {
               var rec = (AE.state && AE.state.quran && AE.state.quran.reciter) || 'Alafasy_128kbps';
               var url = 'https://everyayah.com/data/' + rec + '/' + String(pS).padStart(3, '0') + String(pA).padStart(3, '0') + '.mp3';
               AE.playAudio(url, 'Surah ' + pS + ':' + pA);
+              activePlayVk = pVk;
             }
           }
           syncPlayIcons();
@@ -2107,7 +2134,8 @@
             AE.navigate(item.route, item.params || {});
           }
         }
-      });
+      }
+      container.addEventListener('click', onContainerClick);
 
       // Warm worker/index immediately and render initial state
       warmWorkerOrIndex(AE);
@@ -2129,6 +2157,7 @@
         mounted = false;
         clearTimeout(debounceTimer);
         clearTimeout(recentSaveTimer);
+        container.removeEventListener('click', onContainerClick);
         document.removeEventListener('ae:audio-change', onAudioChange);
         if (eng) {
           if (typeof eng.setVoiceCallback === 'function') eng.setVoiceCallback(null);

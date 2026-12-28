@@ -833,7 +833,11 @@
   async function getInlinedStylesheetText() {
     const hEl = document.documentElement;
     const useJameel = hEl.getAttribute('data-ur-font') === 'jameel' || hEl.getAttribute('data-lang') === 'ur' || hEl.dir === 'rtl';
-    const cacheKey = useJameel ? 'jameel' : 'default';
+    const sheetSig = (document.styleSheets ? document.styleSheets.length : 0) + ':' +
+      (document.getElementById('ae-dsm-styles') ? 'd' : '') +
+      (document.getElementById('ae-mz-styles') ? 'm' : '') +
+      (document.getElementById('ae-quran-styles') ? 'q' : '');
+    const cacheKey = (useJameel ? 'jameel' : 'default') + '|' + sheetSig;
     if (_cssBaseCache && _cssBaseCache.key === cacheKey) return _cssBaseCache;
 
     const parts = [];

@@ -631,7 +631,9 @@
     editEn: '',
     zikrTab: 'presets', // 'presets' | 'custom' | 'topics'
     zikrRepeat: 1,
+    zikrRepeatTouched: false,
     duroodRepeat: 1,
+    duroodRepeatTouched: false,
     duroodQuery: '',
     loadingDurood: false,
     customTitle: '',
@@ -4424,12 +4426,14 @@
     } else if (mode === 'durood') {
       sheetState.editIdx = -1;
       sheetState.duroodRepeat = 1;
+      sheetState.duroodRepeatTouched = false;
       sheetState.duroodQuery = '';
       ensureDuroodCollectionLoaded();
     } else if (mode === 'zikr') {
       sheetState.editIdx = -1;
       sheetState.zikrTab = 'presets';
       sheetState.zikrRepeat = 1;
+      sheetState.zikrRepeatTouched = false;
       sheetState.customTitle = '';
       sheetState.customAr = '';
       sheetState.customTr = '';
@@ -5596,6 +5600,7 @@
       if (dRepStep) {
         syncSheetInputs();
         sheetState.duroodRepeat = clampRepeat(sheetState.duroodRepeat + parseInt(dRepStep, 10), 1);
+        sheetState.duroodRepeatTouched = true;
         renderStepSheet();
         return;
       }
@@ -5604,6 +5609,7 @@
       if (zRepStep) {
         syncSheetInputs();
         sheetState.zikrRepeat = clampRepeat(sheetState.zikrRepeat + parseInt(zRepStep, 10), 1);
+        sheetState.zikrRepeatTouched = true;
         renderStepSheet();
         return;
       }
@@ -5647,7 +5653,7 @@
         var cat = getDuroodCatalog();
         var dItem = cat.filter(function (x) { return x._key === addDuroodKey; })[0];
         if (dItem) {
-          var dRep = sheetState.duroodRepeat > 1 ? sheetState.duroodRepeat : (dItem.repeat || 1);
+          var dRep = (sheetState.duroodRepeatTouched || sheetState.duroodRepeat > 1) ? sheetState.duroodRepeat : (dItem.repeat || 1);
           draft.items.push(presetToVerseObj(dItem, { rep: dRep }));
           persistDraftSnapshot();
           renderStudio({ scrollToNewStep: true });
@@ -5661,7 +5667,7 @@
         syncSheetInputs();
         var dp = findDuaPreset(addPreId);
         if (dp) {
-          var zRep = sheetState.zikrRepeat > 1 ? sheetState.zikrRepeat : (dp.repeat || 1);
+          var zRep = (sheetState.zikrRepeatTouched || sheetState.zikrRepeat > 1) ? sheetState.zikrRepeat : (dp.repeat || 1);
           draft.items.push(presetToVerseObj(dp, { rep: zRep }));
           persistDraftSnapshot();
           renderStudio({ scrollToNewStep: true });
@@ -5856,6 +5862,8 @@
       }
 
       if (el.id === 'aewz-sheet-repeat' || el.id === 'aewz-durood-repeat' || el.id === 'aewz-zikr-repeat' || el.id === 'aewz-crep') {
+        if (el.id === 'aewz-durood-repeat') sheetState.duroodRepeatTouched = true;
+        if (el.id === 'aewz-zikr-repeat' || el.id === 'aewz-crep') sheetState.zikrRepeatTouched = true;
         syncSheetInputs();
         return;
       }

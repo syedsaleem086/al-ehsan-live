@@ -70,7 +70,26 @@
       : 'regular';
   }
 
+  function resolveDefaultCity() {
+    try {
+      if (global.MQCities && typeof global.MQCities.fromDeviceTimezone === 'function') {
+        var autoC = global.MQCities.fromDeviceTimezone();
+        if (autoC && typeof autoC.lat === 'number' && isFinite(autoC.lat) && typeof autoC.lon === 'number' && isFinite(autoC.lon)) {
+          return {
+            key: autoC.key || String(autoC.name || 'local').toLowerCase().replace(/\s+/g, '-'),
+            name: autoC.name || 'Local City',
+            lat: autoC.lat,
+            lon: autoC.lon,
+            tz: autoC.tz || (Intl && Intl.DateTimeFormat ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC') || 'UTC'
+          };
+        }
+      }
+    } catch (_) {}
+    return { key: 'melbourne', name: 'Melbourne', lat: -37.8136, lon: 144.9631, tz: 'Australia/Melbourne' };
+  }
+
   function getDefaultState() {
+    var defCity = resolveDefaultCity();
     return {
       theme: 'golden-glint',
       lang: 'en',
@@ -78,11 +97,11 @@
       hideMamulat: false,
       mamulatLabel: '',
       wuduGate: 'off',
-      cityKey: 'melbourne',
-      cityName: 'Melbourne',
-      cityLat: -37.8136,
-      cityLon: 144.9631,
-      cityTz: 'Australia/Melbourne',
+      cityKey: defCity.key,
+      cityName: defCity.name,
+      cityLat: defCity.lat,
+      cityLon: defCity.lon,
+      cityTz: defCity.tz,
       calcMethod: 'karachi',
       madhab: 'hanafi',
       timeFormat: '12h',
@@ -1139,9 +1158,11 @@
       };
     }
 
+    var rawLat = Number(AE.state.cityLat);
+    var rawLon = Number(AE.state.cityLon);
     var opts = {
-      lat: Number(AE.state.cityLat) || -37.8136,
-      lon: Number(AE.state.cityLon) || 144.9631,
+      lat: (AE.state.cityLat !== null && AE.state.cityLat !== '' && Number.isFinite(rawLat)) ? rawLat : -37.8136,
+      lon: (AE.state.cityLon !== null && AE.state.cityLon !== '' && Number.isFinite(rawLon)) ? rawLon : 144.9631,
       tz: AE.state.cityTz || 'Australia/Melbourne',
       method: AE.state.calcMethod || 'karachi',
       madhab: AE.state.madhab || 'hanafi',
@@ -2498,8 +2519,22 @@
   // =========================================================================
   // CITY & PRAYER SCHOOL PICKER BOTTOM SHEET (350 CITIES + GPS)
   // =========================================================================
+  AE.getCity = function () {
+    var rawLat = Number(AE.state.cityLat);
+    var rawLon = Number(AE.state.cityLon);
+    var validLat = AE.state.cityLat !== null && AE.state.cityLat !== '' && Number.isFinite(rawLat);
+    var validLon = AE.state.cityLon !== null && AE.state.cityLon !== '' && Number.isFinite(rawLon);
+    return {
+      key: AE.state.cityKey || 'local',
+      name: AE.state.cityName || 'Melbourne',
+      lat: validLat ? rawLat : -37.8136,
+      lon: validLon ? rawLon : 144.9631,
+      tz: AE.state.cityTz || 'Australia/Melbourne'
+    };
+  };
+
   AE.openCitySchoolSheet = function (onUpdated) {
-    var isAndroidPrivacy = Boolean(global.AndroidBridge);
+    var hasGeo = Boolean(navigator && navigator.geolocation);
     var html =
       '<div style="margin-bottom:12px;">' +
         '<div class="ae-muted" style="font-size:0.82rem;margin-bottom:6px;">' + AE.esc(AE.t('Asr Juristic School (Madhab)', 'عصر کا فقہی مسلک')) + '</div>' +
@@ -2510,11 +2545,8 @@
       '</div>' +
       '<div class="ae-search-bar">' +
         '<input id="ae-city-search-input" class="ae-input" type="search" placeholder="' + AE.esc(AE.t('Search 385+ cities (Lahore, London, Makkah)...', '385+ شہروں میں تلاش کریں (لاہور، کراچی، مکہ، لندن)...')) + '">' +
-        '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-city-gps-btn" style="flex:0 0 auto;" aria-label="' + AE.esc(AE.t(isAndroidPrivacy ? 'Offline Privacy Search' : 'Auto GPS', isAndroidPrivacy ? 'آف لائن شہر تلاش' : 'جی پی ایس')) + '">' + ICONS.gps + '<span>' + AE.esc(AE.t(isAndroidPrivacy ? 'Offline' : 'GPS', isAndroidPrivacy ? 'آف لائن' : 'جی پی ایس')) + '</span></button>' +
+        '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-city-gps-btn" style="flex:0 0 auto;" aria-label="' + AE.esc(AE.t(hasGeo ? 'Auto GPS' : 'Offline City Search', hasGeo ? 'جی پی ایس' : 'آف لائن شہر تلاش')) + '">' + ICONS.gps + '<span>' + AE.esc(AE.t(hasGeo ? 'GPS' : 'Offline', hasGeo ? 'جی پی ایس' : 'آف لائن')) + '</span></button>' +
       '</div>' +
-      (isAndroidPrivacy
-        ? '<p class="ae-muted" style="font-size:0.78rem;margin:-4px 0 10px;">' + AE.esc(AE.t('GPS is disabled in the offline Android app for privacy. Use instant 385-city search above.', 'پرائیویسی کے لیے آف لائن اینڈرائیڈ ایپ میں جی پی ایس بند ہے۔ اوپر 385+ شہروں میں فوری تلاش کریں۔')) + '</p>'
-        : '') +
       '<div id="ae-city-results" class="ae-list"></div>';
 
     AE.openSheet(AE.t('Location & Prayer School', 'مقام اور فقہی مسلک'), html, function (body) {
@@ -2588,11 +2620,6 @@
 
       if (gpsBtn) {
         gpsBtn.addEventListener('click', function () {
-          if (global.AndroidBridge) {
-            AE.toast(AE.t('GPS is disabled for offline privacy. Search 385+ cities below.', 'پرائیویسی کے لیے جی پی ایس بند ہے۔ نیچے 385+ شہروں میں تلاش کریں۔'));
-            if (input) input.focus();
-            return;
-          }
           if (!navigator.geolocation) {
             AE.toast(AE.t('GPS not available on this device. Search 385+ cities below.', 'اس آلے پر جی پی ایس دستیاب نہیں۔ نیچے شہر تلاش کریں۔'));
             if (input) input.focus();

@@ -13,7 +13,7 @@
 'use strict';
 
 const SW_VERSION = '4.0.0';
-const CORE_CACHE = 'al-ehsan-core-v6-20261228-r16';
+const CORE_CACHE = 'al-ehsan-core-v6-20261228-r18';
 const FONTS_CACHE = 'al-ehsan-fonts-v4';
 const DATA_CACHE = 'al-ehsan-data-v4';
 const AUDIO_CACHE = 'al-ehsan-audio-v3';
@@ -80,6 +80,7 @@ const CORE_ASSETS = [
   './data/qaida_audio_map.js',
   './data/salah_flight_map.js',
   './art/lataif_torso.webp',
+  './art/qibla_kaaba.webp',
   './noorani-qaida/',
   './noorani-qaida/qaida_app.css',
   './noorani-qaida/qaida_app.js'
@@ -659,9 +660,11 @@ self.addEventListener('message', (event) => {
   }
   if (data === 'CLEAR_CACHES' || data.type === 'CLEAR_CACHES') {
     const includeAudio = !!(data && data.includeAudio === true);
+    const includeOfflinePacks = !!(data && data.includeOfflinePacks === true);
     const clearWork = caches.keys().then((keys) => Promise.all(
       keys.map((key) => {
         if (!includeAudio && key === AUDIO_CACHE) return undefined;
+        if (!includeOfflinePacks && key === OFFLINE_PACKS_CACHE) return undefined;
         return caches.delete(key);
       })
     )).then(() => {

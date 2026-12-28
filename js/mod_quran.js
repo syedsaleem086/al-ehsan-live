@@ -1402,6 +1402,7 @@
       qsBtn.classList.toggle('active', !!q.urduAudio);
       qsBtn.setAttribute('aria-pressed', q.urduAudio ? 'true' : 'false');
     }
+    syncReaderToolsBadge();
     const recChip = document.getElementById('ae-rd-reciter-chip');
     if (recChip) {
       recChip.textContent = getReciterShortName(q.reciter);
@@ -1566,7 +1567,14 @@
     syncUrduAudioPill();
     updateAudioProgressBar();
     const rdAbBtn = document.getElementById('ae-rd-ab');
-    if (rdAbBtn) rdAbBtn.textContent = rt.abRepeat.enabled ? 'A-B ✓' : 'A-B';
+    if (rdAbBtn) {
+      rdAbBtn.classList.toggle('active', !!rt.abRepeat.enabled);
+      const abLbl = rdAbBtn.querySelector('span:not(.material-symbols-rounded)');
+      const abTxt = rt.abRepeat.enabled ? 'A-B ✓' : L('A-B Repeat', 'تکرار A-B');
+      if (abLbl) abLbl.textContent = abTxt;
+      else rdAbBtn.textContent = abTxt;
+    }
+    syncReaderToolsBadge();
     syncRangeBarControls();
     syncAutoScrollButtons();
 
@@ -1591,6 +1599,14 @@
     rt.playingQueue = [];
     rt.playingIdx = -1;
     rt.rangeLoop = false;
+    try {
+      const aeObj = getAE();
+      if (aeObj && aeObj.audioState) {
+        aeObj.audioState.playing = false;
+        aeObj.audioState.url = '';
+      }
+      document.dispatchEvent(new CustomEvent('ae:audio-change', { detail: { playing: false, url: '', source: 'quran' } }));
+    } catch (_) {}
     syncQuranMediaSession(null, null, 'none');
     updateAudioUiHighlights(false);
   }
@@ -1601,7 +1617,9 @@
       return;
     }
     const AE = getAE();
-    if (typeof AE.stopAudio === 'function') { try { AE.stopAudio(); } catch (_) {} }
+    if (AE && AE.audioState && AE.audioState.playing && typeof AE.stopAudio === 'function') {
+      try { AE.stopAudio(); } catch (_) {}
+    }
     stopQaidaAudio();
     if (rt.autoScrollRunning) stopAutoScroll();
     clearKaraokeHighlight();
@@ -1627,6 +1645,13 @@
 
     const recId = ph === 'ur' ? (q.urduReciter || DEFAULT_URDU_VOICE) : q.reciter;
     const remoteUrl = buildEveryAyahUrl(item.s, item.a, recId);
+    try {
+      if (AE && AE.audioState) {
+        AE.audioState.playing = true;
+        AE.audioState.url = remoteUrl;
+      }
+      document.dispatchEvent(new CustomEvent('ae:audio-change', { detail: { playing: true, url: remoteUrl, source: 'quran' } }));
+    } catch (_) {}
     const el = ensureAudioEl();
     const expectedVk = rt.playingVk;
     const expectedPhase = ph;
@@ -2227,6 +2252,23 @@
     updateAudioUiHighlights(false);
   }
 
+  function syncReaderToolsBadge() {
+    const q = getQState();
+    const toolsBtn = document.getElementById('ae-rd-tools-btn');
+    if (toolsBtn) {
+      toolsBtn.classList.toggle('has-active-opt', Boolean(q.urduAudio || rt.abRepeat.enabled || rt.sleepTimer.mins));
+    }
+  }
+
+  function syncSleepTimerUi(minsLeft) {
+    const lbl = document.getElementById('ae-sleep-badge');
+    const sleepBtn = document.getElementById('ae-rd-sleep');
+    const active = minsLeft > 0;
+    if (lbl) lbl.textContent = active ? (minsLeft + 'm') : L('Sleep Timer', 'نیند ٹائمر');
+    if (sleepBtn) sleepBtn.classList.toggle('active', active);
+    syncReaderToolsBadge();
+  }
+
   function setSleepTimer(mins) {
     if (rt.sleepTimer.timerId) {
       clearInterval(rt.sleepTimer.timerId);
@@ -2235,24 +2277,25 @@
     rt.sleepTimer.mins = mins;
     if (!mins) {
       rt.sleepTimer.endTs = 0;
+      syncSleepTimerUi(0);
       toast(L('Sleep timer turned off', 'سلیپ ٹائمر بند کر دیا گیا'));
       return;
     }
     rt.sleepTimer.endTs = Date.now() + mins * 60000;
+    syncSleepTimerUi(mins);
     toast(L('Sleep timer set for ' + mins + ' min', 'سلیپ ٹائمر ' + mins + ' منٹ کے لیے سیٹ ہو گیا'));
     rt.sleepTimer.timerId = setInterval(function () {
       const rem = rt.sleepTimer.endTs - Date.now();
-      const lbl = document.getElementById('ae-sleep-badge');
       if (rem <= 0) {
         clearInterval(rt.sleepTimer.timerId);
         rt.sleepTimer.timerId = null;
         rt.sleepTimer.mins = 0;
         rt.sleepTimer.endTs = 0;
         stopQuranAudio(false);
-        if (lbl) lbl.textContent = L('Sleep', 'ٹائمر');
+        syncSleepTimerUi(0);
         toast(L('Sleep timer finished - audio paused', 'سلیپ ٹائمر مکمل، تلاوت روک دی گئی'));
-      } else if (lbl) {
-        lbl.textContent = Math.ceil(rem / 60000) + 'm';
+      } else {
+        syncSleepTimerUi(Math.ceil(rem / 60000));
       }
     }, 5000);
   }
@@ -2301,7 +2344,7 @@
         '</div>' +
         '<div class="ae-ass-head-right">' +
           '<span class="ae-ass-badge" id="ae-as-speed-readout">' + formatAutoScrollSpeed(curSpd) + ' · ' + esc(getAutoScrollPaceLabel(curSpd)) + '</span>' +
-          '<button type="button" id="ae-as-speed-close" class="ae-ass-close" aria-label="' + esc(L('Close speed slider', 'بند کریں')) + '" title="' + esc(L('Close', 'بند کریں')) + '">' +
+          '<button type="button" id="ae-as-speed-close" class="ae-ass-close" aria-label="' + esc(L('Done and resume scrolling', 'بند کریں اور اسکرول جاری رکھیں')) + '" title="' + esc(L('Done', 'مکمل')) + '">' +
             '<span class="material-symbols-rounded" aria-hidden="true">close</span>' +
           '</button>' +
         '</div>' +
@@ -2442,9 +2485,39 @@
   }
 
   function setAutoScrollSpeedPanelOpen(val) {
+    const prev = Boolean(rt.autoScrollSpeedPanelOpen);
     const next = Boolean(val) && rt.autoScrollRunning && !rt.playingVk;
     if (next) ensureAutoScrollSpeedPopover();
     rt.autoScrollSpeedPanelOpen = next;
+    if (rt.autoScrollRunning) {
+      if (next) {
+        // Hold scrolling & Mushaf 15-line dwell cleanly on the exact pixel while speed adjuster is open
+        rt.autoScrollLoopGen++;
+        if (rt.autoScrollRaf) {
+          cancelAnimationFrame(rt.autoScrollRaf);
+          rt.autoScrollRaf = 0;
+        }
+        rt.autoScrollCurVel = 0;
+        rt.autoScrollLastTs = 0;
+      } else if (prev && !document.hidden && !isOverlayBlockingScroll()) {
+        // Resume smoothly from exact current scrollTop when speed adjuster closes
+        if (rt.autoScrollResumeTimer) {
+          clearTimeout(rt.autoScrollResumeTimer);
+          rt.autoScrollResumeTimer = null;
+        }
+        rt.autoScrollTouchHeld = false;
+        rt.autoScrollTouchWaiting = false;
+        const sc = document.scrollingElement || document.documentElement;
+        const nowY = sc ? (sc.scrollTop || global.scrollY || 0) : (global.scrollY || 0);
+        rt.autoScrollVirtualY = nowY;
+        rt.autoScrollLastTargetY = nowY;
+        rt.autoScrollCurVel = 0;
+        rt.autoScrollLastTs = 0;
+        rt.autoScrollExternalDirty = false;
+        rt.autoScrollSelfWrite = false;
+        scheduleAutoScrollRaf();
+      }
+    }
     syncAutoScrollSpeedUI();
   }
 
@@ -2485,6 +2558,7 @@
   }
 
   function isOverlayBlockingScroll() {
+    if (rt.autoScrollSpeedPanelOpen) return true;
     const sheet = document.getElementById('ae-sheet-overlay');
     if (sheet && !sheet.hidden) return true;
     const help = document.getElementById('ae-help-modal');
@@ -6683,6 +6757,23 @@
         setControlsSheetOpen(rdControlsSheet.hidden);
       });
     }
+    if (typeof AE.registerBackHandler === 'function') {
+      AE.registerBackHandler(function () {
+        if (rt.autoScrollSpeedPanelOpen) {
+          setAutoScrollSpeedPanelOpen(false);
+          return true;
+        }
+        if (rdControlsSheet && !rdControlsSheet.hidden) {
+          setControlsSheetOpen(false);
+          return true;
+        }
+        if (rt.rangeSel) {
+          clearRangeSelection();
+          return true;
+        }
+        return false;
+      });
+    }
     container.querySelectorAll('[data-rf-mode]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const m = btn.getAttribute('data-rf-mode');
@@ -7225,7 +7316,9 @@
 
       if (rt.tafsirTab === 'hifz') {
         const curQ = getQState();
-        if (curQ.hifzBlurMode === 'all' && rt.hifzMode !== 'first-word') rt.hifzMode = 'blur-all';
+        if (!rt.hifzModeUserPicked) {
+          rt.hifzMode = curQ.hifzBlurMode === 'all' ? 'blur-all' : 'first-word';
+        }
         body.innerHTML = buildPickerHtml(sId, aNum) +
           '<div class="aeq-card" style="text-align:center;padding:24px;">' + esc(L('Loading Hifz verses...', 'آیات لوڈ ہو رہی ہیں...')) + '</div>';
         const sData = typeof AE.loadSurah === 'function' ? await AE.loadSurah(sId).catch(function () { return null; }) : (global.SURAH_DATA && global.SURAH_DATA[sId]);
@@ -7265,6 +7358,7 @@
         body.querySelectorAll('[data-hm]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             rt.hifzMode = btn.getAttribute('data-hm');
+            rt.hifzModeUserPicked = true;
             rt.hifzRevealAll = false;
             renderTab();
           });
@@ -7939,7 +8033,7 @@
             qs.lastTakhti = lNum;
             rt.qaidaSelectedCell = 0;
             saveState();
-            renderQaidaView(container, { lesson: lNum, tab: 'lessons' });
+            renderQaidaView(container, { lesson: lNum, tab: 'lessons', inline: true });
           });
         });
 
@@ -8392,8 +8486,13 @@
     applyArabicFontWeight(getQState().fontWeight);
     document.addEventListener('ae:route', function (ev) {
       const route = ev && ev.detail ? ev.detail.route : '';
+      rt.currentView = route || '';
       if (route !== 'quran-mushaf') {
+        rt.m15RenderSeq++;
         exitMushafFullscreen();
+      }
+      if (route !== 'quran-reader') {
+        rt.readerRenderSeq++;
       }
       if (route !== 'quran-reader' && route !== 'quran-mushaf') {
         clearRangeSelection();
@@ -8408,7 +8507,7 @@
       }
     });
     document.addEventListener('ae:audio-change', function (ev) {
-      if (ev && ev.detail && ev.detail.playing && rt.playingVk) {
+      if (ev && ev.detail && ev.detail.playing && ev.detail.source !== 'quran' && rt.playingVk) {
         stopQuranAudio(true);
       }
     });
