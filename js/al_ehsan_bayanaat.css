@@ -1435,21 +1435,42 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
 .ae-bay-upnext-meta { font-size: 0.74rem; color: var(--text-muted); margin-top: 1px; }
 
 /* ==========================================================================
-   FULL-VIEWPORT SHORTS REEL (100dvh Zero-Overflow Desktop & Mobile)
+   FULL-VIEWPORT VERTICAL SCROLL-SNAP SHORTS REEL (100% YouTube Shorts Feel!)
    ========================================================================== */
-.ae-bay-reel {
+.ae-bay-reel-shell {
   position: relative;
+  height: calc(100vh - var(--topbar-h, 56px));
+  height: calc(100dvh - var(--topbar-h, 56px));
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  height: calc(100vh - var(--topbar-h, 56px));
-  height: calc(100dvh - var(--topbar-h, 56px));
+}
+.ae-bay-reel-feed {
+  width: 100%;
+  height: 100%;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.ae-bay-reel-feed::-webkit-scrollbar { display: none; }
+
+.ae-bay-reel-slide {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 12px 0;
   box-sizing: border-box;
-  overflow: hidden;
 }
 .ae-bay-reel-center {
+  position: relative;
   display: flex;
   align-items: flex-end;
   gap: 14px;
@@ -1466,21 +1487,92 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
   background: #000;
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
 }
-.ae-bay-reel-stage iframe {
+.ae-bay-reel-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ae-bay-reel-iframe-host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.ae-bay-reel-iframe-host iframe {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   border: 0;
+  display: block;
 }
-.ae-bay-reel-overlay-meta {
+
+/* Transparent Gesture Shield: lets native vertical touch-swipe & wheel glide smoothly over iframe! */
+.ae-bay-reel-shield {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  touch-action: pan-y;
+  cursor: pointer;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+.ae-bay-reel-pulse {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.75);
+  z-index: 4;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: rgba(10, 12, 14, 0.68);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.ae-bay-reel-pulse.is-show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+.ae-bay-reel-pulse.is-heart {
+  background: rgba(217, 45, 32, 0.85);
+}
+
+/* Thin Scrubbable Shorts Progress Bar at Bottom Edge */
+.ae-bay-reel-prog {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
+  height: 4px;
+  z-index: 6;
+  background: rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  transition: height 0.12s ease;
+}
+.ae-bay-reel-prog:hover { height: 7px; }
+.ae-bay-reel-prog-fill {
+  height: 100%;
+  width: 0%;
+  background: #ff0033;
+  transition: width 0.25s linear;
+}
+
+.ae-bay-reel-overlay-meta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
   z-index: 3;
-  padding: 36px 14px 14px;
-  background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.78) 100%);
+  padding: 44px 14px 14px;
+  background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.80) 100%);
   color: #fff;
   pointer-events: none;
 }
@@ -1494,7 +1586,7 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
 }
 .ae-bay-reel-ch-handle { font-size: 0.82rem; font-weight: 700; color: #fff; }
 .ae-bay-reel-title {
@@ -1511,7 +1603,7 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
 }
 .ae-bay-reel-count {
   font-size: 0.74rem;
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(255, 255, 255, 0.84);
   margin-top: 4px;
 }
 
@@ -1519,8 +1611,9 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 13px;
   padding-bottom: 10px;
+  z-index: 5;
 }
 .ae-bay-reel-act {
   display: flex;
@@ -1547,16 +1640,17 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
 }
 .ae-bay-reel-btn:hover { transform: scale(1.06); border-color: var(--accent); }
 .ae-bay-reel-btn.is-active { background: var(--accent-emerald); border-color: var(--accent-emerald); color: #fff; }
+.ae-bay-reel-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
 
 .ae-bay-reel-nav-float {
   position: absolute;
-  right: 8px;
+  right: 12px;
   top: 50%;
   transform: translateY(-50%);
   display: flex;
   flex-direction: column;
   gap: 12px;
-  z-index: 4;
+  z-index: 7;
 }
 
 /* ==========================================================================
@@ -1732,10 +1826,11 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
   .ae-bay-pl-detail { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .ae-bay-pl-hero { position: static; padding: 14px; }
 
-  /* Full-Bleed 100dvh Mobile Shorts Reel (Zero Vertical Overflow!) */
-  .ae-bay-reel {
-    height: calc(100vh - var(--topbar-h, 56px));
-    height: calc(100dvh - var(--topbar-h, 56px));
+  /* Full-Bleed 100dvh Native Scroll-Snap Mobile Shorts Reel */
+  .ae-bay-reel-shell {
+    background: #000;
+  }
+  .ae-bay-reel-slide {
     padding: 0;
     background: #000;
   }
@@ -1755,14 +1850,14 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
     box-shadow: none;
   }
   .ae-bay-reel-overlay-meta {
-    padding: 40px 72px 16px 14px;
+    padding: 44px 72px 16px 14px;
   }
   .ae-bay-reel-rail {
     position: absolute;
     right: 10px;
-    bottom: 20px;
+    bottom: 22px;
     z-index: 5;
-    gap: 12px;
+    gap: 11px;
     padding-bottom: 0;
   }
   .ae-bay-reel-act {
@@ -1778,15 +1873,7 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
     backdrop-filter: blur(8px);
   }
   .ae-bay-reel-nav-float {
-    right: 10px;
-    top: 16px;
-    transform: none;
-    flex-direction: row;
-    gap: 8px;
-  }
-  .ae-bay-reel-nav-float .ae-bay-reel-btn {
-    width: 38px;
-    height: 38px;
+    display: none;
   }
 }
 

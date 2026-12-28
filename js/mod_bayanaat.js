@@ -67,7 +67,9 @@
     tree: '<circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="19" r="2.2"/><path d="M12 7.2V12M12 12H6v4.8M12 12h6v4.8"/>',
     wifi_off: '<path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.6M16.5 11.4A10 10 0 0 1 19 13M12 20h.01"/>',
     globe: '<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5a14 14 0 0 1 0 19M12 2.5a14 14 0 0 0 0 19"/>',
-    open_ext: '<path d="M14 4h6v6M10 14L20 4M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/>'
+    open_ext: '<path d="M14 4h6v6M10 14L20 4M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/>',
+    vol_on: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
+    vol_off: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>'
   };
 
   function ico(name, size, extraCls) {
@@ -113,7 +115,12 @@
     miniStartSec: 0,
     miniPaused: false,
     shortsIdx: 0,
-    shortsIds: []
+    shortsIds: [],
+    shortsIframe: null,
+    shortsPlaying: false,
+    shortsMuted: false,
+    shortsCurTime: 0,
+    shortsDur: 0
   };
 
   // =========================================================================
@@ -353,7 +360,7 @@
     var url = 'https://www.youtube-nocookie.com/embed/' + enc +
       '?autoplay=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1';
     if (isShort) {
-      url += '&loop=1&playlist=' + enc;
+      url += '&controls=0&loop=1&playlist=' + enc;
     }
     var st = Math.floor(Number(startSec) || 0);
     if (st > 5) {
@@ -723,6 +730,28 @@
     if (!msg || !msg.info) return;
 
     var info = msg.info;
+    // Update active Shorts reel player state & live progress bar if on bayanaat-shorts
+    if (runtime.shortsIframe && document.body.contains(runtime.shortsIframe)) {
+      if (typeof info.currentTime === 'number' && isFinite(info.currentTime)) runtime.shortsCurTime = info.currentTime;
+      if (typeof info.duration === 'number' && isFinite(info.duration) && info.duration > 0) runtime.shortsDur = info.duration;
+      if (typeof info.muted === 'boolean') {
+        runtime.shortsMuted = info.muted;
+        var mBtn = document.querySelector('.ae-bay-reel-slide.is-active-slide [data-reel="mute"]');
+        if (mBtn) mBtn.innerHTML = ico(runtime.shortsMuted ? 'vol_off' : 'vol_on', 20);
+      }
+      if (typeof info.playerState === 'number') {
+        runtime.shortsPlaying = (info.playerState === 1 || info.playerState === 3);
+        if (info.playerState === 1) {
+          try { if (AE.audioState && AE.audioState.playing) AE.stopAudio(); } catch (_) {}
+        }
+      }
+      if (runtime.shortsDur > 0) {
+        var fill = document.querySelector('.ae-bay-reel-slide.is-active-slide .ae-bay-reel-prog-fill');
+        if (fill) fill.style.width = Math.min(100, Math.round((runtime.shortsCurTime / runtime.shortsDur) * 100)) + '%';
+      }
+      return;
+    }
+
     var activeId = runtime.miniActive ? runtime.miniId : runtime.watchId;
     if (!activeId) return;
 
@@ -785,6 +814,10 @@
   function pauseActivePlayback() {
     if (runtime.watchIframe && document.body.contains(runtime.watchIframe)) {
       sendPlayerCmd(runtime.watchIframe, 'pauseVideo');
+    }
+    if (runtime.shortsIframe && document.body.contains(runtime.shortsIframe)) {
+      sendPlayerCmd(runtime.shortsIframe, 'pauseVideo');
+      runtime.shortsPlaying = false;
     }
     var miniFrame = document.querySelector('#ae-yt-miniplayer iframe');
     if (miniFrame) {
@@ -2481,7 +2514,7 @@
   }
 
   // =========================================================================
-  // VIEW 3: FULL-VIEWPORT VERTICAL SHORTS REEL (bayanaat-shorts)
+  // VIEW 3: FULL-VIEWPORT NATIVE SCROLL-SNAP SHORTS REEL (100% YouTube Feel!)
   // =========================================================================
   AE.registerView('bayanaat-shorts', function (container, params) {
     params = params || {};
@@ -2496,9 +2529,13 @@
     try { if (AE.audioState && AE.audioState.playing) AE.stopAudio(); } catch (_) {}
 
     runtime.shortsIds = shorts.map(function (s) { return s.id; });
-    var idx = params.id ? runtime.shortsIds.indexOf(params.id) : 0;
-    if (idx < 0) idx = 0;
-    runtime.shortsIdx = idx;
+    var startIdx = params.id ? runtime.shortsIds.indexOf(params.id) : 0;
+    if (startIdx < 0) startIdx = 0;
+    runtime.shortsIdx = startIdx;
+    runtime.shortsIframe = null;
+    runtime.shortsPlaying = false;
+    runtime.shortsCurTime = 0;
+    runtime.shortsDur = 0;
 
     AE.setTopbar({
       title: AE.t('Shorts', 'شارٹس'),
@@ -2507,31 +2544,33 @@
       showLang: true
     });
 
-    function renderReel() {
-      var sid = runtime.shortsIds[runtime.shortsIdx];
+    // Build sliding window of native scroll-snap slides (pre-rendered posters slide smoothly at 60fps!)
+    var winStart = Math.max(0, startIdx - 4);
+    var winEnd = Math.min(runtime.shortsIds.length, startIdx + 20);
+
+    function buildSlideHtml(idx) {
+      var sid = runtime.shortsIds[idx];
       var it = itemsById[sid] || { id: sid, t: 'Short', vs: '' };
       var bs = getBayState();
       var isLiked = bs.liked.indexOf(sid) !== -1;
       var isWL = bs.watchLater.indexOf(sid) !== -1;
-      recordHistory(sid);
-
-      container.innerHTML =
-        '<div class="ae-bay-reel" id="ae-bay-reel">' +
+      return (
+        '<section class="ae-bay-reel-slide" data-slide-idx="' + idx + '" data-slide-id="' + AE.esc(sid) + '">' +
           '<div class="ae-bay-reel-center">' +
             '<div class="ae-bay-reel-stage">' +
-              '<iframe src="' + AE.esc(buildEmbedUrl(sid, 0, true)) + '" ' +
-                'referrerpolicy="strict-origin-when-cross-origin" ' +
-                'sandbox="allow-scripts allow-same-origin allow-presentation" ' +
-                'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" ' +
-                'title="' + AE.esc(it.t) + '"></iframe>' +
+              '<img class="ae-bay-reel-poster" src="' + AE.esc(thumbUrl(sid, 'hq')) + '" data-fb="' + AE.esc(thumbFallbackAttr(sid)) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
+              '<div class="ae-bay-reel-iframe-host"></div>' +
+              '<div class="ae-bay-reel-shield" data-reel-shield="1" aria-label="Tap to play or pause, swipe up or down for next short"></div>' +
+              '<div class="ae-bay-reel-pulse" data-reel-pulse="1"></div>' +
               '<div class="ae-bay-reel-overlay-meta">' +
                 '<div class="ae-bay-reel-ch-row">' +
                   '<img src="' + AE.esc(cat.channel.avatar) + '" alt="">' +
                   '<span class="ae-bay-reel-ch-handle">' + AE.esc(cat.channel.handle) + '</span>' +
                 '</div>' +
                 '<h2 class="ae-bay-reel-title">' + AE.esc(it.t) + '</h2>' +
-                '<div class="ae-bay-reel-count">' + AE.esc((runtime.shortsIdx + 1) + ' / ' + runtime.shortsIds.length + (it.vs ? ' · ' + it.vs + ' ' + AE.t('views', 'مناظر') : '')) + '</div>' +
+                '<div class="ae-bay-reel-count">' + AE.esc((idx + 1) + ' / ' + runtime.shortsIds.length + (it.vs ? ' · ' + it.vs + ' ' + AE.t('views', 'مناظر') : '')) + '</div>' +
               '</div>' +
+              '<div class="ae-bay-reel-prog" data-reel-prog="1"><div class="ae-bay-reel-prog-fill"></div></div>' +
             '</div>' +
             '<div class="ae-bay-reel-rail">' +
               '<div class="ae-bay-reel-act">' +
@@ -2543,86 +2582,332 @@
                 '<span>' + AE.esc(AE.t('Save', 'محفوظ')) + '</span>' +
               '</div>' +
               '<div class="ae-bay-reel-act">' +
+                '<button type="button" class="ae-bay-reel-btn" data-reel="mute" aria-label="Mute / Unmute">' + ico(runtime.shortsMuted ? 'vol_off' : 'vol_on', 20) + '</button>' +
+                '<span>' + AE.esc(AE.t('Sound', 'آواز')) + '</span>' +
+              '</div>' +
+              '<div class="ae-bay-reel-act">' +
                 '<button type="button" class="ae-bay-reel-btn" data-reel="share" aria-label="Share">' + ico('share', 20) + '</button>' +
                 '<span>' + AE.esc(AE.t('Share', 'شیئر')) + '</span>' +
               '</div>' +
               '<div class="ae-bay-reel-act">' +
-                '<button type="button" class="ae-bay-reel-btn" data-reel="watch" aria-label="Watch Full">' + ico('open_ext', 20) + '</button>' +
+                '<button type="button" class="ae-bay-reel-btn" data-reel="watch" aria-label="Full Watch">' + ico('open_ext', 20) + '</button>' +
                 '<span>' + AE.esc(AE.t('Watch', 'کھولیں')) + '</span>' +
               '</div>' +
             '</div>' +
           '</div>' +
-          '<div class="ae-bay-reel-nav-float">' +
-            '<button type="button" class="ae-bay-reel-btn" data-reel="prev" aria-label="Previous Short" ' + (runtime.shortsIdx === 0 ? 'disabled style="opacity:0.4;"' : '') + '>' + ico('arrow_up', 22) + '</button>' +
-            '<button type="button" class="ae-bay-reel-btn" data-reel="next" aria-label="Next Short" ' + (runtime.shortsIdx >= runtime.shortsIds.length - 1 ? 'disabled style="opacity:0.4;"' : '') + '>' + ico('arrow_down', 22) + '</button>' +
-          '</div>' +
-        '</div>';
+        '</section>'
+      );
+    }
 
-      var reelEl = container.querySelector('#ae-bay-reel');
-      if (reelEl) {
-        reelEl.addEventListener('click', function (ev) {
-          var btn = ev.target.closest('[data-reel]');
-          if (!btn) return;
-          var act = btn.getAttribute('data-reel');
-          var curSid = runtime.shortsIds[runtime.shortsIdx];
-          if (act === 'prev' && runtime.shortsIdx > 0) {
-            runtime.shortsIdx--;
-            renderReel();
-          } else if (act === 'next' && runtime.shortsIdx < runtime.shortsIds.length - 1) {
-            runtime.shortsIdx++;
-            renderReel();
-          } else if (act === 'like') {
-            var on = toggleListId('liked', curSid, 'Added to Favorites', 'پسندیدہ میں شامل ہو گیا', 'Removed from Favorites', 'پسندیدہ سے ہٹا دیا گیا');
-            btn.classList.toggle('is-active', on);
-          } else if (act === 'wl') {
-            var on2 = toggleListId('watchLater', curSid, 'Saved to Watch Later', 'واچ لیٹر میں محفوظ ہو گیا', 'Removed from Watch Later', 'واچ لیٹر سے ہٹا دیا گیا');
-            btn.classList.toggle('is-active', on2);
-          } else if (act === 'share') {
-            shareVideo(curSid);
-          } else if (act === 'watch') {
-            AE.navigate('bayanaat-watch', { id: curSid });
-          }
+    var slidesHtml = '';
+    for (var si = winStart; si < winEnd; si++) {
+      slidesHtml += buildSlideHtml(si);
+    }
+
+    container.innerHTML =
+      '<div class="ae-bay-reel-shell" id="ae-bay-reel-shell">' +
+        '<div class="ae-bay-reel-feed" id="ae-bay-reel-feed">' + slidesHtml + '</div>' +
+        '<div class="ae-bay-reel-nav-float">' +
+          '<button type="button" class="ae-bay-reel-btn" id="ae-reel-prev-btn" data-reel-nav="prev" aria-label="Previous Short">' + ico('arrow_up', 22) + '</button>' +
+          '<button type="button" class="ae-bay-reel-btn" id="ae-reel-next-btn" data-reel-nav="next" aria-label="Next Short">' + ico('arrow_down', 22) + '</button>' +
+        '</div>' +
+      '</div>';
+
+    var shell = container.querySelector('#ae-bay-reel-shell');
+    var feed = container.querySelector('#ae-bay-reel-feed');
+    var prevNavBtn = container.querySelector('#ae-reel-prev-btn');
+    var nextNavBtn = container.querySelector('#ae-reel-next-btn');
+    wireImageFallbacks(feed);
+
+    var activeSlideIdx = -1;
+    var pulseTimer = null;
+
+    function flashPulse(slideEl, iconName, isHeart) {
+      if (!slideEl) return;
+      var p = slideEl.querySelector('[data-reel-pulse]');
+      if (!p) return;
+      p.innerHTML = ico(iconName, 30);
+      p.classList.toggle('is-heart', Boolean(isHeart));
+      p.classList.add('is-show');
+      clearTimeout(pulseTimer);
+      pulseTimer = setTimeout(function () { p.classList.remove('is-show'); }, 520);
+    }
+
+    function updateFloatButtons() {
+      if (prevNavBtn) prevNavBtn.disabled = (runtime.shortsIdx <= 0);
+      if (nextNavBtn) nextNavBtn.disabled = (runtime.shortsIdx >= runtime.shortsIds.length - 1);
+    }
+
+    function extendWindowIfNeeded(idx) {
+      // Append more slides smoothly when nearing bottom
+      if (idx >= winEnd - 4 && winEnd < runtime.shortsIds.length) {
+        var newEnd = Math.min(runtime.shortsIds.length, winEnd + 16);
+        var frag = document.createElement('div');
+        var extra = '';
+        for (var k = winEnd; k < newEnd; k++) extra += buildSlideHtml(k);
+        frag.innerHTML = extra;
+        while (frag.firstChild) {
+          var node = frag.firstChild;
+          feed.appendChild(node);
+          wireImageFallbacks(node);
+          if (io) io.observe(node);
+        }
+        winEnd = newEnd;
+      }
+      // Prepend earlier slides when nearing top (preserving exact scrollTop!)
+      if (idx <= winStart + 2 && winStart > 0) {
+        var newStart = Math.max(0, winStart - 8);
+        var slideH = feed.clientHeight || 600;
+        var added = winStart - newStart;
+        var frag2 = document.createElement('div');
+        var pre = '';
+        for (var j = newStart; j < winStart; j++) pre += buildSlideHtml(j);
+        frag2.innerHTML = pre;
+        var firstRef = feed.firstChild;
+        while (frag2.firstChild) {
+          var pnode = frag2.firstChild;
+          feed.insertBefore(pnode, firstRef);
+          wireImageFallbacks(pnode);
+          if (io) io.observe(pnode);
+        }
+        feed.scrollTop += added * slideH;
+        winStart = newStart;
+      }
+    }
+
+    function activateSlide(idx) {
+      if (idx === activeSlideIdx) return;
+      var slideEl = feed.querySelector('.ae-bay-reel-slide[data-slide-idx="' + idx + '"]');
+      if (!slideEl) return;
+
+      // Unmount previous iframe cleanly so zero double-audio ever happens
+      var prevSlides = feed.querySelectorAll('.ae-bay-reel-slide.is-active-slide');
+      for (var p = 0; p < prevSlides.length; p++) {
+        prevSlides[p].classList.remove('is-active-slide');
+        var oldHost = prevSlides[p].querySelector('.ae-bay-reel-iframe-host');
+        if (oldHost) oldHost.innerHTML = '';
+        var oldFill = prevSlides[p].querySelector('.ae-bay-reel-prog-fill');
+        if (oldFill) oldFill.style.width = '0%';
+      }
+
+      activeSlideIdx = idx;
+      runtime.shortsIdx = idx;
+      runtime.shortsCurTime = 0;
+      runtime.shortsDur = 0;
+      runtime.shortsPlaying = false;
+      slideEl.classList.add('is-active-slide');
+
+      var sid = runtime.shortsIds[idx];
+      recordHistory(sid);
+      updateFloatButtons();
+      extendWindowIfNeeded(idx);
+
+      var host = slideEl.querySelector('.ae-bay-reel-iframe-host');
+      if (host) {
+        var it = itemsById[sid] || { t: 'Short' };
+        var src = buildEmbedUrl(sid, 0, true) + (runtime.shortsMuted ? '&mute=1' : '');
+        host.innerHTML =
+          '<iframe src="' + AE.esc(src) + '" ' +
+            'referrerpolicy="strict-origin-when-cross-origin" ' +
+            'sandbox="allow-scripts allow-same-origin allow-presentation" ' +
+            'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" ' +
+            'title="' + AE.esc(it.t) + '"></iframe>';
+        var ifr = host.querySelector('iframe');
+        runtime.shortsIframe = ifr;
+        initPlayerHandshake(ifr);
+      }
+    }
+
+    function scrollToIdx(targetIdx, instant) {
+      if (targetIdx < 0 || targetIdx >= runtime.shortsIds.length) return;
+      extendWindowIfNeeded(targetIdx);
+      var target = feed.querySelector('.ae-bay-reel-slide[data-slide-idx="' + targetIdx + '"]');
+      if (target) {
+        feed.scrollTo({
+          top: target.offsetTop,
+          behavior: instant ? 'auto' : 'smooth'
         });
+        if (instant) activateSlide(targetIdx);
       }
     }
 
-    renderReel();
-
-    var touchY = 0;
-    function onTouchStart(ev) {
-      if (ev.touches && ev.touches.length) touchY = ev.touches[0].clientY;
+    // IntersectionObserver swaps active Short automatically on EVERY native swipe / snap!
+    var io = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting && entries[i].intersectionRatio >= 0.65) {
+            var idx = parseInt(entries[i].target.getAttribute('data-slide-idx'), 10);
+            if (!isNaN(idx)) activateSlide(idx);
+          }
+        }
+      }, { root: feed, threshold: [0.65] });
+      var allS = feed.querySelectorAll('.ae-bay-reel-slide');
+      for (var i = 0; i < allS.length; i++) io.observe(allS[i]);
     }
-    function onTouchEnd(ev) {
-      if (!ev.changedTouches || !ev.changedTouches.length) return;
-      var dy = ev.changedTouches[0].clientY - touchY;
-      if (dy < -65 && runtime.shortsIdx < runtime.shortsIds.length - 1) {
-        runtime.shortsIdx++;
-        renderReel();
-      } else if (dy > 65 && runtime.shortsIdx > 0) {
-        runtime.shortsIdx--;
-        renderReel();
+
+    // Scroll fallback for older WebViews where IntersectionObserver fires late
+    var scrollEndTimer = null;
+    function onFeedScroll() {
+      clearTimeout(scrollEndTimer);
+      scrollEndTimer = setTimeout(function () {
+        var h = feed.clientHeight || 1;
+        var approx = Math.round(feed.scrollTop / h);
+        var slides = feed.querySelectorAll('.ae-bay-reel-slide');
+        var slide = slides[approx];
+        if (slide) {
+          var idx = parseInt(slide.getAttribute('data-slide-idx'), 10);
+          if (!isNaN(idx)) activateSlide(idx);
+        }
+      }, 120);
+    }
+    feed.addEventListener('scroll', onFeedScroll, { passive: true });
+
+    // Jump straight to initial slide immediately (instant, no animation)
+    requestAnimationFrame(function () {
+      scrollToIdx(startIdx, true);
+    });
+
+    // Desktop Mouse Wheel / Trackpad smooth 1-Short-per-flick snapping
+    var wheelLockUntil = 0;
+    function onWheel(ev) {
+      if (Math.abs(ev.deltaY) < 18) return;
+      ev.preventDefault();
+      var now = Date.now();
+      if (now < wheelLockUntil) return;
+      wheelLockUntil = now + 420;
+      if (ev.deltaY > 0 && runtime.shortsIdx < runtime.shortsIds.length - 1) {
+        scrollToIdx(runtime.shortsIdx + 1, false);
+      } else if (ev.deltaY < 0 && runtime.shortsIdx > 0) {
+        scrollToIdx(runtime.shortsIdx - 1, false);
       }
     }
+    shell.addEventListener('wheel', onWheel, { passive: false });
+
+    // Tap-to-Pause/Play + Double-Tap-to-Like on Gesture Shield + Rail Actions + Progress Seek
+    var lastTapTs = 0;
+    var singleTapTimer = null;
+    var tapStartY = 0;
+
+    shell.addEventListener('pointerdown', function (ev) {
+      tapStartY = ev.clientY;
+    }, { passive: true });
+
+    shell.addEventListener('click', function (ev) {
+      // Progress bar scrub
+      var prog = ev.target.closest('[data-reel-prog]');
+      if (prog && runtime.shortsIframe && runtime.shortsDur > 0) {
+        var r = prog.getBoundingClientRect();
+        var ratio = Math.max(0, Math.min(1, (ev.clientX - r.left) / (r.width || 1)));
+        sendPlayerCmd(runtime.shortsIframe, 'seekTo', [ratio * runtime.shortsDur, true]);
+        return;
+      }
+
+      // Floating Up/Down nav buttons
+      var navBtn = ev.target.closest('[data-reel-nav]');
+      if (navBtn) {
+        var dir = navBtn.getAttribute('data-reel-nav');
+        if (dir === 'prev' && runtime.shortsIdx > 0) scrollToIdx(runtime.shortsIdx - 1, false);
+        else if (dir === 'next' && runtime.shortsIdx < runtime.shortsIds.length - 1) scrollToIdx(runtime.shortsIdx + 1, false);
+        return;
+      }
+
+      // Right action rail buttons
+      var btn = ev.target.closest('[data-reel]');
+      if (btn) {
+        var act = btn.getAttribute('data-reel');
+        var slideEl = btn.closest('.ae-bay-reel-slide');
+        var curSid = (slideEl && slideEl.getAttribute('data-slide-id')) || runtime.shortsIds[runtime.shortsIdx];
+        if (act === 'like') {
+          var on = toggleListId('liked', curSid, 'Added to Favorites', 'پسندیدہ میں شامل ہو گیا', 'Removed from Favorites', 'پسندیدہ سے ہٹا دیا گیا');
+          btn.classList.toggle('is-active', on);
+        } else if (act === 'wl') {
+          var on2 = toggleListId('watchLater', curSid, 'Saved to Watch Later', 'واچ لیٹر میں محفوظ ہو گیا', 'Removed from Watch Later', 'واچ لیٹر سے ہٹا دیا گیا');
+          btn.classList.toggle('is-active', on2);
+        } else if (act === 'mute') {
+          runtime.shortsMuted = !runtime.shortsMuted;
+          if (runtime.shortsIframe) sendPlayerCmd(runtime.shortsIframe, runtime.shortsMuted ? 'mute' : 'unMute');
+          btn.innerHTML = ico(runtime.shortsMuted ? 'vol_off' : 'vol_on', 20);
+        } else if (act === 'share') {
+          shareVideo(curSid);
+        } else if (act === 'watch') {
+          AE.navigate('bayanaat-watch', { id: curSid });
+        }
+        return;
+      }
+
+      // Tap / Double-tap on Gesture Shield (ignore drags > 12px)
+      var shield = ev.target.closest('[data-reel-shield]');
+      if (shield && Math.abs(ev.clientY - tapStartY) < 12) {
+        var activeSlide = shield.closest('.ae-bay-reel-slide');
+        var now = Date.now();
+        if (now - lastTapTs < 280) {
+          clearTimeout(singleTapTimer);
+          lastTapTs = 0;
+          var sid = activeSlide ? activeSlide.getAttribute('data-slide-id') : runtime.shortsIds[runtime.shortsIdx];
+          var bs = getBayState();
+          if (bs.liked.indexOf(sid) === -1) {
+            toggleListId('liked', sid, 'Added to Favorites', 'پسندیدہ میں شامل ہو گیا', 'Removed from Favorites', 'پسندیدہ سے ہٹا دیا گیا');
+            var lbtn = activeSlide && activeSlide.querySelector('[data-reel="like"]');
+            if (lbtn) lbtn.classList.add('is-active');
+          }
+          flashPulse(activeSlide, 'heart', true);
+        } else {
+          lastTapTs = now;
+          singleTapTimer = setTimeout(function () {
+            if (!runtime.shortsIframe) return;
+            if (runtime.shortsPlaying) {
+              sendPlayerCmd(runtime.shortsIframe, 'pauseVideo');
+              runtime.shortsPlaying = false;
+              flashPulse(activeSlide, 'pause', false);
+            } else {
+              sendPlayerCmd(runtime.shortsIframe, 'playVideo');
+              runtime.shortsPlaying = true;
+              flashPulse(activeSlide, 'play', false);
+            }
+          }, 220);
+        }
+      }
+    });
+
     function onKey(ev) {
+      var tag = ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea') return;
       if (ev.key === 'ArrowDown' && runtime.shortsIdx < runtime.shortsIds.length - 1) {
         ev.preventDefault();
-        runtime.shortsIdx++;
-        renderReel();
+        scrollToIdx(runtime.shortsIdx + 1, false);
       } else if (ev.key === 'ArrowUp' && runtime.shortsIdx > 0) {
         ev.preventDefault();
-        runtime.shortsIdx--;
-        renderReel();
+        scrollToIdx(runtime.shortsIdx - 1, false);
+      } else if ((ev.key === ' ' || ev.key.toLowerCase() === 'k') && runtime.shortsIframe) {
+        ev.preventDefault();
+        var activeS = feed.querySelector('.ae-bay-reel-slide.is-active-slide');
+        if (runtime.shortsPlaying) {
+          sendPlayerCmd(runtime.shortsIframe, 'pauseVideo');
+          runtime.shortsPlaying = false;
+          flashPulse(activeS, 'pause', false);
+        } else {
+          sendPlayerCmd(runtime.shortsIframe, 'playVideo');
+          runtime.shortsPlaying = true;
+          flashPulse(activeS, 'play', false);
+        }
+      } else if (ev.key.toLowerCase() === 'm' && runtime.shortsIframe) {
+        runtime.shortsMuted = !runtime.shortsMuted;
+        sendPlayerCmd(runtime.shortsIframe, runtime.shortsMuted ? 'mute' : 'unMute');
       }
     }
-
-    container.addEventListener('touchstart', onTouchStart, { passive: true });
-    container.addEventListener('touchend', onTouchEnd, { passive: true });
     document.addEventListener('keydown', onKey);
 
     return function () {
-      container.removeEventListener('touchstart', onTouchStart);
-      container.removeEventListener('touchend', onTouchEnd);
+      if (io) io.disconnect();
+      clearTimeout(scrollEndTimer);
+      clearTimeout(singleTapTimer);
+      clearTimeout(pulseTimer);
+      feed.removeEventListener('scroll', onFeedScroll);
+      shell.removeEventListener('wheel', onWheel);
       document.removeEventListener('keydown', onKey);
+      runtime.shortsIframe = null;
+      runtime.shortsPlaying = false;
     };
   });
 
