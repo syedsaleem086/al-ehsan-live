@@ -1743,6 +1743,13 @@
   var drawerOpenerEl = null;
   var sheetOpenerEl = null;
 
+  function syncScrollLock() {
+    var locked = isOverlayOpen('ae-drawer-overlay') || isOverlayOpen('ae-sheet-overlay') || isOverlayOpen('ae-wudu-modal') ||
+      Boolean(document.querySelector('#ae-help-modal.open, .ae-help-modal.open'));
+    document.documentElement.classList.toggle('ae-scroll-lock', locked);
+    if (document.body) document.body.classList.toggle('ae-scroll-lock', locked);
+  }
+
   AE.openSheet = function (title, html, onMount) {
     var overlay = document.getElementById('ae-sheet-overlay');
     var titleEl = document.getElementById('ae-sheet-title');
@@ -1755,6 +1762,7 @@
     if (titleEl) titleEl.textContent = title || '';
     bodyEl.innerHTML = html || '';
     overlay.hidden = false;
+    syncScrollLock();
     if (!wasOpen) AE.pushHistoryStep('sheet');
     if (typeof onMount === 'function') {
       try { onMount(bodyEl, overlay); } catch (_) {}
@@ -1769,6 +1777,7 @@
     var overlay = document.getElementById('ae-sheet-overlay');
     if (!overlay || overlay.hidden) return false;
     overlay.hidden = true;
+    syncScrollLock();
     if (!(opts && opts.silentHistory)) AE.popHistoryStep(1);
     if (sheetOpenerEl && document.contains(sheetOpenerEl) && typeof sheetOpenerEl.focus === 'function') {
       try { sheetOpenerEl.focus(); } catch (_) {}
@@ -1853,6 +1862,7 @@
       drawerOpenerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     }
     overlay.hidden = false;
+    syncScrollLock();
     if (!wasOpen) AE.pushHistoryStep('drawer');
     var menuBtn = document.getElementById('ae-btn-menu');
     if (menuBtn) menuBtn.setAttribute('aria-expanded', 'true');
@@ -1899,6 +1909,7 @@
     var overlay = document.getElementById('ae-drawer-overlay');
     if (!overlay || overlay.hidden) return false;
     overlay.hidden = true;
+    syncScrollLock();
     var menuBtn = document.getElementById('ae-btn-menu');
     if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
     if (!(opts && opts.silentHistory)) AE.popHistoryStep(1);
@@ -2062,6 +2073,7 @@
     var wasOpen = !modal.hidden;
     renderGate();
     modal.hidden = false;
+    syncScrollLock();
     if (!wasOpen) AE.pushHistoryStep('wudu-gate');
   };
 
@@ -2069,6 +2081,7 @@
     var modal = document.getElementById('ae-wudu-modal');
     if (!modal || modal.hidden) return false;
     modal.hidden = true;
+    syncScrollLock();
     wuduCallback = null;
     if (!(opts && opts.silentHistory)) AE.popHistoryStep(1);
     return true;
