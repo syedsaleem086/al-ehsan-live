@@ -51,7 +51,7 @@
   const QUICK_CATS = [
     { id: 'word',   en: 'Wrong Word / Text', ur: 'غلط لفظ / متن' },
     { id: 'audio',  en: 'Audio',             ur: 'آواز' },
-    { id: 'layout', en: 'Layout / UI',       ur: 'ڈیزائن / اسکرین' },
+    { id: 'layout', en: 'Screen / Display',  ur: 'ڈیزائن / اسکرین' },
     { id: 'other',  en: 'Other',             ur: 'دیگر' }
   ];
 
@@ -2132,7 +2132,7 @@
         else if (act === 'save-png') {
           const png = getExportPngDataUrl();
           if (png && downloadPng(png, st.ctx && st.ctx.refId)) {
-            showToast(isUr() ? 'اسکرین شاٹ محفوظ ہو گیا!' : 'Screenshot saved (PNG)!');
+            showToast(isUr() ? 'اسکرین شاٹ محفوظ ہو گیا!' : 'Screenshot saved!');
           }
         } else if (act === 'copy-text') {
           copyText(buildReportText()).then((ok) => {

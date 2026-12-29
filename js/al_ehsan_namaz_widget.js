@@ -723,8 +723,8 @@
     var qiblaHtml = '';
     if (snap.qibla) {
       var qTitle = isUr
-        ? ('قبلہ کمپاس کھولیں (' + snap.qibla.roundedDeg + '° ' + snap.qibla.cardinal + ')')
-        : ('Open Qibla Compass (' + snap.qibla.roundedDeg + '° ' + snap.qibla.cardinal + ')');
+        ? ('قبلہ ' + snap.qibla.roundedDeg + '° - قبلہ کمپاس کھولیں (' + snap.qibla.cardinal + ')')
+        : ('Qibla ' + snap.qibla.roundedDeg + '° ' + snap.qibla.cardinal + ' - Open Qibla Compass');
       qiblaHtml =
         '<span class="aenw-meta-dot aenw-qibla-dot" aria-hidden="true">&middot;</span>' +
         '<button type="button" class="aenw-qibla-btn" data-aenw-action="qibla" title="' + esc(qTitle) + '" aria-label="' + esc(qTitle) + '">' +
@@ -747,7 +747,7 @@
           : (nextLabelEn + ' at ' + (nextP ? nextP.timeStr : '')));
 
     var cdPillHtml =
-      '<button type="button" class="aenw-cd-pill" data-aenw-action="timings" dir="' + (isUr ? 'rtl' : 'ltr') + '" title="' + esc(cdTitle) + '" aria-label="' + esc(cdTitle) + '">' +
+      '<button type="button" class="aenw-cd-pill" data-aenw-action="timings" dir="' + (isUr ? 'rtl' : 'ltr') + '" title="' + esc(cdTitle) + '">' +
         (isUr
           ? '<span class="aenw-cd-name ae-ur" lang="ur" dir="rtl">' + esc(nextLabel) + '</span>' +
             '<span class="aenw-cd-val" data-aenw-cd="1" dir="ltr">' + esc(cdText) + '</span>' +

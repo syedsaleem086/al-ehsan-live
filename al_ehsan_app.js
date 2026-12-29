@@ -898,6 +898,25 @@
       langBtn.setAttribute('aria-label', l === 'ur' ? 'EN / اردو - Switch to English' : 'EN / اردو - اردو میں تبدیل کریں');
     }
 
+    var dtEl = document.getElementById('ae-topbar-datetime');
+    if (dtEl) dtEl.setAttribute('aria-label', AE.t("Today's Date", 'آج کی تاریخ'));
+    var drawerEl = document.getElementById('ae-drawer');
+    if (drawerEl) drawerEl.setAttribute('aria-label', AE.t('App Menu', 'ایپ مینو'));
+    var menuBtn = document.getElementById('ae-btn-menu');
+    if (menuBtn) menuBtn.setAttribute('aria-label', AE.t('Menu', 'مینو'));
+    var searchBtn = document.getElementById('ae-btn-search');
+    if (searchBtn) searchBtn.setAttribute('aria-label', AE.t('Search', 'تلاش'));
+    var helpBtn = document.getElementById('ae-btn-help');
+    if (helpBtn) helpBtn.setAttribute('aria-label', AE.t('Help', 'مدد'));
+    var gearBtn = document.getElementById('ae-btn-gear');
+    if (gearBtn) gearBtn.setAttribute('aria-label', AE.t('Settings', 'ترتیبات'));
+    var railEl = document.getElementById('ae-desktop-rail');
+    if (railEl) railEl.setAttribute('aria-label', AE.t('Primary Navigation', 'بنیادی نیویگیشن'));
+    var sheetCloseBtn = document.getElementById('ae-sheet-close');
+    if (sheetCloseBtn) sheetCloseBtn.setAttribute('aria-label', AE.t('Close', 'بند کریں'));
+    var wuduModalEl = document.getElementById('ae-wudu-modal');
+    if (wuduModalEl) wuduModalEl.setAttribute('aria-label', AE.t('Wudu Reminder', 'وضو کی یاد دہانی'));
+
     AE.save();
     syncRecitationRoot();
     if (typeof AE.renderDesktopRail === 'function') AE.renderDesktopRail();
@@ -1468,6 +1487,7 @@
   AE.updateTopbarDateTime = function () {
     var el = document.getElementById('ae-topbar-datetime');
     if (!el) return;
+    el.setAttribute('aria-label', AE.t("Today's Date", 'آج کی تاریخ'));
     var now = new Date();
     var tz = (AE.state && AE.state.cityTz) || BANGALORE_TZ;
 
@@ -1585,7 +1605,7 @@
       if (star) star.style.display = (isHome || isDesk) ? '' : 'none';
       brandTrigger.dataset.home = isHome ? '1' : '0';
       brandTrigger.setAttribute('aria-label', isDesk
-        ? AE.t('Al-Ehsan Logo - Toggle Side Panel', 'الاحسان لوگو - سائیڈ پینل دکھائیں یا چھپائیں')
+        ? AE.t('Al-Ehsan Logo - Show or Hide Side Panel', 'الاحسان لوگو - سائیڈ پینل دکھائیں یا چھپائیں')
         : (isHome
           ? AE.t('Al-Ehsan Quick Menu', 'الاحسان فوری مینو')
           : (AE.session.activeTitle + ' - ' + AE.t('Return to Home', 'ہوم اسکرین پر جائیں'))));
@@ -1956,7 +1976,7 @@
         main.innerHTML =
           '<section class="ae-card">' +
             '<h2 style="margin:0 0 8px;">' + AE.esc(AE.t('Could not display screen', 'اسکرین کھولنے میں دشواری')) + '</h2>' +
-            '<p class="ae-muted">' + AE.esc(err && err.message ? err.message : 'Unexpected error') + '</p>' +
+            '<p class="ae-muted">' + AE.esc(AE.t('Could not load this section right now. Please try again.', 'یہ سیکشن ابھی نہیں کھل سکا۔ براہِ کرم دوبارہ کوشش کریں۔')) + '</p>' +
             '<button type="button" class="ae-btn ae-btn-primary" id="ae-err-home">' + AE.esc(AE.t('Return Home', 'ہوم پر جائیں')) + '</button>' +
           '</section>';
         var btn = document.getElementById('ae-err-home');
@@ -2205,6 +2225,7 @@
     var overlay = document.getElementById('ae-drawer-overlay');
     var drawer = document.getElementById('ae-drawer');
     if (!overlay || !drawer) return;
+    drawer.setAttribute('aria-label', AE.t('App Menu', 'ایپ مینو'));
 
     var rows = [
       { id: 'bayanaat',        icon: 'bayanaat',      en: 'Bayanaat · Peer Talha Qasmi DB', ur: 'بیانات · پیر طلحہ قاسمی دامت برکاتہم' },
@@ -2870,7 +2891,7 @@
           '<div id="ae-home-namaz-slot" class="ae-home-namaz-slot"></div>' +
           '<div id="ae-home-hundi-banner" class="ae-home-hundi-banner">' + hundiBannerHtml + '</div>' +
 
-          '<button type="button" id="ae-home-ayah-crest" class="ae-ayah-crest" aria-label="' + AE.esc(AE.t('Open Surah Al-Baqarah 2:195 in Quran Reader', 'قرآن ریڈر میں سورۃ البقرۃ ۲:۱۹۵ کھولیں')) + '">' +
+          '<button type="button" id="ae-home-ayah-crest" class="ae-ayah-crest" title="' + AE.esc(AE.t('Open Surah Al-Baqarah 2:195 in Quran Reader', 'قرآن ریڈر میں سورۃ البقرۃ ۲:۱۹۵ کھولیں')) + '">' +
             '<span class="ae-ayah-crest-ar" lang="ar" dir="rtl">اِنَّ اللّٰهَ یُحِبُّ الْمُحْسِنِیْنَ</span>' +
             '<span class="ae-ayah-crest-meta' + urCls + '">' +
               '<span class="ae-ayah-crest-tr' + urCls + '">' + AE.esc(AE.t('"Indeed, Allah loves the good-doers."', '”بے شک اللہ احسان کرنے والوں سے محبت فرماتا ہے۔“')) + '</span>' +
@@ -3059,7 +3080,7 @@
     { slug: 'hajj-guide', group: 'duas', badge: 'Worship · Pilgrimage', badgeUr: 'حج و مناسک', title: 'Hajj Guide & Manasik', titleUr: 'حج گائیڈ اور مناسک', sub: 'Step-by-step Hanafi Hajj rituals, Talbiyah & Arafah duas', subUr: 'حنفی مناسکِ حج، تلبیہ اور عرفات کی دعائیں', kw: 'hajj guide manasik ihram mina arafah muzdalifah tawaf talbiyah makkah', route: 'duas-cat', params: { cat: 'worship' } },
     { slug: 'umrah-guide', group: 'duas', badge: 'Worship · Pilgrimage', badgeUr: 'عمرہ و تلبیہ', title: 'Umrah Guide & Talbiyah', titleUr: 'عمرہ گائیڈ اور تلبیہ', sub: 'Complete Umrah steps: Ihram, Tawaf, Sa\'i & Halq', subUr: 'احرام، طواف، سعی اور حلق کے مکمل مراحل', kw: 'umrah umra guide ihram tawaf sai safa marwa talbiyah makkah', route: 'duas-cat', params: { cat: 'worship' } },
     { slug: 'namaz-e-janazah-and-funeral', group: 'duas', badge: 'Social & Milestones', badgeUr: 'جنازہ و تدفین', title: 'Namaz-e-Janazah & Funeral Duas', titleUr: 'نمازِ جنازہ اور تدفین کی دعائیں', sub: 'Complete Hanafi funeral prayer method & grave supplications', subUr: 'نمازِ جنازہ کا مکمل حنفی طریقہ اور قبرستان کی دعائیں', kw: 'namaz e janazah janaza funeral burial grave dua condolence', route: 'duas-cat', params: { cat: 'social' } },
-    { slug: 'six-kalimas-and-iman', group: 'duas', badge: 'Misc. Duas · Iman', badgeUr: 'ایمان و کلمے', title: 'Six Kalimas & Iman', titleUr: 'چھ کلمے اور ایمان', sub: 'All 6 Kalimas, Iman-e-Mujmal & Iman-e-Mufassal with translations', subUr: 'چھ کلمے، ایمانِ مجمل اور ایمانِ مفصل مع ترجمہ', kw: 'six 6 kalimas kalima tayyibah shahadat tamjeed tawheed istighfar radde kufr iman', route: 'duas-cat', params: { cat: 'misc' } },
+    { slug: 'six-kalimas-and-iman', group: 'duas', badge: 'Misc. Duas · Iman', badgeUr: 'ایمان و کلمے', title: 'Six Kalima & Iman', titleUr: 'چھ کلمے اور ایمان', sub: 'All Six Kalima, Iman-e-Mujmal & Iman-e-Mufassal with translations', subUr: 'چھ کلمے، ایمانِ مجمل اور ایمانِ مفصل مع ترجمہ', kw: 'six 6 kalimas kalima tayyibah shahadat tamjeed tawheed istighfar radde kufr iman', route: 'duas-cat', params: { cat: 'misc' } },
     { slug: 'salat-ul-tasbih', group: 'zikr', badge: 'Nafl Salah', badgeUr: 'نفل نماز', title: 'Salat-ul-Tasbih Guide', titleUr: 'صلاۃ التسبیح کا طریقہ', sub: 'Complete 4-rakah method & 300-tasbih sequence', subUr: 'چار رکعت اور 300 تسبیحات کا مکمل طریقہ', kw: 'salat ul tasbih tasbeeh nafl prayer 300', route: 'zikr-misc', params: { tab: 'litanies', slug: 'salat-ul-tasbih' } },
     { slug: 'jumuah-friday-sunnahs-and-virtues', group: 'zikr', badge: 'Jumuah · Sunnah', badgeUr: 'جمعہ · سنتیں', title: "Jumu'ah Friday Sunnahs & Virtues", titleUr: 'جمعہ کی سنتیں اور فضائل', sub: 'Surah Al-Kahf, Ghusl, Durood & Friday etiquette', subUr: 'سورۃ الکہف، غسل، درود شریف اور جمعہ کے آداب', kw: 'jumuah jumma friday sunnahs virtues kahf ghusl durood', route: 'zikr-misc', params: { tab: 'litanies', slug: 'jumuah-friday-sunnahs-and-virtues' } },
     { slug: 'ramadan-fasting-and-laylatul-qadr', group: 'zikr', badge: 'Fasting & Ramadan', badgeUr: 'رمضان اور روزے', title: 'Ramadan Fasting & Laylatul Qadr', titleUr: 'رمضان، روزے اور شبِ قدر', sub: 'Suhoor, Iftar, Taraweeh, Itikaf & Laylatul Qadr duas', subUr: 'سحری، افطار، تراویح، اعتکاف اور شبِ قدر کے مسائل و دعائیں', kw: 'ramadan ramazan fasting roza sawm laylatul qadr shab e qadr taraweeh itikaf suhoor iftar', route: 'zikr-misc', params: { tab: 'litanies', slug: 'ramadan-fasting-and-laylatul-qadr' } }
@@ -3338,7 +3359,7 @@
                 '<div class="ae-list-item-title">' + AE.esc(AE.t('Large Text', 'بڑی تحریر')) + '</div>' +
                 '<div class="ae-list-item-sub">' + AE.esc(AE.t('Bigger text & buttons', 'بڑی تحریر اور بڑے بٹن')) + '</div>' +
               '</div>' +
-              buildSwitch('ae-sw-senior', AE.state.seniorMode, AE.t('Toggle Large Text', 'بڑی تحریر تبدیل کریں')) +
+              buildSwitch('ae-sw-senior', AE.state.seniorMode, AE.t('Switch Large Text', 'بڑی تحریر تبدیل کریں')) +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -3360,7 +3381,7 @@
                 '<div class="ae-list-item-title">' + AE.esc(AE.t('Daily Reminders', 'روزانہ یاد دہانیاں')) + '</div>' +
                 '<div class="ae-list-item-sub" id="ae-rem-status">' + AE.esc(getReminderStatusText()) + '</div>' +
               '</div>' +
-              buildSwitch('ae-sw-reminders', AE.state.reminders, AE.t('Toggle Daily Reminders', 'یاد دہانیاں تبدیل کریں')) +
+              buildSwitch('ae-sw-reminders', AE.state.reminders, AE.t('Switch Daily Reminders', 'یاد دہانیاں تبدیل کریں')) +
             '</div>' +
 
             // 6. Advanced Settings
@@ -3475,7 +3496,7 @@
               '<div class="ae-list-item-title">' + AE.esc(AE.t('Wudu Reminder', 'وضو کی یاد دہانی')) + '</div>' +
               '<div class="ae-list-item-sub">' + AE.esc(AE.t("Ask before opening Qur'an", 'قرآن کھولنے سے پہلے یاد دہانی')) + '</div>' +
             '</div>' +
-            buildSwitch('ae-adv-wudu-sw', AE.state.wuduGate !== 'off', AE.t('Toggle Wudu Reminder', 'وضو کی یاد دہانی تبدیل کریں')) +
+            buildSwitch('ae-adv-wudu-sw', AE.state.wuduGate !== 'off', AE.t('Switch Wudu Reminder', 'وضو کی یاد دہانی تبدیل کریں')) +
           '</div>' +
           '<div class="ae-setting-row" style="flex-direction:column;align-items:stretch;">' +
             '<div class="ae-chip-row" style="padding-bottom:4px;">' +
@@ -3545,20 +3566,20 @@
               '<div class="ae-list-item-title">' + AE.esc(AE.t('Color-Coded Tajweed', 'رنگین تجوید')) + '</div>' +
               '<div class="ae-list-item-sub">' + AE.esc(AE.t('Highlight Ghunnah, Ikhfa, Qalqalah & Madd', 'غنہ، اخفاء، قلقلہ اور مد کے رنگ')) + '</div>' +
             '</div>' +
-            buildSwitch('ae-adv-tajweed', Boolean(AE.state.quran.tajweed), AE.t('Toggle Color-Coded Tajweed', 'رنگین تجوید')) +
+            buildSwitch('ae-adv-tajweed', Boolean(AE.state.quran.tajweed), AE.t('Switch Color-Coded Tajweed', 'رنگین تجوید')) +
           '</div>' +
           '<div class="ae-setting-row">' +
             '<div class="ae-list-item-main">' +
               '<div class="ae-list-item-title">' + AE.esc(AE.t('High-Contrast Tajweed', 'واضح تجوید رنگ')) + '</div>' +
             '</div>' +
-            buildSwitch('ae-adv-tajweed-cb', Boolean(AE.state.quran.tajweedCb), AE.t('Toggle High-Contrast Tajweed', 'واضح تجوید رنگ')) +
+            buildSwitch('ae-adv-tajweed-cb', Boolean(AE.state.quran.tajweedCb), AE.t('Switch High-Contrast Tajweed', 'واضح تجوید رنگ')) +
           '</div>' +
           '<div class="ae-setting-row">' +
             '<div class="ae-list-item-main">' +
               '<div class="ae-list-item-title">' + AE.esc(AE.t('Roman Urdu', 'رومن اردو')) + '</div>' +
               '<div class="ae-list-item-sub">' + AE.esc(AE.t('Show Roman Urdu under verses', 'آیات کے نیچے رومن اردو دکھائیں')) + '</div>' +
             '</div>' +
-            buildSwitch('ae-adv-roman', Boolean(AE.state.quran.romanUrdu), AE.t('Toggle Roman Urdu', 'رومن اردو')) +
+            buildSwitch('ae-adv-roman', Boolean(AE.state.quran.romanUrdu), AE.t('Switch Roman Urdu', 'رومن اردو')) +
           '</div>' +
           '<div class="ae-setting-row" style="flex-wrap:wrap;">' +
             '<div class="ae-list-item-main">' +
@@ -3641,7 +3662,7 @@
               '<div class="ae-list-item-title">' + AE.esc(AE.t('Arabic + Urdu Audio', 'عربی + اردو آڈیو تلاوت')) + '</div>' +
               '<div class="ae-list-item-sub">' + AE.esc(AE.t('Play Arabic recitation followed by Urdu translation audio for each Ayah', 'ہر آیت کی عربی تلاوت کے بعد اردو ترجمہ آڈیو چلائیں')) + '</div>' +
             '</div>' +
-            buildSwitch('ae-adv-urdu-audio', Boolean(AE.state.quran.urduAudio), AE.t('Toggle Arabic and Urdu Audio', 'عربی اور اردو آڈیو تبدیل کریں')) +
+            buildSwitch('ae-adv-urdu-audio', Boolean(AE.state.quran.urduAudio), AE.t('Switch Arabic and Urdu Audio', 'عربی اور اردو آڈیو تبدیل کریں')) +
           '</div>' +
           '<div class="ae-setting-row" style="flex-direction:column;align-items:stretch;">' +
             '<label class="ae-list-item-title" for="ae-adv-urdu-reciter" style="margin-bottom:6px;">' + AE.esc(AE.t('Urdu Translation Reciter', 'اردو ترجمہ قاری')) + '</label>' +
@@ -3659,7 +3680,7 @@
             '<div class="ae-chip-row" style="padding:0;">' +
               speeds.map(function (sp) {
                 var act = Number(AE.state.quran.speed) === sp;
-                return '<button type="button" class="ae-chip' + (act ? ' active' : '') + '" data-speed="' + sp + '">' + sp + 'x</button>';
+                return '<button type="button" class="ae-chip' + (act ? ' active' : '') + '" data-speed="' + sp + '" aria-label="' + AE.esc(AE.t('Playback speed ' + sp + 'x', 'تلاوت کی رفتار ' + sp + 'x')) + '">' + sp + 'x</button>';
               }).join('') +
             '</div>' +
           '</div>' +
@@ -3727,7 +3748,7 @@
           '<div class="ae-setting-row" style="flex-direction:column;align-items:stretch;">' +
             '<div class="ae-list-item-title" style="margin-bottom:6px;">' + AE.esc(AE.t('Reset App', 'ایپ ری سیٹ کریں')) + '</div>' +
             '<div id="ae-reset-zone">' +
-              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-adv-reset-ask" style="color:var(--danger);border-color:var(--danger);">' + AE.esc(AE.t('Reset All Settings', 'تمام ترتیبات ری سیٹ کریں')) + '</button>' +
+              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-adv-reset-ask" style="color:var(--danger);border-color:var(--danger);">' + AE.esc(AE.t('Reset App & Progress', 'ایپ اور پیش رفت ری سیٹ کریں')) + '</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -3911,7 +3932,7 @@
         AE.state.mamulatLabel = inp ? inp.value.trim() : '';
         AE.save();
         AE.renderDesktopRail();
-        AE.toast(AE.t('Tile label updated.', 'ٹائل کا نام اپڈیٹ ہو گیا۔'));
+        AE.toast(AE.t('Section name updated.', 'سیکشن کا نام اپڈیٹ ہو گیا۔'));
       });
     }
 
@@ -4895,10 +4916,10 @@
       var tag = (activeEl && activeEl.tagName || '').toLowerCase();
       var isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || (activeEl && activeEl.isContentEditable);
 
-      var anyOpen = isOverlayOpen('ae-wudu-modal') || isOverlayOpen('ae-sheet-overlay') || isOverlayOpen('ae-drawer-overlay') || isOverlayOpen('ae-brand-menu') ||
+      var anyOpen = isOverlayOpen('ae-splash-overlay') || isOverlayOpen('ae-wudu-modal') || isOverlayOpen('ae-sheet-overlay') || isOverlayOpen('ae-drawer-overlay') || isOverlayOpen('ae-brand-menu') ||
         (global.AlEhsanHelp && global.AlEhsanHelp.isOpen && global.AlEhsanHelp.isOpen()) ||
         (global.AE_REPORTER && global.AE_REPORTER.isOpen && global.AE_REPORTER.isOpen()) ||
-        Boolean(document.querySelector('#ae-wz-sheet-overlay.open, #ae-wz-sheet-overlay.is-open, #ae-wz-theater.open, #ae-wz-theater.is-open'));
+        Boolean(document.querySelector('#ae-wz-sheet-overlay.open, #ae-wz-sheet-overlay.is-open, #ae-wz-theater.open, #ae-wz-theater.is-open, .ae-hundi-modal-overlay, .ae-ha-modal-overlay'));
 
       // Ctrl+K / Cmd+K -> Universal Search
       if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key || '').toLowerCase() === 'k') {

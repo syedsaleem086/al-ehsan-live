@@ -2,7 +2,7 @@ const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const SEVEN_DAYS_SEC = 7 * 24 * 60 * 60;
 const VALID_CATEGORIES = new Set(['majlis', 'khankah', 'madrasa', 'safar']);
 const VALID_FUNDS = new Set(['sadaqa', 'atiya', 'zakaat', 'khankah', 'madrasa']);
-const VALID_CURRENCIES = new Set(['INR', 'AUD', 'USD', 'GBP', 'SAR', 'AED', 'PKR']);
+const VALID_CURRENCIES = new Set(['INR', 'USD', 'SAR']);
 
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -198,6 +198,14 @@ export async function onRequestGet(context) {
 }
 
 export async function onRequestPost(context) {
+  const requiredKey = context.env && context.env.RG_ADMIN_KEY;
+  if (requiredKey) {
+    const providedKey = context.request.headers.get('X-RG-Admin-Key') || '';
+    if (providedKey !== requiredKey) {
+      return jsonResponse({ ok: false, error: 'unauthorized' }, 401);
+    }
+  }
+
   let body;
   try {
     body = await context.request.json();

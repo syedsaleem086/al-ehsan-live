@@ -169,7 +169,13 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, error: 'invalid_amount' }, 400);
   }
 
-  const currency = Object.prototype.hasOwnProperty.call(VALID_CURRENCIES, body.currency) ? body.currency : 'INR';
+  const rawCurrency = body.currency !== undefined && body.currency !== null && String(body.currency).trim() !== ''
+    ? String(body.currency).trim().toUpperCase()
+    : 'INR';
+  if (!Object.prototype.hasOwnProperty.call(VALID_CURRENCIES, rawCurrency)) {
+    return jsonResponse({ ok: false, error: 'unsupported_currency', allowed: Object.keys(VALID_CURRENCIES) }, 400);
+  }
+  const currency = rawCurrency;
   const fundCategory = VALID_FUNDS.has(body.fundCategory) ? body.fundCategory : 'sadaqa';
   const sourceType = VALID_SOURCES.has(body.sourceType) ? body.sourceType : 'hundi';
   const channel = VALID_CHANNELS.has(body.channel) ? body.channel : 'upi';

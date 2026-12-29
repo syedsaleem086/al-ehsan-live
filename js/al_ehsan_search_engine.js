@@ -2282,7 +2282,7 @@
             liveVoiceState.finalized = true;
             if (code === 'not-allowed' || code === 'service-not-allowed') {
                 if (isIOS) {
-                    toast('🎙️ Enable iPhone Dictation (Settings -> General -> Keyboard) or tap the keyboard 🎙️ mic');
+                    toast('🎙️ Enable iPhone Dictation (Settings › General › Keyboard) or tap the keyboard 🎙️ mic');
                 } else {
                     toast('Microphone permission denied - allow mic access in browser settings');
                 }
@@ -2293,7 +2293,7 @@
                 return;
             }
             if (code !== 'aborted') {
-                toast(isIOS ? '🎙️ Tap 🎙️ again or use your iPhone keyboard 🎙️ Dictation mic' : `Voice search paused (${code || 'retry'})`);
+                toast(isIOS ? '🎙️ Tap 🎙️ again or use your iPhone keyboard 🎙️ Dictation mic' : 'Voice search paused. Tap the microphone to try again.');
             }
         };
 

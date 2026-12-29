@@ -5662,7 +5662,7 @@
         saveState();
       }
       var diff = Math.max(0, m.wuqufNextDue - Date.now());
-      return L('Next check-in in ' + formatDurationCountdown(diff), 'اگلی یاد دہانی ' + formatDurationCountdown(diff) + ' میں');
+      return L('Next check-in: ' + formatDurationCountdown(diff), 'اگلی یاد دہانی ' + formatDurationCountdown(diff) + ' میں');
     }
 
     function startCountdownDisplayTicker() {

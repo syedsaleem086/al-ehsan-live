@@ -452,7 +452,7 @@
 
         '<div class="ae-rec-sheet-sec">' + esc(L('Counter & Recitation', '\u06a9\u0627\u0624\u0646\u0679\u0631 \u0627\u0648\u0631 \u062a\u0644\u0627\u0648\u062a')) + '</div>' +
         '<div class="ae-rec-sheet-row">' +
-          '<label class="ae-rec-sheet-lbl" for="ae-rec-sw-hap">' + esc(L('Haptic Feedback', '\u06c1\u0644\u06a9\u06cc \u062a\u06be\u0631\u062a\u06be\u0631\u0627\u06c1\u0679 (\u06c1\u06cc\u067e\u0679\u06a9)')) + '</label>' +
+          '<label class="ae-rec-sheet-lbl" for="ae-rec-sw-hap">' + esc(L('Touch Feedback', '\u06c1\u0644\u06a9\u06cc \u062a\u06be\u0631\u062a\u06be\u0631\u0627\u06c1\u0679 (\u0644\u0645\u0633\u06cc \u0627\u062d\u0633\u0627\u0633)')) + '</label>' +
           '<label class="ae-switch"><input id="ae-rec-sw-hap" type="checkbox" data-rec-toggle="haptics"' + (layers.haptics ? ' checked' : '') + '><span class="ae-switch-track"></span></label>' +
         '</div>' +
         '<div class="ae-rec-sheet-row">' +

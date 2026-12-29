@@ -1627,14 +1627,19 @@
       '</div></body></html>';
 
     var win = null;
-    try { win = global.open('', '_blank', 'width=680,height=820'); } catch (_) {}
-    if (win && win.document) {
-      win.document.open();
-      win.document.write(html);
-      win.document.close();
-      setTimeout(function () { try { win.focus(); win.print(); } catch (_) {} }, 250);
-      return;
-    }
+    try {
+      var receiptBlob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      var receiptUrl = URL.createObjectURL(receiptBlob);
+      win = global.open(receiptUrl, '_blank', 'width=680,height=820');
+      if (win) {
+        setTimeout(function () {
+          try { win.focus(); win.print(); } catch (_) {}
+          try { URL.revokeObjectURL(receiptUrl); } catch (_) {}
+        }, 350);
+        return;
+      }
+      try { URL.revokeObjectURL(receiptUrl); } catch (_) {}
+    } catch (_) {}
 
     // Fallback in-page print if popup was blocked
     var pr = document.getElementById('ae-ha-print-root');

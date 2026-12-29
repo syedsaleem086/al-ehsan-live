@@ -1,7 +1,6 @@
 /**
- * Al-Ehsan Interactive Help Center (v1.0.0)
- * Enterprise-Grade · Simple · Zero Clutter · Interactive Sandboxes & 60s Tour
- * Bilingual EN (LTR) + UR (RTL Jameel Noori Nastaleeq) · 3 Themes · 100% Offline
+ * Al-Ehsan Quick Guide & Help Center (v1.1.0)
+ * Bilingual EN (LTR) + UR (RTL Jameel Noori Nastaleeq) · 3 Themes · Offline Ready
  */
 (function (global) {
     'use strict';
@@ -18,29 +17,29 @@
         {
             q: '2:255',
             labelUr: '2:255',
-            desc: 'Jumps directly to Ayat-ul-Kursi (Surah Al-Baqarah, Ayah 255) with Hanafi script and Tafsir.',
-            descUr: 'فوری طور پر سورۃ البقرہ کی آیت الکرسی (2:255) مع حنفی رسم الخط اور تفسیر کھولتا ہے۔',
+            desc: 'Jumps straight to Ayat-ul-Kursi (Al-Baqarah 2:255) with translation and Tafsir.',
+            descUr: 'فوری طور پر سورۃ البقرہ کی آیت الکرسی (2:255) مع ترجمہ اور تفسیر کھولتا ہے۔',
             act: 'search-2-255'
         },
         {
             q: 'Yaseen',
             labelUr: 'یٰسٓ',
-            desc: 'Opens Surah Yaseen (36) or lets you jump straight into its 15-Line Mushaf pages.',
+            desc: 'Opens Surah Yaseen (36) or jumps straight into its 15-Line Mushaf pages.',
             descUr: 'سورۃ یٰسین (36) یا اس کے 15 سطری مصحف کے صفحات فوری کھولتا ہے۔',
             act: 'search-yaseen'
         },
         {
             q: 'Wudu',
             labelUr: 'وضو',
-            desc: 'Finds Hanafi Wudu Masaail, Faraiz, Sunan, Nullifiers, and Masnoon Wudu Duas.',
-            descUr: 'حنفی وضو کے فرائض، سنتیں، نواقض اور وضو کی مسنون دعائیں فوری دکھاتا ہے۔',
+            desc: 'Finds Hanafi Wudu Masaail, Faraiz, Sunan, and Masnoon Wudu Duas.',
+            descUr: 'حنفی وضو کے فرائض، سنتیں اور وضو کی مسنون دعائیں فوری دکھاتا ہے۔',
             act: 'search-wudu'
         },
         {
             q: 'Anxiety',
             labelUr: 'پریشانی',
-            desc: 'Opens Masnoon Duas for anxiety, peace of heart, and Prophetic solace including Ayat-e-Karimah.',
-            descUr: 'پریشانی، بے چینی اور قلبی سکون کی مسنون دعائیں بشمول آیتِ کریمہ کھولتا ہے۔',
+            desc: 'Opens Masnoon Duas for anxiety and peace of heart, including Ayat-e-Karimah.',
+            descUr: 'پریشانی اور قلبی سکون کی مسنون دعائیں بشمول آیتِ کریمہ کھولتا ہے۔',
             act: 'search-anxiety'
         }
     ]);
@@ -88,7 +87,7 @@
         return document.documentElement.getAttribute('data-theme') || 'golden-glint';
     }
 
-    function isSeniorMode() {
+    function isLargeTextOn() {
         if (global.AE && global.AE.state && typeof global.AE.state.seniorMode === 'boolean') {
             return global.AE.state.seniorMode;
         }
@@ -99,48 +98,50 @@
 
     const HELP_CATEGORIES = Object.freeze([
         {
-            id: 'sanctuary',
+            id: 'getting-started',
             icon: 'grid_view',
             art: 'icons/help_hero_sanctuary.webp',
             title: 'Getting Started',
             titleUr: 'ایپ کا استعمال',
-            sub: 'Home · Prayer Times · Search',
-            subUr: 'ہوم · اوقاتِ نماز · تلاش',
-            desc: 'Al-Ehsan brings Qur\'an, Ma\'mulat, Zikr, Duas, Salat, Masaail, Bayanaat, Announcements, and Digital Hundi together on one simple Home screen.',
-            descUr: 'الاحسان میں قرآن، معمولات، ذکر، دعائیں، نماز، مسائل، بیانات، اعلانات اور ڈیجیٹل ہنڈی سب ایک سادہ ہوم اسکرین پر دستیاب ہیں۔',
-            sandbox: 'sanctuary-nav',
+            sub: 'Home · Prayer Bar · Side Menu · Search',
+            subUr: 'ہوم · اوقاتِ نماز · سائیڈ مینو · تلاش',
+            desc: 'Everything in Al-Ehsan starts from one calm Home screen with live prayer times, today\'s dates, 9 main sections, and quick shortcuts.',
+            descUr: 'الاحسان کی سادہ ہوم اسکرین پر آج کے اوقاتِ نماز، تاریخیں، تمام 9 حصے اور فوری رسائی کے بٹن یکجا موجود ہیں۔',
+            sandbox: 'quick-jump',
             guides: [
                 {
-                    id: 'context-strip',
+                    id: 'home-layout',
                     icon: 'home',
-                    title: 'Home Screen & Prayer Strip',
-                    titleUr: 'ہوم اسکرین اور اوقاتِ نماز',
-                    hint: 'Live prayer times + 9 sections right on Home',
-                    hintUr: 'اوقاتِ نماز اور تمام 9 حصے ہوم اسکرین پر',
-                    desc: 'Open Al-Ehsan to see today\'s live Hanafi prayer times and today\'s date at the top, quick access to all 9 sections, today\'s verse, and a one-tap Resume button.',
-                    descUr: 'الاحسان کھولتے ہی سب سے اوپر آج کے حنفی اوقاتِ نماز اور آج کی تاریخ، تمام 9 حصے، آج کی آیت اور تلاوت جاری رکھنے کا بٹن سامنے ہوتا ہے۔',
+                    title: 'Home Screen, Prayer Bar & Dates',
+                    titleUr: 'ہوم اسکرین، اوقاتِ نماز اور تاریخ',
+                    hint: '9 tiles · Live countdown · Bangalore Islamic date',
+                    hintUr: '9 حصے · لائیو کاؤنٹ ڈاؤن · بنگلور اسلامی تاریخ',
+                    desc: 'The top bar shows today\'s English date alongside the Bangalore Islamic date. Below it, the Prayer Bar highlights the current prayer, live countdown, and Makruh alerts.',
+                    descUr: 'اوپر بار میں آج کی انگریزی اور بنگلور کی اسلامی تاریخ نظر آتی ہے۔ اس کے نیچے اوقاتِ نماز، اگلی نماز کا وقت اور مکروہ اوقات کی اطلاع دکھائی دیتی ہے۔',
                     steps: [
-                        ['Tap any prayer time at the top for the full daily schedule or Qibla compass, or tap Resume to continue reading.', 'مکمل اوقاتِ نماز یا قبلہ کمپاس کے لیے اوپر اوقات پر ٹیپ کریں، یا تلاوت جاری رکھنے کے لیے بٹن دبائیں۔'],
-                        ['Use the 9 Home tiles to open Qur\'an, Ma\'mulat, Zikr, Duas, Salat, Masaail, Bayanaat, Announcements, or Digital Hundi.', 'ہوم کے 9 خانوں سے قرآن، معمولات، ذکر، دعائیں، نماز، مسائل، بیانات، اعلانات یا ڈیجیٹل ہنڈی کھولیں۔']
+                        ['Tap any prayer time on Home to open the full daily schedule, or tap your city / school pill to change them.', 'مکمل اوقاتِ نماز کے لیے کسی بھی وقت پر ٹیپ کریں، یا شہر اور مسلک بدلنے کے لیے شہر کے نام پر ٹیپ کریں۔'],
+                        ['Use the 9 Home tiles or the Quick Access card (Muraqabah, Digital Hundi, My Report, Inbox) to jump straight in.', 'ہوم کے 9 خانوں یا فوری رسائی (مراقبہ، ڈیجیٹل ہنڈی، میری رپورٹ، ان باکس) سے سیدھا مطلوبہ حصے میں جائیں۔']
                     ],
-                    tip: ['Tap the menu icon at the top anytime to open Settings, Profile, Offline Files, or Help.', 'ترتیبات، پروفائل، آف لائن مواد یا مدد کے لیے کسی بھی وقت اوپر مینو بٹن دبائیں۔'],
+                    tip: ['A brief Assalamu Alaikum greeting appears on launch so your Home screen stays clean and uncluttered.', 'ایپ کھولتے وقت مختصر سلام اسکرین آتی ہے تاکہ ہوم اسکرین صاف اور پُرسکون رہے۔'],
                     actions: [
-                        { label: 'Go to Home', labelUr: 'ہوم پر جائیں', act: 'open-home' }
+                        { label: 'Go to Home', labelUr: 'ہوم پر جائیں', act: 'open-home' },
+                        { label: 'Open Inbox', labelUr: 'ان باکس کھولیں', act: 'open-inbox' }
                     ]
                 },
                 {
-                    id: 'universal-search-brand',
+                    id: 'menu-search',
                     icon: 'search',
-                    title: 'Search & Quick Menu',
-                    titleUr: 'تلاش اور فوری مینو',
-                    hint: 'Search Ayahs, Surahs, Duas & Masaail in one bar',
-                    hintUr: 'آیات، سورتیں، دعائیں اور مسائل ایک جگہ تلاش کریں',
-                    desc: 'Find anything offline across the app, or tap the Al-Ehsan logo in the top bar for quick theme and language options.',
-                    descUr: 'پوری ایپ میں کوئی بھی آیت، دعا یا مسئلہ آف لائن تلاش کریں، یا تھیم اور زبان بدلنے کے لیے اوپر الاحسان لوگو پر ٹیپ کریں۔',
+                    title: 'Side Menu, Voice Search & Shortcuts',
+                    titleUr: 'سائیڈ مینو، صوتی تلاش اور شارٹ کٹس',
+                    hint: 'Logo toggles desktop menu · Voice search in AR / EN / UR',
+                    hintUr: 'ڈیسک ٹاپ پر لوگو سے مینو · عربی، انگریزی اور اردو تلاش',
+                    desc: 'Find any Surah, Ayah, Dua, Masaail, Zikr, Bayan, or Qaida lesson in one place, and open navigation cleanly whenever you need it.',
+                    descUr: 'کسی بھی سورت، آیت، دعا، مسئلے، ذکر، بیان یا نورانی قاعدہ کے سبق کو ایک جگہ تلاش کریں۔',
                     steps: [
-                        ['Tap the Search icon in the top bar to search Surahs, Ayah numbers (like 2:255), Duas, and Masaail.', 'اوپر تلاش کے نشان پر ٹیپ کر کے سورتیں، آیت نمبر (مثلاً 2:255)، دعائیں اور مسائل تلاش کریں۔'],
-                        ['Tap the Al-Ehsan logo or title in the header to switch themes, change language, or toggle Large Text.', 'تھیم، زبان یا بڑی تحریر بدلنے کے لیے ہیڈر میں الاحسان نام یا لوگو پر ٹیپ کریں۔']
+                        ['On desktop, click the Al-Ehsan logo in the top bar to show or hide the side menu. On mobile, tap the menu button or logo.', 'ڈیسک ٹاپ پر سائیڈ مینو کھولنے یا چھپانے کے لیے اوپر الاحسان لوگو پر کلک کریں۔ موبائل پر مینو بٹن استعمال کریں۔'],
+                        ['Tap the Search icon (or press / on desktop) to type or speak by voice in Arabic, English, or Urdu.', 'تلاش کے نشان پر ٹیپ کریں (یا ڈیسک ٹاپ پر / دبائیں) اور عربی، انگریزی یا اردو میں لکھیں یا بول کر تلاش کریں۔']
                     ],
+                    tip: ['Tap the envelope icon in the top bar anytime to open your Messages & Receipts Inbox.', 'اپنی رسیدیں اور پیغامات دیکھنے کے لیے کسی بھی وقت اوپر لفافے کے نشان پر ٹیپ کریں۔'],
                     actions: [
                         { label: 'Open Search', labelUr: 'تلاش کھولیں', act: 'open-search' }
                     ]
@@ -151,98 +152,146 @@
             id: 'quran',
             icon: 'auto_stories',
             art: 'icons/help_reading_modes.webp',
-            title: 'Qur\'an, 15-Line Mushaf, Normal Mode & Qaidah',
-            titleUr: 'قرآن، 15 سطری مصحف، عام تلاوت اور قاعدہ',
-            sub: 'Normal · 15-Line · Word-by-Word · Tafsir · Qaidah',
-            subUr: 'عام تلاوت · 15 سطری · لفظ بہ لفظ · تفسیر · قاعدہ',
-            desc: 'Read in IndoPak Hanafi script across 3 clean reading modes: Normal (Arabic Only or With Translation, pinch to zoom), 15-Line IndoPak Mushaf, and Word-by-Word, plus offline Tafsir and Noorani Qaidah.',
-            descUr: 'مستند انڈوپاک حنفی رسم الخط کے ساتھ 3 تلاوت موڈز میں پڑھیں: عام تلاوت (صرف عربی یا مع ترجمہ، دو انگلیوں سے زوم)، 15 سطری انڈوپاک مصحف، اور لفظ بہ لفظ، ساتھ آف لائن تفسیر اور نورانی قاعدہ۔',
+            title: 'Qur\'an & Qaida',
+            titleUr: 'قرآن اور قاعدہ',
+            sub: 'Normal · 15-Line · Word by Word · Audio · Tafsir',
+            subUr: 'نارمل · 15 سطری · لفظ بلفظ · آڈیو · تفسیر',
+            desc: 'Read in clear IndoPak Hanafi script across Normal, 15-Line Mushaf, and Word by Word views with 80+ Qaris, Urdu audio, Tajweed colors, Tafsir, and Noorani Qaida.',
+            descUr: 'واضح انڈوپاک حنفی رسم الخط میں نارمل، 15 سطری مصحف اور لفظ بلفظ تلاوت کریں، مع 80+ قراء، اردو آڈیو، تجوید رنگ، تفسیر اور نورانی قاعدہ۔',
             sandbox: 'reading-modes',
             guides: [
                 {
-                    id: 'mushaf-surahs',
+                    id: 'reading-modes',
                     icon: 'menu_book',
-                    title: '3 Reading Modes: Normal, 15-Line Mushaf & Word-by-Word',
-                    titleUr: '3 تلاوت موڈز: عام تلاوت، 15 سطری مصحف اور لفظ بہ لفظ',
-                    hint: 'Normal (pinch to zoom) · 15-Line · Word-by-Word',
-                    hintUr: 'عام تلاوت (زوم کی سہولت) · 15 سطری · لفظ بہ لفظ',
-                    desc: 'Switch effortlessly between 3 clean reading modes: Normal (continuous Arabic-only or Ayah-by-Ayah With Translation), 15-Line IndoPak Mushaf (one line per row for Hifz), and Word-by-Word meanings.',
-                    descUr: 'تین صاف ستھرے تلاوت موڈز کے درمیان آسانی سے بدلیں: عام تلاوت (مسلسل صرف عربی یا مع اردو/انگریزی ترجمہ)، 15 سطری انڈوپاک مصحف (حفظ کے لیے ہر قطار میں ایک سطر)، اور لفظ بہ لفظ معانی۔',
+                    title: '3 Reading Modes, Audio & Tajweed',
+                    titleUr: '3 تلاوت انداز، آڈیو اور تجوید',
+                    hint: 'Normal (pinch to zoom) · 15-Line Mushaf · Word by Word',
+                    hintUr: 'نارمل (زوم کی سہولت) · 15 سطری مصحف · لفظ بلفظ',
+                    desc: 'Choose 15-Line Mushaf for Hifz pages, Normal view for Arabic-only or translation reading with pinch-to-zoom, or Word by Word to tap any word for meaning and audio.',
+                    descUr: 'حفظ کے لیے 15 سطری مصحف، بڑے خط اور ترجمہ کے لیے نارمل انداز، یا ہر لفظ کا معنی اور آواز سننے کے لیے لفظ بلفظ استعمال کریں۔',
                     steps: [
-                        ['Pinch with two fingers directly on the page to resize Arabic text smoothly, or adjust the Arabic Font Size slider anytime in Settings.', 'عربی خط کا سائز بدلنے کے لیے صفحے پر دو انگلیوں سے زوم کریں، یا ترتیبات میں فونٹ سائز سلائیڈر استعمال کریں۔'],
-                        ['15-Line Mushaf keeps one line per row across all 610 pages. Pinching wider offers a 1-tap switch to Normal Mode for larger text.', '15 سطری مصحف تمام 610 صفحات پر ہر قطار میں ایک سطر برقرار رکھتا ہے۔ زیادہ بڑا خط چاہیے تو 1 ٹیپ پر عام تلاوت موڈ کھولیں۔'],
-                        ['In Normal Mode, toggle Arabic Only or With Translation right under Bismillah, use Auto-Scroll for hands-free Tilawat, and jump by Para (1 to 30) or Surah (1 to 114).', 'عام تلاوت موڈ میں بسم اللہ کے نیچے صرف عربی یا مع ترجمہ چنیں، آٹو اسکرول استعمال کریں، اور پارہ یا سورۃ پر فوری جائیں۔']
+                        ['Pinch with two fingers on Normal view to resize Arabic text, or use the gear icon on the Qur\'an screen (or Settings › Advanced Settings) for Boldness, Tajweed colors, and Roman Urdu.', 'نارمل انداز میں دو انگلیوں سے زوم کر کے عربی خط بڑا کریں، یا قرآن اسکرین کی سیٹنگز (یا مزید ترتیبات) سے موٹائی، تجوید رنگ اور رومن اردو منتخب کریں۔'],
+                        ['Tap Play on any Ayah for Arabic recitation (80+ Qaris), turn on Urdu translation audio, or repeat Ayahs for Hifz.', 'کسی بھی آیت پر پلے دبا کر تلاوت سنیں، اردو ترجمہ آڈیو آن کریں، یا حفظ کے لیے آیات کی تکرار لگائیں۔']
                     ],
-                    tip: ['All Arabic text uses authentic IndoPak Hanafi script with complete tashkeel and Madd marks. Pinch with two fingers or open Settings to adjust text size anytime.', 'تمام عربی متن مستند انڈوپاک حنفی رسم الخط اور مکمل اعراب و مدات کے ساتھ موجود ہے۔ دو انگلیوں سے زوم کر کے یا ترتیبات سے خط کا سائز بدلیں۔'],
                     actions: [
                         { label: 'Open 15-Line Mushaf', labelUr: '15 سطری مصحف کھولیں', act: 'open-mushaf' },
-                        { label: 'Normal Reading Mode', labelUr: 'عام تلاوت موڈ', act: 'open-normal-reading' }
+                        { label: 'Normal Reading', labelUr: 'نارمل تلاوت', act: 'open-normal-reading' }
                     ]
                 },
                 {
-                    id: 'tafsir-qaidah',
+                    id: 'tafsir-qaida',
                     icon: 'school',
-                    title: 'Offline Tafsir & Interactive Noorani Qaidah',
-                    titleUr: 'آف لائن تفسیر اور انٹرایکٹو نورانی قاعدہ',
-                    hint: 'Classical commentary + 29-lesson Hardoi Noorani Qaidah',
-                    hintUr: 'مستند تفسیر اور 29 اسباق پر مشتمل نورانی قاعدہ',
-                    desc: 'Study authentic Urdu and English Tafsir alongside the complete Noorani Qaidah for children, adults, and Tajweed beginners.',
-                    descUr: 'مستند اردو و انگریزی تفسیر کا مطالعہ کریں اور بچوں و بڑوں کے لیے مکمل نورانی قاعدہ سے تجوید سیکھیں۔',
+                    title: 'Tafsir, Hifz, Bookmarks & Noorani Qaida',
+                    titleUr: 'تفسیر، حفظ، بک مارکس اور نورانی قاعدہ',
+                    hint: 'Offline Tafsir · Word Roots · 29-lesson Hardoi Qaida',
+                    hintUr: 'آف لائن تفسیر · الفاظ کے مادے · 29 اسباق نورانی قاعدہ',
+                    desc: 'Read Ma\'ariful Qur\'an Tafsir offline, check word roots and similar Ayahs, track Khatm progress and bookmarks, or learn with the 29-lesson Hardoi Noorani Qaida.',
+                    descUr: 'آف لائن معارف القرآن پڑھیں، الفاظ کے مادے اور متشابہات دیکھیں، ختمِ قرآن اور بک مارکس محفوظ رکھیں، یا 29 اسباق والے نورانی قاعدہ سے سیکھیں۔',
                     steps: [
-                        ['Open Tafsir from any Ayah or via the Qur\'an section to read commentary completely offline.', 'کسی بھی آیت سے یا قرآن سیکشن سے مکمل آف لائن تفسیر کھولیں۔'],
-                        ['Open Noorani Qaidah to practice letters, harakaat, madd, and Tajweed rules with crisp Hanafi calligraphy.', 'حروف، حرکات اور تجوید کی مشق کے لیے نورانی قاعدہ کھولیں۔']
+                        ['Open Tafsir & Hifz from any Ayah or the Qur\'an hub to read commentary or hide words while memorizing.', 'کسی بھی آیت یا قرآن ہب سے تفسیر و حفظ کھولیں اور حفظ کی مشق کے لیے الفاظ چھپائیں۔'],
+                        ['Open Noorani Qaida for 29 guided lessons with Makharij diagrams, audio drills, practice quizzes, and book pages.', 'مخارج، آڈیو مشقوں، کوئز اور کتاب کے صفحات کے ساتھ 29 اسباق کے لیے نورانی قاعدہ کھولیں۔']
                     ],
                     actions: [
-                        { label: 'Open Tafsir', labelUr: 'تفسیر کھولیں', act: 'open-tafsir' },
-                        { label: 'Open Noorani Qaidah', labelUr: 'نورانی قاعدہ کھولیں', act: 'open-qaidah' }
+                        { label: 'Open Tafsir & Hifz', labelUr: 'تفسیر و حفظ کھولیں', act: 'open-tafsir' },
+                        { label: 'Open Noorani Qaida', labelUr: 'نورانی قاعدہ کھولیں', act: 'open-qaidah' }
                     ]
                 }
             ]
         },
         {
-            id: 'worship',
+            id: 'mamulat',
             icon: 'self_improvement',
             art: 'icons/help_wazifa_worship.webp',
-            title: 'Naqshbandi Ma\'mulat & Zikr / Wazaif',
-            titleUr: 'نقشبندی معمولات اور ذکر و وظائف',
-            sub: 'Daily Ma\'mulat · Smart Tasbeeh · Wazaif',
-            subUr: 'روزانہ معمولات · اسمارٹ تسبیح · وظائف',
-            desc: 'Maintain your daily Naqshbandi Ma\'mulat, Shajarah, Masnoon Azkar, Durood Sharif, and custom Zikr counts with a serene Smart Tasbeeh counter.',
-            descUr: 'اپنے روزانہ نقشبندی معمولات، شجرہ، مسنون اذکار، درود شریف اور اسمارٹ تسبیح کاؤنٹر کے ساتھ استقامت پیدا کریں۔',
-            sandbox: 'tasbeeh-demo',
+            title: 'Ma\'mulat, Muraqabah & My Report',
+            titleUr: 'معمولات، مراقبہ اور میری رپورٹ',
+            sub: 'Hazrat DB Audio · End & Save · Ashghaal · My Report',
+            subUr: 'حضرت دامت برکاتہم آواز · ختم اور محفوظ · اشغال · میری رپورٹ',
+            desc: 'Practice daily Naqshbandi Muraqabah with authentic voice guidance from Hazrat Shaykh Sayyed Muhammad Talha Qasmi DB, visual Sabaq guides, and your private My Report.',
+            descUr: 'حضرت شیخ سید محمد طلحہ قاسمی دامت برکاتہم کی اصل آواز میں رہنمائی، سبق کے مقام کی تصویر اور نجی میری رپورٹ کے ساتھ روزانہ نقشبندی معمولات ادا کریں۔',
             guides: [
                 {
-                    id: 'mamulat-wazaif',
-                    icon: 'volunteer_activism',
-                    title: 'Daily Naqshbandi Ma\'mulat & Awrad',
-                    titleUr: 'روزانہ نقشبندی معمولات اور اوراد',
-                    hint: 'Morning, Evening & Night routines organized peacefully',
-                    hintUr: 'صبح، شام اور رات کے معمولات ترتیب وار',
-                    desc: 'Follow structured daily spiritual routines with authentic vocalized Arabic, Urdu & English meaning, and built-in repetition targets.',
-                    descUr: 'صبح و شام کے مسنون و نقشبندی اوراد مکمل اعراب، ترجمہ اور تعدادِ تکرار کے ساتھ ادا کریں۔',
+                    id: 'muraqabah-guide',
+                    icon: 'timer',
+                    title: 'Muraqabah Timer, Voice Guidance & Ashghaal',
+                    titleUr: 'مراقبہ ٹائمر، صوتی رہنمائی اور اشغال گائیڈ',
+                    hint: 'Start guidance · End alarm · End & Save · Optional Sabaq #',
+                    hintUr: 'ابتدائی رہنمائی · اختتامی آواز · وقت محفوظ کریں · سبق نمبر',
+                    desc: 'Pick a Sabaq (or Multi-Sabaq with separate times), optionally enter your Sabaq number, and press Start. Hazrat DB\'s authentic voice guides the start and ending alarm.',
+                    descUr: 'اپنا سبق (یا متعدد اسباق کے الگ اوقات) منتخب کریں، چاہیں تو سبق نمبر لکھیں اور شروع کریں۔ ابتدا اور اختتام پر حضرت دامت برکاتہم کی اصل آواز رہنمائی کرتی ہے۔',
                     steps: [
-                        ['Open Ma\'mulat & Zikr from Home and pick Morning, Evening, or Daily Wazaif.', 'ہوم پیج سے معمولات و ذکر کھولیں اور صبح، شام یا روزانہ وظائف چنیں۔'],
-                        ['Tap any Zikr card to increment its target count cleanly with subtle progress feedback.', 'کسی بھی ذکر کارڈ پر ٹیپ کر کے آسانی سے تعداد گنیں۔']
+                        ['Tap Start to hear Hazrat DB\'s Muraqabah guidance followed by "Allah, Allah, Allah", and hear "La Ilaha Illallah, Illallah" when the timer ends.', 'شروع کرنے پر حضرت دامت برکاتہم کی رہنمائی اور "اللہ، اللہ، اللہ" سنیں، اور اختتام پر "لا الہ الا اللہ، الا اللہ" کی آواز سنیں۔'],
+                        ['If you finish early, tap End & Save so the time spent is added to Today\'s Sessions instead of lost. Open "Where to Focus" to see exact Lataif locations and Ashghaal (including Nafi-o-Isbat).', 'اگر پہلے اٹھنا ہو تو "ختم اور محفوظ" دبائیں تاکہ گزرا ہوا وقت آج کے ریکارڈ میں جمع ہو جائے۔ لطائف اور اشغال کی تصویر کے لیے رہنمائی کھولیں۔']
                     ],
+                    tip: ['Switch between Full Guidance + Allah 3x, Allah 3x Only, or Muted anytime using the audio button in Muraqabah.', 'مراقبہ میں اوپر آواز کے بٹن سے مکمل رہنمائی، صرف اللہ 3 مرتبہ، یا خاموش انداز کسی بھی وقت منتخب کریں۔'],
                     actions: [
-                        { label: 'Open Ma\'mulat & Zikr', labelUr: 'معمولات و ذکر کھولیں', act: 'open-worship' }
+                        { label: 'Open Muraqabah', labelUr: 'مراقبہ کھولیں', act: 'open-muraqaba' }
                     ]
                 },
                 {
-                    id: 'smart-tasbeeh',
-                    icon: 'fingerprint',
-                    title: 'Smart Tasbeeh Counter & Targets',
-                    titleUr: 'اسمارٹ تسبیح کاؤنٹر اور اہداف',
-                    hint: 'Tasbeeh-e-Fatimah (33-33-34) · Custom targets · Saved on device',
-                    hintUr: 'تسبیحِ فاطمہ (33-33-34) · ذاتی اہداف · محفوظ ریکارڈ',
-                    desc: 'Count effortlessly with large buttons, automatic transitions for Tasbeeh-e-Fatimah, and saved daily totals.',
-                    descUr: 'بڑے بٹن، تسبیحِ فاطمہ کی خودکار تبدیلی اور روزانہ ریکارڈ کے ساتھ آسانی سے تسبیح پڑھیں۔',
+                    id: 'mamulat-my-report',
+                    icon: 'description',
+                    title: 'Daily Ma\'mulat, Card PDF & My Report',
+                    titleUr: 'روزانہ معمولات، کارڈ اور میری رپورٹ',
+                    hint: '6 daily pillars · Rest Pause · Shareable report for Shaykh',
+                    hintUr: '6 روزانہ معمولات · سفر/آرام وقفہ · شیخ کے لیے رپورٹ',
+                    desc: 'Track your 6 daily Naqshbandi pillars (Muraqabah, Tasbiyat, Tilawat, Wuquf-e-Qalbi, Rabt-e-Shaikh & My Report), view the Ma\'mulat Card & Shajrah PDF, and keep private reflections.',
+                    descUr: 'اپنے 6 روزانہ معمولات، معمولات کارڈ و شجرہ پی ڈی ایف اور نجی روزانہ تاثرات ایک جگہ محفوظ رکھیں۔',
                     steps: [
-                        ['Open Smart Tasbeeh and select Tasbeeh-e-Fatimah, Istighfar, Durood, or a custom target (33, 100, 313, 1000).', 'اسمارٹ تسبیح کھولیں اور تسبیحِ فاطمہ، استغفار، درود یا اپنا ہدف چنیں۔'],
-                        ['Tap anywhere on the large bead button to count; your totals stay private on your device.', 'بڑے بٹن پر ٹیپ کر کے گنتی کریں؛ آپ کا ریکارڈ صرف آپ کی ڈیوائس پر محفوظ رہتا ہے۔']
+                        ['Open My Report to write a daily reflection, see your 30-day progress, or share a clean summary with your Shaykh in English, Urdu, or Roman Urdu.', 'میری رپورٹ کھول کر روزانہ تاثرات لکھیں، 30 دن کی کارکردگی دیکھیں یا اپنے شیخ کے لیے رپورٹ تیار کریں۔'],
+                        ['Use Rest / Travel Pause in Ma\'mulat whenever travelling or unwell, and set a 4-digit PIN Lock in Settings › Advanced Settings if you want extra privacy.', 'سفر یا علالت میں وقفہ آن کریں، اور اضافی حفاظت کے لیے مزید ترتیبات سے 4 ہندسوں کا پن لاک لگائیں۔']
                     ],
                     actions: [
-                        { label: 'Open Smart Tasbeeh', labelUr: 'اسمارٹ تسبیح کھولیں', act: 'open-tasbeeh' }
+                        { label: 'Open Ma\'mulat', labelUr: 'معمولات کھولیں', act: 'open-mamulat' },
+                        { label: 'Open My Report', labelUr: 'میری رپورٹ کھولیں', act: 'open-report' }
+                    ]
+                }
+            ]
+        },
+        {
+            id: 'zikr',
+            icon: 'fingerprint',
+            art: 'icons/help_wazifa_worship.webp',
+            title: 'Zikr, Tasbeeh & Wazifa Studio',
+            titleUr: 'ذکر، تسبیح اور وظیفہ اسٹوڈیو',
+            sub: 'Smart Tasbeeh · Azkar · 99 Names · Custom Wazaif',
+            subUr: 'سمارٹ تسبیح · اذکار · 99 اسماء · ذاتی وظائف',
+            desc: 'Read Morning & Evening Azkar, Quranic Wazaif, and 99 Names of Allah, count on Smart Tasbeeh, or build your own step-by-step daily Wazifa.',
+            descUr: 'صبح و شام کے اذکار، قرآنی وظائف اور اسماء الحسنیٰ پڑھیں، سمارٹ تسبیح پر گنتی کریں یا اپنا ذاتی وظیفہ بنائیں۔',
+            sandbox: 'tasbeeh-demo',
+            guides: [
+                {
+                    id: 'smart-tasbeeh',
+                    icon: 'fingerprint',
+                    title: 'Smart Tasbeeh, Azkar & 99 Names',
+                    titleUr: 'سمارٹ تسبیح، اذکار اور اسماء الحسنیٰ',
+                    hint: 'Tasbeeh-e-Fatimah (33-33-34) · Volume button counting',
+                    hintUr: 'تسبیحِ فاطمہ (33-33-34) · والیوم بٹن سے گنتی',
+                    desc: 'Count effortlessly with large touch targets, automatic phase transitions for Tasbeeh-e-Fatimah, soft bead sound, and optional Volume-Down button counting.',
+                    descUr: 'بڑے بٹن، تسبیحِ فاطمہ کی خودکار تبدیلی، ہلکی آواز اور والیوم بٹن کے ساتھ آسانی سے ذکر گنیں۔',
+                    steps: [
+                        ['Open Zikr & Wazaif from Home for Morning/Evening Azkar, Adaab-e-Zikr, Quranic Wazaif (Manzil, 7 Munjiyat, 40 Rabbana), and 99 Names with audio.', 'ہوم سے ذکر و وظائف کھول کر صبح و شام کے اذکار، آدابِ ذکر، منزل، 40 ربنا اور اسماء الحسنیٰ پڑھیں۔'],
+                        ['Open Smart Tasbeeh and tap anywhere on the counter (or press Volume Down / Spacebar) to count.', 'سمارٹ تسبیح کھول کر کاؤنٹر پر ٹیپ کریں یا والیوم بٹن سے گنتی کریں۔']
+                    ],
+                    actions: [
+                        { label: 'Open Zikr & Wazaif', labelUr: 'ذکر و وظائف کھولیں', act: 'open-zikr' },
+                        { label: 'Open Smart Tasbeeh', labelUr: 'سمارٹ تسبیح کھولیں', act: 'open-tasbeeh' }
+                    ]
+                },
+                {
+                    id: 'wazifa-studio',
+                    icon: 'edit_note',
+                    title: 'Wazifa Studio (Custom Wazaif)',
+                    titleUr: 'وظیفہ اسٹوڈیو (ذاتی وظائف)',
+                    hint: 'Build custom steps · 8 Ready Wazaif · Audio & PDF',
+                    hintUr: 'اپنے مراحل بنائیں · 8 تیار وظائف · آڈیو اور پی ڈی ایف',
+                    desc: 'Combine Surahs, Ayah ranges, Durood, and Duas into your own daily Wazifa, listen with Qari audio, save checkpoints, or print a clean PDF.',
+                    descUr: 'سورتوں، آیات، درود اور دعاؤں کو جوڑ کر اپنا روزانہ وظیفہ بنائیں، قاری کی آواز میں سنیں یا پی ڈی ایف محفوظ کریں۔',
+                    steps: [
+                        ['Open Zikr & Wazaif › Misc. Zikr › Wazifa Studio, then start from one of 8 Ready Wazaif or tap New Wazifa.', 'ذکر و وظائف میں وظیفہ اسٹوڈیو کھولیں اور 8 تیار وظائف میں سے چنیں یا نیا وظیفہ بنائیں۔'],
+                        ['Tap Play to listen step by step with repeat counts, or tap Read to mark off each step manually.', 'ترتیب وار سننے کے لیے پلے دبائیں یا خود پڑھتے ہوئے ہر مرحلے پر نشان لگائیں۔']
+                    ],
+                    actions: [
+                        { label: 'Open Wazifa Studio', labelUr: 'وظیفہ اسٹوڈیو کھولیں', act: 'open-wazifa-studio' }
                     ]
                 }
             ]
@@ -251,49 +300,50 @@
             id: 'salat',
             icon: 'mosque',
             art: 'icons/help_wazifa_worship.webp',
-            title: 'Salat Timings, Qibla, In-Flight & Qaza',
-            titleUr: 'اوقاتِ نماز، قبلہ، پرواز اور قضائے عمری',
-            sub: 'Hanafi Times · Qibla · In-Flight · Qaza-e-Umri',
-            subUr: 'حنفی اوقات · قبلہ · دورانِ پرواز · قضائے عمری',
-            desc: 'Accurate Hanafi prayer timings, live Qibla compass, offline In-Flight Namaz calculator, and a completely private Qaza-e-Umri ledger.',
-            descUr: 'درست حنفی اوقاتِ نماز، قبلہ کمپاس، دورانِ پرواز نماز کیلکولیٹر اور مکمل پرائیویٹ قضائے عمری حساب۔',
+            title: 'Salat, Qibla, Travel & Qaza',
+            titleUr: 'نماز، قبلہ، سفر اور قضا',
+            sub: 'Timings · Qibla · Masjids · In-Flight · Calendar · Qaza',
+            subUr: 'اوقات · قبلہ · مساجد · پرواز · کیلنڈر · قضا',
+            desc: 'All 6 daily prayer tools offline: Hanafi prayer timings, Qibla compass, Masjid Near Me, Islamic Calendar (Bangalore moon sighting), In-Flight Namaz, and Qaza-e-Umri.',
+            descUr: 'نماز کی تمام 6 سہولیات ایک جگہ: حنفی اوقاتِ نماز، قبلہ کمپاس، قریبی مساجد، اسلامی کیلنڈر، دورانِ پرواز نماز اور قضائے عمری۔',
             sandbox: 'salat-flow',
             guides: [
                 {
-                    id: 'hanafi-salat-qibla',
+                    id: 'salat-qibla-masjid',
                     icon: 'explore',
-                    title: 'Hanafi Salat Timings & Live Qibla Compass',
-                    titleUr: 'حنفی اوقاتِ نماز اور قبلہ کمپاس',
-                    hint: 'Karachi / Hanafi Asr (Mithl-e-Thani) · 100% offline',
-                    hintUr: 'حنفی عصر (مثلِ ثانی) اور 100 فیصد آف لائن حساب',
-                    desc: 'Calculate Fajr, Sunrise, Dhuhr, Hanafi Asr, Maghrib, and Isha locally on your device without sending your GPS coordinates anywhere.',
-                    descUr: 'فجر، طلوع، ظہر، حنفی عصر، مغرب اور عشاء کے اوقات آپ کی لوکیشن کہیں بھیجے بغیر فون پر ہی نکالے جاتے ہیں۔',
+                    title: 'Prayer Times, Qibla & Masjid Near Me',
+                    titleUr: 'اوقاتِ نماز، قبلہ اور قریبی مساجد',
+                    hint: 'Hanafi Asr · Live compass · Save local Jama\'at times',
+                    hintUr: 'حنفی عصر · قبلہ کمپاس · مقامی جماعت کے اوقات محفوظ کریں',
+                    desc: 'Calculate accurate Hanafi prayer timings locally without sharing your location, find Qibla direction, and keep your local Masjid\'s Jama\'at times handy.',
+                    descUr: 'اپنی لوکیشن شیئر کیے بغیر درست حنفی اوقاتِ نماز معلوم کریں، قبلہ رخ دیکھیں اور اپنی مقامی مسجد کی جماعت کے اوقات محفوظ رکھیں۔',
                     steps: [
-                        ['Open Salat & Qibla and choose your city from the offline list or tap My Location.', 'نماز و قبلہ کھولیں اور آف لائن فہرست سے اپنا شہر چنیں یا میرا مقام استعمال کریں۔'],
-                        ['Switch to the Qibla tab and hold your phone flat to align the Ka\'bah pointer.', 'قبلہ ٹیب کھولیں اور فون سیدھا رکھ کر کعبہ کا رخ معلوم کریں۔']
+                        ['Open Salat › Prayer Timings to view today\'s schedule, set your city or My Location, or adjust minute offsets.', 'نماز میں اوقاتِ نماز کھول کر اپنا شہر منتخب کریں یا منٹ کی تبدیلی سیٹ کریں۔'],
+                        ['Open Qibla Compass on your phone and move it in a figure-8 if needed, or open Masjid Near Me to find and save nearby masjids.', 'قبلہ کمپاس کھول کر کعبہ کا رخ معلوم کریں، یا قریبی مساجد تلاش کر کے محفوظ کریں۔']
                     ],
                     actions: [
-                        { label: 'Open Salat Timings', labelUr: 'اوقاتِ نماز کھولیں', act: 'open-salat' },
-                        { label: 'Open Qibla Compass', labelUr: 'قبلہ کمپاس کھولیں', act: 'open-qibla' }
+                        { label: 'Prayer Timings', labelUr: 'اوقاتِ نماز', act: 'open-salat-timings' },
+                        { label: 'Qibla Compass', labelUr: 'قبلہ کمپاس', act: 'open-qibla' },
+                        { label: 'Masjid Near Me', labelUr: 'قریبی مساجد', act: 'open-masjid' }
                     ]
                 },
                 {
-                    id: 'inflight-qaza',
+                    id: 'calendar-inflight-qaza',
                     icon: 'flight',
-                    title: 'In-Flight Namaz & Private Qaza-e-Umri Tracker',
-                    titleUr: 'دورانِ پرواز نماز اور قضائے عمری ٹریکر',
-                    hint: 'Airport route prayer times + private Qaza ledger',
-                    hintUr: 'ایئرپورٹ روٹ اوقاتِ نماز اور نجی قضائے عمری ریکارڈ',
-                    desc: 'Never miss prayers while flying across time zones, and steadily complete missed prayers using the respectful Qaza-e-Umri calculator.',
-                    descUr: 'فضائی سفر کے دوران درست اوقاتِ نماز معلوم کریں اور قضائے عمری کیلکولیٹر سے اپنی قضا نمازیں تسلسل سے ادا کریں۔',
+                    title: 'Islamic Calendar, In-Flight Namaz & Qaza-e-Umri',
+                    titleUr: 'اسلامی کیلنڈر، دورانِ پرواز نماز اور قضائے عمری',
+                    hint: 'Bangalore moon sighting · Airplane mode ready · Private Qaza',
+                    hintUr: 'بنگلور چاند کی تاریخ · ایئرپلین موڈ · نجی قضائے عمری',
+                    desc: 'Check Islamic dates and Sunnah fasts, calculate prayer times mid-flight without Wi-Fi, and steadily track Qaza-e-Umri prayers privately.',
+                    descUr: 'اسلامی تاریخیں اور مسنون روزے دیکھیں، بغیر انٹرنیٹ دورانِ پرواز اوقاتِ نماز نکالیں، اور نجی قضائے عمری کا حساب رکھیں۔',
                     steps: [
-                        ['In-Flight Namaz: Pick departure and arrival airports plus flight time to see prayer times and Qibla direction completely offline.', 'دورانِ پرواز نماز: روانگی اور آمد کے ایئرپورٹ اور وقت درج کر کے آف لائن اوقاتِ نماز اور قبلہ رخ دیکھیں۔'],
-                        ['Qaza-e-Umri: Enter years or custom counts for Fajr, Dhuhr, Asr, Maghrib, Isha, and Witr, then log completed prayers daily.', 'قضائے عمری: فجر تا وتر اپنی قضا نمازوں کا حساب درج کریں اور روزانہ ادا کی گئی نمازیں کم کرتے جائیں۔']
+                        ['Islamic Calendar defaults to Bangalore moon sighting (-1 day from Umm al-Qura). Tap -1d / 0d / +1d anytime to adjust, and both the Top Bar and Home Prayer Bar update together.', 'اسلامی کیلنڈر بنگلور کے مطابق سیٹ ہے۔ چاند کی تاریخ بدلنے کے لیے -1d / 0d / +1d دبائیں، جس سے اوپر بار اور ہوم اسکرین بھی اپڈیٹ ہو جائیں گی۔'],
+                        ['Use In-Flight Namaz by selecting departure and arrival airports plus takeoff time, and use Qaza-e-Umri to estimate and log missed prayers privately on your phone.', 'دورانِ پرواز نماز میں روانگی و آمد کے ایئرپورٹ اور وقت درج کریں، اور قضائے عمری میں اپنی قضا نمازیں نجی طور پر درج کریں۔']
                     ],
-                    tip: ['Your Qaza-e-Umri record stays strictly on your device and is never uploaded or shared with anyone.', 'آپ کی قضائے عمری کا ریکارڈ مکمل طور پر نجی ہے اور صرف آپ کے فون پر محفوظ رہتا ہے۔'],
                     actions: [
-                        { label: 'Open In-Flight Namaz', labelUr: 'دورانِ پرواز نماز', act: 'open-inflight' },
-                        { label: 'Open Qaza-e-Umri', labelUr: 'قضائے عمری کھولیں', act: 'open-qaza' }
+                        { label: 'Islamic Calendar', labelUr: 'اسلامی کیلنڈر', act: 'open-calendar' },
+                        { label: 'In-Flight Namaz', labelUr: 'دورانِ پرواز نماز', act: 'open-inflight' },
+                        { label: 'Qaza-e-Umri', labelUr: 'قضائے عمری', act: 'open-qaza' }
                     ]
                 }
             ]
@@ -302,26 +352,26 @@
             id: 'duas_masaail',
             icon: 'menu_book',
             art: 'icons/help_hifz_study.webp',
-            title: 'Masnoon Duas & Hanafi Masaail',
-            titleUr: 'مسنون دعائیں اور حنفی مسائل',
-            sub: 'Daily Duas · Authentic Fiqh · Instant Search',
-            subUr: 'روزمرہ دعائیں · مستند فقہ · فوری تلاش',
-            desc: 'Browse categorized Masnoon Duas with complete tashkeel and search authentic Hanafi Masaail for Wudu, Ghusl, Salat, Fasting, Zakat, and daily life.',
-            descUr: 'مکمل اعراب والی مسنون دعائیں اور وضو، غسل، نماز، روزہ، زکوٰۃ اور روزمرہ زندگی کے مستند حنفی مسائل تلاش کریں۔',
+            title: 'Masnoon Duas & Masaail',
+            titleUr: 'مسنون دعائیں اور مسائل',
+            sub: 'Daily Duas · Audio · Hanafi Fiqh · Taleem Guides',
+            subUr: 'روزمرہ دعائیں · آڈیو · حنفی فقہ · تصویری رہنمائی',
+            desc: 'Browse categorized Masnoon Duas with audio and bookmarks, and read authentic Hanafi Masaail plus illustrated step-by-step Wudu and Salah guides.',
+            descUr: 'مسنون دعائیں مع آڈیو اور بک مارکس پڑھیں، اور مستند حنفی مسائل کے ساتھ وضو اور نماز کی تصویری رہنمائی دیکھیں۔',
             sandbox: 'search-shortcuts',
             guides: [
                 {
                     id: 'masnoon-duas',
                     icon: 'favorite',
-                    title: 'Categorized Masnoon Duas & Protection',
+                    title: 'Masnoon Duas & Protection',
                     titleUr: 'مسنون دعائیں اور حفاظت کے اذکار',
                     hint: 'Morning/Evening, Travel, Illness, Anxiety, Home & Masjid',
                     hintUr: 'صبح و شام، سفر، بیماری، پریشانی، گھر اور مسجد کی دعائیں',
-                    desc: 'Every Dua features crisp IndoPak Hanafi Arabic script, complete tashkeel and Madd marks, and clean Urdu and English translations.',
-                    descUr: 'ہر دعا مستند حنفی عربی رسم الخط، مکمل اعراب اور صاف اردو و انگریزی ترجمے کے ساتھ موجود ہے۔',
+                    desc: 'Every Dua includes clear Arabic text with Urdu and English translation, authentic reference, audio playback where available, and one-tap bookmarking.',
+                    descUr: 'ہر دعا واضح عربی متن، اردو و انگریزی ترجمہ، مستند حوالے اور آڈیو و بک مارک سہولت کے ساتھ موجود ہے۔',
                     steps: [
-                        ['Open Masnoon Duas from Home and filter by topic such as Anxiety, Travel, Protection, or Salah.', 'ہوم پیج سے مسنون دعائیں کھولیں اور پریشانی، سفر یا حفاظت کے موضوعات منتخب کریں۔'],
-                        ['Bookmark frequently recited Duas for instant access anytime, even offline.', 'روزانہ پڑھی جانے والی دعاؤں کو بک مارک کر کے فوری رسائی حاصل کریں۔']
+                        ['Open Masnoon Duas from Home and pick a topic such as Anxiety, Travel, Protection, or Salah.', 'ہوم سے مسنون دعائیں کھولیں اور پریشانی، سفر، حفاظت یا نماز کا موضوع چنیں۔'],
+                        ['Tap Listen to hear pronunciation or tap Bookmark to save your daily Duas.', 'تلفظ سننے کے لیے سنیں پر ٹیپ کریں یا روزانہ کی دعاؤں کو بک مارک کریں۔']
                     ],
                     actions: [
                         { label: 'Open Masnoon Duas', labelUr: 'مسنون دعائیں کھولیں', act: 'open-duas' }
@@ -329,19 +379,98 @@
                 },
                 {
                     id: 'hanafi-masaail',
-                    icon: 'gavel',
-                    title: 'Authentic Hanafi Masaail Library',
-                    titleUr: 'مستند حنفی مسائل لائبریری',
-                    hint: 'Clear Q&A on Purity, Namaz, Sajdah Sahw, Travel & Roza',
-                    hintUr: 'طہارت، نماز، سجدہ سہو، سفر اور روزے کے واضح مسائل',
-                    desc: 'Get quick, structured Hanafi rulings organized by topic so you can verify everyday rulings in seconds.',
-                    descUr: 'طہارت، نماز، سجدہ سہو، قصر اور روزے کے مستند حنفی مسائل چند سیکنڈ میں واضح انداز میں پڑھیں۔',
+                    icon: 'balance',
+                    title: 'Masaail & Illustrated Taleem Guides',
+                    titleUr: 'حنفی مسائل اور وضو و نماز کا طریقہ',
+                    hint: 'Clear Q&A · Wudu, Ghusl, Tayammum & Salah steps',
+                    hintUr: 'واضح سوال و جواب · وضو، غسل، تیمم اور نماز کا طریقہ',
+                    desc: 'Verify everyday Hanafi rulings on Purity, Salah, Sajdah Sahw, Travel, and Fasting, or review step-by-step illustrated guides and Fiqh terms.',
+                    descUr: 'طہارت، نماز، سجدہ سہو، سفر اور روزے کے مستند حنفی مسائل، تصویری رہنمائی اور فقہی اصطلاحات پڑھیں۔',
                     steps: [
-                        ['Open Hanafi Masaail from Home or search keywords like Wudu, Sajdah Sahw, or Musafir.', 'ہوم پیج سے حنفی مسائل کھولیں یا وضو، سجدہ سہو یا مسافر جیسے الفاظ تلاش کریں۔'],
-                        ['Switch seamlessly between English and Urdu (Jameel Noori Nastaleeq) from the top bar.', 'اوپر بار سے کسی بھی وقت انگریزی اور اردو (جمیل نوری نستعلیق) میں تبدیل کریں۔']
+                        ['Open Masaail from Home or search keywords like Wudu, Sajdah Sahw, or Musafir.', 'ہوم سے مسائل کھولیں یا وضو، سجدہ سہو یا مسافر تلاش کریں۔'],
+                        ['Open Fiqh Reference inside Masaail to review Types of Rulings and Fiqh Terms.', 'احکام کے درجات اور فقہی اصطلاحات کے لیے مسائل کے اندر فقہی حوالہ جات کھولیں۔']
                     ],
                     actions: [
-                        { label: 'Open Hanafi Masaail', labelUr: 'حنفی مسائل کھولیں', act: 'open-masaail' }
+                        { label: 'Open Masaail', labelUr: 'مسائل کھولیں', act: 'open-masaail' }
+                    ]
+                }
+            ]
+        },
+        {
+            id: 'bayanaat',
+            icon: 'play_circle',
+            art: 'icons/help_hero_sanctuary.webp',
+            title: 'Bayanaat',
+            titleUr: 'بیانات',
+            sub: 'Peer Talha Qasmi DB · Videos · Shorts · Live · Series',
+            subUr: 'پیر طلحہ قاسمی دامت برکاتہم · ویڈیوز · کلپس · لائیو',
+            desc: 'Watch official Bayanaat, Short Clips, Live Majalis, and Series from Hazrat Shaykh Peer Talha Qasmi DB directly inside Al-Ehsan.',
+            descUr: 'حضرت پیر طلحہ قاسمی دامت برکاتہم کے بیانات، مختصر کلپس، لائیو مجالس اور سلسلے براہِ راست الاحسان میں دیکھیں۔',
+            guides: [
+                {
+                    id: 'bayanaat-guide',
+                    icon: 'play_circle',
+                    title: 'Bayanaat, Short Clips & Live Majalis',
+                    titleUr: 'بیانات، مختصر کلپس اور لائیو مجالس',
+                    hint: 'Videos · Shorts · Live · Series · Sleep Timer · Mini-Player',
+                    hintUr: 'بیانات · مختصر کلپس · لائیو · سلسلے · سلیپ ٹائمر',
+                    desc: 'Browse official talks, Short Clips, Live Majalis, and Series with Sleep Timer, Play Next, Saved list, and Minimize player.',
+                    descUr: 'الاحسان کے اندر براہِ راست بیانات، مختصر کلپس، لائیو مجالس اور سلسلے دیکھیں، مع سلیپ ٹائمر، محفوظ فہرست اور منی پلیئر۔',
+                    steps: [
+                        ['Open Bayanaat from Home and switch tabs between Home, Videos, Shorts, Live, Series, and Saved.', 'ہوم سے بیانات کھولیں اور بیانات، مختصر کلپس، لائیو، سلسلے اور محفوظ فہرست دیکھیں۔'],
+                        ['While watching, tap Sleep Timer to stop automatically, Minimize to browse while listening, or Open on YouTube anytime.', 'دیکھتے وقت خودکار بند کرنے کے لیے سلیپ ٹائمر لگائیں، یا منی پلیئر میں چلاتے رہیں۔']
+                    ],
+                    actions: [
+                        { label: 'Open Bayanaat', labelUr: 'بیانات کھولیں', act: 'open-bayanaat' }
+                    ]
+                }
+            ]
+        },
+        {
+            id: 'hundi_announcements',
+            icon: 'volunteer_activism',
+            art: 'icons/help_hero_sanctuary.webp',
+            title: 'Announcements & Digital Hundi',
+            titleUr: 'اعلانات اور ڈیجیٹل ہنڈی',
+            sub: 'Rahmat Group · 7-Day Notices · Daily Sadaqa · Receipts',
+            subUr: 'رحمت گروپ · 7 روزہ اعلانات · روزانہ صدقہ · رسیدیں',
+            desc: 'Stay updated with 7-day Rahmat Group notices, set aside daily Sadaqa in Digital Hundi, and keep every Digital Receipt in your Inbox.',
+            descUr: 'رحمت گروپ کے تازہ 7 روزہ اعلانات دیکھیں، ڈیجیٹل ہنڈی میں روزانہ صدقہ جمع کریں اور تمام رسیدیں ان باکس میں محفوظ رکھیں۔',
+            sandbox: 'community-jump',
+            guides: [
+                {
+                    id: 'announcements-guide',
+                    icon: 'campaign',
+                    title: 'Rahmat Group Announcements (7-Day)',
+                    titleUr: 'رحمت گروپ اعلانات (7 دن)',
+                    hint: 'Majlis, Khankah & Safar updates · Direct Pay button',
+                    hintUr: 'مجالس، خانقاہ اور سفر کے اعلانات · براہِ راست تعاون',
+                    desc: 'Receive Rahmat Group Majlis, Khankah, Madrasa, and Safar notices in one place. Old notices automatically clear after 7 days so only fresh updates stay visible.',
+                    descUr: 'رحمت گروپ کے مجالس، خانقاہ، مدرسہ اور اسفار کے اعلانات ایک جگہ دیکھیں۔ پرانے اعلانات 7 دن بعد خود بخود ہٹ جاتے ہیں۔',
+                    steps: [
+                        ['Filter notices by Majlis & Events, Khankah & Madrasa, or Safar & Notice, or share any notice on WhatsApp.', 'مجالس، خانقاہ و مدرسہ یا سفر کے مطابق اعلانات دیکھیں یا واٹس ایپ پر شیئر کریں۔'],
+                        ['When a Khankah or Madrasa notice includes a Contribute bar, enter your amount (INR, USD, or SAR) and tap Pay Now to receive an instant Digital Receipt.', 'جس اعلان میں تعاون کا بٹن ہو وہاں رقم (INR، USD یا SAR) درج کر کے فوری ادائیگی کریں اور ڈیجیٹل رسید حاصل کریں۔']
+                    ],
+                    actions: [
+                        { label: 'Open Announcements', labelUr: 'اعلانات کھولیں', act: 'open-announcements' }
+                    ]
+                },
+                {
+                    id: 'hundi-inbox-guide',
+                    icon: 'volunteer_activism',
+                    title: 'Digital Hundi & Messages / Receipts Inbox',
+                    titleUr: 'ڈیجیٹل ہنڈی اور پیغامات و رسیدیں',
+                    hint: '9 Sadaqa occasions · INR / USD / SAR · Instant receipts',
+                    hintUr: 'صدقہ کے 9 مواقع · INR / USD / SAR · فوری رسیدیں',
+                    desc: 'Set aside daily Sadaqa in your Digital Hundi for gratitude, travel, sickness, or daily habit. At the end of the month or anytime, tap Send to Rahmat Group.',
+                    descUr: 'شکرگزاری، سفر، بیماری یا روزانہ کی عادت کے لیے ڈیجیٹل ہنڈی میں صدقہ جمع کرتے جائیں اور مہینے کے آخر یا جب چاہیں رحمت گروپ کو بھیج دیں۔',
+                    steps: [
+                        ['Pick your currency (INR, USD, or SAR), Fund, and Occasion (from 9 occasions), enter an amount, and tap Add to Hundi. Enable Morning Sadaqa Reminder if desired.', 'کرنسی (INR، USD یا SAR)، مد اور موقع منتخب کریں، رقم لکھیں اور ہنڈی میں شامل کریں۔ چاہیں تو صبح کی یاد دہانی آن کریں۔'],
+                        ['Tap Send to Rahmat Group whenever ready. Every Digital Hundi transfer and Khankah contribution automatically saves a Digital Receipt to your Inbox (envelope icon in the top bar) to view, print/PDF, or email.', 'جب چاہیں "رحمت گروپ کو بھیجیں" پر ٹیپ کریں۔ ہر ادائیگی کی ڈیجیٹل رسید خود بخود آپ کے ان باکس (اوپر لفافے کے نشان) میں محفوظ ہو جاتی ہے جسے آپ دیکھ، پرنٹ یا ای میل کر سکتے ہیں۔']
+                    ],
+                    actions: [
+                        { label: 'Open Digital Hundi', labelUr: 'ڈیجیٹل ہنڈی کھولیں', act: 'open-hundi' },
+                        { label: 'Open Inbox', labelUr: 'ان باکس کھولیں', act: 'open-inbox' }
                     ]
                 }
             ]
@@ -350,47 +479,66 @@
             id: 'settings',
             icon: 'tune',
             art: 'icons/help_hifz_study.webp',
-            title: 'Themes, Large Text, Wudu Reminder & Backup',
-            titleUr: 'تھیمز، بڑی تحریر، وضو کی یاد دہانی اور بیک اپ',
-            sub: 'Golden Glint · Dark Luxury · Classic Light · Large Text',
-            subUr: 'سنہری جھلک · شاہی تاریک · کلاسک روشن · بڑی تحریر',
-            desc: 'Tailor Al-Ehsan to your eyes and habits with 3 calm themes, Large Text, optional Wudu Reminder, and private backup.',
-            descUr: 'اپنی آنکھوں کے آرام کے لیے 3 دلکش تھیمز، بڑی تحریر، اختیاری وضو کی یاد دہانی اور پرائیویٹ بیک اپ سیٹ کریں۔',
+            title: 'Settings, Privacy & Access',
+            titleUr: 'ترتیبات، پرائیویسی اور رسائی',
+            sub: 'Themes · Large Text · PIN Lock · Backup · Mashaikh',
+            subUr: 'تھیمز · بڑی تحریر · پن لاک · بیک اپ · مشائخ رسائی',
+            desc: 'Customize themes, language, text size, reminders, Wudu Reminder, PIN Lock, Offline Files, Backup, and Mashaikh Access.',
+            descUr: 'تھیم، زبان، بڑی تحریر، یاد دہانیاں، وضو کی یاد دہانی، پن لاک، آف لائن مواد، بیک اپ اور مشائخ رسائی اپنی ضرورت کے مطابق سیٹ کریں۔',
             sandbox: 'theme-senior-demo',
             guides: [
                 {
-                    id: 'themes-senior',
+                    id: 'themes-large-text',
                     icon: 'contrast',
-                    title: '3 Themes & Large Text',
-                    titleUr: '3 معیاری تھیمز اور بڑی تحریر',
-                    hint: 'Golden Glint, Dark Luxury & Classic Light',
-                    hintUr: 'سنہری جھلک، شاہی تاریک اور کلاسک روشن',
-                    desc: 'Read comfortably day or night, and turn on Large Text for bigger fonts and buttons across the entire app.',
-                    descUr: 'دن یا رات آرام دہ مطالعہ کریں، اور بڑی تحریر آن کر کے پوری ایپ میں تحریر اور بٹن بڑے کریں۔',
+                    title: 'Themes, Language & Large Text',
+                    titleUr: 'تھیمز، زبان اور بڑی تحریر',
+                    hint: 'Golden Glint · Dark Luxury · Classic Light · Large Text',
+                    hintUr: 'سنہری جھلک · شاہی تاریک · کلاسک روشن · بڑی تحریر',
+                    desc: 'Open Settings to switch language (EN / اردو), choose from 3 calm themes, turn on Large Text, set your city and Asr school, or toggle daily reminders.',
+                    descUr: 'ترتیبات میں زبان (انگریزی / اردو)، 3 پُرسکون تھیمز، بڑی تحریر، شہر، عصر کا مسلک اور روزانہ یاد دہانیاں سیٹ کریں۔',
                     steps: [
-                        ['Open Settings or use Try It above to switch between Golden Glint, Dark Luxury, and Classic Light.', 'ترتیبات یا اوپر موجود ڈیمو سے سنہری جھلک، شاہی تاریک یا کلاسک روشن تھیم منتخب کریں۔'],
-                        ['Turn on Large Text for bigger text and buttons across every screen.', 'پوری ایپ میں بڑی تحریر اور بڑے بٹنوں کے لیے بڑی تحریر آن کریں۔']
+                        ['Use Try It above or open Settings to switch between Golden Glint, Dark Luxury, and Classic Light.', 'اوپر موجود ڈیمو یا ترتیبات سے سنہری جھلک، شاہی تاریک یا کلاسک روشن تھیم چنیں۔'],
+                        ['Turn on Large Text for bigger fonts and buttons across every screen, and visit Profile to set your name and daily reading goal.', 'پوری ایپ میں بڑی تحریر اور بٹنوں کے لیے بڑی تحریر آن کریں، اور پروفائل میں اپنا نام و روزانہ تلاوت کا ہدف سیٹ کریں۔']
                     ],
                     actions: [
-                        { label: 'Open Settings', labelUr: 'ترتیبات کھولیں', act: 'open-settings' }
+                        { label: 'Open Settings', labelUr: 'ترتیبات کھولیں', act: 'open-settings' },
+                        { label: 'Open Profile', labelUr: 'پروفائل کھولیں', act: 'open-profile' }
                     ]
                 },
                 {
-                    id: 'wudu-backup',
+                    id: 'privacy-backup-offline',
                     icon: 'shield',
-                    title: 'Wudu Reminder & Backup',
-                    titleUr: 'وضو کی یاد دہانی اور بیک اپ',
-                    hint: 'Wudu Reminder is OFF by default · Save or restore backup anytime',
-                    hintUr: 'وضو کی یاد دہانی پہلے سے بند ہے · کسی بھی وقت بیک اپ محفوظ کریں',
-                    desc: 'Enable a gentle Wudu reminder before opening the Mushaf if desired, and save a private backup file before changing devices.',
-                    descUr: 'اگر آپ چاہیں تو مصحف کھولنے سے پہلے وضو کی یاد دہانی آن کریں، اور فون بدلتے وقت بیک اپ فائل محفوظ کریں۔',
+                    title: 'Wudu Reminder, PIN Lock, Offline Files & Backup',
+                    titleUr: 'وضو کی یاد دہانی، پن لاک، آف لائن مواد اور بیک اپ',
+                    hint: 'Found inside Settings › Advanced Settings',
+                    hintUr: 'ترتیبات ← مزید ترتیبات میں دستیاب',
+                    desc: 'Keep your spiritual logs private with a 4-digit PIN Lock, turn on an optional Wudu Reminder, manage offline downloads, and save backups before switching phones.',
+                    descUr: '4 ہندسوں کے پن لاک سے اپنی رپورٹ محفوظ رکھیں، اختیاری وضو کی یاد دہانی آن کریں، آف لائن مواد ڈاؤن لوڈ کریں اور بیک اپ محفوظ رکھیں۔',
                     steps: [
-                        ['In Settings, turn on Wudu Reminder if you want a gentle purity check before opening Qur\'an pages.', 'اگر آپ قرآن کھولنے سے پہلے وضو کی یاد دہانی چاہتے ہیں تو ترتیبات سے اسے آن کریں۔'],
-                        ['Tap Save Backup to keep a copy of your Bookmarks, Qaza-e-Umri counts, Tasbeeh totals, and settings.', 'اپنے بک مارکس، قضائے عمری، تسبیح اور ترتیبات محفوظ کرنے کے لیے بیک اپ محفوظ کریں پر ٹیپ کریں۔']
+                        ['Open Settings › Advanced Settings to enable Wudu Reminder (OFF by default), set a 4-digit PIN Lock for My Report & Qaza, or adjust Arabic Font, Boldness, and Tajweed.', 'ترتیبات ← مزید ترتیبات کھول کر وضو کی یاد دہانی، میری رپورٹ و قضا کے لیے پن لاک، یا عربی خط اور تجوید رنگ سیٹ کریں۔'],
+                        ['In Advanced Settings, tap Save Backup / Restore Backup to move your bookmarks, Qaza, and settings to a new phone, or open Offline Files to download content for offline use.', 'مزید ترتیبات میں بیک اپ محفوظ/بحال کریں، یا آف لائن استعمال کے لیے آف لائن مواد ڈاؤن لوڈ کریں۔']
                     ],
                     actions: [
-                        { label: 'Save Backup', labelUr: 'بیک اپ محفوظ کریں', act: 'export-backup' },
-                        { label: 'Open Settings', labelUr: 'ترتیبات کھولیں', act: 'open-settings' }
+                        { label: 'Advanced Settings', labelUr: 'مزید ترتیبات', act: 'open-settings-advanced' },
+                        { label: 'Offline Files', labelUr: 'آف لائن مواد', act: 'open-offline' },
+                        { label: 'Save Backup', labelUr: 'بیک اپ محفوظ کریں', act: 'export-backup' }
+                    ]
+                },
+                {
+                    id: 'mashaikh-access',
+                    icon: 'lock',
+                    title: 'Mashaikh Access & Advanced Wazaif',
+                    titleUr: 'مشائخ رسائی اور خصوصی وظائف',
+                    hint: 'Dua-e-Saifi · Khatm-e-Jami Khwajagan · Admin Tools',
+                    hintUr: 'دعائے سیفی · ختمِ جامع خواجگان · انتظامی سہولیات',
+                    desc: 'Advanced Wazaif (Dua-e-Saifi and Khatm-e-Jami Khwajagan) require Ijazat and stay hidden from general users by default so everyone practices safely.',
+                    descUr: 'خصوصی وظائف (دعائے سیفی اور ختمِ جامع خواجگان) اجازت کے ساتھ پڑھے جاتے ہیں، اس لیے عام صارفین کے لیے پہلے سے پوشیدہ رہتے ہیں۔',
+                    steps: [
+                        ['Mashaikh and authorized persons can unlock them in Settings › Advanced Settings › Mashaikh Access (or by tapping the version number 5 times in About).', 'مشائخ اور مجاز حضرات انہیں ترتیبات ← مزید ترتیبات ← مشائخ رسائی (یا تعارف میں ورژن نمبر پر 5 مرتبہ ٹیپ کر کے) کھول سکتے ہیں۔'],
+                        ['Mashaikh Access also unlocks posting 7-day Rahmat Group Announcements and viewing Contribution Records.', 'مشائخ رسائی سے 7 دن کے رحمت گروپ اعلانات پوسٹ کرنے اور مالیاتی ریکارڈ دیکھنے کی سہولت بھی کھل جاتی ہے۔']
+                    ],
+                    actions: [
+                        { label: 'Mashaikh Access', labelUr: 'مشائخ رسائی', act: 'open-mashaikh' }
                     ]
                 }
             ]
@@ -400,76 +548,91 @@
     const TOUR_STEPS = Object.freeze([
         {
             art: 'icons/help_hero_sanctuary.webp',
-            kicker: 'Step 1 of 5 · Welcome',
-            kickerUr: 'مرحلہ 1 از 5 · خوش آمدید',
+            kicker: 'Step 1 of 6 · Welcome',
+            kickerUr: 'مرحلہ 1 از 6 · خوش آمدید',
             title: 'Welcome to Al-Ehsan',
             titleUr: 'الاحسان میں خوش آمدید',
-            text: 'A calm, ad-free, offline app for everyday worship and study. Prayer times, Qur\'an, Ma\'mulat, Zikr, Duas, Masaail, Bayanaat, and Digital Hundi are all on your Home screen.',
-            textUr: 'روزمرہ عبادت اور دینی مطالعہ کے لیے ایک پُرسکون، اشتہارات سے پاک اور آف لائن ایپ۔ اوقاتِ نماز، قرآن، معمولات، ذکر، دعائیں، مسائل، بیانات اور ڈیجیٹل ہنڈی سب ہوم اسکرین پر موجود ہیں۔',
+            text: 'A calm, ad-free app for daily worship and study. Live prayer times, today\'s English and Bangalore Islamic dates, and all 9 sections sit cleanly on Home.',
+            textUr: 'روزمرہ عبادت اور دینی مطالعہ کے لیے ایک پُرسکون، اشتہارات سے پاک ایپ۔ اوقاتِ نماز، آج کی انگریزی و بنگلور اسلامی تاریخ اور تمام 9 حصے ہوم اسکرین پر موجود ہیں۔',
             bullets: [
-                ['Authentic IndoPak Hanafi script & Jameel Noori Nastaleeq Urdu', 'مستند انڈوپاک حنفی رسم الخط اور جمیل نوری نستعلیق اردو'],
-                ['3 themes: Golden Glint, Dark Luxury & Classic Light', '3 تھیمز: سنہری جھلک، شاہی تاریک اور کلاسک روشن'],
-                ['Instant EN / اردو toggle & Large Text for comfortable reading', 'فوری انگریزی / اردو تبدیلی اور آرام دہ مطالعہ کے لیے بڑی تحریر']
+                ['Clear IndoPak Hanafi script & Jameel Noori Nastaleeq Urdu', 'واضح انڈوپاک حنفی رسم الخط اور جمیل نوری نستعلیق اردو'],
+                ['3 themes (Golden Glint, Dark Luxury, Classic Light) & Large Text', '3 تھیمز (سنہری جھلک، شاہی تاریک، کلاسک روشن) اور بڑی تحریر'],
+                ['Click the Al-Ehsan logo on desktop to show or hide the side menu', 'ڈیسک ٹاپ پر سائیڈ مینو کھولنے یا چھپانے کے لیے الاحسان لوگو پر کلک کریں']
+            ],
+            action: { label: 'Go to Home', labelUr: 'ہوم پر جائیں', act: 'open-home' }
+        },
+        {
+            art: 'icons/help_reading_modes.webp',
+            kicker: 'Step 2 of 6 · Qur\'an & Qaida',
+            kickerUr: 'مرحلہ 2 از 6 · قرآن اور قاعدہ',
+            title: '15-Line Mushaf, Normal View, Tafsir & Qaida',
+            titleUr: '15 سطری مصحف، نارمل تلاوت، تفسیر اور قاعدہ',
+            text: 'Recite in 15-Line IndoPak Mushaf, Normal view (with two-finger pinch to zoom), or Word by Word with 80+ Qaris, Urdu audio, offline Tafsir, and Noorani Qaida.',
+            textUr: '15 سطری مصحف، نارمل انداز (زوم کی سہولت) یا لفظ بلفظ تلاوت کریں، مع 80+ قراء، اردو آڈیو، آف لائن تفسیر اور نورانی قاعدہ۔',
+            bullets: [
+                ['Normal view: Arabic Only or With Translation + pinch to zoom', 'نارمل انداز: صرف عربی یا مع ترجمہ + دو انگلیوں سے زوم'],
+                ['15-Line Mushaf: classic 610-page Hifz layout', '15 سطری مصحف: مستند 610 صفحات کا حفاظ نسخہ'],
+                ['Word by Word audio, offline Tafsir & 29-lesson Hardoi Noorani Qaida', 'لفظ بلفظ آڈیو، آف لائن تفسیر اور 29 اسباق والا ہردوئی نورانی قاعدہ']
             ],
             action: { label: 'Open 15-Line Mushaf', labelUr: '15 سطری مصحف کھولیں', act: 'open-mushaf' }
         },
         {
-            art: 'icons/help_reading_modes.webp',
-            kicker: 'Step 2 of 5 · Qur\'an & Learning',
-            kickerUr: 'مرحلہ 2 از 5 · قرآن اور تعلیم',
-            title: '15-Line Mushaf, Normal Reading, Tafsir & Qaidah',
-            titleUr: '15 سطری مصحف، عام تلاوت، تفسیر اور قاعدہ',
-            text: 'Recite from the 15-Line IndoPak Mushaf (one line per row, with 1-tap switch to Normal Mode for larger text), or read in Normal Mode with pinch-to-zoom, offline Tafsir, and Noorani Qaidah.',
-            textUr: 'مستند 15 سطری انڈوپاک مصحف (ہر قطار میں ایک سطر اور بڑے خط کے لیے 1 ٹیپ پر عام تلاوت موڈ) سے تلاوت کریں، یا عام تلاوت موڈ میں زوم، آف لائن تفسیر اور نورانی قاعدہ کے ساتھ پڑھیں۔',
+            art: 'icons/help_wazifa_worship.webp',
+            kicker: 'Step 3 of 6 · Muraqabah & Ma\'mulat',
+            kickerUr: 'مرحلہ 3 از 6 · مراقبہ اور معمولات',
+            title: 'Muraqabah with Authentic Audio & My Report',
+            titleUr: 'اصل آواز کے ساتھ مراقبہ اور میری رپورٹ',
+            text: 'Sit for Muraqabah with authentic voice guidance from Hazrat Shaykh Sayyed Muhammad Talha Qasmi DB, visual Sabaq & Ashghaal guides, and your private My Report.',
+            textUr: 'حضرت شیخ سید محمد طلحہ قاسمی دامت برکاتہم کی اصل آواز میں رہنمائی، سبق و اشغال گائیڈ اور نجی میری رپورٹ کے ساتھ مراقبہ کریں۔',
             bullets: [
-                ['Normal Mode: Arabic Only or With Translation + two-finger pinch to zoom', 'عام تلاوت: صرف عربی یا مع ترجمہ + دو انگلیوں سے زوم'],
-                ['15-Line IndoPak Mushaf: one line per row + 1-tap switch to Normal Mode', '15 سطری مصحف: ہر قطار میں ایک سطر اور 1 ٹیپ پر عام تلاوت موڈ'],
-                ['Word-by-Word, offline Tafsir & 29-lesson Hardoi Noorani Qaidah', 'لفظ بہ لفظ، آف لائن تفسیر اور 29 اسباق پر مشتمل ہردوئی نورانی قاعدہ']
+                ['Start plays Hazrat DB\'s guidance + "Allah, Allah, Allah"; ending plays "La Ilaha Illallah"', 'شروع میں حضرت کی رہنمائی و "اللہ، اللہ، اللہ" اور اختتام پر "لا الہ الا اللہ"'],
+                ['Single Sabaq or Multi-Sabaq timer, optional Sabaq #, and End & Save keeps elapsed time', 'ایک یا متعدد اسباق کا ٹائمر، اختیاری سبق نمبر، اور "ختم اور محفوظ" سے وقت محفوظ'],
+                ['Private My Report with 30-day progress & shareable summary for your Shaykh', '30 دن کے ریکارڈ اور شیخ کے لیے خلاصہ کے ساتھ نجی میری رپورٹ']
             ],
-            action: { label: 'Open Normal Reading', labelUr: 'عام تلاوت کھولیں', act: 'open-normal-reading' }
+            action: { label: 'Open Muraqabah', labelUr: 'مراقبہ کھولیں', act: 'open-muraqaba' }
         },
         {
             art: 'icons/help_wazifa_worship.webp',
-            kicker: 'Step 3 of 5 · Remembrance',
-            kickerUr: 'مرحلہ 3 از 5 · ذکر و معمولات',
-            title: 'Naqshbandi Ma\'mulat, Zikr & Smart Tasbeeh',
-            titleUr: 'نقشبندی معمولات، ذکر اور اسمارٹ تسبیح',
-            text: 'Stay consistent with your daily Naqshbandi Ma\'mulat, Morning & Evening Azkar, authentic Duroods, and a distraction-free Smart Tasbeeh counter.',
-            textUr: 'اپنے روزانہ نقشبندی معمولات، صبح و شام کے اذکار، درود شریف اور اسمارٹ تسبیح کے ساتھ تسلسل برقرار رکھیں۔',
+            kicker: 'Step 4 of 6 · Zikr, Duas & Masaail',
+            kickerUr: 'مرحلہ 4 از 6 · ذکر، دعائیں اور مسائل',
+            title: 'Smart Tasbeeh, Wazifa Studio, Duas & Masaail',
+            titleUr: 'سمارٹ تسبیح، وظیفہ اسٹوڈیو، دعائیں اور مسائل',
+            text: 'Count on Smart Tasbeeh, build custom personal Wazaif in Wazifa Studio, and browse Masnoon Duas and Hanafi Masaail completely offline.',
+            textUr: 'سمارٹ تسبیح پر ذکر گنیں، وظیفہ اسٹوڈیو میں ذاتی وظائف بنائیں، اور مسنون دعائیں و حنفی مسائل آف لائن پڑھیں۔',
             bullets: [
-                ['Structured daily Ma\'mulat & Masnoon Wazaif', 'ترتیب وار روزانہ معمولات اور مسنون وظائف'],
-                ['Tasbeeh-e-Fatimah (33-33-34) & custom dhikr targets', 'تسبیحِ فاطمہ (33-33-34) اور ذاتی ذکر اہداف'],
-                ['All counts saved privately on your device', 'تمام گنتی صرف آپ کے فون پر محفوظ']
+                ['Morning & Evening Azkar, Quranic Wazaif, 99 Names & Smart Tasbeeh', 'صبح و شام کے اذکار، قرآنی وظائف، 99 اسماء اور سمارٹ تسبیح'],
+                ['Wazifa Studio: 8 Ready Wazaif + custom step-by-step builder with audio & PDF', 'وظیفہ اسٹوڈیو: 8 تیار وظائف اور ذاتی وظیفہ بنانے کی سہولت'],
+                ['Masnoon Duas & illustrated Hanafi Masaail (Wudu, Ghusl, Salah)', 'مسنون دعائیں اور وضو، غسل و نماز کی تصویری حنفی رہنمائی']
             ],
-            action: { label: 'Open Ma\'mulat & Zikr', labelUr: 'معمولات و ذکر کھولیں', act: 'open-worship' }
+            action: { label: 'Open Zikr & Wazaif', labelUr: 'ذکر و وظائف کھولیں', act: 'open-zikr' }
         },
         {
-            art: 'icons/help_wazifa_worship.webp',
-            kicker: 'Step 4 of 5 · Daily Prayers',
-            kickerUr: 'مرحلہ 4 از 5 · اوقاتِ نماز و قبلہ',
-            title: 'Hanafi Salat, Qibla, In-Flight & Qaza-e-Umri',
-            titleUr: 'حنفی اوقاتِ نماز، قبلہ، پرواز اور قضائے عمری',
-            text: 'View accurate Hanafi prayer timings, align the live Qibla compass, calculate In-Flight Namaz times offline, and privately track Qaza-e-Umri prayers.',
-            textUr: 'درست حنفی اوقاتِ نماز، قبلہ کمپاس، دورانِ پرواز نماز اور نجی قضائے عمری ٹریکر سب ایک جگہ۔',
+            art: 'icons/help_hero_sanctuary.webp',
+            kicker: 'Step 5 of 6 · Bayanaat, Notices & Sadaqa',
+            kickerUr: 'مرحلہ 5 از 6 · بیانات، اعلانات اور صدقہ',
+            title: 'Bayanaat, Announcements & Digital Hundi',
+            titleUr: 'بیانات، اعلانات اور ڈیجیٹل ہنڈی',
+            text: 'Listen to Hazrat DB\'s Bayanaat & Short Clips, read 7-day Rahmat Group notices, add daily Sadaqa to Digital Hundi, and keep every receipt in your Inbox.',
+            textUr: 'حضرت دامت برکاتہم کے بیانات اور مختصر کلپس سنیں، رحمت گروپ کے 7 روزہ اعلانات دیکھیں، ڈیجیٹل ہنڈی میں روزانہ صدقہ جمع کریں اور ان باکس میں رسیدیں رکھیں۔',
             bullets: [
-                ['Offline city list & private location timings', 'آف لائن شہر فہرست اور مکمل پرائیویٹ لوکیشن حساب'],
-                ['In-Flight Namaz calculator for international air travel', 'فضائی سفر کے لیے دورانِ پرواز نماز کیلکولیٹر'],
-                ['Private on-device Qaza-e-Umri tracker', 'نجی قضائے عمری ریکارڈ']
+                ['Bayanaat: Videos, Short Clips, Live Majalis, Series & Sleep Timer', 'بیانات: ویڈیوز، مختصر کلپس، لائیو مجالس، سلسلے اور سلیپ ٹائمر'],
+                ['Announcements: 7-day fresh Rahmat Group notices + direct Khankah/Madrasa Pay', 'اعلانات: 7 دن کے تازہ رحمت گروپ اعلانات اور خانقاہ/مدرسہ تعاون'],
+                ['Digital Hundi: 9 Sadaqa occasions, INR/USD/SAR, Morning Reminder & Inbox Receipts', 'ڈیجیٹل ہنڈی: 9 مواقع، INR/USD/SAR، صبح کی یاد دہانی اور ان باکس رسیدیں']
             ],
-            action: { label: 'Open Salat & Qibla', labelUr: 'نماز اور قبلہ کھولیں', act: 'open-salat' }
+            action: { label: 'Open Digital Hundi', labelUr: 'ڈیجیٹل ہنڈی کھولیں', act: 'open-hundi' }
         },
         {
             art: 'icons/help_hifz_study.webp',
-            kicker: 'Step 5 of 5 · Knowledge & Privacy',
-            kickerUr: 'مرحلہ 5 از 5 · مسائل، دعائیں اور پرائیویسی',
-            title: 'Masnoon Duas, Hanafi Masaail & Privacy',
-            titleUr: 'مسنون دعائیں، حنفی مسائل اور پرائیویسی',
-            text: 'Search Masnoon Duas and Hanafi Masaail offline, save a backup of your progress anytime, or report an issue with a screenshot in one tap.',
-            textUr: 'مسنون دعائیں اور حنفی مسائل آف لائن تلاش کریں، بیک اپ محفوظ کریں یا ایک ٹیپ میں اسکرین شاٹ کے ساتھ غلطی بتائیں۔',
+            kicker: 'Step 6 of 6 · Salat & Privacy',
+            kickerUr: 'مرحلہ 6 از 6 · نماز اور پرائیویسی',
+            title: 'Salat, Qibla, In-Flight & Privacy Controls',
+            titleUr: 'نماز، قبلہ، پرواز اور پرائیویسی ترتیبات',
+            text: 'View Hanafi timings, Qibla compass, Masjid Near Me, Bangalore Islamic Calendar, In-Flight Namaz, and private Qaza-e-Umri, with full offline privacy.',
+            textUr: 'حنفی اوقاتِ نماز، قبلہ کمپاس، قریبی مساجد، بنگلور اسلامی کیلنڈر، دورانِ پرواز نماز اور نجی قضائے عمری مکمل پرائیویسی کے ساتھ استعمال کریں۔',
             bullets: [
-                ['Zero ads, zero trackers, works offline', 'کوئی اشتہار نہیں، کوئی ٹریکنگ نہیں، مکمل آف لائن'],
-                ['Optional Wudu Reminder (OFF by default) + Backup & Restore', 'اختیاری وضو کی یاد دہانی (پہلے سے بند) اور بیک اپ سہولت'],
-                ['Built-in Report Issue tool with screenshots', 'اسکرین شاٹ کے ساتھ فوری غلطی بتانے کی سہولت']
+                ['Zero ads, zero tracking; core study & worship tools work offline', 'کوئی اشتہار یا ٹریکنگ نہیں؛ بنیادی عبادت و مطالعہ آف لائن دستیاب'],
+                ['Settings › Advanced Settings: Wudu Reminder, PIN Lock, Backup & Mashaikh Access', 'ترتیبات ← مزید ترتیبات: وضو کی یاد دہانی، پن لاک، بیک اپ اور مشائخ رسائی'],
+                ['Built-in Report Issue button to share a marked screenshot anytime', 'کسی بھی غلطی کی اطلاع کے لیے اسکرین شاٹ کے ساتھ فوری رپورٹ سہولت']
             ],
             action: { label: 'Open Settings', labelUr: 'ترتیبات کھولیں', act: 'open-settings' }
         }
@@ -477,60 +640,67 @@
 
     const QUICK_FAQS = Object.freeze([
         {
-            q: 'Is the Wudu Reminder turned ON by default?',
-            qUr: 'کیا وضو کی یاد دہانی پہلے سے آن ہوتی ہے؟',
-            a: 'No. Wudu Reminder is OFF by default so you can read immediately without interruption. If you would like a gentle reminder before opening Mushaf pages, turn it ON anytime in Settings.',
-            aUr: 'نہیں، وضو کی یاد دہانی پہلے سے بند ہوتی ہے تاکہ تلاوت میں کوئی رکاوٹ نہ ہو۔ اگر آپ مصحف کھولنے سے پہلے یاد دہانی چاہتے ہیں تو ترتیبات سے اسے آن کر سکتے ہیں۔',
-            act: { label: 'Open Settings', labelUr: 'ترتیبات کھولیں', id: 'open-settings' }
+            q: 'How does Muraqabah voice guidance and End & Save work?',
+            qUr: 'مراقبہ میں آواز کی رہنمائی اور "ختم اور محفوظ" کیسے کام کرتا ہے؟',
+            a: 'When you press Start, Al-Ehsan plays Hazrat Shaykh Peer Talha Qasmi DB\'s authentic Muraqabah guidance followed by "Allah, Allah, Allah", and plays "La Ilaha Illallah, Illallah" when the timer ends. If you finish early, tap End & Save so the elapsed time is recorded in Today\'s Sessions instead of discarded.',
+            aUr: 'شروع دبانے پر حضرت پیر طلحہ قاسمی دامت برکاتہم کی اصل آواز میں مراقبہ کی رہنمائی اور "اللہ، اللہ، اللہ" چلتی ہے، اور اختتام پر "لا الہ الا اللہ، الا اللہ" کی آواز آتی ہے۔ وقت سے پہلے ختم کرنے پر "ختم اور محفوظ" دبائیں تاکہ گزرا ہوا وقت آج کے ریکارڈ میں محفوظ ہو جائے۔',
+            act: { label: 'Open Muraqabah', labelUr: 'مراقبہ کھولیں', id: 'open-muraqaba' }
         },
         {
-            q: 'How do I make the text larger?',
-            qUr: 'بڑی تحریر کیسے آن کروں؟',
-            a: 'Open Settings and turn on Large Text (or try it under the Themes & Large Text topic here). It makes text and buttons bigger across the entire app.',
-            aUr: 'ترتیبات کھول کر بڑی تحریر آن کریں۔ اس سے پوری ایپ میں تحریر اور بٹن بڑے اور آرام دہ ہو جاتے ہیں۔',
-            act: { label: 'Open Settings', labelUr: 'ترتیبات کھولیں', id: 'open-settings' }
+            q: 'How does Digital Hundi work and where do my receipts go?',
+            qUr: 'ڈیجیٹل ہنڈی کیسے کام کرتی ہے اور میری رسیدیں کہاں محفوظ ہوتی ہیں؟',
+            a: 'Add daily Sadaqa in INR, USD, or SAR across 9 occasions and let it total automatically. Whenever ready, tap Send to Rahmat Group. Every Digital Hundi transfer and Khankah/Madrasa announcement contribution automatically saves a Digital Receipt in your Inbox (envelope icon in the top bar), where you can view, print/PDF, or email it.',
+            aUr: '9 مواقع کے مطابق INR، USD یا SAR میں روزانہ صدقہ جمع کرتے جائیں۔ جب چاہیں "رحمت گروپ کو بھیجیں" پر ٹیپ کریں۔ ہر ادائیگی کی ڈیجیٹل رسید خود بخود آپ کے ان باکس (اوپر لفافے کے نشان) میں محفوظ ہو جاتی ہے جسے آپ دیکھ، پرنٹ یا ای میل کر سکتے ہیں۔',
+            act: { label: 'Open Digital Hundi', labelUr: 'ڈیجیٹل ہنڈی کھولیں', id: 'open-hundi' }
+        },
+        {
+            q: 'Why do Rahmat Group Announcements disappear after 7 days?',
+            qUr: 'رحمت گروپ کے اعلانات 7 دن بعد خود بخود کیوں ہٹ جاتے ہیں؟',
+            a: 'Announcements automatically expire after one week so outdated Majlis or Safar notices do not clutter your screen. Only fresh notices from the last 7 days remain visible.',
+            aUr: 'اعلانات ایک ہفتے بعد خود بخود ہٹ جاتے ہیں تاکہ پرانے مجالس یا سفر کے اعلانات اسکرین پر جمع نہ ہوں اور صرف تازہ اعلانات ہی نظر آئیں۔',
+            act: { label: 'Open Announcements', labelUr: 'اعلانات کھولیں', id: 'open-announcements' }
+        },
+        {
+            q: 'How is the Islamic date calculated, and can I adjust it?',
+            qUr: 'اسلامی تاریخ کیسے شمار ہوتی ہے، اور کیا میں اسے بدل سکتا ہوں؟',
+            a: 'By default, Al-Ehsan follows Bangalore (India) moon sighting (-1 day from Umm al-Qura) across the Top Bar, Home Prayer Bar, and Islamic Calendar. You can adjust it anytime by -1d, 0d, or +1d inside Salat › Islamic Calendar.',
+            aUr: 'الاحسان میں اوپر بار، ہوم اوقاتِ نماز اور اسلامی کیلنڈر بنگلور (بھارت) کی رؤیتِ ہلال کے مطابق سیٹ ہیں۔ آپ نماز ← اسلامی کیلنڈر میں جا کر کسی بھی وقت -1d، 0d یا +1d تبدیلی کر سکتے ہیں۔',
+            act: { label: 'Open Islamic Calendar', labelUr: 'اسلامی کیلنڈر کھولیں', id: 'open-calendar' }
+        },
+        {
+            q: 'How do I open or hide the side menu on desktop?',
+            qUr: 'ڈیسک ٹاپ پر سائیڈ مینو کیسے کھولیں یا چھپائیں؟',
+            a: 'To keep your screen clean, the side panel starts hidden on desktop (in both English and Urdu). Click the Al-Ehsan logo in the top bar anytime to open or hide it.',
+            aUr: 'صاف ستھرے منظر کے لیے ڈیسک ٹاپ پر سائیڈ پینل پہلے سے بند رہتا ہے۔ اسے کھولنے یا چھپانے کے لیے کسی بھی وقت اوپر الاحسان لوگو پر کلک کریں۔',
+            act: { label: 'Go to Home', labelUr: 'ہوم پر جائیں', id: 'open-home' }
+        },
+        {
+            q: 'Where are Dua-e-Saifi and Khatm-e-Jami Khwajagan?',
+            qUr: 'دعائے سیفی اور ختمِ جامع خواجگان کہاں ہیں؟',
+            a: 'Because these advanced Wazaif require Ijazat, they are hidden for general users by default. Mashaikh and authorized users can unlock them in Settings › Advanced Settings › Mashaikh Access.',
+            aUr: 'یہ خصوصی وظائف اجازت کے ساتھ پڑھے جاتے ہیں، اس لیے عام صارفین کے لیے پہلے سے پوشیدہ رہتے ہیں۔ مشائخ اور مجاز حضرات انہیں ترتیبات ← مزید ترتیبات ← مشائخ رسائی سے کھول سکتے ہیں۔',
+            act: { label: 'Mashaikh Access', labelUr: 'مشائخ رسائی', id: 'open-mashaikh' }
+        },
+        {
+            q: 'Where are Wudu Reminder, PIN Lock, and Backup & Restore?',
+            qUr: 'وضو کی یاد دہانی، پن لاک اور بیک اپ کہاں ملتے ہیں؟',
+            a: 'Open Settings › Advanced Settings. Wudu Reminder is OFF by default so you can read right away. From the same screen, you can set a 4-digit PIN Lock for My Report & Qaza-e-Umri, and tap Save Backup or Restore Backup when changing phones.',
+            aUr: 'ترتیبات ← مزید ترتیبات کھولیں۔ وضو کی یاد دہانی پہلے سے بند ہوتی ہے۔ اسی اسکرین سے آپ میری رپورٹ اور قضائے عمری کے لیے 4 ہندسوں کا پن لاک لگا سکتے ہیں اور نیا فون لیتے وقت بیک اپ محفوظ یا بحال کر سکتے ہیں۔',
+            act: { label: 'Advanced Settings', labelUr: 'مزید ترتیبات', id: 'open-settings-advanced' }
         },
         {
             q: 'Does Al-Ehsan work offline?',
             qUr: 'کیا الاحسان آف لائن کام کرتا ہے؟',
-            a: 'Yes. Qur\'an text, 15-Line Mushaf, Noorani Qaidah, Naqshbandi Ma\'mulat, Masnoon Duas, Hanafi Masaail, prayer times, Qibla, In-Flight Namaz, and all fonts are saved right in the app.',
-            aUr: 'جی ہاں۔ قرآن، 15 سطری مصحف، نورانی قاعدہ، معمولات، دعائیں، حنفی مسائل، اوقاتِ نماز، قبلہ اور فونٹس سب آف لائن موجود ہیں۔',
-            act: { label: 'Open 15-Line Mushaf', labelUr: '15 سطری مصحف کھولیں', id: 'open-mushaf' }
-        },
-        {
-            q: 'How does In-Flight Namaz work on an airplane without Wi-Fi?',
-            qUr: 'ہوائی جہاز میں بغیر انٹرنیٹ کے دورانِ پرواز نماز کیسے کام کرتی ہے؟',
-            a: 'In-Flight Namaz uses an offline airport list to calculate prayer times and Qibla direction right on your device. Choose your departure airport, arrival airport, and takeoff time to view timings in airplane mode.',
-            aUr: 'دورانِ پرواز نماز آف لائن ایئرپورٹ فہرست کے ذریعے آپ کے فون پر ہی اوقاتِ نماز اور قبلہ کا حساب لگاتی ہے۔ روانگی، آمد کے ایئرپورٹ اور وقت درج کریں اور ایئرپلین موڈ میں درست اوقات دیکھیں۔',
-            act: { label: 'Open In-Flight Namaz', labelUr: 'دورانِ پرواز نماز', id: 'open-inflight' }
-        },
-        {
-            q: 'Is my Qaza-e-Umri prayer record kept private?',
-            qUr: 'کیا میرا قضائے عمری ریکارڈ پرائیویٹ رہتا ہے؟',
-            a: 'Yes. Your Qaza-e-Umri counts, Tasbeeh totals, bookmarks, and notes stay strictly on your device and are never uploaded or shared.',
-            aUr: 'جی ہاں۔ آپ کی قضائے عمری، تسبیح اور بک مارکس صرف آپ کی ڈیوائس پر محفوظ رہتے ہیں اور کبھی کہیں اپ لوڈ نہیں ہوتے۔',
-            act: { label: 'Open Qaza-e-Umri', labelUr: 'قضائے عمری کھولیں', id: 'open-qaza' }
+            a: 'Yes. Qur\'an, 15-Line Mushaf, Tafsir, Noorani Qaida, Ma\'mulat, Muraqabah, Zikr, Duas, Masaail, prayer times, Qibla, and In-Flight Namaz work offline (open Offline Files to save everything on your device). Bayanaat videos and online transfers require internet.',
+            aUr: 'جی ہاں۔ قرآن، 15 سطری مصحف، تفسیر، نورانی قاعدہ، معمولات، مراقبہ، ذکر، دعائیں، مسائل، اوقاتِ نماز، قبلہ اور دورانِ پرواز نماز آف لائن کام کرتے ہیں۔ بیانات کی ویڈیوز اور آن لائن ادائیگی کے لیے انٹرنیٹ درکار ہوتا ہے۔',
+            act: { label: 'Offline Files', labelUr: 'آف لائن مواد', id: 'open-offline' }
         },
         {
             q: 'How do I report a typo or screen issue?',
             qUr: 'کسی لفظ، اعراب یا اسکرین کی غلطی کیسے بتاؤں؟',
-            a: 'Tap "Report Issue" here or in the menu. Al-Ehsan captures the current screen so you can mark the exact spot and send it straight to Jamia support.',
-            aUr: 'یہاں یا مینو میں "غلطی بتائیں" پر ٹیپ کریں۔ ایپ اسکرین شاٹ لے گی جس پر آپ نشان لگا کر جامعہ سپورٹ کو بھیج سکتے ہیں۔',
+            a: 'Tap Report Issue below or in the menu. Al-Ehsan captures the current screen so you can mark the exact spot and send it straight to Jamia support.',
+            aUr: 'نیچے یا مینو میں "غلطی بتائیں" پر ٹیپ کریں۔ ایپ اسکرین شاٹ لے گی جس پر آپ نشان لگا کر جامعہ سپورٹ کو بھیج سکتے ہیں۔',
             act: { label: 'Report Issue', labelUr: 'غلطی بتائیں', id: 'open-flag-reporter' }
-        },
-        {
-            q: 'How do I back up and restore my data when switching phones?',
-            qUr: 'نیا فون لیتے وقت اپنا ڈیٹا کیسے محفوظ اور بحال کروں؟',
-            a: 'Go to Settings and tap Save Backup, then store that file safely. On your new device, open Settings and tap Restore Backup to bring back all bookmarks, Qaza counts, Tasbeeh totals, and settings.',
-            aUr: 'ترتیبات میں جا کر بیک اپ محفوظ کریں پر ٹیپ کریں اور فائل محفوظ رکھیں۔ نئے فون پر بیک اپ بحال کریں سے تمام بک مارکس، قضائے عمری اور ترتیبات بحال ہو جائیں گی۔',
-            act: { label: 'Save Backup', labelUr: 'بیک اپ محفوظ کریں', id: 'export-backup' }
-        },
-        {
-            q: 'How does the Back button work?',
-            qUr: 'بیک بٹن کیسے کام کرتا ہے؟',
-            a: 'Pressing Back closes any open menu, popup, or search first, then returns to the previous screen before exiting the app.',
-            aUr: 'بیک بٹن دبانے سے پہلے کھلا ہوا مینو، پاپ اپ یا تلاش بند ہوتی ہے، پھر پچھلی اسکرین یا ہوم پیج کھلتا ہے۔',
-            act: { label: 'Go to Home', labelUr: 'ہوم پر جائیں', id: 'open-home' }
         }
     ]);
 
@@ -580,8 +750,8 @@
                         else navigateAE('quran-mushaf');
                         break;
                     case 'open-normal-reading': {
-                        const lastS = (global.AE && global.AE.state && global.AE.state.quran && global.AE.state.quran.lastSurah) || 1;
-                        navigateAE('quran-reader', { surah: lastS, ayah: 1, mode: 'normal' });
+                        const qst = (global.AE && global.AE.state && global.AE.state.quran) || {};
+                        navigateAE('quran-reader', { surah: qst.lastSurah || 1, ayah: qst.lastAyah || 1, mode: 'normal' });
                         break;
                     }
                     case 'open-quran':
@@ -593,18 +763,40 @@
                     case 'open-qaidah':
                         navigateAE('quran-qaida');
                         break;
+                    case 'open-mamulat':
                     case 'open-worship':
                         navigateAE('mamulat');
+                        break;
+                    case 'open-muraqaba':
+                        navigateAE('mamulat-muraqaba');
+                        break;
+                    case 'open-report':
+                        navigateAE('mamulat-report');
+                        break;
+                    case 'open-zikr':
+                        navigateAE('zikr');
                         break;
                     case 'open-tasbeeh':
                         if (global.AE && typeof global.AE.openTasbeeh === 'function') global.AE.openTasbeeh();
                         else navigateAE('zikr-tasbeeh');
                         break;
+                    case 'open-wazifa-studio':
+                        navigateAE('zikr-misc', { tab: 'builder' });
+                        break;
                     case 'open-salat':
                         navigateAE('salat');
                         break;
+                    case 'open-salat-timings':
+                        navigateAE('salat-timings');
+                        break;
                     case 'open-qibla':
                         navigateAE('salat-qibla');
+                        break;
+                    case 'open-masjid':
+                        navigateAE('salat-masjid');
+                        break;
+                    case 'open-calendar':
+                        navigateAE('salat-hijri');
                         break;
                     case 'open-inflight':
                         navigateAE('salat-inflight');
@@ -617,6 +809,18 @@
                         break;
                     case 'open-masaail':
                         navigateAE('masaail');
+                        break;
+                    case 'open-bayanaat':
+                        navigateAE('bayanaat');
+                        break;
+                    case 'open-announcements':
+                        navigateAE('announcements');
+                        break;
+                    case 'open-hundi':
+                        navigateAE('hundi');
+                        break;
+                    case 'open-inbox':
+                        navigateAE('inbox');
                         break;
                     case 'open-search':
                         if (global.AE && typeof global.AE.openSearch === 'function') global.AE.openSearch('');
@@ -641,9 +845,21 @@
                     case 'open-settings':
                         navigateAE('settings');
                         break;
+                    case 'open-settings-advanced':
+                        navigateAE('settings-advanced');
+                        break;
+                    case 'open-mashaikh':
+                        navigateAE('settings-advanced', { focus: 'mashaikh' });
+                        break;
+                    case 'open-offline':
+                        navigateAE('offline-manager');
+                        break;
+                    case 'open-profile':
+                        navigateAE('profile');
+                        break;
                     case 'export-backup':
                         if (global.AE && typeof global.AE.exportBackup === 'function') global.AE.exportBackup();
-                        else navigateAE('settings', { section: 'backup' });
+                        else navigateAE('settings-advanced');
                         break;
                     case 'open-flag-reporter':
                         if (global.AE_REPORTER && typeof global.AE_REPORTER.open === 'function') {
@@ -671,8 +887,8 @@
         }
     }
 
-    function toggleSandboxSenior() {
-        const next = !isSeniorMode();
+    function toggleSandboxLargeText() {
+        const next = !isLargeTextOn();
         if (global.AE && typeof global.AE.setSeniorMode === 'function') {
             try { global.AE.setSeniorMode(next); } catch (_) { /* ignore */ }
         } else {
@@ -684,19 +900,40 @@
     }
 
     function renderSandboxHtml(kind) {
-        if (kind === 'sanctuary-nav') {
+        if (kind === 'quick-jump') {
             const pills = [
                 { act: 'open-mushaf', ico: 'auto_stories', lbl: t('15-Line Mushaf', '15 سطری مصحف') },
-                { act: 'open-worship', ico: 'self_improvement', lbl: t('Ma\'mulat & Zikr', 'معمولات و ذکر') },
-                { act: 'open-salat', ico: 'mosque', lbl: t('Salat & Qibla', 'نماز و قبلہ') },
+                { act: 'open-muraqaba', ico: 'self_improvement', lbl: t('Muraqabah', 'مراقبہ') },
+                { act: 'open-zikr', ico: 'fingerprint', lbl: t('Zikr & Wazaif', 'ذکر و وظائف') },
+                { act: 'open-salat-timings', ico: 'mosque', lbl: t('Salat', 'نماز') },
                 { act: 'open-duas', ico: 'favorite', lbl: t('Masnoon Duas', 'مسنون دعائیں') },
-                { act: 'open-masaail', ico: 'gavel', lbl: t('Hanafi Masaail', 'حنفی مسائل') },
-                { act: 'open-qaidah', ico: 'school', lbl: t('Noorani Qaidah', 'نورانی قاعدہ') }
+                { act: 'open-masaail', ico: 'balance', lbl: t('Masaail', 'مسائل') },
+                { act: 'open-bayanaat', ico: 'play_circle', lbl: t('Bayanaat', 'بیانات') },
+                { act: 'open-announcements', ico: 'campaign', lbl: t('Announcements', 'اعلانات') },
+                { act: 'open-hundi', ico: 'volunteer_activism', lbl: t('Digital Hundi', 'ڈیجیٹل ہنڈی') },
+                { act: 'open-inbox', ico: 'mail', lbl: t('Inbox', 'ان باکس') }
             ];
             return `
                 <div class="aeh-sandbox">
                     <div class="aeh-sandbox-head">
                         <span class="aeh-sandbox-tag"><span class="material-symbols-rounded" style="font-size:16px;" aria-hidden="true">grid_view</span>${esc(t('Quick Jump', 'فوری رسائی'))}</span>
+                    </div>
+                    <div class="aeh-try-row">
+                        ${pills.map((p) => `<button type="button" class="aeh-try-btn" data-aeh-act="${esc(p.act)}"><span class="material-symbols-rounded" style="font-size:16px;" aria-hidden="true">${p.ico}</span><span>${esc(p.lbl)}</span></button>`).join('')}
+                    </div>
+                </div>`;
+        }
+
+        if (kind === 'community-jump') {
+            const pills = [
+                { act: 'open-announcements', ico: 'campaign', lbl: t('Announcements', 'اعلانات') },
+                { act: 'open-hundi', ico: 'volunteer_activism', lbl: t('Digital Hundi', 'ڈیجیٹل ہنڈی') },
+                { act: 'open-inbox', ico: 'mail', lbl: t('Messages & Receipts', 'پیغامات و رسیدیں') }
+            ];
+            return `
+                <div class="aeh-sandbox">
+                    <div class="aeh-sandbox-head">
+                        <span class="aeh-sandbox-tag"><span class="material-symbols-rounded" style="font-size:16px;" aria-hidden="true">volunteer_activism</span>${esc(t('Open Directly', 'براہِ راست کھولیں'))}</span>
                     </div>
                     <div class="aeh-try-row">
                         ${pills.map((p) => `<button type="button" class="aeh-try-btn" data-aeh-act="${esc(p.act)}"><span class="material-symbols-rounded" style="font-size:16px;" aria-hidden="true">${p.ico}</span><span>${esc(p.lbl)}</span></button>`).join('')}
@@ -710,7 +947,7 @@
             if (m === 'mushaf15') {
                 preview = `
                     <div class="aeh-demo-arabic" lang="ar" dir="rtl" style="border-bottom:1px solid var(--aeh-border); padding-bottom:4px;">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ ۝</div>
-                    <div class="aeh-demo-note">${esc(t('15-Line IndoPak Mushaf · One line per row · 1-tap switch to Normal Mode for larger text', '15 سطری انڈوپاک مصحف · ہر قطار میں ایک سطر · بڑے خط کے لیے 1 ٹیپ پر عام تلاوت موڈ'))}</div>`;
+                    <div class="aeh-demo-note">${esc(t('15-Line IndoPak Mushaf · Classic 610-page layout · Switch to Normal anytime for larger text.', '15 سطری انڈوپاک مصحف · مستند 610 صفحات · بڑے خط کے لیے کسی بھی وقت نارمل انداز کھولیں۔'))}</div>`;
             } else if (m === 'wbw') {
                 preview = `
                     <div class="aeh-wbw-demo-row">
@@ -719,11 +956,11 @@
                         <div class="aeh-wbw-demo-tile"><span class="aeh-wbw-demo-ar" lang="ar">الرَّحْمٰنِ</span><span class="aeh-wbw-demo-en">${esc(t('Most Gracious', 'بے حد مہربان'))}</span></div>
                         <div class="aeh-wbw-demo-tile"><span class="aeh-wbw-demo-ar" lang="ar">الرَّحِیْمِ</span><span class="aeh-wbw-demo-en">${esc(t('Most Merciful', 'نہایت رحم والا'))}</span></div>
                     </div>
-                    <div class="aeh-demo-note">${esc(t('Word-by-Word meanings offline · Pinch to zoom anytime.', 'لفظ بہ لفظ معانی آف لائن · دو انگلیوں سے زوم کی سہولت۔'))}</div>`;
+                    <div class="aeh-demo-note">${esc(t('Word by Word meanings offline · Tap any word to listen.', 'لفظ بلفظ معانی آف لائن · سننے کے لیے کسی بھی لفظ پر ٹیپ کریں۔'))}</div>`;
             } else {
                 preview = `
                     <div class="aeh-demo-arabic" lang="ar" dir="rtl" style="font-size:1.7rem;">لَاۤ إِلٰهَ إِلَّاۤ أَنْتَ سُبْحَانَكَ إِنِّيْ كُنْتُ مِنَ الظَّالِمِيْنَ ۝</div>
-                    <div class="aeh-demo-note">${esc(t('Normal Mode · Arabic Only or With Translation · Pinch to zoom or adjust size in Settings.', 'عام تلاوت موڈ · صرف عربی یا مع ترجمہ · دو انگلیوں سے زوم یا ترتیبات میں خط کا سائز بدلیں۔'))}</div>`;
+                    <div class="aeh-demo-note">${esc(t('Normal view · Arabic Only or With Translation · Pinch to zoom or adjust size in Advanced Settings.', 'نارمل انداز · صرف عربی یا مع ترجمہ · دو انگلیوں سے زوم کریں یا مزید ترتیبات میں خط کا سائز بدلیں۔'))}</div>`;
             }
             return `
                 <div class="aeh-sandbox">
@@ -731,9 +968,9 @@
                         <span class="aeh-sandbox-tag"><span class="material-symbols-rounded" style="font-size:16px;" aria-hidden="true">auto_stories</span>${esc(t('Try It · Reading Modes', 'آزمائیں · تلاوت کے انداز'))}</span>
                     </div>
                     <div class="aeh-seg-row" role="tablist" aria-label="${esc(t('Reading mode preview', 'تلاوت کے انداز'))}">
-                        <button type="button" class="aeh-seg-btn${m === 'normal' ? ' active' : ''}" data-aeh-demo-mode="normal">${esc(t('Normal', 'عام تلاوت'))}</button>
+                        <button type="button" class="aeh-seg-btn${m === 'normal' ? ' active' : ''}" data-aeh-demo-mode="normal">${esc(t('Normal', 'نارمل'))}</button>
                         <button type="button" class="aeh-seg-btn${m === 'mushaf15' ? ' active' : ''}" data-aeh-demo-mode="mushaf15">${esc(t('15-Line', '15 سطری'))}</button>
-                        <button type="button" class="aeh-seg-btn${m === 'wbw' ? ' active' : ''}" data-aeh-demo-mode="wbw">${esc(t('Word-by-Word', 'لفظ بہ لفظ'))}</button>
+                        <button type="button" class="aeh-seg-btn${m === 'wbw' ? ' active' : ''}" data-aeh-demo-mode="wbw">${esc(t('Word by Word', 'لفظ بلفظ'))}</button>
                     </div>
                     <div class="aeh-sandbox-stage">${preview}</div>
                 </div>`;
@@ -757,7 +994,7 @@
                                 <button type="button" class="aeh-mini-btn" data-aeh-demo-tasbeeh="next">${esc(t('Switch Zikr', 'ذکر بدلیں'))}</button>
                                 <button type="button" class="aeh-mini-btn" data-aeh-demo-tasbeeh="reset">${esc(t('Reset', 'ری سیٹ'))}</button>
                             </div>
-                            <div class="aeh-demo-note">${esc(t(`${ph.en} (${ph.target}x) · Cycles automatically through Tasbeeh-e-Fatimah (33-33-34).`, `${ph.ur} (${ph.target} مرتبہ) · تسبیحِ فاطمہ (33-33-34) خودکار اگلے ذکر پر منتقل ہوتی ہے۔`))}</div>
+                            <div class="aeh-demo-note">${esc(t(`${ph.en} (${ph.target}x) · Moves automatically through Tasbeeh-e-Fatimah (33-33-34).`, `${ph.ur} (${ph.target} مرتبہ) · تسبیحِ فاطمہ (33-33-34) خودکار اگلے ذکر پر منتقل ہوتی ہے۔`))}</div>
                         </div>
                     </div>
                 </div>`;
@@ -767,23 +1004,23 @@
             return `
                 <div class="aeh-sandbox">
                     <div class="aeh-sandbox-head">
-                        <span class="aeh-sandbox-tag"><span class="material-symbols-rounded" style="font-size:16px;" aria-hidden="true">mosque</span>${esc(t('Daily Prayer & Travel Steps', 'روزانہ نماز اور سفر کے مراحل'))}</span>
+                        <span class="aeh-sandbox-tag"><span class="material-symbols-rounded" style="font-size:16px;" aria-hidden="true">mosque</span>${esc(t('Daily Prayer & Travel Tools', 'نماز اور سفر کی سہولیات'))}</span>
                     </div>
                     <div class="aeh-flow-row">
                         <div class="aeh-flow-step">
                             <span class="aeh-step-num">1</span>
-                            <strong>${esc(t('Set Location', 'شہر یا مقام'))}</strong>
-                            <span>${esc(t('Offline Hanafi timings with Mithl-e-Thani Asr', 'آف لائن حنفی اوقات مع عصر مثلِ ثانی'))}</span>
+                            <strong>${esc(t('Prayer Times', 'اوقاتِ نماز'))}</strong>
+                            <span>${esc(t('Offline Hanafi timings & Makruh alerts', 'آف لائن حنفی اوقات اور مکروہ اوقات'))}</span>
                         </div>
                         <div class="aeh-flow-step">
                             <span class="aeh-step-num">2</span>
-                            <strong>${esc(t('Qibla & Flight', 'قبلہ و پرواز'))}</strong>
-                            <span>${esc(t('Live Qibla compass + In-Flight Namaz times', 'قبلہ کمپاس اور دورانِ پرواز نماز کے اوقات'))}</span>
+                            <strong>${esc(t('Qibla & Travel', 'قبلہ اور سفر'))}</strong>
+                            <span>${esc(t('Qibla compass, Masjids & In-Flight Namaz', 'قبلہ کمپاس، مساجد اور دورانِ پرواز نماز'))}</span>
                         </div>
                         <div class="aeh-flow-step">
                             <span class="aeh-step-num">3</span>
-                            <strong>${esc(t('Qaza Ledger', 'قضائے عمری'))}</strong>
-                            <span>${esc(t('Private Qaza-e-Umri tracker on your device', 'نجی قضائے عمری حساب'))}</span>
+                            <strong>${esc(t('Calendar & Qaza', 'کیلنڈر اور قضا'))}</strong>
+                            <span>${esc(t('Bangalore Islamic date & private Qaza tracker', 'بنگلور اسلامی تاریخ اور نجی قضا حساب'))}</span>
                         </div>
                     </div>
                 </div>`;
@@ -814,7 +1051,7 @@
 
         if (kind === 'theme-senior-demo') {
             const curTheme = getCurrentTheme();
-            const seniorOn = isSeniorMode();
+            const largeOn = isLargeTextOn();
             return `
                 <div class="aeh-sandbox">
                     <div class="aeh-sandbox-head">
@@ -831,8 +1068,8 @@
                                 <strong style="font-size:0.84rem; display:block;">${esc(t('Large Text', 'بڑی تحریر'))}</strong>
                                 <span style="font-size:0.74rem; color:var(--aeh-muted);">${esc(t('Bigger text & buttons across the app', 'پوری ایپ میں بڑی تحریر اور بڑے بٹن'))}</span>
                             </div>
-                            <button type="button" class="aeh-senior-pill${seniorOn ? ' active' : ''}" data-aeh-demo-senior="1" aria-pressed="${seniorOn}">
-                                ${esc(seniorOn ? t('ON', 'آن') : t('OFF', 'آف'))}
+                            <button type="button" class="aeh-senior-pill${largeOn ? ' active' : ''}" data-aeh-demo-senior="1" aria-pressed="${largeOn}">
+                                ${esc(largeOn ? t('ON', 'آن') : t('OFF', 'آف'))}
                             </button>
                         </div>
                     </div>
@@ -941,13 +1178,13 @@
         if (!catHits.length && !guideHits.length && !faqHits.length) {
             return `<div class="aeh-empty-search">
                 <span class="material-symbols-rounded" style="font-size:32px; color:var(--aeh-accent); display:block; margin-bottom:6px;" aria-hidden="true">search_off</span>
-                <div>${esc(t(`No help topics matched "${qRaw}". Try: mushaf, tasbeeh, qibla, wudu, large text, qaza, or backup.`, `"${qRaw}" کے لیے کوئی رہنمائی نہیں ملی۔ مصحف، تسبیح، قبلہ، وضو یا بیک اپ تلاش کریں۔`))}</div>
+                <div>${esc(t(`No help topics matched "${qRaw}". Try: muraqabah, hundi, bayanaat, announcements, mushaf, qibla, pin, or mashaikh.`, `"${qRaw}" کے لیے کوئی رہنمائی نہیں ملی۔ مراقبہ، ہنڈی، بیانات، اعلانات، مصحف یا قبلہ تلاش کریں۔`))}</div>
             </div>`;
         }
 
         let html = '';
         if (catHits.length) {
-            html += `<div class="aeh-sec-head"><h4 class="aeh-sec-title">${esc(t(`Matching Categories (${catHits.length})`, `متعلقہ موضوعات (${catHits.length})`))}</h4></div>
+            html += `<div class="aeh-sec-head"><h4 class="aeh-sec-title">${esc(t(`Matching Topics (${catHits.length})`, `متعلقہ موضوعات (${catHits.length})`))}</h4></div>
                 <div class="aeh-cat-grid">${catHits.map((c) => `
                     <button type="button" class="aeh-cat-card" data-aeh-cat="${esc(c.id)}">
                         <span class="aeh-cat-top">
@@ -1112,16 +1349,16 @@
                             <span class="material-symbols-rounded" style="font-size:19px;" aria-hidden="true">play_circle</span>
                             <span>${esc(t('App Tour', 'ایپ کا تعارف'))}</span>
                         </button>
-                        <button type="button" class="aeh-btn-sec" data-aeh-act="open-mushaf">
-                            <span class="material-symbols-rounded" style="font-size:18px;" aria-hidden="true">auto_stories</span>
-                            <span>${esc(t('Open 15-Line Mushaf', '15 سطری مصحف کھولیں'))}</span>
+                        <button type="button" class="aeh-btn-sec" data-aeh-act="open-muraqaba">
+                            <span class="material-symbols-rounded" style="font-size:18px;" aria-hidden="true">self_improvement</span>
+                            <span>${esc(t('Open Muraqabah', 'مراقبہ کھولیں'))}</span>
                         </button>
                     </div>
                 </div>
             </div>
             <div class="aeh-search-wrap">
                 <span class="material-symbols-rounded aeh-search-ico" aria-hidden="true">search</span>
-                <input type="search" id="aeh-search-input" class="aeh-search-input" value="${esc(state.query)}" placeholder="${esc(t('Search mushaf, tasbeeh, qibla...', 'مصحف، تسبیح، قبلہ تلاش کریں...'))}" aria-label="${esc(t('Search Help topics', 'مدد کے موضوعات تلاش کریں'))}">
+                <input type="search" id="aeh-search-input" class="aeh-search-input" value="${esc(state.query)}" placeholder="${esc(t('Search muraqabah, hundi, bayanaat, mushaf...', 'مراقبہ، ہنڈی، بیانات، مصحف تلاش کریں...'))}" aria-label="${esc(t('Search Help topics', 'مدد کے موضوعات تلاش کریں'))}">
                 <button type="button" id="aeh-search-clear" class="aeh-search-clear" data-aeh-clear-search="1" aria-label="${esc(t('Clear search', 'تلاش صاف کریں'))}"${state.query ? '' : ' hidden'}>
                     <span class="material-symbols-rounded" style="font-size:18px;" aria-hidden="true">close</span>
                 </button>
@@ -1387,7 +1624,7 @@
             }
 
             if (btn.hasAttribute('data-aeh-demo-senior')) {
-                toggleSandboxSenior();
+                toggleSandboxLargeText();
                 renderBody({ keepScroll: true });
                 return;
             }
@@ -1419,11 +1656,12 @@
                 if (isOpen()) return;
                 if (global.AE_REPORTER && typeof global.AE_REPORTER.isOpen === 'function' && global.AE_REPORTER.isOpen()) return;
                 if (global.AEWazifaStudio && typeof global.AEWazifaStudio.isOpen === 'function' && global.AEWazifaStudio.isOpen()) return;
-                const overlayIds = ['ae-wudu-modal', 'ae-sheet-overlay', 'ae-drawer-overlay', 'ae-brand-menu'];
+                const overlayIds = ['ae-splash-overlay', 'ae-wudu-modal', 'ae-sheet-overlay', 'ae-drawer-overlay', 'ae-brand-menu'];
                 for (let i = 0; i < overlayIds.length; i++) {
                     const ov = document.getElementById(overlayIds[i]);
                     if (ov && !ov.hidden) return;
                 }
+                if (document.querySelector('.ae-hundi-modal-overlay, .ae-ha-modal-overlay')) return;
                 e.preventDefault();
                 openHelp();
             }
