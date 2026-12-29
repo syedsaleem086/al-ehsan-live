@@ -84,6 +84,7 @@
         padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
         padding-left: calc(10px + env(safe-area-inset-left, 0px));
         box-sizing: border-box;
+        overscroll-behavior: none;
       }
       .def-backdrop[hidden] { display: none !important; }
       .def-modal {
@@ -105,6 +106,7 @@
         display: flex;
         flex-direction: column;
         overflow: hidden;
+        overscroll-behavior: contain;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         box-sizing: border-box;
       }
@@ -200,6 +202,7 @@
         flex: 1 1 auto;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
         padding: 12px 14px 16px;
         display: flex;
         flex-direction: column;
@@ -2352,7 +2355,11 @@
           global.AE.pushHistoryStep('reporter');
         }
         st.prevBodyOverflow = document.body.style.overflow || '';
-        document.body.style.overflow = 'hidden';
+        if (global.AE && typeof global.AE.lockBodyScroll === 'function') {
+          global.AE.lockBodyScroll('reporter');
+        } else {
+          document.body.style.overflow = 'hidden';
+        }
         renderModal(false);
 
         if (!st.trapHandler) {
@@ -2386,7 +2393,12 @@
       st.activePointerId = null;
       const bd = document.getElementById('def-backdrop');
       if (bd) bd.hidden = true;
-      document.body.style.overflow = st.prevBodyOverflow;
+      if (global.AE && typeof global.AE.unlockBodyScroll === 'function') {
+        global.AE.unlockBodyScroll('reporter');
+      } else {
+        document.body.style.overflow = st.prevBodyOverflow;
+      }
+      st.prevBodyOverflow = '';
       if (hadHist && !(opts && opts.silentHistory) && global.AE && typeof global.AE.popHistoryStep === 'function') {
         global.AE.popHistoryStep(1);
       }

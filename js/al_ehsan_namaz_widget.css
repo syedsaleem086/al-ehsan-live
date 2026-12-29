@@ -1,0 +1,909 @@
+/* ==========================================================================
+   Al-Ehsan Namaz Timing Widget - MyQuran-Style 2-Row Compact Luxury Sanctuary
+   Standalone Stylesheet | Auto-Synced to 3 Themes (golden-glint, dark-luxury,
+   classic-light) | Zero GPU Blur | Urdu Nastaleeq Safe | Zero Overflow 320-1440px
+   ========================================================================== */
+
+.aenw-root {
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+  container-type: inline-size;
+  container-name: aenw;
+}
+
+.aenw-root:empty {
+  margin: 0;
+}
+
+/* ==========================================================================
+   1. BASE CARD & 3-THEME PALETTE TOKENS
+   ========================================================================== */
+
+.aenw-card {
+  /* Default: golden-glint */
+  --aenw-bg: linear-gradient(155deg, #fdfaf3 0%, #faf3e4 54%, #f5edd9 100%);
+  --aenw-border: rgba(166, 120, 38, 0.34);
+  --aenw-inner-frame: rgba(166, 120, 38, 0.20);
+  --aenw-surface: rgba(112, 73, 4, 0.055);
+  --aenw-surface-hover: rgba(112, 73, 4, 0.11);
+  --aenw-ink: #1C2D26;
+  --aenw-muted: #6A5634;
+  --aenw-pin-ink: #7A5618;
+  --aenw-accent: #0C4A38;
+  --aenw-accent-ink: #F6DF9C;
+
+  --aenw-madhab-bg: rgba(112, 73, 4, 0.085);
+  --aenw-madhab-hover: rgba(112, 73, 4, 0.15);
+  --aenw-madhab-border: rgba(166, 120, 38, 0.30);
+  --aenw-madhab-ink: #704904;
+
+  --aenw-cd-bg: linear-gradient(135deg, #e5c67d 0%, #d4ac58 100%);
+  --aenw-cd-border: rgba(154, 112, 34, 0.42);
+  --aenw-cd-ink: #1C2D26;
+  --aenw-cd-shadow: 0 2px 6px rgba(102, 74, 24, 0.12);
+
+  --aenw-pill-bg: rgba(255, 253, 248, 0.90);
+  --aenw-pill-hover: #FFFFFF;
+  --aenw-pill-border: rgba(166, 120, 38, 0.24);
+  --aenw-pill-ink: #1C2D26;
+  --aenw-pill-name-ink: #4B3E28;
+
+  --aenw-now-bg: rgba(12, 74, 56, 0.075);
+  --aenw-now-border: rgba(12, 74, 56, 0.54);
+  --aenw-now-dot: #0C4A38;
+
+  --aenw-next-bg: linear-gradient(135deg, #105A45 0%, #0C4A38 56%, #08392B 100%);
+  --aenw-next-border: rgba(184, 146, 68, 0.58);
+  --aenw-next-ink: #F6DF9C;
+  --aenw-next-name-ink: #EFE0B0;
+  --aenw-next-shadow: 0 4px 12px rgba(12, 74, 56, 0.24);
+
+  --aenw-makruh-bg: rgba(180, 83, 9, 0.11);
+  --aenw-makruh-border: rgba(180, 83, 9, 0.38);
+  --aenw-makruh-ink: #7C2D12;
+
+  --aenw-filigree-opacity: 0.14;
+  --aenw-shadow: 0 8px 22px rgba(102, 74, 24, 0.10);
+
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 13px 16px 14px;
+  background: var(--aenw-bg);
+  border: 1px solid var(--aenw-border);
+  color: var(--aenw-ink);
+  box-shadow: var(--aenw-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.aenw-card *,
+.aenw-card *::before,
+.aenw-card *::after {
+  box-sizing: border-box;
+}
+
+/* Inner ornamental sanctuary hairline frame */
+.aenw-card::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
+  left: 4px;
+  inset: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--aenw-inner-frame);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 4-Corner Arabesque SVG Filigree (Zero GPU blur, crisp vector lines) */
+.aenw-arabesque {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  bottom: 5px;
+  left: 5px;
+  inset: 5px;
+  border-radius: 13px;
+  opacity: var(--aenw-filigree-opacity);
+  pointer-events: none;
+  z-index: 0;
+  background-repeat: no-repeat;
+  background-size: 38px 38px;
+  background-position: top left, top right, bottom left, bottom right;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%23B88B32' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 56V1H56'/%3E%3Cpath d='M1 38C15 36 28 24 38 1'/%3E%3Cpath d='M1 24C11 22 18 15 24 1'/%3E%3Cpath d='M8 8L18 4L14 14L4 18Z'/%3E%3Ccircle cx='14' cy='14' r='2'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%23B88B32' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(64 0) scale(-1 1)'%3E%3Cpath d='M1 56V1H56'/%3E%3Cpath d='M1 38C15 36 28 24 38 1'/%3E%3Cpath d='M1 24C11 22 18 15 24 1'/%3E%3Cpath d='M8 8L18 4L14 14L4 18Z'/%3E%3Ccircle cx='14' cy='14' r='2'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%23B88B32' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(0 64) scale(1 -1)'%3E%3Cpath d='M1 56V1H56'/%3E%3Cpath d='M1 38C15 36 28 24 38 1'/%3E%3Cpath d='M1 24C11 22 18 15 24 1'/%3E%3Cpath d='M8 8L18 4L14 14L4 18Z'/%3E%3Ccircle cx='14' cy='14' r='2'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%23B88B32' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(64 64) scale(-1 -1)'%3E%3Cpath d='M1 56V1H56'/%3E%3Cpath d='M1 38C15 36 28 24 38 1'/%3E%3Cpath d='M1 24C11 22 18 15 24 1'/%3E%3Cpath d='M8 8L18 4L14 14L4 18Z'/%3E%3Ccircle cx='14' cy='14' r='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.aenw-card > *:not(.aenw-arabesque) {
+  position: relative;
+  z-index: 1;
+}
+
+/* --- Theme 2: Dark Luxury (Obsidian Teal + Burnished Gold) --- */
+html[data-theme="dark-luxury"] .aenw-card,
+.aenw-card[data-aenw-theme="dark-luxury"] {
+  --aenw-bg: linear-gradient(150deg, #081416 0%, #0b191c 52%, #0d1d20 100%);
+  --aenw-border: rgba(229, 184, 99, 0.36);
+  --aenw-inner-frame: rgba(229, 184, 99, 0.14);
+  --aenw-surface: rgba(255, 255, 255, 0.06);
+  --aenw-surface-hover: rgba(255, 255, 255, 0.12);
+  --aenw-ink: #F5F2E8;
+  --aenw-muted: rgba(224, 228, 222, 0.78);
+  --aenw-pin-ink: #E5B863;
+  --aenw-accent: #E5B863;
+  --aenw-accent-ink: #081416;
+
+  --aenw-madhab-bg: rgba(229, 184, 99, 0.11);
+  --aenw-madhab-hover: rgba(229, 184, 99, 0.19);
+  --aenw-madhab-border: rgba(229, 184, 99, 0.30);
+  --aenw-madhab-ink: #E5B863;
+
+  --aenw-cd-bg: linear-gradient(135deg, #ebd08c 0%, #d9ad54 100%);
+  --aenw-cd-border: rgba(255, 242, 198, 0.46);
+  --aenw-cd-ink: #081416;
+  --aenw-cd-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+
+  --aenw-pill-bg: rgba(18, 36, 40, 0.82);
+  --aenw-pill-hover: rgba(26, 48, 53, 0.94);
+  --aenw-pill-border: rgba(229, 184, 99, 0.18);
+  --aenw-pill-ink: #E6ECEB;
+  --aenw-pill-name-ink: rgba(214, 224, 222, 0.86);
+
+  --aenw-now-bg: rgba(229, 184, 99, 0.09);
+  --aenw-now-border: rgba(229, 184, 99, 0.56);
+  --aenw-now-dot: #E5B863;
+
+  --aenw-next-bg: linear-gradient(135deg, #f0cc7a 0%, #e4bc64 52%, #d9a748 100%);
+  --aenw-next-border: rgba(255, 242, 200, 0.65);
+  --aenw-next-ink: #081416;
+  --aenw-next-name-ink: #122022;
+  --aenw-next-shadow: 0 4px 14px rgba(229, 184, 99, 0.28), inset 0 1px 0 rgba(255, 248, 222, 0.52);
+
+  --aenw-makruh-bg: rgba(180, 83, 9, 0.25);
+  --aenw-makruh-border: rgba(251, 191, 36, 0.52);
+  --aenw-makruh-ink: #FEF3C7;
+
+  --aenw-filigree-opacity: 0.16;
+  --aenw-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+}
+
+html[data-theme="dark-luxury"] .aenw-card .aenw-arabesque,
+.aenw-card[data-aenw-theme="dark-luxury"] .aenw-arabesque {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%23E5B863' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 56V1H56'/%3E%3Cpath d='M1 38C15 36 28 24 38 1'/%3E%3Cpath d='M1 24C11 22 18 15 24 1'/%3E%3Cpath d='M8 8L18 4L14 14L4 18Z'/%3E%3Ccircle cx='14' cy='14' r='2'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%23E5B863' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(64 0) scale(-1 1)'%3E%3Cpath d='M1 56V1H56'/%3E%3Cpath d='M1 38C15 36 28 24 38 1'/%3E%3Cpath d='M1 24C11 22 18 15 24 1'/%3E%3Cpath d='M8 8L18 4L14 14L4 18Z'/%3E%3Ccircle cx='14' cy='14' r='2'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%23E5B863' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(0 64) scale(1 -1)'%3E%3Cpath d='M1 56V1H56'/%3E%3Cpath d='M1 38C15 36 28 24 38 1'/%3E%3Cpath d='M1 24C11 22 18 15 24 1'/%3E%3Cpath d='M8 8L18 4L14 14L4 18Z'/%3E%3Ccircle cx='14' cy='14' r='2'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%23E5B863' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(64 64) scale(-1 -1)'%3E%3Cpath d='M1 56V1H56'/%3E%3Cpath d='M1 38C15 36 28 24 38 1'/%3E%3Cpath d='M1 24C11 22 18 15 24 1'/%3E%3Cpath d='M8 8L18 4L14 14L4 18Z'/%3E%3Ccircle cx='14' cy='14' r='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* --- Theme 3: Classic Light (Crisp Ivory + Deep Teal) --- */
+html[data-theme="classic-light"] .aenw-card,
+.aenw-card[data-aenw-theme="classic-light"] {
+  --aenw-bg: linear-gradient(155deg, #fbfbf7 0%, #f6f7f1 54%, #f1f2ea 100%);
+  --aenw-border: rgba(15, 82, 73, 0.22);
+  --aenw-inner-frame: rgba(15, 82, 73, 0.12);
+  --aenw-surface: rgba(15, 82, 73, 0.055);
+  --aenw-surface-hover: rgba(15, 82, 73, 0.10);
+  --aenw-ink: #0F2E29;
+  --aenw-muted: #44615B;
+  --aenw-pin-ink: #0F5249;
+  --aenw-accent: #0F5249;
+  --aenw-accent-ink: #FFFFFF;
+
+  --aenw-madhab-bg: rgba(15, 82, 73, 0.08);
+  --aenw-madhab-hover: rgba(15, 82, 73, 0.14);
+  --aenw-madhab-border: rgba(15, 82, 73, 0.24);
+  --aenw-madhab-ink: #0F5249;
+
+  --aenw-cd-bg: linear-gradient(135deg, #dcc88d 0%, #c8b06c 100%);
+  --aenw-cd-border: rgba(130, 114, 62, 0.38);
+  --aenw-cd-ink: #112B26;
+  --aenw-cd-shadow: 0 2px 6px rgba(15, 46, 41, 0.08);
+
+  --aenw-pill-bg: #FFFFFF;
+  --aenw-pill-hover: #F2F6F4;
+  --aenw-pill-border: rgba(15, 82, 73, 0.18);
+  --aenw-pill-ink: #0F2E29;
+  --aenw-pill-name-ink: #35534D;
+
+  --aenw-now-bg: rgba(15, 82, 73, 0.065);
+  --aenw-now-border: rgba(15, 82, 73, 0.52);
+  --aenw-now-dot: #0F5249;
+
+  --aenw-next-bg: linear-gradient(135deg, #14665B 0%, #0F5249 56%, #0B4039 100%);
+  --aenw-next-border: rgba(15, 82, 73, 0.85);
+  --aenw-next-ink: #FFFFFF;
+  --aenw-next-name-ink: rgba(236, 250, 247, 0.92);
+  --aenw-next-shadow: 0 4px 12px rgba(15, 82, 73, 0.22);
+
+  --aenw-makruh-bg: rgba(180, 83, 9, 0.11);
+  --aenw-makruh-border: rgba(180, 83, 9, 0.38);
+  --aenw-makruh-ink: #7C2D12;
+
+  --aenw-filigree-opacity: 0.11;
+  --aenw-shadow: 0 8px 22px rgba(15, 46, 41, 0.08);
+}
+
+html[data-theme="classic-light"] .aenw-card .aenw-arabesque,
+.aenw-card[data-aenw-theme="classic-light"] .aenw-arabesque {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%230F5249' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 56V1H56'/%3E%3Cpath d='M1 38C15 36 28 24 38 1'/%3E%3Cpath d='M1 24C11 22 18 15 24 1'/%3E%3Cpath d='M8 8L18 4L14 14L4 18Z'/%3E%3Ccircle cx='14' cy='14' r='2'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%230F5249' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(64 0) scale(-1 1)'%3E%3Cpath d='M1 56V1H56'/%3E%3Cpath d='M1 38C15 36 28 24 38 1'/%3E%3Cpath d='M1 24C11 22 18 15 24 1'/%3E%3Cpath d='M8 8L18 4L14 14L4 18Z'/%3E%3Ccircle cx='14' cy='14' r='2'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%230F5249' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(0 64) scale(1 -1)'%3E%3Cpath d='M1 56V1H56'/%3E%3Cpath d='M1 38C15 36 28 24 38 1'/%3E%3Cpath d='M1 24C11 22 18 15 24 1'/%3E%3Cpath d='M8 8L18 4L14 14L4 18Z'/%3E%3Ccircle cx='14' cy='14' r='2'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%230F5249' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(64 64) scale(-1 -1)'%3E%3Cpath d='M1 56V1H56'/%3E%3Cpath d='M1 38C15 36 28 24 38 1'/%3E%3Cpath d='M1 24C11 22 18 15 24 1'/%3E%3Cpath d='M8 8L18 4L14 14L4 18Z'/%3E%3Ccircle cx='14' cy='14' r='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ==========================================================================
+   2. ROW 1: METADATA BAR + LIVE COUNTDOWN PILL
+   ========================================================================== */
+
+.aenw-row1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.aenw-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.80rem;
+  line-height: 1.25;
+}
+
+.aenw-city-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 56px;
+  min-height: 34px;
+  max-width: 100%;
+  padding: 2px 4px 2px 0;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+  color: var(--aenw-ink);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+  flex: 0 1 auto;
+  touch-action: manipulation;
+  transition: color 0.15s ease;
+}
+
+.aenw-city-btn:hover,
+.aenw-city-btn:focus-visible {
+  color: var(--aenw-accent);
+}
+
+.aenw-pin-ico {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: var(--aenw-pin-ink);
+}
+
+.aenw-city-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.aenw-meta-dot {
+  color: var(--aenw-muted);
+  opacity: 0.58;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.aenw-hijri {
+  color: var(--aenw-muted);
+  font-size: inherit;
+  font-weight: 500;
+  flex-shrink: 0;
+  unicode-bidi: isolate;
+}
+
+.aenw-hijri-short {
+  display: none;
+}
+
+.aenw-qibla-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 34px;
+  padding: 2px 4px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: var(--aenw-muted);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 0.15s ease;
+}
+
+.aenw-qibla-btn:hover,
+.aenw-qibla-btn:focus-visible {
+  color: var(--aenw-accent);
+}
+
+.aenw-qibla-card {
+  opacity: 0.85;
+}
+
+.aenw-madhab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--aenw-madhab-border);
+  background: var(--aenw-madhab-bg);
+  color: var(--aenw-madhab-ink);
+  font-family: inherit;
+  font-size: 0.69rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.aenw-madhab-btn:hover,
+.aenw-madhab-btn:focus-visible {
+  background: var(--aenw-madhab-hover);
+  border-color: var(--aenw-accent);
+}
+
+.aenw-row1-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.aenw-cd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--aenw-cd-border);
+  background: var(--aenw-cd-bg);
+  color: var(--aenw-cd-ink);
+  box-shadow: var(--aenw-cd-shadow);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: filter 0.15s ease, transform 0.14s ease;
+}
+
+.aenw-cd-pill:hover,
+.aenw-cd-pill:focus-visible {
+  filter: brightness(1.04);
+}
+
+.aenw-cd-pill:active {
+  transform: scale(0.985);
+}
+
+.aenw-cd-in {
+  opacity: 0.84;
+  font-weight: 600;
+}
+
+.aenw-cd-val {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: isolate;
+}
+
+/* ==========================================================================
+   3. OPTIONAL MAKRUH CAUTION STRIP (VISIBLE ONLY DURING 3 MAKRUH WINDOWS)
+   ========================================================================== */
+
+.aenw-makruh-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 12px;
+  background: var(--aenw-makruh-bg);
+  border: 1px solid var(--aenw-makruh-border);
+  color: var(--aenw-makruh-ink);
+  font-size: 0.73rem;
+  font-weight: 600;
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.aenw-makruh-ico {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.aenw-makruh-txt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  min-width: 0;
+}
+
+.aenw-makruh-title {
+  font-weight: 700;
+}
+
+.aenw-makruh-note {
+  opacity: 0.9;
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   4. ROW 2: 5-COLUMN INTERACTIVE PRAYER STRIP
+   ========================================================================== */
+
+.aenw-prayer-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.aenw-p-cell {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 9px 10px;
+  border-radius: 999px;
+  background: var(--aenw-pill-bg);
+  border: 1px solid var(--aenw-pill-border);
+  color: var(--aenw-pill-ink);
+  min-width: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+
+.aenw-p-cell:hover,
+.aenw-p-cell:focus-visible {
+  background: var(--aenw-pill-hover);
+  border-color: var(--aenw-border);
+}
+
+.aenw-p-cell:active {
+  transform: scale(0.98);
+}
+
+.aenw-p-name {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--aenw-pill-name-ink);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.aenw-p-time {
+  font-size: 0.79rem;
+  font-weight: 700;
+  color: var(--aenw-pill-ink);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+
+/* Active/Current Prayer Highlight */
+.aenw-p-cell.is-current {
+  background: var(--aenw-now-bg);
+  border-color: var(--aenw-now-border);
+  box-shadow: inset 0 0 0 1px var(--aenw-now-border);
+}
+
+.aenw-p-cell.is-current::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--aenw-now-dot);
+  pointer-events: none;
+}
+
+/* Upcoming Next Prayer Hero Pill */
+.aenw-p-cell.is-next {
+  background: var(--aenw-next-bg);
+  border-color: var(--aenw-next-border);
+  color: var(--aenw-next-ink);
+  box-shadow: var(--aenw-next-shadow);
+}
+
+.aenw-p-cell.is-next:hover,
+.aenw-p-cell.is-next:focus-visible {
+  filter: brightness(1.05);
+  border-color: var(--aenw-next-border);
+}
+
+.aenw-p-cell.is-next .aenw-p-name {
+  color: var(--aenw-next-name-ink);
+  font-weight: 700;
+}
+
+.aenw-p-cell.is-next .aenw-p-time {
+  color: var(--aenw-next-ink);
+  font-weight: 800;
+}
+
+/* ==========================================================================
+   5. STRICT URDU NASTALEEQ & ARABIC TYPOGRAPHY SAFEGUARDS
+   Never faux-bold Urdu Nastaleeq; Arabic exclusively AlQuran Neo v5x1
+   ========================================================================== */
+
+.aenw-card .ae-ar,
+.aenw-card [lang="ar"] {
+  font-family: 'AlQuran Neo v5x1', serif !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  font-synthesis: none;
+}
+
+.aenw-card .ae-ur,
+.aenw-card [lang="ur"],
+.aenw-card.aenw-is-ur .ae-ur,
+.aenw-card.aenw-is-ur .aenw-p-cell.is-next .aenw-p-name.ae-ur,
+.aenw-card.aenw-is-ur .aenw-makruh-title.ae-ur {
+  font-family: 'Jameel Noori Nastaleeq', serif !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  font-synthesis: none;
+}
+
+.aenw-card.aenw-is-ur .aenw-hijri.ae-ur {
+  font-size: 0.96rem;
+  line-height: 1.45;
+}
+
+.aenw-card.aenw-is-ur .aenw-qibla-lbl.ae-ur {
+  font-size: 0.94rem;
+  line-height: 1.4;
+}
+
+.aenw-card.aenw-is-ur .aenw-madhab-btn.ae-ur {
+  font-size: 0.88rem;
+  line-height: 1.35;
+  padding: 1px 9px;
+}
+
+.aenw-card.aenw-is-ur .aenw-cd-name.ae-ur,
+.aenw-card.aenw-is-ur .aenw-cd-in.ae-ur {
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.aenw-card.aenw-is-ur .aenw-p-name.ae-ur {
+  font-size: 0.98rem;
+  line-height: 1.45;
+  overflow: visible;
+}
+
+.aenw-card.aenw-is-ur .aenw-makruh-strip {
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.aenw-card.aenw-is-ur .aenw-p-cell.is-current::after {
+  right: auto;
+  left: 8px;
+}
+
+/* ==========================================================================
+   6. SENIOR MODE COMPATIBILITY
+   ========================================================================== */
+
+html.senior-mode .aenw-card,
+html[data-senior="on"] .aenw-card {
+  gap: 12px;
+}
+
+html.senior-mode .aenw-p-cell,
+html[data-senior="on"] .aenw-p-cell {
+  min-height: 44px;
+}
+
+html.senior-mode .aenw-cd-pill,
+html[data-senior="on"] .aenw-cd-pill,
+html.senior-mode .aenw-city-btn,
+html[data-senior="on"] .aenw-city-btn {
+  min-height: 40px;
+}
+
+/* ==========================================================================
+   7. RESPONSIVE LAYOUT (MEDIA QUERIES + CONTAINER QUERIES FOR SIDEBAR SAFETY)
+   Zero Horizontal Overflow across 320px .. 1440px
+   ========================================================================== */
+
+@media (max-width: 639px) {
+  .aenw-card {
+    padding: 11px 11px 12px;
+    border-radius: 16px;
+    gap: 10px;
+  }
+
+  .aenw-card::before {
+    top: 3.5px;
+    right: 3.5px;
+    bottom: 3.5px;
+    left: 3.5px;
+    inset: 3.5px;
+    border-radius: 12.5px;
+  }
+
+  .aenw-arabesque {
+    top: 4px;
+    right: 4px;
+    bottom: 4px;
+    left: 4px;
+    inset: 4px;
+    border-radius: 12px;
+    background-size: 32px 32px;
+  }
+
+  .aenw-row1 {
+    gap: 6px;
+  }
+
+  .aenw-meta {
+    gap: 4px;
+    font-size: 0.72rem;
+  }
+
+  .aenw-pin-ico {
+    width: 12px;
+    height: 12px;
+  }
+
+  .aenw-hijri-yr,
+  .aenw-qibla-card {
+    display: none;
+  }
+
+  .aenw-madhab-btn {
+    min-height: 22px;
+    padding: 1px 6.5px;
+    font-size: 0.64rem;
+  }
+
+  .aenw-cd-pill {
+    min-height: 32px;
+    padding: 4px 9px;
+    font-size: 0.68rem;
+    gap: 3px;
+  }
+
+  .aenw-prayer-strip {
+    gap: 5px;
+  }
+
+  .aenw-p-cell {
+    flex-direction: column;
+    padding: 8px 3px;
+    border-radius: 14px;
+    gap: 2px;
+    min-height: 48px;
+  }
+
+  .aenw-p-cell.is-current::after {
+    top: 5px;
+    right: 6px;
+  }
+
+  .aenw-card.aenw-is-ur .aenw-p-cell.is-current::after {
+    right: auto;
+    left: 6px;
+  }
+
+  .aenw-p-name {
+    font-size: 0.67rem;
+    font-weight: 600;
+  }
+
+  .aenw-p-time {
+    font-size: 0.68rem;
+    font-weight: 800;
+  }
+
+  .aenw-card.aenw-is-ur .aenw-p-name.ae-ur {
+    font-size: 0.88rem;
+    line-height: 1.35;
+  }
+
+  .aenw-card.aenw-is-ur .aenw-hijri.ae-ur {
+    font-size: 0.86rem;
+  }
+
+  .aenw-card.aenw-is-ur .aenw-cd-name.ae-ur,
+  .aenw-card.aenw-is-ur .aenw-cd-in.ae-ur {
+    font-size: 0.84rem;
+  }
+
+  .aenw-card.aenw-is-ur .aenw-madhab-btn.ae-ur {
+    font-size: 0.80rem;
+    padding: 0 7px;
+  }
+}
+
+@media (max-width: 479px) {
+  .aenw-hijri-full {
+    display: none;
+  }
+
+  .aenw-hijri-short {
+    display: inline;
+  }
+}
+
+@media (max-width: 430px) {
+  .aenw-qibla-btn,
+  .aenw-qibla-dot {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .aenw-card {
+    padding: 10px 9px 11px;
+    gap: 9px;
+  }
+
+  .aenw-row1 {
+    gap: 4px;
+  }
+
+  .aenw-meta {
+    gap: 3px;
+    font-size: 0.68rem;
+  }
+
+  .aenw-cd-pill {
+    min-height: 31px;
+    padding: 3.5px 7px;
+    font-size: 0.64rem;
+    gap: 2.5px;
+  }
+
+  .aenw-prayer-strip {
+    gap: 4px;
+  }
+
+  .aenw-p-cell {
+    padding: 7px 2px;
+    border-radius: 13px;
+  }
+
+  .aenw-p-name {
+    font-size: 0.63rem;
+  }
+
+  .aenw-p-time {
+    font-size: 0.64rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .aenw-hijri,
+  .aenw-hijri-dot {
+    display: none;
+  }
+}
+
+/* Container-query adaptation when mounted inside narrow desktop sidebars */
+@container aenw (max-width: 580px) {
+  .aenw-card {
+    padding: 11px 12px 12px;
+    gap: 10px;
+  }
+
+  .aenw-hijri-yr,
+  .aenw-qibla-card {
+    display: none;
+  }
+
+  .aenw-prayer-strip {
+    gap: 5px;
+  }
+
+  .aenw-p-cell {
+    flex-direction: column;
+    padding: 8px 3px;
+    border-radius: 14px;
+    gap: 2px;
+  }
+
+  .aenw-p-name {
+    font-size: 0.68rem;
+  }
+
+  .aenw-p-time {
+    font-size: 0.69rem;
+    font-weight: 800;
+  }
+}
+
+@container aenw (max-width: 440px) {
+  .aenw-qibla-btn,
+  .aenw-qibla-dot {
+    display: none;
+  }
+
+  .aenw-hijri-full {
+    display: none;
+  }
+
+  .aenw-hijri-short {
+    display: inline;
+  }
+}
+
+@container aenw (max-width: 350px) {
+  .aenw-hijri,
+  .aenw-hijri-dot {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aenw-card,
+  .aenw-p-cell,
+  .aenw-cd-pill,
+  .aenw-city-btn,
+  .aenw-qibla-btn,
+  .aenw-madhab-btn {
+    transition: none;
+  }
+}

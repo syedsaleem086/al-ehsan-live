@@ -12,10 +12,10 @@
 
 'use strict';
 
-const SW_VERSION = '4.1.0';
-const CORE_CACHE = 'al-ehsan-core-v6-20261229-r28';
+const SW_VERSION = '4.2.0';
+const CORE_CACHE = 'al-ehsan-core-v6-20261229151650';
 const FONTS_CACHE = 'al-ehsan-fonts-v4';
-const DATA_CACHE = 'al-ehsan-data-v4';
+const DATA_CACHE = 'al-ehsan-data-v5';
 const AUDIO_CACHE = 'al-ehsan-audio-v3';
 const OFFLINE_PACKS_CACHE = 'al-ehsan-offline-packs-v1';
 const VALID_CACHES = new Set([CORE_CACHE, FONTS_CACHE, DATA_CACHE, AUDIO_CACHE, OFFLINE_PACKS_CACHE]);
@@ -44,8 +44,10 @@ const CORE_ASSETS = [
   './privacy.html',
   './manifest.json',
   './al_ehsan.css',
+  './ae_recitation.css',
   './al_ehsan_search.css',
   './al_ehsan_app.js',
+  './js/ae_recitation_ui.js',
   './js/al_ehsan_search_engine.js',
   './js/mod_search.js',
   './js/mod_quran.js',
@@ -55,6 +57,11 @@ const CORE_ASSETS = [
   './js/mod_duas_salat_masaail.js',
   './js/mod_bayanaat.js',
   './js/al_ehsan_bayanaat.css',
+  './js/al_ehsan_namaz_widget.js',
+  './js/al_ehsan_namaz_widget.css',
+  './js/mod_hundi_announcements.js',
+  './js/al_ehsan_hundi_ann.css',
+  './data/announcements_seed.js',
   './js/al_ehsan_help.js',
   './js/al_ehsan_help.css',
   './js/al_ehsan_reporter.js',
@@ -120,7 +127,9 @@ const OPTIONAL_CORE_ASSETS = [
   './art/mamulat_card/ur_wazaif.webp',
   './art/mamulat_card/ur_shajra.webp',
   './art/bayanaat_avatar.jpg',
-  './art/bayanaat_banner.jpg'
+  './art/bayanaat_banner.jpg',
+  './art/muraqaba_sanctuary_bg.webp',
+  './art/muraqaba_dashboard_banner.webp'
 ];
 
 // Fast .woff2 fonts precached directly into FONTS_CACHE (5.5MB JameelNooriNastaleeq.woff2 caches lazily)
@@ -139,7 +148,10 @@ const PRECACHE_AUDIO = [
   './audio/durood_ibrahimi.mp3',
   './audio/taawwuz.mp3',
   './audio/tasmiyah.mp3',
-  './audio/audio_duwa_guidance.mp3'
+  './audio/audio_duwa_guidance.mp3',
+  './audio/muraqaba_allah_3x.mp3',
+  './audio/muraqaba_start_guidance.mp3',
+  './audio/muraqaba_end_kalima.mp3'
 ];
 
 function waitUntilSafe(event, promise) {

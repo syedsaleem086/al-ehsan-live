@@ -177,6 +177,11 @@ html[data-theme="classic-light"] #ae-wz-print-area {
   padding-bottom: 20px;
 }
 
+#ae-wz-theater [hidden],
+.aewz-studio [hidden] {
+  display: none !important;
+}
+
 .aewz-manager,
 .aewz-builder,
 .aewz-read-view,
@@ -298,6 +303,15 @@ html[data-lang="ur"] #ae-wz-theater .material-symbols-rounded,
 html[data-lang="ur"] #ae-wz-minibar .material-symbols-rounded {
   font-family: "Material Symbols Rounded", sans-serif !important;
   line-height: 1 !important;
+}
+
+.aewz-studio.is-ur .ae-rec-cnt-num,
+.aewz-studio.is-ur .ae-rec-cnt-dec,
+.aewz-studio.is-ur .ae-rec-cnt-plus10,
+.aewz-studio.is-ur .ae-rec-medallion {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Scoped Focus Ring */
@@ -993,24 +1007,45 @@ html[data-theme="dark-luxury"] .aewz-tab.is-active {
 }
 
 /* ==========================================================================
-   6. READ MODE VIEW (QUIET FULL-LITANY READING + STEP TAP COUNTER)
+   6. READ MODE VIEW (NANO BANANA DESIGN 6 · UNIFIED RECITATION & COUNTER)
    ========================================================================== */
+
+.aewz-read-view.ae-rec-column {
+  max-width: 780px;
+  width: 100%;
+  margin-inline: auto;
+}
 
 .aewz-read-head,
 .aewz-reader-head {
   display: flex;
   flex-direction: column;
-  gap: 11px;
-  padding: 15px;
+  gap: 12px;
+  padding: 16px;
   border-radius: var(--aewz-radius-lg);
   background: var(--aewz-card-grad);
   border: 1px solid var(--aewz-border-strong);
   box-shadow: var(--aewz-shadow);
 }
 
+.aewz-read-head-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.aewz-read-display-bar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .aewz-read-back {
   align-self: flex-start;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 13px;
   font-size: 0.8rem;
 }
@@ -1023,20 +1058,37 @@ html[data-theme="dark-luxury"] .aewz-tab.is-active {
 
 .aewz-read-title {
   margin: 0;
-  font-size: 1.12rem;
+  font-size: 1.16rem;
   font-weight: 800;
   color: var(--aewz-text);
+  overflow-wrap: break-word;
+}
+
+.aewz-read-title.ae-ur {
+  font-size: 1.38rem;
+  line-height: 1.9;
+}
+
+.aewz-read-title-sub {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--aewz-muted);
 }
 
 .aewz-read-title-ur {
-  font-size: 1.2rem;
+  font-size: 1.24rem;
   color: var(--aewz-gold);
 }
 
 .aewz-read-meta {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--aewz-muted);
+}
+
+.aewz-read-progress {
+  max-width: 100%;
+  margin: 2px 0 0;
 }
 
 .aewz-read-bar {
@@ -1052,7 +1104,7 @@ html[data-theme="dark-luxury"] .aewz-tab.is-active {
 .aewz-read-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .aewz-read-step,
@@ -1060,11 +1112,15 @@ html[data-theme="dark-luxury"] .aewz-tab.is-active {
   background: var(--aewz-card-grad);
   border: 1px solid var(--aewz-border);
   border-radius: var(--aewz-radius-lg);
-  padding: 15px;
+  padding: 18px 18px 16px;
   box-shadow: var(--aewz-shadow);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
+}
+
+.aewz-read-step.ae-rec-card {
+  margin-bottom: 0;
 }
 
 .aewz-read-step.is-done {
@@ -1101,48 +1157,103 @@ html[data-theme="dark-luxury"] .aewz-tab.is-active {
 }
 
 .aewz-read-note {
-  font-size: 0.8rem;
-  line-height: 1.45;
+  font-size: 0.82rem;
+  line-height: 1.5;
   color: var(--aewz-muted);
   background: var(--aewz-surface-2);
   border-inline-start: 3px solid var(--aewz-gold);
   padding: 6px 10px;
   border-radius: 6px;
+  margin-top: 8px;
 }
 
 .aewz-read-bism {
-  font-size: 1.38rem;
+  font-size: clamp(20px, calc(var(--arabic-fs, 32px) * 0.76), 34px);
+  line-height: 1.95;
+  -webkit-text-stroke: var(--arabic-stroke, 0em) currentColor;
+  paint-order: stroke fill;
   color: var(--aewz-gold);
   text-align: center;
-  padding: 2px 0;
+  padding: 2px 0 4px;
 }
 
 .aewz-read-ar {
-  font-size: clamp(1.55rem, 4.5vw, 2.05rem);
+  font-size: clamp(24px, calc(var(--arabic-fs, 32px) * 0.96), 54px);
+  line-height: 2.18;
+  -webkit-text-stroke: var(--arabic-stroke, 0em) currentColor;
+  paint-order: stroke fill;
   color: var(--aewz-arabic);
   text-align: right;
-  word-spacing: 2px;
+  word-spacing: 0.04em;
+}
+
+.aewz-read-ar:not(.ae-rec-ar-well) {
   padding: 4px 0;
 }
 
 .aewz-read-tr {
-  font-size: 0.86rem;
+  font-size: 0.9rem;
   font-style: italic;
-  line-height: 1.5;
+  line-height: 1.6;
   color: var(--aewz-gold);
 }
 
 .aewz-read-ur {
-  font-size: 1.06rem;
+  font-size: var(--urdu-fs, 24px);
+  line-height: var(--urdu-lh, 2.25);
   color: var(--aewz-text);
   padding-top: 8px;
   border-top: 1px dashed var(--aewz-border);
 }
 
 .aewz-read-en {
-  font-size: 0.86rem;
-  line-height: 1.55;
+  font-size: var(--english-fs, 15.5px);
+  line-height: 1.65;
   color: var(--aewz-muted);
+}
+
+.aewz-read-play-here {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: var(--aewz-radius-pill);
+  white-space: nowrap;
+}
+
+.aewz-read-all-done {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 16px;
+  border-radius: var(--aewz-radius-lg);
+  background: var(--aewz-emerald-soft);
+  border: 1.5px solid var(--aewz-emerald-border);
+  box-shadow: var(--aewz-shadow);
+  text-align: center;
+}
+
+.aewz-read-all-done-title {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--aewz-emerald-txt);
+}
+
+.aewz-read-all-done-sub {
+  margin-top: 4px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--aewz-text);
+}
+
+.aewz-read-all-done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.aewz-read-all-done-actions > button {
+  flex: 1 1 160px;
 }
 
 .aewz-read-step-foot {
@@ -2042,6 +2153,7 @@ textarea.aewz-input.ae-ar {
   justify-content: flex-end;
   align-items: center;
   padding: 12px 0 0;
+  overscroll-behavior: none;
 }
 
 #ae-wz-sheet-overlay.open,
@@ -2058,8 +2170,10 @@ textarea.aewz-input.ae-ar {
   background: var(--aewz-scrim);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
+  overscroll-behavior: none;
 }
 
+#aewz-sheet-card,
 .aewz-sheet-card,
 .aewz-sheet {
   position: relative;
@@ -2076,6 +2190,7 @@ textarea.aewz-input.ae-ar {
   border-radius: 22px 22px 0 0;
   box-shadow: var(--aewz-shadow-lg);
   overflow: hidden;
+  overscroll-behavior: contain;
   animation: aewzSheetRise 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -2173,6 +2288,7 @@ textarea.aewz-input.ae-ar {
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: 14px 15px;
   display: flex;
   flex-direction: column;
@@ -2217,6 +2333,7 @@ textarea.aewz-input.ae-ar {
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   border: 1px solid var(--aewz-border);
   border-radius: var(--aewz-radius-md);
   background: var(--aewz-surface);
@@ -2575,6 +2692,7 @@ textarea.aewz-input.ae-ar {
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding-inline-end: 2px;
 }
 
@@ -2825,6 +2943,7 @@ html[data-theme="dark-luxury"] .aewz-tpl-orb.tone-indigo {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   color: #fffdf6;
+  overscroll-behavior: none;
 }
 
 #ae-wz-theater.open,
@@ -2850,6 +2969,7 @@ html[data-theme="dark-luxury"] .aewz-tpl-orb.tone-indigo {
   color: #fffdf6;
   box-shadow: 0 26px 68px rgba(0, 0, 0, 0.62);
   overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .aewz-th-topbar,
@@ -2981,6 +3101,7 @@ html[data-theme="dark-luxury"] .aewz-tpl-orb.tone-indigo {
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: 14px 16px 16px;
   display: flex;
   flex-direction: column;
@@ -3161,6 +3282,12 @@ html[data-theme="dark-luxury"] .aewz-tpl-orb.tone-indigo {
   text-align: center;
 }
 
+/* Lift global Reading & Display Settings sheet cleanly above Recitation Theater (z-index: 1400) */
+body:has(#ae-wz-theater.open) #ae-sheet-overlay.ae-rec-sheet-overlay-modal,
+#ae-sheet-overlay.ae-rec-sheet-overlay-modal.aewz-above-theater {
+  z-index: 1460;
+}
+
 /* Luminous Arabic Recitation Card */
 .aewz-th-ayah-card,
 .aewz-th-card {
@@ -3175,41 +3302,57 @@ html[data-theme="dark-luxury"] .aewz-tpl-orb.tone-indigo {
 
 .aewz-th-arabic,
 .aewz-th-ar {
-  font-size: clamp(1.55rem, 4.5vw, 2.15rem);
+  font-size: clamp(24px, calc(var(--arabic-fs, 32px) * 0.96), 54px);
+  line-height: 2.18;
+  -webkit-text-stroke: var(--arabic-stroke, 0em) currentColor;
+  paint-order: stroke fill;
   color: #fff9ea;
   margin: 0;
-  word-spacing: 2px;
+  word-spacing: 0.04em;
 }
 
 .aewz-th-trans-box {
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
   border-top: 1px dashed rgba(229, 184, 99, 0.24);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
 }
 
 .aewz-th-tr {
   margin: 0;
   font-size: 0.88rem;
   font-style: italic;
+  line-height: 1.55;
   color: #f0ca7d;
 }
 
 .aewz-th-trans-ur,
 .aewz-th-ur {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--urdu-fs, 24px);
+  line-height: var(--urdu-lh, 2.25);
   color: #f4efe0;
 }
 
 .aewz-th-trans-en,
 .aewz-th-en {
   margin: 0;
-  font-size: 0.83rem;
-  line-height: 1.48;
-  color: #cbd8d4;
+  font-size: 0.9rem;
+  line-height: 1.58;
+  color: #dce8e4;
+}
+
+.aewz-th-trans-ro {
+  margin: 2px 0 0;
+  padding-top: 7px;
+  border-top: 1px dashed rgba(229, 184, 99, 0.22);
+  font-size: 0.84rem;
+  line-height: 1.52;
+  color: #bfd1cc;
+  direction: ltr;
+  text-align: center;
 }
 
 /* Guided Chime & Manual Tap Action Area */
@@ -3457,6 +3600,7 @@ html[data-theme="dark-luxury"] .aewz-tpl-orb.tone-indigo {
   z-index: 19;
   display: none;
   background: rgba(2, 8, 10, 0.66);
+  overscroll-behavior: none;
 }
 
 .aewz-th-drawer-overlay.open {
@@ -3471,6 +3615,7 @@ html[data-theme="dark-luxury"] .aewz-tpl-orb.tone-indigo {
   flex-direction: column;
   background: #08171a;
   color: #fffdf6;
+  overscroll-behavior: contain;
   animation: aewzSheetRise 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -3513,6 +3658,7 @@ html[data-theme="dark-luxury"] .aewz-tpl-orb.tone-indigo {
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: 12px 14px 16px;
   display: flex;
   flex-direction: column;

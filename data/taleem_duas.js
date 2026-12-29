@@ -776,11 +776,12 @@ window.TALEEM_DUAS = [
     "part": 1,
     "chapterId": "ch_022",
     "bookPage": 42,
-    "titleUr": "تسبیح (۳۳ بار)",
-    "titleEn": "Tasbih (33 times)",
+    "titleUr": "تسبیح",
+    "titleEn": "Tasbih",
     "ar": "سُبْحَانَ اللّٰهِ",
     "urTr": "اللہ تعالیٰ پاک ہے۔",
     "enTr": "Glory be to Allah.",
+    "repeat": 33,
     "segments": []
   },
   {
@@ -791,11 +792,12 @@ window.TALEEM_DUAS = [
     "part": 1,
     "chapterId": "ch_022",
     "bookPage": 42,
-    "titleUr": "تحمید (۳۳ بار)",
-    "titleEn": "Tahmid (33 times)",
+    "titleUr": "تحمید",
+    "titleEn": "Tahmid",
     "ar": "اَلْحَمْدُ لِلّٰهِ",
     "urTr": "تمام تعریفیں اللہ تعالیٰ کے لیے ہیں۔",
     "enTr": "All praise belongs to Allah.",
+    "repeat": 33,
     "segments": []
   },
   {

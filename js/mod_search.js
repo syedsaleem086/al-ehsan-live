@@ -622,7 +622,7 @@
 
   var NEED_DUAS = [
     {
-      id: 'cur_karimah', cat: 'protection',
+      id: 'cur_ayat_karimah', cat: 'protection',
       kw: 'anxiety distress relief hardship worry stress fear grief sorrow karimah yunus peace calm پریشانی غم مشکل',
       badge: 'Protection & Distress', badgeUr: 'حفاظت و پریشانی',
       title: 'Ayat-e-Karimah (Dua for Anxiety, Distress & Relief)',
@@ -631,7 +631,7 @@
       ar: 'لَاۤ إِلٰهَ إِلَّاۤ أَنْتَ سُبْحَانَكَ إِنِّيْ كُنْتُ مِنَ الظَّالِمِيْنَ'
     },
     {
-      id: 'cur_sayyid', cat: 'protection',
+      id: 'cur_sayyid_istighfar', cat: 'protection',
       kw: 'forgiveness istighfar repentance mercy peace calm morning evening protection استغفار معافی',
       badge: 'Protection & Distress', badgeUr: 'حفاظت و استغفار',
       title: 'Sayyid-ul-Istighfar (Master Supplication for Forgiveness)',
@@ -640,7 +640,7 @@
       ar: 'اَللّٰهُمَّ أَنْتَ رَبِّيْ لَاۤ إِلٰهَ إِلَّاۤ أَنْتَ خَلَقْتَنِيْ'
     },
     {
-      id: 'cur_travel', cat: 'travel',
+      id: 'cur_travel_safar', cat: 'travel',
       kw: 'travel journey vehicle car flight safar trip returning سفر سواری',
       badge: 'Travel & Movement', badgeUr: 'سفر و آمدورفت',
       title: 'Dua for Starting a Journey & Boarding',
@@ -658,7 +658,7 @@
       ar: 'بِاسْمِكَ اللّٰهُمَّ أَمُوْتُ وَأَحْيَا'
     },
     {
-      id: 'cur_shifa', cat: 'social',
+      id: 'cur_healing_shifa', cat: 'social',
       kw: 'healing sick shifa illness health cure pain fever شفا بیماری عیادت',
       badge: 'Social & Milestones', badgeUr: 'معاشرتی دعائیں',
       title: 'Dua for Healing & Visiting the Sick',
@@ -667,13 +667,65 @@
       ar: 'أَذْهِبِ الْبَأْسَ رَبَّ النَّاسِ وَاشْفِ أَنْتَ الشَّافِيْ'
     },
     {
-      id: 'cur_hidayat', cat: 'misc',
-      kw: 'guidance hidayat peace tawfiq light wisdom ہدایت توفیق',
-      badge: 'Misc. Duas', badgeUr: 'متفرق دعائیں',
+      id: 'cur_dua_hidayat', cat: 'protection',
+      kw: 'guidance hidayat peace tawfiq light wisdom piety purity ہدایت توفیق تقوی',
+      badge: 'Protection & Distress', badgeUr: 'حفاظت و ہدایت',
       title: 'Dua for Guidance & Righteousness (Hidayat)',
-      titleUr: 'ہدایت اور توفیقِ خیر کی دعا',
-      sub: 'Masnoon & Ma\'thur Duas', subUr: 'مسنون و ماثور دعائیں',
-      ar: 'اَللّٰهُمَّ اهْدِنَا وَاهْدِ بِنَا وَاجْعَلْنَا سَبَبًا لِمَنِ اهْتَدٰى'
+      titleUr: 'ہدایت، تقویٰ اور توفیقِ خیر کی دعا',
+      sub: 'Sahih Muslim 2721', subUr: 'صحیح مسلم 2721',
+      ar: 'اَللّٰهُمَّ إِنِّيْۤ أَسْأَلُكَ الْهُدٰى وَالتُّقٰى وَالْعَفَافَ وَالْغِنٰى'
+    }
+  ];
+
+  var isBlockedAdvancedTopic = function (slug) {
+    var ae = (typeof window !== 'undefined' && window.AE) || global.AE;
+    return !!(ae && typeof ae.isAdvancedZikrSlug === 'function' && ae.isAdvancedZikrSlug(slug) && !(typeof ae.isMashaikhAccess === 'function' && ae.isMashaikhAccess()));
+  };
+
+  var QUICK_DOMAIN_ROUTES = [
+    {
+      route: 'announcements',
+      params: {},
+      badge: 'Announcements',
+      badgeUr: 'اعلانات',
+      title: 'Announcements & Rahmat Group',
+      titleUr: 'اعلانات اور رحمت گروپ',
+      sub: 'Official Jamia notices, Rahmat Group updates & community alerts',
+      subUr: 'جامعہ کے اہم اعلانات، رحمت گروپ اپڈیٹس اور پیغامات',
+      kw: 'announcement announcements rahmat group notice news updates alert alerts majlis events اعلانات اعلان رحمت گروپ خبریں'
+    },
+    {
+      route: 'hundi',
+      params: {},
+      badge: 'Digital Hundi',
+      badgeUr: 'ڈیجیٹل ہنڈی',
+      title: 'Digital Hundi (Sadaqa, Zakaat & Atiya)',
+      titleUr: 'ڈیجیٹل ہنڈی (صدقہ، زکوٰۃ اور عطیہ)',
+      sub: 'Contribute Sadaqa, Zakaat, Atiya & Jamia welfare with instant receipt',
+      subUr: 'صدقہ، زکوٰۃ اور عطیات کی ادائیگی مع فوری رسید',
+      kw: 'digital hundi sadaqa sadaqah sadqa zakaat zakat atiya atiyah charity donation donate welfare khairat fitrana ہنڈی ڈیجیٹل ہنڈی صدقہ زکوٰۃ زکوۃ عطیہ عطیات خیرات'
+    },
+    {
+      route: 'mamulat-report',
+      params: {},
+      badge: "Ma'mulat",
+      badgeUr: 'معمولات',
+      title: 'My Report (Daily Spiritual Progress)',
+      titleUr: 'میری رپورٹ (روزانہ روحانی کارکردگی)',
+      sub: "Review your daily Ma'mulat log, consistency streaks & personal summary",
+      subUr: 'اپنے روزانہ معمولات، تسلسل اور ذاتی روحانی رپورٹ کا جائزہ لیں',
+      kw: 'my report mamulat report daily progress summary streak spiritual log muhasaba میری رپورٹ معمولات رپورٹ کارکردگی'
+    },
+    {
+      route: 'inbox',
+      params: {},
+      badge: 'Inbox · Receipts',
+      badgeUr: 'ان باکس · رسیدیں',
+      title: 'Inbox & Receipts',
+      titleUr: 'ان باکس اور رسیدیں',
+      sub: 'View saved Digital Hundi donation receipts, confirmations & messages',
+      subUr: 'ڈیجیٹل ہنڈی کی رسیدیں، تصدیقی پیغامات اور ان باکس دیکھیں',
+      kw: 'inbox receipts receipt confirmation hundi receipt messages notifications رسید رسیدیں ان باکس پیغامات'
     }
   ];
 
@@ -684,10 +736,13 @@
     var stripEm = function (s) { return String(s || '').replace(/\u2014/g, ' - '); };
     var preppedSyns = prepDomainSynonyms(global.AESearchEngine, q);
 
-    // 1. Curated Topics (29 Al-Ehsan topics)
+    // 1. Curated Topics (filtered by Mashaikh access) + Quick Domain Routes
     var topics = Array.isArray(AE.CURATED_TOPICS) ? AE.CURATED_TOPICS : [];
     for (var ti = 0; ti < topics.length; ti++) {
       var tp = topics[ti];
+      if (!tp || isBlockedAdvancedTopic(tp.slug) || (tp.params && (isBlockedAdvancedTopic(tp.params.slug) || isBlockedAdvancedTopic(tp.params.tab)))) {
+        continue;
+      }
       var sc = scoreDomainText(
         (tp.title || '') + ' ' + (tp.titleUr || ''),
         (tp.sub || '') + ' ' + (tp.subUr || '') + ' ' + (tp.kw || '') + ' ' + String(tp.slug || '').replace(/-/g, ' '),
@@ -702,6 +757,25 @@
           sub: stripEm(AE.t(tp.sub, tp.subUr)),
           route: tp.route,
           params: tp.params || {}
+        });
+      }
+    }
+    for (var qri = 0; qri < QUICK_DOMAIN_ROUTES.length; qri++) {
+      var qr = QUICK_DOMAIN_ROUTES[qri];
+      var qrSc = scoreDomainText(
+        qr.title + ' ' + qr.titleUr,
+        qr.sub + ' ' + qr.subUr + ' ' + qr.kw + ' ' + qr.route.replace(/-/g, ' '),
+        q, preppedSyns
+      );
+      if (qrSc > 0) {
+        out.topics.push({
+          score: qrSc + 6,
+          badge: stripEm(AE.t(qr.badge, qr.badgeUr)),
+          title: stripEm(qr.title),
+          titleUr: stripEm(qr.titleUr),
+          sub: stripEm(AE.t(qr.sub, qr.subUr)),
+          route: qr.route,
+          params: qr.params || {}
         });
       }
     }

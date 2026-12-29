@@ -1,0 +1,1537 @@
+/* ==========================================================================
+   Al-Ehsan Unified Recitation, Counter & Display Settings System
+   3 Themes: Golden Glint (Default) | Dark Luxury | Classic Light
+   AlQuran Neo v5x1 (Arabic) | Jameel Noori Nastaleeq 400 (Urdu)
+   WCAG AAA APCA Contrast | 0px Overflow (360px+) | Full RTL & Senior Mode
+   ========================================================================== */
+
+:root,
+[data-theme="golden-glint"] {
+  --rec-well-bg: #f3ecdc;
+  --rec-well-border: rgba(112, 73, 4, 0.16);
+  --rec-medallion-bg: #f6efe0;
+  --rec-medallion-border: rgba(112, 73, 4, 0.34);
+  --rec-medallion-color: #704904;
+  --rec-emerald: #0c4a38;
+  --rec-emerald-hover: #093a2c;
+  --rec-emerald-text: #ffffff;
+  --rec-done-bg: #0c4a38;
+  --rec-done-border: #0c4a38;
+  --rec-done-text: #ffffff;
+  --rec-done-card-border: rgba(12, 74, 56, 0.36);
+  --rec-cnt-bg: #fffdf8;
+  --rec-cnt-border: rgba(12, 74, 56, 0.34);
+  --rec-cnt-fill: rgba(12, 74, 56, 0.13);
+  --rec-cnt-track: #0c4a38;
+  --rec-cnt-text: #1c1914;
+  --rec-cnt-muted: #575148;
+  --rec-chip-bg: #f3ecdc;
+  --rec-chip-border: rgba(112, 73, 4, 0.24);
+  --rec-chip-text: #5a3a03;
+  --rec-seg-bg: #f3ecdc;
+  --rec-seg-active-bg: #0c4a38;
+  --rec-seg-active-text: #ffffff;
+  --rec-progress-track: rgba(112, 73, 4, 0.16);
+  --rec-progress-fill: linear-gradient(90deg, #0c4a38 0%, #8b6012 100%);
+  --rec-masthead-dark-fallback: #0c3b2e;
+  --rec-sheet-divider: rgba(112, 73, 4, 0.15);
+  --urdu-lh: 2.25;
+}
+
+[data-theme="dark-luxury"] {
+  --rec-well-bg: #122327;
+  --rec-well-border: rgba(229, 184, 99, 0.22);
+  --rec-medallion-bg: #162a2f;
+  --rec-medallion-border: rgba(229, 184, 99, 0.42);
+  --rec-medallion-color: #e5b863;
+  --rec-emerald: #135443;
+  --rec-emerald-hover: #186954;
+  --rec-emerald-text: #fffdf6;
+  --rec-done-bg: #135443;
+  --rec-done-border: #34d399;
+  --rec-done-text: #fffdf6;
+  --rec-done-card-border: rgba(52, 211, 153, 0.36);
+  --rec-cnt-bg: #0d1b1e;
+  --rec-cnt-border: rgba(229, 184, 99, 0.34);
+  --rec-cnt-fill: rgba(16, 185, 129, 0.22);
+  --rec-cnt-track: #34d399;
+  --rec-cnt-text: #fffdf6;
+  --rec-cnt-muted: #b5c4c0;
+  --rec-chip-bg: rgba(229, 184, 99, 0.14);
+  --rec-chip-border: rgba(229, 184, 99, 0.34);
+  --rec-chip-text: #f3d796;
+  --rec-seg-bg: #14272b;
+  --rec-seg-active-bg: #135443;
+  --rec-seg-active-text: #fffdf6;
+  --rec-progress-track: rgba(229, 184, 99, 0.16);
+  --rec-progress-fill: linear-gradient(90deg, #10b981 0%, #e5b863 100%);
+  --rec-masthead-dark-fallback: #091d20;
+  --rec-sheet-divider: rgba(229, 184, 99, 0.18);
+}
+
+[data-theme="classic-light"] {
+  --rec-well-bg: #edf2f0;
+  --rec-well-border: rgba(15, 82, 73, 0.18);
+  --rec-medallion-bg: #edf2f0;
+  --rec-medallion-border: rgba(15, 82, 73, 0.32);
+  --rec-medallion-color: #0f5249;
+  --rec-emerald: #0f5249;
+  --rec-emerald-hover: #0a3f38;
+  --rec-emerald-text: #ffffff;
+  --rec-done-bg: #0f5249;
+  --rec-done-border: #0f5249;
+  --rec-done-text: #ffffff;
+  --rec-done-card-border: rgba(15, 82, 73, 0.38);
+  --rec-cnt-bg: #ffffff;
+  --rec-cnt-border: rgba(15, 82, 73, 0.34);
+  --rec-cnt-fill: rgba(15, 82, 73, 0.12);
+  --rec-cnt-track: #0f5249;
+  --rec-cnt-text: #0f1b19;
+  --rec-cnt-muted: #455652;
+  --rec-chip-bg: #edf2f0;
+  --rec-chip-border: rgba(15, 82, 73, 0.24);
+  --rec-chip-text: #0f5249;
+  --rec-seg-bg: #edf2f0;
+  --rec-seg-active-bg: #0f5249;
+  --rec-seg-active-text: #ffffff;
+  --rec-progress-track: rgba(15, 82, 73, 0.14);
+  --rec-progress-fill: linear-gradient(90deg, #0f5249 0%, #1d7569 100%);
+  --rec-masthead-dark-fallback: #0d3e37;
+  --rec-sheet-divider: #d3deda;
+}
+
+/* ==========================================================================
+   1. CENTERED EDITORIAL READING COLUMN (Zero Desktop Sprawl, 0px Overflow)
+   ========================================================================== */
+
+.ae-rec-column,
+.ae-mz-wrap.ae-rec-column,
+.dsm-wrap.ae-rec-column {
+  max-width: 780px;
+  width: 100%;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+.ae-rec-column *,
+.ae-rec-column *::before,
+.ae-rec-column *::after,
+.ae-rec-sheet *,
+.ae-rec-sheet *::before,
+.ae-rec-sheet *::after {
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   2. EDITORIAL COLLECTION MASTHEAD & TOOLBAR
+   ========================================================================== */
+
+.ae-rec-masthead {
+  text-align: center;
+  padding: 8px 6px 16px;
+  margin-bottom: 14px;
+}
+
+.ae-rec-masthead.is-hero {
+  background-color: var(--rec-masthead-dark-fallback);
+  background-image: var(--hero-grad);
+  color: #ffffff;
+  border-radius: 18px;
+  padding: 20px 18px 18px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+}
+
+.ae-rec-masthead.is-hero .ae-rec-masthead-title,
+.ae-rec-masthead.is-hero .ae-rec-progress-label {
+  color: #ffffff;
+}
+
+.ae-rec-masthead.is-hero .ae-rec-masthead-sub,
+.ae-rec-masthead.is-hero .ae-rec-masthead-kicker {
+  color: rgba(255, 253, 246, 0.86);
+}
+
+.ae-rec-masthead-kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+.ae-rec-masthead-title {
+  margin: 0 0 6px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.42rem, 4.4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.24;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+.ae-rec-masthead-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 0 auto;
+}
+
+.ae-rec-masthead-sub {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  max-width: 60ch;
+}
+
+.ae-rec-intro-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--rec-chip-border);
+  background: var(--rec-chip-bg);
+  color: var(--rec-chip-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.ae-rec-intro-btn:hover {
+  border-color: var(--accent);
+}
+
+.ae-rec-intro-chev {
+  display: inline-flex;
+  align-items: center;
+  transition: transform 0.18s ease;
+}
+
+.ae-rec-intro-chev svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+
+.ae-rec-intro-btn[aria-expanded="true"] .ae-rec-intro-chev {
+  transform: rotate(180deg);
+}
+
+.ae-rec-intro-panel {
+  margin: 12px auto 0;
+  max-width: 680px;
+  text-align: start;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ae-rec-intro-panel[hidden] {
+  display: none !important;
+}
+
+/* Progress Bar */
+.ae-rec-progress {
+  max-width: 440px;
+  width: 100%;
+  margin: 12px auto 0;
+}
+
+.ae-rec-progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--rec-progress-track);
+  overflow: hidden;
+}
+
+.ae-rec-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--rec-progress-fill);
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ae-rec-progress-label {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* Action Toolbar */
+.ae-rec-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.ae-rec-tb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.83rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.1s ease, box-shadow 0.16s ease;
+}
+
+.ae-rec-tb-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ae-rec-tb-btn:active {
+  transform: scale(0.98);
+}
+
+.ae-rec-tb-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+.ae-rec-tb-btn.is-primary {
+  background: var(--rec-emerald);
+  border-color: var(--rec-emerald);
+  color: var(--rec-emerald-text);
+  box-shadow: var(--shadow-sm);
+}
+
+.ae-rec-tb-btn.is-primary:hover {
+  background: var(--rec-emerald-hover);
+  border-color: var(--rec-emerald-hover);
+  color: var(--rec-emerald-text);
+}
+
+.ae-rec-masthead.is-hero .ae-rec-tb-btn.is-primary {
+  background: #e5b863;
+  border-color: #e5b863;
+  color: #141008;
+}
+
+.ae-rec-masthead.is-hero .ae-rec-tb-btn.is-primary:hover {
+  background: #f0ca7d;
+  border-color: #f0ca7d;
+  color: #141008;
+}
+
+.ae-rec-tb-btn.is-active,
+.ae-rec-tb-btn[aria-pressed="true"] {
+  background: var(--rec-emerald);
+  border-color: var(--rec-emerald);
+  color: var(--rec-emerald-text);
+}
+
+.ae-rec-tb-btn.is-active:hover,
+.ae-rec-tb-btn[aria-pressed="true"]:hover {
+  background: var(--rec-emerald-hover);
+  color: var(--rec-emerald-text);
+}
+
+.ae-rec-tb-btn.is-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-muted);
+  padding: 0 10px;
+}
+
+.ae-rec-tb-btn.is-ghost:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ae-rec-tb-summary-dot {
+  opacity: 0.55;
+  margin-inline: 2px;
+}
+
+/* ==========================================================================
+   3. ELEVATED RECITATION CARD, OCTAGONAL STEP MEDALLION & HEADER
+   ========================================================================== */
+
+.ae-rec-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 18px 20px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-card);
+  max-width: 100%;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ae-rec-card.is-done {
+  border-color: var(--rec-done-card-border);
+}
+
+.ae-rec-card.is-playing {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow-card);
+}
+
+.ae-rec-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+  min-width: 0;
+}
+
+/* Octagonal Geometric Medallion Badge */
+.ae-rec-medallion {
+  position: relative;
+  isolation: isolate;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--rec-medallion-color);
+  background: var(--rec-medallion-border);
+  clip-path: polygon(29% 0%, 71% 0%, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0% 71%, 0% 29%);
+  border: 0;
+  padding: 0;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.12s ease;
+}
+
+.ae-rec-medallion::before {
+  content: "";
+  position: absolute;
+  inset: 1.5px;
+  z-index: -1;
+  background: var(--rec-medallion-bg);
+  clip-path: inherit;
+  transition: background-color 0.2s ease;
+}
+
+button.ae-rec-medallion {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+button.ae-rec-medallion:active {
+  transform: scale(0.95);
+}
+
+.ae-rec-medallion.is-done {
+  background: var(--rec-done-border);
+  color: var(--rec-done-text);
+}
+
+.ae-rec-medallion.is-done::before {
+  background: var(--rec-done-bg);
+}
+
+.ae-rec-medallion svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+}
+
+.ae-rec-card-titles {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.ae-rec-card-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--text);
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.ae-rec-card-sub {
+  margin: 3px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.42;
+  color: var(--text-muted);
+  overflow-wrap: break-word;
+}
+
+.ae-rec-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  margin-inline-end: -6px;
+  margin-top: -4px;
+}
+
+.ae-rec-icon-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.ae-rec-icon-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ae-rec-icon-btn.is-active,
+.ae-rec-icon-btn[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+.ae-rec-icon-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+/* ==========================================================================
+   4. SACRED ARABIC SANCTUARY WELL (Exclusively AlQuran Neo v5x1)
+   ========================================================================== */
+
+.ae-rec-ar-well {
+  background: var(--rec-well-bg);
+  border: 1px solid var(--rec-well-border);
+  border-radius: 14px;
+  padding: 20px 18px;
+  margin: 12px 0;
+  text-align: right;
+  direction: rtl;
+  unicode-bidi: isolate;
+  font-family: 'AlQuran Neo v5x1', serif !important;
+  font-size: clamp(24px, calc(var(--arabic-fs, 32px) * 0.96), 54px);
+  line-height: 2.18;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  font-synthesis: none;
+  -webkit-text-stroke: var(--arabic-stroke, 0em) currentColor;
+  paint-order: stroke fill;
+  font-feature-settings: "kern" 1, "liga" 1, "ccmp" 1, "mark" 1, "mkmk" 1;
+  color: var(--text);
+  overflow-wrap: break-word;
+  word-spacing: 0.04em;
+}
+
+.ae-rec-ar-well.is-centered {
+  text-align: center;
+}
+
+.ae-rec-ar-well .ae-rec-ar-text {
+  font-family: 'AlQuran Neo v5x1', serif !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+}
+
+html[data-rec-mode="recite"] .ae-rec-ar-well {
+  padding: 24px 20px;
+  margin: 12px 0 6px;
+}
+
+/* ==========================================================================
+   5. CRISP READING LAYERS STACK & INSTANT CSS VISIBILITY CONTROLS
+   ========================================================================== */
+
+.ae-rec-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+  min-width: 0;
+}
+
+.ae-rec-layer-tr {
+  font-size: 0.9rem;
+  line-height: 1.62;
+  font-style: italic;
+  color: var(--text-muted);
+  max-width: 68ch;
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+  overflow-wrap: break-word;
+}
+
+.ae-rec-layer-en {
+  font-size: var(--english-fs, 15.5px);
+  line-height: 1.65;
+  color: var(--text);
+  max-width: 68ch;
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+  overflow-wrap: break-word;
+}
+
+.ae-rec-layer-ur {
+  font-family: 'Jameel Noori Nastaleeq', serif !important;
+  font-size: var(--urdu-fs, 24px) !important;
+  line-height: var(--urdu-lh, 2.25) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  font-synthesis: none;
+  color: var(--text);
+  direction: rtl;
+  unicode-bidi: isolate;
+  text-align: right;
+  padding-top: 2px;
+  overflow-wrap: break-word;
+}
+
+/* Hairline top separator above Urdu ONLY when a visible EN or Tr layer precedes it */
+html[data-rec-en="on"] .ae-rec-layers .ae-rec-layer-en ~ .ae-rec-layer-ur,
+html[data-rec-tr="on"] .ae-rec-layers .ae-rec-layer-tr ~ .ae-rec-layer-ur {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.ae-rec-layer-ro {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  padding: 8px 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+  overflow-wrap: break-word;
+}
+
+.ae-rec-layer-ro-lbl {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+
+/* Instant Zero-Rerender Visibility Rules Driven by <html> Data Attributes */
+html[data-rec-mode="recite"] .ae-rec-layers,
+html[data-rec-mode="recite"] .ae-rec-note,
+html[data-rec-en="off"] .ae-rec-layer-en,
+html[data-rec-ur="off"] .ae-rec-layer-ur,
+html[data-rec-tr="off"] .ae-rec-layer-tr,
+html[data-rec-ro="off"] .ae-rec-layer-ro,
+html[data-rec-notes="hidden"] .ae-rec-note,
+html[data-rec-en="off"][data-rec-ur="off"][data-rec-tr="off"][data-rec-ro="off"] .ae-rec-layers {
+  display: none !important;
+}
+
+/* ==========================================================================
+   6. WHISPER-QUIET SCHOLARLY NOTE DISCLOSURE
+   ========================================================================== */
+
+.ae-rec-note {
+  margin-top: 8px;
+}
+
+.ae-rec-note-sum {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 2px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition: color 0.15s ease;
+}
+
+.ae-rec-note-sum::-webkit-details-marker {
+  display: none;
+}
+
+.ae-rec-note-sum:hover {
+  color: var(--accent);
+}
+
+.ae-rec-note-sum svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+}
+
+.ae-rec-note-chev {
+  display: inline-flex;
+  transition: transform 0.18s ease;
+}
+
+.ae-rec-note[open] > .ae-rec-note-sum .ae-rec-note-chev {
+  transform: rotate(180deg);
+}
+
+.ae-rec-note-body {
+  margin-top: 6px;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--surface-alt);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ae-rec-note-en {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.62;
+  color: var(--text);
+  max-width: 68ch;
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+  overflow-wrap: break-word;
+}
+
+.ae-rec-note-ur {
+  margin: 0;
+  font-family: 'Jameel Noori Nastaleeq', serif !important;
+  font-size: clamp(19px, calc(var(--urdu-fs, 24px) * 0.9), 28px) !important;
+  line-height: 2.15 !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  font-synthesis: none;
+  color: var(--text);
+  direction: rtl;
+  text-align: right;
+  unicode-bidi: isolate;
+  overflow-wrap: break-word;
+}
+
+.ae-rec-note-src {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  overflow-wrap: break-word;
+}
+
+/* ==========================================================================
+   7. UNIFIED 4-STATE TACTILE COUNTER DOCK & SECONDARY ACTION DOCK
+   ========================================================================== */
+
+.ae-rec-counter-dock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.ae-rec-counter-dock.is-compact {
+  margin-top: 10px;
+  padding-top: 10px;
+  gap: 6px;
+}
+
+.ae-rec-action-dock {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.ae-rec-cnt-dec,
+.ae-rec-cnt-tasbeeh,
+.ae-rec-cnt-reset {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+}
+
+.ae-rec-cnt-dec:hover,
+.ae-rec-cnt-tasbeeh:hover,
+.ae-rec-cnt-reset:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ae-rec-cnt-dec:active,
+.ae-rec-cnt-tasbeeh:active,
+.ae-rec-cnt-reset:active,
+.ae-rec-cnt-plus10:active {
+  transform: scale(0.95);
+}
+
+.ae-rec-cnt-dec:disabled {
+  opacity: 0.36;
+  cursor: default;
+  pointer-events: none;
+}
+
+.ae-rec-cnt-tasbeeh {
+  border-color: var(--rec-chip-border);
+  color: var(--accent);
+}
+
+.ae-rec-cnt-tasbeeh svg,
+.ae-rec-cnt-reset svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ae-rec-cnt-reset {
+  color: var(--text-muted);
+}
+
+.ae-rec-cnt-reset[hidden],
+.ae-rec-cnt-plus10[hidden] {
+  display: none !important;
+}
+
+/* Primary Tactile Counter Bar (Soft Translucent Fill + 3px Bottom Track) */
+.ae-rec-cnt-main,
+.ae-rec-cnt-check {
+  position: relative;
+  overflow: hidden;
+  flex: 1 1 180px;
+  min-width: 150px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--rec-cnt-border);
+  background: var(--rec-cnt-bg);
+  color: var(--rec-cnt-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+}
+
+.ae-rec-cnt-check {
+  justify-content: center;
+  gap: 8px;
+}
+
+.ae-rec-cnt-main::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--rec-pct, 0%);
+  background: var(--rec-cnt-fill);
+  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ae-rec-cnt-main::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  inset-inline-start: 0;
+  height: 3px;
+  width: var(--rec-pct, 0%);
+  background: var(--rec-cnt-track);
+  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ae-rec-cnt-main:hover:not(.is-done),
+.ae-rec-cnt-check:hover:not(.is-done) {
+  border-color: var(--rec-emerald);
+}
+
+.ae-rec-cnt-main:active,
+.ae-rec-cnt-check:active {
+  transform: scale(0.985);
+}
+
+.ae-rec-cnt-status,
+.ae-rec-cnt-num {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ae-rec-cnt-status {
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ae-rec-cnt-status svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+.ae-rec-cnt-num {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+/* Completed Solid Royal Emerald State (>10:1 WCAG AAA Contrast) */
+.ae-rec-cnt-main.is-done,
+.ae-rec-cnt-check.is-done {
+  background: var(--rec-done-bg);
+  border-color: var(--rec-done-border);
+  color: var(--rec-done-text);
+  box-shadow: var(--shadow-sm);
+}
+
+.ae-rec-cnt-main.is-done::before,
+.ae-rec-cnt-main.is-done::after {
+  opacity: 0;
+}
+
+/* Subtle Tap Pulse Micro-Animation */
+@keyframes aeRecTapPulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(0.988); }
+  100% { transform: scale(1); }
+}
+
+.ae-rec-cnt-main.is-pulse,
+.ae-rec-cnt-check.is-pulse {
+  animation: aeRecTapPulse 0.2s ease-out;
+}
+
+/* +10 Quick Chip (Visible ONLY when max >= 33 and cur < max) */
+.ae-rec-cnt-plus10 {
+  min-height: 44px;
+  min-width: 48px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--rec-chip-border);
+  background: var(--rec-chip-bg);
+  color: var(--rec-chip-text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.ae-rec-cnt-plus10:hover {
+  border-color: var(--accent);
+}
+
+.ae-rec-cnt-audio {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+/* ==========================================================================
+   8. DISPLAY SETTINGS SHEET & RESPONSIVE DESKTOP MODAL (Nano Banana Design 5)
+   ========================================================================== */
+
+@media (min-width: 760px) {
+  .ae-sheet-overlay.ae-rec-sheet-overlay-modal {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .ae-sheet-overlay.ae-rec-sheet-overlay-modal .ae-sheet {
+    max-width: 560px;
+    max-height: 88vh;
+    border-radius: 22px;
+    border: 1px solid var(--border-strong);
+    padding-bottom: 14px;
+  }
+
+  .ae-sheet-overlay.ae-rec-sheet-overlay-modal .ae-sheet-handle {
+    display: none;
+  }
+
+  .ae-sheet-overlay.ae-rec-sheet-overlay-modal .ae-sheet-head {
+    padding: 16px 14px 12px 22px;
+  }
+
+  .ae-sheet-overlay.ae-rec-sheet-overlay-modal .ae-sheet-body {
+    padding: 14px 22px 12px;
+  }
+}
+
+.ae-rec-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ae-rec-sheet-kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: -4px 0 8px;
+}
+
+.ae-rec-sheet-sec {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 14px 0 8px;
+}
+
+.ae-rec-sheet-sec:first-of-type {
+  margin-top: 2px;
+}
+
+/* 3-Way Segmented Bar */
+.ae-rec-seg-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--rec-seg-bg);
+  border: 1px solid var(--border);
+  width: 100%;
+}
+
+.ae-rec-seg-3 > button {
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ae-rec-seg-3 > button:hover:not(.active) {
+  color: var(--text);
+}
+
+.ae-rec-seg-3 > button.active {
+  background: var(--rec-seg-active-bg);
+  color: var(--rec-seg-active-text);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Inline Setting Rows Inside Sheet */
+.ae-rec-sheet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 50px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rec-sheet-divider);
+}
+
+.ae-rec-sheet-row:last-child {
+  border-bottom: 0;
+}
+
+.ae-rec-sheet-row.is-stacked {
+  flex-wrap: wrap;
+}
+
+.ae-rec-sheet-lbl {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.35;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ae-rec-sheet-lbl-ur {
+  font-family: 'Jameel Noori Nastaleeq', serif;
+  font-weight: 400 !important;
+  font-size: 1.05em;
+  margin-inline-start: 4px;
+}
+
+.ae-rec-seg-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--rec-seg-bg);
+  border: 1px solid var(--border);
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+.ae-rec-seg-inline > button {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ae-rec-seg-inline > button.active {
+  background: var(--rec-seg-active-bg);
+  color: var(--rec-seg-active-text);
+}
+
+/* Arabic Size Slider Controls */
+.ae-rec-slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 200px;
+  max-width: 290px;
+  min-width: 0;
+}
+
+.ae-rec-size-badge {
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  min-width: 38px;
+  text-align: center;
+  flex: 0 0 auto;
+}
+
+.ae-rec-step-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--rec-seg-bg);
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.ae-rec-step-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ae-rec-range {
+  flex: 1 1 auto;
+  min-width: 72px;
+  accent-color: var(--rec-emerald);
+  min-height: 36px;
+  cursor: pointer;
+}
+
+[data-theme="dark-luxury"] .ae-rec-range {
+  accent-color: #e5b863;
+}
+
+/* Live Bilingual Preview Sanctuary Box */
+.ae-rec-preview-box {
+  background: var(--rec-well-bg);
+  border: 1px solid var(--rec-well-border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin: 10px 0 4px;
+}
+
+.ae-rec-preview-tag {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.ae-rec-preview-ar {
+  font-family: 'AlQuran Neo v5x1', serif !important;
+  font-size: clamp(22px, var(--arabic-fs, 32px), 48px);
+  line-height: 1.95;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  -webkit-text-stroke: var(--arabic-stroke, 0em) currentColor;
+  paint-order: stroke fill;
+  direction: rtl;
+  text-align: right;
+  color: var(--text);
+  margin-bottom: 8px;
+  overflow-wrap: break-word;
+}
+
+.ae-rec-preview-tr {
+  font-size: 0.84rem;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--text-muted);
+  direction: ltr;
+  text-align: left;
+  margin-bottom: 6px;
+}
+
+.ae-rec-preview-en {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--text);
+  direction: ltr;
+  text-align: left;
+  margin-bottom: 6px;
+}
+
+.ae-rec-preview-ur {
+  font-family: 'Jameel Noori Nastaleeq', serif !important;
+  font-size: var(--urdu-fs, 24px) !important;
+  line-height: var(--urdu-lh, 2.25) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  direction: rtl;
+  text-align: right;
+  color: var(--text);
+}
+
+.ae-rec-preview-ro {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  direction: ltr;
+  text-align: left;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.ae-rec-preview-recite-note {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-style: italic;
+  text-align: center;
+  padding-top: 4px;
+}
+
+/* ==========================================================================
+   9. RTL & URDU TYPOGRAPHY DISCIPLINE (Zero Faux-Bold, Zero Uppercase)
+   ========================================================================== */
+
+html[lang="ur"] .ae-rec-masthead-kicker,
+html[lang="ur"] .ae-rec-sheet-kicker,
+html[lang="ur"] .ae-rec-sheet-sec,
+html[lang="ur"] .ae-rec-preview-tag,
+html[lang="ur"] .ae-rec-layer-ro-lbl {
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 400 !important;
+}
+
+html[lang="ur"] .ae-rec-masthead-title,
+html[lang="ur"] .ae-rec-card-title,
+html[lang="ur"] .ae-rec-tb-btn,
+html[lang="ur"] .ae-rec-intro-btn,
+html[lang="ur"] .ae-rec-note-sum,
+html[lang="ur"] .ae-rec-cnt-main,
+html[lang="ur"] .ae-rec-cnt-check,
+html[lang="ur"] .ae-rec-seg-3 > button,
+html[lang="ur"] .ae-rec-seg-inline > button,
+html[lang="ur"] .ae-rec-sheet-lbl {
+  font-family: 'Jameel Noori Nastaleeq', serif;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+}
+
+html[lang="ur"] .ae-rec-masthead-title {
+  font-size: clamp(1.65rem, 5vw, 2.2rem);
+  line-height: 1.85;
+}
+
+html[lang="ur"] .ae-rec-card-title {
+  font-size: 1.24rem;
+  line-height: 1.85;
+}
+
+html[lang="ur"] .ae-rec-card-sub {
+  font-size: 1rem;
+  line-height: 1.85;
+}
+
+html[dir="rtl"] .ae-switch input:checked + .ae-switch-track::after {
+  transform: translateX(22px);
+}
+
+/* ==========================================================================
+   10. SENIOR / EASY MODE (140% ACCESSIBILITY, AAA CONTRAST, 0px OVERFLOW)
+   ========================================================================== */
+
+html.senior-mode .ae-rec-card,
+html[data-senior="on"] .ae-rec-card {
+  border-width: 2px;
+  border-color: var(--accent);
+  padding: 18px 16px;
+}
+
+html.senior-mode .ae-rec-ar-well,
+html[data-senior="on"] .ae-rec-ar-well {
+  font-size: clamp(30px, calc(var(--arabic-fs, 32px) * 1.18), 58px);
+  padding: 20px 16px;
+}
+
+html.senior-mode .ae-rec-cnt-main,
+html.senior-mode .ae-rec-cnt-check,
+html[data-senior="on"] .ae-rec-cnt-main,
+html[data-senior="on"] .ae-rec-cnt-check {
+  min-height: 56px;
+  font-size: 0.96rem;
+}
+
+html.senior-mode .ae-rec-cnt-dec,
+html.senior-mode .ae-rec-cnt-tasbeeh,
+html.senior-mode .ae-rec-cnt-reset,
+html.senior-mode .ae-rec-cnt-plus10,
+html[data-senior="on"] .ae-rec-cnt-dec,
+html[data-senior="on"] .ae-rec-cnt-tasbeeh,
+html[data-senior="on"] .ae-rec-cnt-reset,
+html[data-senior="on"] .ae-rec-cnt-plus10 {
+  min-height: 50px;
+  min-width: 50px;
+}
+
+html.senior-mode .ae-rec-tb-btn,
+html[data-senior="on"] .ae-rec-tb-btn {
+  min-height: 50px;
+}
+
+/* ==========================================================================
+   11. RESPONSIVE MOBILE DISCIPLINE (360px & 390px: Strict 0px Overflow)
+   ========================================================================== */
+
+@media (max-width: 540px) {
+  .ae-rec-card {
+    padding: 15px 14px;
+    border-radius: 16px;
+  }
+
+  .ae-rec-ar-well {
+    padding: 16px 14px;
+    border-radius: 12px;
+  }
+
+  .ae-rec-counter-dock {
+    gap: 6px;
+  }
+
+  .ae-rec-cnt-main,
+  .ae-rec-cnt-check {
+    flex: 1 1 140px;
+    min-width: 132px;
+    padding: 0 13px;
+    font-size: 0.84rem;
+  }
+
+  .ae-rec-sheet-row.is-stacked {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .ae-rec-sheet-row.is-stacked .ae-rec-seg-inline {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .ae-rec-sheet-row.is-stacked .ae-rec-seg-inline > button {
+    padding: 6px 4px;
+  }
+
+  .ae-rec-slider-wrap {
+    max-width: 100%;
+    width: 100%;
+  }
+}
+
+@media (max-width: 390px) {
+  .ae-rec-card {
+    padding: 14px 12px;
+  }
+
+  .ae-rec-ar-well {
+    padding: 14px 12px;
+  }
+
+  .ae-rec-tb-btn {
+    padding: 0 11px;
+    font-size: 0.79rem;
+  }
+
+  .ae-rec-seg-3 > button {
+    font-size: 0.74rem;
+    padding: 6px 4px;
+  }
+
+  .ae-rec-cnt-main,
+  .ae-rec-cnt-check {
+    min-width: 120px;
+    padding: 0 11px;
+    gap: 6px;
+  }
+}
+
+/* ==========================================================================
+   12. PRINT MEDIA READABILITY
+   ========================================================================== */
+
+@media print {
+  .ae-rec-toolbar,
+  .ae-rec-counter-dock,
+  .ae-rec-action-dock,
+  .ae-rec-progress,
+  .ae-rec-card-actions,
+  .ae-rec-intro-btn {
+    display: none !important;
+  }
+
+  .ae-rec-column {
+    max-width: 100% !important;
+  }
+
+  .ae-rec-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none !important;
+    border: 1px solid #cccccc !important;
+    background: #ffffff !important;
+  }
+
+  .ae-rec-ar-well {
+    background: #f7f7f7 !important;
+    border: 1px solid #d4d4d4 !important;
+    color: #111111 !important;
+  }
+
+  .ae-rec-medallion {
+    clip-path: none !important;
+    border-radius: 8px;
+    border: 1px solid #666666 !important;
+    background: transparent !important;
+    color: #111111 !important;
+  }
+
+  .ae-rec-medallion::before {
+    display: none !important;
+  }
+}

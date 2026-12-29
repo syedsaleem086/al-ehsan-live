@@ -239,9 +239,34 @@
 }
 .ae-bay-channel-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 10px;
+}
+
+.ae-bay-yt-sub-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid #cc0000;
+  background: #cc0000;
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+.ae-bay-yt-sub-btn:hover {
+  background: #ad0000;
+  border-color: #ad0000;
+  color: #fff;
 }
 
 .ae-bay-bell-btn {
@@ -450,7 +475,7 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
 }
 .ae-bay-search-clear:hover { background: var(--surface-alt); color: var(--text); }
 
-/* Chips Row (Sort & Topic Filters — Combined Compact Strip) */
+/* Chips Row (Sort & Topic Filters - Combined Compact Strip) */
 .ae-bay-chips-bar {
   display: flex;
   align-items: center;
@@ -969,6 +994,9 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
 .ae-bay-pl-hero {
   position: sticky;
   top: calc(var(--topbar-h, 56px) + 12px);
+  max-height: calc(100dvh - var(--topbar-h, 56px) - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1344,6 +1372,7 @@ body.ae-bay-fs-lock {
   color: var(--text);
   font-size: 0.82rem;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
@@ -1354,6 +1383,39 @@ body.ae-bay-fs-lock {
   background: var(--accent-emerald);
   border-color: var(--accent-emerald);
   color: #fff;
+}
+.ae-bay-pill-btn.ae-bay-pill-yt {
+  border-color: rgba(217, 45, 32, 0.36);
+}
+.ae-bay-pill-btn.ae-bay-pill-yt .ae-bay-svg {
+  color: #d92d20;
+}
+.ae-bay-pill-btn.ae-bay-pill-yt:hover {
+  border-color: #d92d20;
+  background: rgba(217, 45, 32, 0.08);
+}
+[data-theme="dark-luxury"] .ae-bay-pill-btn.ae-bay-pill-yt {
+  border-color: rgba(255, 82, 82, 0.44);
+}
+[data-theme="dark-luxury"] .ae-bay-pill-btn.ae-bay-pill-yt .ae-bay-svg {
+  color: #ff5252;
+}
+[data-theme="dark-luxury"] .ae-bay-pill-btn.ae-bay-pill-yt:hover {
+  border-color: #ff5252;
+  background: rgba(255, 82, 82, 0.14);
+}
+
+.ae-bay-yt-verified-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-muted);
 }
 
 .ae-bay-desc-box {
@@ -1510,6 +1572,7 @@ body.ae-bay-fs-lock {
   justify-content: center;
   padding: 12px 0;
   box-sizing: border-box;
+  touch-action: pan-y;
 }
 .ae-bay-reel-center {
   position: relative;
@@ -1551,16 +1614,6 @@ body.ae-bay-fs-lock {
   display: block;
 }
 
-/* Transparent Gesture Shield: lets native vertical touch-swipe & wheel glide smoothly over iframe! */
-.ae-bay-reel-shield {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  touch-action: pan-y;
-  cursor: pointer;
-  background: transparent;
-  -webkit-tap-highlight-color: transparent;
-}
 .ae-bay-reel-pulse {
   position: absolute;
   left: 50%;
@@ -1587,19 +1640,19 @@ body.ae-bay-fs-lock {
   background: rgba(217, 45, 32, 0.85);
 }
 
-/* Thin Scrubbable Shorts Progress Bar at Bottom Edge */
+/* Thin Scrubbable Shorts Progress Bar at Top Edge (keeps native YT bottom controls unobstructed) */
 .ae-bay-reel-prog {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: 4px;
+  top: 0;
+  height: 3px;
   z-index: 6;
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.22);
   cursor: pointer;
   transition: height 0.12s ease;
 }
-.ae-bay-reel-prog:hover { height: 7px; }
+.ae-bay-reel-prog:hover { height: 6px; }
 .ae-bay-reel-prog-fill {
   height: 100%;
   width: 0%;
@@ -1611,10 +1664,10 @@ body.ae-bay-fs-lock {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 4px;
+  bottom: 52px;
   z-index: 3;
-  padding: 44px 14px 14px;
-  background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.80) 100%);
+  padding: 26px 14px 10px;
+  background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.68) 100%);
   color: #fff;
   pointer-events: none;
 }
@@ -1653,9 +1706,11 @@ body.ae-bay-fs-lock {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 13px;
+  gap: 11px;
   padding-bottom: 10px;
   z-index: 5;
+  flex-shrink: 0;
+  touch-action: pan-y;
 }
 .ae-bay-reel-act {
   display: flex;
@@ -1676,17 +1731,27 @@ body.ae-bay-fs-lock {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  text-decoration: none;
   cursor: pointer;
   box-shadow: var(--shadow-card);
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
 .ae-bay-reel-btn:hover { transform: scale(1.06); border-color: var(--accent); }
 .ae-bay-reel-btn.is-active { background: var(--accent-emerald); border-color: var(--accent-emerald); color: #fff; }
+.ae-bay-reel-btn.ae-bay-reel-yt {
+  color: #d92d20;
+  border-color: rgba(217, 45, 32, 0.36);
+}
+.ae-bay-reel-btn.ae-bay-reel-yt:hover { border-color: #d92d20; }
+[data-theme="dark-luxury"] .ae-bay-reel-btn.ae-bay-reel-yt {
+  color: #ff5252;
+  border-color: rgba(255, 82, 82, 0.44);
+}
 .ae-bay-reel-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
 
 .ae-bay-reel-nav-float {
   position: absolute;
-  right: 12px;
+  inset-inline-end: 12px;
   top: 50%;
   transform: translateY(-50%);
   display: flex;
@@ -1866,56 +1931,70 @@ body.ae-bay-fs-lock {
   /* Featured Hero & Playlist Detail stack cleanly */
   .ae-bay-featured { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; }
   .ae-bay-pl-detail { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .ae-bay-pl-hero { position: static; padding: 14px; }
+  .ae-bay-pl-hero { position: static; max-height: none; overflow-y: visible; padding: 14px; }
 
-  /* Full-Bleed 100dvh Native Scroll-Snap Mobile Shorts Reel */
+  /* Mobile Shorts Reel: unblocked YouTube player + vertical swipe margins + non-overlapping side rail */
   .ae-bay-reel-shell {
     background: #000;
   }
   .ae-bay-reel-slide {
-    padding: 0;
+    padding: 14px 10px;
     background: #000;
   }
   .ae-bay-reel-center {
     position: relative;
     width: 100%;
     height: 100%;
-    max-height: none;
+    max-height: 760px;
     justify-content: center;
     align-items: center;
+    gap: 10px;
   }
   .ae-bay-reel-stage {
-    width: 100%;
-    height: 100%;
-    aspect-ratio: auto;
-    border-radius: 0;
-    box-shadow: none;
+    width: min(calc(100% - 62px), calc((100dvh - var(--topbar-h, 56px) - 56px) * 9 / 16));
+    max-width: 420px;
+    height: auto;
+    max-height: calc(100% - 28px);
+    aspect-ratio: 9 / 16;
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   }
   .ae-bay-reel-overlay-meta {
-    padding: 44px 72px 16px 14px;
+    bottom: 52px;
+    padding: 24px 12px 10px;
   }
   .ae-bay-reel-rail {
-    position: absolute;
-    right: 10px;
-    bottom: 22px;
-    z-index: 5;
-    gap: 11px;
-    padding-bottom: 0;
+    position: static;
+    align-self: flex-end;
+    gap: 9px;
+    padding-bottom: 6px;
   }
   .ae-bay-reel-act {
     color: #fff;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
   }
   .ae-bay-reel-btn {
-    width: 44px;
-    height: 44px;
-    background: rgba(16, 18, 20, 0.62);
+    width: 42px;
+    height: 42px;
+    background: rgba(16, 18, 20, 0.72);
     border-color: rgba(255, 255, 255, 0.24);
     color: #fff;
     backdrop-filter: blur(8px);
   }
+  .ae-bay-reel-btn.ae-bay-reel-yt {
+    background: rgba(204, 0, 0, 0.88);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #fff;
+  }
   .ae-bay-reel-nav-float {
-    display: none;
+    top: 10px;
+    inset-inline-end: 10px;
+    transform: none;
+    gap: 8px;
+  }
+  .ae-bay-reel-nav-float .ae-bay-reel-btn {
+    width: 38px;
+    height: 38px;
   }
 }
 
@@ -1945,8 +2024,9 @@ body.ae-bay-fs-lock {
     width: 100%;
     margin-top: 4px;
   }
-  .ae-bay-channel-actions .ae-bay-bell-btn {
-    flex: 1;
+  .ae-bay-channel-actions .ae-bay-bell-btn,
+  .ae-bay-channel-actions .ae-bay-yt-sub-btn {
+    flex: 1 1 auto;
   }
 
   /* Edge-to-Edge Mobile Shelves */
@@ -2038,4 +2118,32 @@ body.ae-bay-fs-lock {
     margin-inline: -10px;
     padding-inline: 10px;
   }
+}
+
+/* Urdu RTL Nastaleeq Typography (strict font-weight: 400, zero faux-bold) */
+html[lang="ur"] .ae-bay-yt-sub-btn,
+html[data-lang="ur"] .ae-bay-yt-sub-btn,
+html[lang="ur"] .ae-bay-bell-btn,
+html[data-lang="ur"] .ae-bay-bell-btn,
+html[lang="ur"] .ae-bay-pill-btn,
+html[data-lang="ur"] .ae-bay-pill-btn,
+html[lang="ur"] .ae-bay-yt-verified-note,
+html[data-lang="ur"] .ae-bay-yt-verified-note,
+html[lang="ur"] .ae-bay-reel-act,
+html[data-lang="ur"] .ae-bay-reel-act {
+  font-family: 'Jameel Noori Nastaleeq', serif;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  line-height: 1.65;
+}
+html[lang="ur"] .ae-bay-yt-sub-btn,
+html[data-lang="ur"] .ae-bay-yt-sub-btn,
+html[lang="ur"] .ae-bay-pill-btn,
+html[data-lang="ur"] .ae-bay-pill-btn {
+  font-size: 0.96rem;
+}
+html[lang="ur"] .ae-bay-yt-verified-note,
+html[data-lang="ur"] .ae-bay-yt-verified-note {
+  font-size: 0.9rem;
 }

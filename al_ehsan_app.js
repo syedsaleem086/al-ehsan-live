@@ -94,6 +94,9 @@
       theme: 'golden-glint',
       lang: 'en',
       seniorMode: false,
+      railCollapsed: true,
+      mashaikhAccess: false,
+      mashaikhPasscode: '7860',
       hideMamulat: false,
       mamulatLabel: '',
       wuduGate: 'off',
@@ -135,6 +138,19 @@
         hifzBlur: false,
         hifzBlurMode: 'first-word'
       },
+      reading: {
+        preset: 'clean',
+        prevPreset: 'clean',
+        showEn: null,
+        showUr: null,
+        showTr: false,
+        showRomanUr: false,
+        notesMode: 'collapsed',
+        urduScale: 'comfortable',
+        haptics: true,
+        beadSound: true,
+        autoAdvance: false
+      },
       mamulat: {
         restPause: false,
         privatePin: '',
@@ -150,8 +166,13 @@
         todayDate: '',
         history: {},
         reflections: [],
-        muraqabaMin: 20,
+        muraqabaMin: 15,
+        muraqabaLatifa: 'qalb',
+        muraqabaSabaqMins: null,
+        muraqabaVoiceAlarm: true,
         muraqabaSessions: 0,
+        muraqabaLog: [],
+        muraqabaPlan: null,
         wuqufIntervalMin: 60
       },
       zikr: {
@@ -169,7 +190,8 @@
       },
       duas: {
         bookmarks: [],
-        counts: {}
+        counts: {},
+        countsDate: ''
       },
       qaza: {
         fajr: 0,
@@ -298,6 +320,9 @@
     if (!isPlainObject(base.quran)) {
       base.quran = getDefaultState().quran;
     }
+    if (!isPlainObject(base.reading)) {
+      base.reading = getDefaultState().reading;
+    }
     if (base.quran.mode === 'verse') {
       base.quran.mode = 'normal';
     } else if (['normal', 'mushaf15', 'wbw'].indexOf(base.quran.mode) === -1) {
@@ -372,6 +397,17 @@
       '<path d="M13.6 12.2L20.4 16L13.6 19.8V12.2Z" fill="var(--accent)" stroke="var(--accent)" stroke-linejoin="round"/>' +
       '<path d="M9.5 4.6C11.4 3.4 20.6 3.4 22.5 4.6" stroke="var(--accent)" stroke-opacity="0.7"/>'
     ),
+    announcements: svgPillar(
+      '<path d="M6.5 13.5H11.5L22.5 7.5V23.5L11.5 17.5H6.5C5.4 17.5 4.5 16.6 4.5 15.5C4.5 14.4 5.4 13.5 6.5 13.5Z" fill="currentColor" fill-opacity="0.14"/>' +
+      '<path d="M10.5 17.5L12.2 24.2H15.2L13.8 18.8" stroke="var(--accent)"/>' +
+      '<path d="M25.2 12.2C26.7 13.4 26.7 17.6 25.2 18.8" stroke="var(--accent)" stroke-width="1.8"/>'
+    ),
+    hundi: svgPillar(
+      '<path d="M11.5 8.5H20.5L19.6 11.4C22.8 12.6 24.8 15.6 24.8 19.4V23.2C24.8 25.2 23.2 26.8 21.2 26.8H10.8C8.8 26.8 7.2 25.2 7.2 23.2V19.4C7.2 15.6 9.2 12.6 12.4 11.4L11.5 8.5Z" fill="currentColor" fill-opacity="0.15"/>' +
+      '<circle cx="16" cy="5.2" r="2.1" fill="var(--accent)" stroke="var(--accent)"/>' +
+      '<path d="M13.4 18.4H18.6M16 15.8V21" stroke="var(--accent)" stroke-width="1.8"/>'
+    ),
+    inbox: svgWrap('<rect x="4.5" y="6.5" width="19" height="15" rx="2.5"/><path d="M5.5 8.5L14 14.8L22.5 8.5"/>'),
     star8: svgWrap('<rect x="6" y="6" width="16" height="16" rx="1.4"/><rect x="6" y="6" width="16" height="16" rx="1.4" transform="rotate(45 14 14)"/><circle cx="14" cy="14" r="2.2"/>'),
     surahs: svgWrap('<path d="M6 7H22M6 12H22M6 17H18M6 22H14"/><circle cx="21" cy="19.5" r="2.5"/>'),
     paras: svgWrap('<rect x="5.5" y="5.5" width="7.2" height="7.2" rx="1.4"/><rect x="15.3" y="5.5" width="7.2" height="7.2" rx="1.4"/><rect x="5.5" y="15.3" width="7.2" height="7.2" rx="1.4"/><rect x="15.3" y="15.3" width="7.2" height="7.2" rx="1.4"/>'),
@@ -513,15 +549,17 @@
       var oldDate = AE.state.mamulat.todayDate;
       if (oldDate) {
         var doneMap = AE.state.mamulat.todayDone || {};
-        var doneCount = 0;
-        var keys = Object.keys(doneMap);
-        for (var i = 0; i < keys.length; i++) {
-          if (doneMap[keys[i]]) doneCount++;
-        }
         if (!AE.state.mamulat.history || typeof AE.state.mamulat.history !== 'object') {
           AE.state.mamulat.history = {};
         }
-        AE.state.mamulat.history[oldDate] = doneCount;
+        AE.state.mamulat.history[oldDate] = {
+          muraqaba: Boolean(doneMap.muraqaba),
+          tasbiyat: Boolean(doneMap.tasbiyat),
+          tilawat: Boolean(doneMap.tilawat),
+          wuquf: Boolean(doneMap.wuquf),
+          rabt: Boolean(doneMap.rabt),
+          report: Boolean(doneMap.report)
+        };
         AE.state.mamulat.todayDone = {
           muraqaba: false,
           tasbiyat: false,
@@ -530,6 +568,8 @@
           rabt: false,
           report: false
         };
+        AE.state.mamulat.awradChecks = { istighfar: false, durood: false, kalima: false, ikhlas: false };
+        AE.state.mamulat.tilawatSurahs = {};
       }
       AE.state.mamulat.todayDate = today;
       changed = true;
@@ -542,6 +582,15 @@
         AE.state.zikr.totalToday = 0;
       }
       AE.state.zikr.azkarDate = today;
+      changed = true;
+    }
+
+    if (!AE.state.duas) AE.state.duas = getDefaultState().duas;
+    if (AE.state.duas.countsDate !== today) {
+      if (AE.state.duas.countsDate) {
+        AE.state.duas.counts = {};
+      }
+      AE.state.duas.countsDate = today;
       changed = true;
     }
 
@@ -607,13 +656,16 @@
       el.className = 'ae-toast';
       el.setAttribute('role', 'status');
       el.setAttribute('aria-live', 'polite');
+      el.setAttribute('aria-atomic', 'true');
       document.body.appendChild(el);
     }
-    el.textContent = String(msg);
     el.hidden = false;
+    el.textContent = String(msg);
+    el.classList.add('is-visible');
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
-      el.hidden = true;
+      el.classList.remove('is-visible');
+      el.classList.remove('show');
     }, 2400);
   };
 
@@ -807,6 +859,12 @@
     }
   };
 
+  function syncRecitationRoot() {
+    if (global.AERecitation && typeof global.AERecitation.applyToRoot === 'function') {
+      try { global.AERecitation.applyToRoot(); } catch (_) {}
+    }
+  }
+
   AE.setLang = function (lang, opts) {
     var l = lang === 'ur' ? 'ur' : 'en';
     AE.state.lang = l;
@@ -824,6 +882,7 @@
     }
 
     AE.save();
+    syncRecitationRoot();
     if (typeof AE.renderDesktopRail === 'function') AE.renderDesktopRail();
     if (!opts || opts.rerender !== false) {
       if (AE.navStack.length) AE.rerender();
@@ -842,6 +901,7 @@
       root.removeAttribute('data-senior');
     }
     AE.save();
+    syncRecitationRoot();
     if (!opts || opts.rerender !== false) {
       if (AE.navStack.length) AE.rerender();
     }
@@ -859,6 +919,7 @@
     root.setAttribute('data-arabic-fw', fw);
     root.setAttribute('data-tajweed', q.tajweed ? 'on' : 'off');
     root.setAttribute('data-tajweed-cb', q.tajweedCb ? 'on' : 'off');
+    syncRecitationRoot();
   };
 
   // =========================================================================
@@ -1217,10 +1278,12 @@
 
     var rawLat = Number(AE.state.cityLat);
     var rawLon = Number(AE.state.cityLon);
+    var resolvedTz = AE.state.cityTz || 'Australia/Melbourne';
     var opts = {
       lat: (AE.state.cityLat !== null && AE.state.cityLat !== '' && Number.isFinite(rawLat)) ? rawLat : -37.8136,
       lon: (AE.state.cityLon !== null && AE.state.cityLon !== '' && Number.isFinite(rawLon)) ? rawLon : 144.9631,
-      tz: AE.state.cityTz || 'Australia/Melbourne',
+      tz: resolvedTz,
+      timeZone: resolvedTz,
       method: AE.state.calcMethod || 'karachi',
       madhab: AE.state.madhab || 'hanafi',
       userOffsets: AE.state.prayerOffsets || {}
@@ -1262,9 +1325,20 @@
   // =========================================================================
   // VIEW & PRODUCT SHEET REGISTRY + ROUTING
   // =========================================================================
+  var pendingStartRoute = null;
+
   AE.registerView = function (route, fn) {
     if (route && typeof fn === 'function') {
       views[route] = fn;
+      if (pendingStartRoute && pendingStartRoute === route) {
+        pendingStartRoute = null;
+        AE.navigate(route, {}, { skipWuduGate: true });
+      } else if (AE.session.booted && AE.navStack.length) {
+        var top = AE.navStack[AE.navStack.length - 1];
+        if (top && top.route === route && document.getElementById('ae-miss-back')) {
+          renderCurrentView(false);
+        }
+      }
     }
   };
 
@@ -1280,6 +1354,156 @@
     'duas': true,
     'masaail': true
   };
+
+  // =========================================================================
+  // MASHAIKH ACCESS CONTROL & DESKTOP RAIL TOGGLE & BILINGUAL TOPBAR CLOCK
+  // =========================================================================
+  AE.ADVANCED_ZIKR_SLUGS = ['dua-e-saifi', 'khatm-khwajagan'];
+
+  AE.isAdvancedZikrSlug = function (slug) {
+    if (!slug) return false;
+    return AE.ADVANCED_ZIKR_SLUGS.indexOf(String(slug).toLowerCase()) !== -1;
+  };
+
+  AE.isMashaikhAccess = function () {
+    return Boolean(AE.state && AE.state.mashaikhAccess === true);
+  };
+
+  AE.setMashaikhAccess = function (enabled) {
+    AE.state.mashaikhAccess = Boolean(enabled);
+    AE.save();
+    try {
+      document.dispatchEvent(new CustomEvent('ae:state-change', { detail: { mashaikhAccess: AE.state.mashaikhAccess } }));
+    } catch (_) {}
+    AE.renderDesktopRail();
+    return AE.state.mashaikhAccess;
+  };
+
+  AE.applyRailState = function () {
+    var hidden = AE.state.railCollapsed !== false;
+    document.documentElement.classList.toggle('ae-rail-hidden', hidden);
+    var trigger = document.getElementById('ae-brand-trigger');
+    if (trigger) {
+      trigger.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+      var isDesk = global.matchMedia && global.matchMedia('(min-width: 1024px)').matches;
+      if (isDesk) {
+        trigger.setAttribute('title', hidden
+          ? AE.t('Click logo to open side menu', 'سائیڈ مینو کھولنے کے لیے لوگو پر کلک کریں')
+          : AE.t('Click logo to hide side menu', 'سائیڈ مینو چھپانے کے لیے لوگو پر کلک کریں'));
+      }
+    }
+  };
+
+  AE.toggleDesktopRail = function (forceHidden) {
+    var nextHidden = typeof forceHidden === 'boolean' ? forceHidden : !(AE.state.railCollapsed !== false);
+    AE.state.railCollapsed = nextHidden;
+    AE.applyRailState();
+    AE.save();
+    return nextHidden;
+  };
+
+  var UR_DAYS = ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'];
+  var UR_MONTHS = ['جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون', 'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر'];
+  var UR_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+
+  function toUrduDigits(str) {
+    return String(str).replace(/\d/g, function (d) { return UR_DIGITS[Number(d)] || d; });
+  }
+
+  function getUrduDayPeriod(hour24) {
+    if (hour24 < 5) return 'رات';
+    if (hour24 < 12) return 'صبح';
+    if (hour24 < 16) return 'دوپہر';
+    if (hour24 < 20) return 'شام';
+    return 'رات';
+  }
+
+  var topbarClockTimer = null;
+
+  AE.updateTopbarDateTime = function () {
+    var el = document.getElementById('ae-topbar-datetime');
+    if (!el) return;
+    var now = new Date();
+    var tz = (AE.state && AE.state.cityTz) || undefined;
+    var use24 = AE.state && AE.state.timeFormat === '24h';
+
+    var enDate = '';
+    var enTime = '';
+    var urDate = '';
+    var urTime = '';
+
+    try {
+      var dParts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: tz,
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      }).formatToParts(now);
+      var pm = {};
+      for (var i = 0; i < dParts.length; i++) pm[dParts[i].type] = dParts[i].value;
+      enDate = (pm.weekday || '') + ', ' + (pm.day || '') + ' ' + (pm.month || '') + ' ' + (pm.year || '');
+
+      enTime = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz,
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: !use24
+      }).format(now);
+
+      var numParts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: tz,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+      }).formatToParts(now);
+      var np = {};
+      for (var j = 0; j < numParts.length; j++) np[numParts[j].type] = numParts[j].value;
+      var wdIdx = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(pm.weekday);
+      if (wdIdx < 0) wdIdx = now.getDay();
+      var moIdx = Math.max(0, Math.min(11, parseInt(np.month || '1', 10) - 1));
+      var dayN = parseInt(np.day || '1', 10);
+      var yrN = parseInt(np.year || String(now.getFullYear()), 10);
+      var h24 = parseInt(np.hour || '0', 10);
+      var minS = String(np.minute || '00').padStart(2, '0');
+      var h12 = h24 % 12 || 12;
+
+      urDate = UR_DAYS[wdIdx] + '، ' + toUrduDigits(dayN) + ' ' + UR_MONTHS[moIdx] + ' ' + toUrduDigits(yrN);
+      urTime = use24
+        ? toUrduDigits(String(h24).padStart(2, '0') + ':' + minS)
+        : (toUrduDigits(h12 + ':' + minS) + ' ' + getUrduDayPeriod(h24));
+    } catch (_) {
+      enDate = now.toDateString();
+      enTime = now.toTimeString().slice(0, 5);
+      urDate = UR_DAYS[now.getDay()] + '، ' + toUrduDigits(now.getDate()) + ' ' + UR_MONTHS[now.getMonth()];
+      urTime = toUrduDigits(enTime);
+    }
+
+    el.innerHTML =
+      '<span class="ae-dt-en" dir="ltr">' +
+        '<span>' + AE.esc(enDate) + '</span>' +
+        '<span aria-hidden="true">·</span>' +
+        '<span class="ae-dt-time">' + AE.esc(enTime) + '</span>' +
+      '</span>' +
+      '<span class="ae-dt-sep" aria-hidden="true"></span>' +
+      '<span class="ae-dt-ur ae-ur" lang="ur" dir="rtl">' +
+        '<span>' + AE.esc(urDate) + '</span>' +
+        '<span aria-hidden="true">·</span>' +
+        '<span class="ae-dt-ur-time">' + AE.esc(urTime) + '</span>' +
+      '</span>';
+  };
+
+  function getHomeGreeting() {
+    var rawName = AE.state.profile && typeof AE.state.profile.name === 'string' ? AE.state.profile.name.trim() : '';
+    var displayName = (rawName && rawName !== 'Seeker of Ihsan') ? rawName : '';
+    return {
+      en: displayName ? ('Assalamu Alaikum, ' + displayName) : 'Assalamu Alaikum',
+      ur: displayName ? ('السلام علیکم، ' + displayName) : 'السلام علیکم ورحمۃ اللہ'
+    };
+  }
 
   AE.setTopbar = function (cfg) {
     var c = cfg || {};
@@ -1297,7 +1521,7 @@
 
     var showLang = c.showLang !== undefined ? Boolean(c.showLang) : isHome;
 
-    AE.session.activeTitle = c.title || (isHome ? AE.t('Al-Ehsan', 'الاحسان') : cur.route);
+    AE.session.activeTitle = c.title || (isHome ? AE.t('Al-Ehsan', 'الْإِحْسَانُ') : cur.route);
     AE.session.activeProduct = c.productKey || null;
     AE.session.showSearch = showSearch;
 
@@ -1307,6 +1531,7 @@
     var brandTrigger = document.getElementById('ae-brand-trigger');
     var titleEl = document.getElementById('ae-topbar-title');
     var btnSearch = document.getElementById('ae-btn-search');
+    var btnInbox = document.getElementById('ae-btn-inbox');
     var btnGear = document.getElementById('ae-btn-gear');
     var btnLang = document.getElementById('ae-btn-lang');
 
@@ -1330,28 +1555,44 @@
     }
 
     if (titleEl) {
-      titleEl.textContent = AE.session.activeTitle;
+      var isHomeArBrand = isHome && AE.isUr();
+      titleEl.textContent = isHomeArBrand ? 'الْإِحْسَانُ' : AE.session.activeTitle;
+      titleEl.classList.toggle('ae-ar', isHomeArBrand);
+      if (isHomeArBrand) {
+        titleEl.setAttribute('lang', 'ar');
+        titleEl.setAttribute('dir', 'rtl');
+      } else {
+        titleEl.removeAttribute('lang');
+        titleEl.removeAttribute('dir');
+      }
     }
 
     if (brandTrigger) {
+      var isDesk = global.matchMedia && global.matchMedia('(min-width: 1024px)').matches;
       var star = brandTrigger.querySelector('.ae-brand-star');
-      if (star) star.style.display = isHome ? '' : 'none';
+      if (star) star.style.display = (isHome || isDesk) ? '' : 'none';
       brandTrigger.dataset.home = isHome ? '1' : '0';
-      brandTrigger.setAttribute('aria-label', isHome
-        ? AE.t('Al-Ehsan Quick Menu', 'الاحسان فوری مینو')
-        : (AE.session.activeTitle + ' - ' + AE.t('Return to Home', 'ہوم اسکرین پر جائیں')));
-      if (isHome) {
-        brandTrigger.setAttribute('aria-haspopup', 'menu');
-        brandTrigger.removeAttribute('title');
-      } else {
-        brandTrigger.removeAttribute('aria-haspopup');
-        brandTrigger.setAttribute('aria-expanded', 'false');
-        brandTrigger.setAttribute('title', AE.t('Tap to return Home', 'ہوم اسکرین پر جانے کے لیے ٹیپ کریں'));
-      }
+      brandTrigger.setAttribute('aria-label', isDesk
+        ? AE.t('Al-Ehsan Logo - Toggle Side Panel', 'الاحسان لوگو - سائیڈ پینل دکھائیں یا چھپائیں')
+        : (isHome
+          ? AE.t('Al-Ehsan Quick Menu', 'الاحسان فوری مینو')
+          : (AE.session.activeTitle + ' - ' + AE.t('Return to Home', 'ہوم اسکرین پر جائیں'))));
     }
 
     if (btnSearch) {
       btnSearch.hidden = !AE.session.showSearch;
+    }
+
+    if (btnInbox) {
+      btnInbox.setAttribute('aria-label', AE.t('Al-Ehsan Inbox and Digital Receipts', 'الاحسان ان باکس اور ڈیجیٹل رسیدیں'));
+      var inbCnt = (global.AEInbox && typeof global.AEInbox.getUnreadCount === 'function')
+        ? global.AEInbox.getUnreadCount()
+        : 0;
+      var inbBadge = btnInbox.querySelector('[data-ae-inbox-badge]');
+      if (inbBadge) {
+        inbBadge.textContent = inbCnt > 9 ? '9+' : String(inbCnt);
+        inbBadge.hidden = inbCnt <= 0;
+      }
     }
 
     if (btnGear) {
@@ -1365,6 +1606,8 @@
       btnLang.setAttribute('data-active-lang', AE.state.lang);
     }
 
+    AE.applyRailState();
+    AE.updateTopbarDateTime();
     AE.renderDesktopRail();
   };
 
@@ -1381,15 +1624,18 @@
     var mamulatTitleUr = (AE.state.mamulatLabel && AE.state.mamulatLabel.trim()) || 'معمولات';
 
     var primaryLinks = [
-      { route: 'home',    icon: 'star8',   en: 'Home',         ur: 'ہوم',          active: curRoute === 'home' },
-      { route: 'quran',   icon: 'quran',   en: "Qur'an",       ur: 'قرآنِ کریم',   active: primaryKey === 'quran' },
-      { action: '__qaida__', icon: 'qaida', en: 'Noorani Qaida', ur: 'نورانی قاعدہ' },
-      { route: 'mamulat', icon: 'mamulat', en: mamulatTitleEn, ur: mamulatTitleUr, active: primaryKey === 'mamulat', hide: Boolean(AE.state.hideMamulat) },
-      { route: 'zikr',    icon: 'zikr',    en: 'Zikr & Wazaif',ur: 'ذکر و وظائف',  active: primaryKey === 'zikr' },
-      { route: 'duas',    icon: 'duas',    en: 'Masnoon Duas', ur: 'مسنون دعائیں', active: primaryKey === 'duas' },
-      { route: 'salat',   icon: 'salat',   en: 'Salat',        ur: 'نماز',         active: primaryKey === 'salat' },
-      { route: 'masaail', icon: 'masaail', en: 'Masaail',      ur: 'مسائل',        active: primaryKey === 'masaail' },
-      { route: 'bayanaat', icon: 'bayanaat', en: 'Bayanaat',   ur: 'بیانات',       active: primaryKey === 'bayanaat', bayBadge: true }
+      { route: 'home',          icon: 'star8',         en: 'Home',          ur: 'ہوم',          active: curRoute === 'home' },
+      { route: 'quran',         icon: 'quran',         en: "Qur'an",        ur: 'قرآنِ کریم',   active: primaryKey === 'quran' },
+      { action: '__qaida__',    icon: 'qaida',         en: 'Noorani Qaida', ur: 'نورانی قاعدہ' },
+      { route: 'mamulat',       icon: 'mamulat',       en: mamulatTitleEn,  ur: mamulatTitleUr, active: primaryKey === 'mamulat', hide: Boolean(AE.state.hideMamulat) },
+      { route: 'zikr',          icon: 'zikr',          en: 'Zikr & Wazaif', ur: 'ذکر و وظائف',  active: primaryKey === 'zikr' },
+      { route: 'duas',          icon: 'duas',          en: 'Masnoon Duas',  ur: 'مسنون دعائیں', active: primaryKey === 'duas' },
+      { route: 'salat',         icon: 'salat',         en: 'Salat',         ur: 'نماز',         active: primaryKey === 'salat' },
+      { route: 'masaail',       icon: 'masaail',       en: 'Masaail',       ur: 'مسائل',        active: primaryKey === 'masaail' },
+      { route: 'bayanaat',      icon: 'bayanaat',      en: 'Bayanaat',      ur: 'بیانات',       active: primaryKey === 'bayanaat', bayBadge: true },
+      { route: 'announcements', icon: 'announcements', en: 'Announcements', ur: 'اعلانات',      active: curRoute === 'announcements', annBadge: true },
+      { route: 'hundi',         icon: 'hundi',         en: 'Digital Hundi', ur: 'ڈیجیٹل ہنڈی',  active: curRoute === 'hundi' },
+      { route: 'inbox',         icon: 'inbox',         en: 'Inbox & Receipts', ur: 'ان باکس و رسیدیں', active: curRoute === 'inbox', inboxBadge: true }
     ].filter(function (it) { return !it.hide; });
 
     var utilLinks = [
@@ -1421,29 +1667,37 @@
         ? ' data-rail-route="' + it.route + '"'
         : ' data-rail-action="' + it.action + '"';
       var helpAttr = it.helpAttr ? ' data-ae-open-help="1"' : '';
-      var bayCnt = (it.bayBadge && global.AEBayanaat && typeof global.AEBayanaat.getUnreadCount === 'function')
-        ? global.AEBayanaat.getUnreadCount()
-        : 0;
-      var bayBadgeHtml = it.bayBadge
-        ? '<span class="ae-bay-nav-badge" data-ae-bay-badge="1"' + (bayCnt > 0 ? '' : ' hidden') + '>' + (bayCnt > 9 ? '9+' : bayCnt) + '</span>'
-        : '';
+      var badgeHtml = '';
+      if (it.bayBadge) {
+        var bayCnt = (global.AEBayanaat && typeof global.AEBayanaat.getUnreadCount === 'function') ? global.AEBayanaat.getUnreadCount() : 0;
+        badgeHtml = '<span class="ae-bay-nav-badge" data-ae-bay-badge="1"' + (bayCnt > 0 ? '' : ' hidden') + '>' + (bayCnt > 9 ? '9+' : bayCnt) + '</span>';
+      } else if (it.annBadge) {
+        var annCnt = (global.AEAnnouncements && typeof global.AEAnnouncements.getUnreadCount === 'function') ? global.AEAnnouncements.getUnreadCount() : 0;
+        badgeHtml = '<span class="ae-bay-nav-badge" data-ae-ann-badge="1"' + (annCnt > 0 ? '' : ' hidden') + '>' + (annCnt > 9 ? '9+' : annCnt) + '</span>';
+      } else if (it.inboxBadge) {
+        var inbCnt = (global.AEInbox && typeof global.AEInbox.getUnreadCount === 'function') ? global.AEInbox.getUnreadCount() : 0;
+        badgeHtml = '<span class="ae-bay-nav-badge" data-ae-inbox-badge="1"' + (inbCnt > 0 ? '' : ' hidden') + '>' + (inbCnt > 9 ? '9+' : inbCnt) + '</span>';
+      }
       return (
         '<button type="button" class="ae-rail-item' + (it.active ? ' is-active' : '') + urCls + '"' + actAttr + helpAttr + (it.active ? ' aria-current="page"' : '') + '>' +
           '<span class="ae-rail-ico">' + (ICONS[it.icon] || '') + '</span>' +
           '<span class="ae-rail-lbl">' + AE.esc(AE.t(it.en, it.ur)) + '</span>' +
-          bayBadgeHtml +
+          badgeHtml +
           (it.kbd ? '<kbd class="ae-rail-kbd">' + it.kbd + '</kbd>' : '') +
         '</button>'
       );
     }
 
     rail.innerHTML =
-      '<button type="button" class="ae-rail-brand" data-rail-route="home" aria-label="' + AE.esc(AE.t('Al-Ehsan Home', 'الاحسان ہوم')) + '">' +
+      '<button type="button" class="ae-rail-brand" data-rail-action="__toggle_rail__" title="' + AE.esc(AE.t('Click logo to hide side panel', 'سائیڈ پینل چھپانے کے لیے کلک کریں')) + '" aria-label="' + AE.esc(AE.t('Hide Side Panel', 'سائیڈ پینل چھپائیں')) + '">' +
         '<span class="ae-rail-brand-emblem"><img src="icons/icon-192.png" alt="" width="34" height="34" aria-hidden="true"></span>' +
         '<span class="ae-rail-brand-copy">' +
-          '<span class="ae-rail-brand-title' + urCls + '">' + AE.esc(AE.t('Al-Ehsan', 'الاحسان')) + '</span>' +
-          '<span class="ae-ar ae-rail-brand-ar" lang="ar" dir="rtl" aria-hidden="true">الْإِحْسَانُ</span>' +
+          (AE.isUr()
+            ? '<span class="ae-ar ae-rail-brand-ar" lang="ar" dir="rtl">الْإِحْسَانُ</span>'
+            : '<span class="ae-rail-brand-title">Al-Ehsan</span>') +
+          (AE.isMashaikhAccess() ? '<span class="ae-badge ae-badge-gold" style="font-size:0.62rem;padding:1px 6px;margin-top:2px;align-self:flex-start;">' + AE.esc(AE.t('Mashaikh', 'مشائخ')) + '</span>' : '') +
         '</span>' +
+        '<span style="margin-inline-start:auto;display:inline-flex;align-items:center;color:var(--text-muted);" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5"/><path d="M7.5 3.5V16.5"/><path d="M13 8L10.8 10L13 12"/></svg></span>' +
       '</button>' +
       '<nav class="ae-rail-nav" aria-label="' + AE.esc(AE.t('Sanctuary Pillars', 'بنیادی حصے')) + '">' +
         '<div class="ae-rail-section' + urCls + '">' + AE.esc(AE.t('Sanctuary', 'روحانی مرکز')) + '</div>' +
@@ -1677,7 +1931,7 @@
 
     main.dataset.route = cur.route;
     AE.setTopbar({
-      title: cur.route === 'home' ? AE.t('Al-Ehsan', 'الاحسان') : cur.route,
+      title: cur.route === 'home' ? AE.t('Al-Ehsan', 'الْإِحْسَانُ') : cur.route,
       productKey: null
     });
 
@@ -1742,13 +1996,155 @@
 
   var drawerOpenerEl = null;
   var sheetOpenerEl = null;
+  var scrollLockSources = Object.create(null);
+  var scrollLockGuardBound = false;
+
+  function isAnyModalActive() {
+    if (Object.keys(scrollLockSources).length > 0) return true;
+    if (isOverlayOpen('ae-drawer-overlay') || isOverlayOpen('ae-sheet-overlay') || isOverlayOpen('ae-wudu-modal') || isOverlayOpen('ae-splash-overlay') || isOverlayOpen('ae-brand-menu')) {
+      return true;
+    }
+    if (document.querySelector('#ae-help-modal.open, .ae-help-modal.open, #def-backdrop.open, #ae-wz-sheet-overlay.open, #ae-wz-sheet-overlay.is-open, #ae-wz-theater.open, #ae-wz-theater.is-open, .ae-hundi-modal-overlay:not([hidden])')) {
+      return true;
+    }
+    return false;
+  }
+
+  function findScrollablePopupAncestor(target) {
+    var node = target;
+    while (node && node !== document.body && node !== document.documentElement) {
+      if (node.nodeType === 1) {
+        var cs = global.getComputedStyle ? global.getComputedStyle(node) : null;
+        if (cs) {
+          var oy = cs.overflowY;
+          if ((oy === 'auto' || oy === 'scroll') && node.scrollHeight > node.clientHeight + 1) {
+            if (node.closest('#ae-drawer, #ae-sheet, .ae-wudu-card, .ae-splash-card, #ae-brand-menu, #ae-help-modal, #def-modal, #aewz-sheet-card, #ae-wz-theater, .ae-hundi-modal-card, [role="dialog"]')) {
+              return node;
+            }
+          }
+        }
+      }
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  var lastTouchY = 0;
+  function bindScrollLockGuards() {
+    if (scrollLockGuardBound) return;
+    scrollLockGuardBound = true;
+    document.addEventListener('touchstart', function (e) {
+      if (e.touches && e.touches.length) lastTouchY = e.touches[0].clientY;
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (!isAnyModalActive()) return;
+      var sc = findScrollablePopupAncestor(e.target);
+      if (!sc) {
+        e.preventDefault();
+        return;
+      }
+      var curY = (e.touches && e.touches.length) ? e.touches[0].clientY : lastTouchY;
+      var dy = lastTouchY - curY;
+      lastTouchY = curY;
+      var atTop = sc.scrollTop <= 0;
+      var atBottom = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
+      if ((dy < 0 && atTop) || (dy > 0 && atBottom)) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+    document.addEventListener('wheel', function (e) {
+      if (!isAnyModalActive()) return;
+      var sc = findScrollablePopupAncestor(e.target);
+      if (!sc) {
+        e.preventDefault();
+        return;
+      }
+      var dy = e.deltaY || 0;
+      var atTop = sc.scrollTop <= 0;
+      var atBottom = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
+      if ((dy < 0 && atTop) || (dy > 0 && atBottom)) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+  }
 
   function syncScrollLock() {
-    var locked = isOverlayOpen('ae-drawer-overlay') || isOverlayOpen('ae-sheet-overlay') || isOverlayOpen('ae-wudu-modal') ||
-      Boolean(document.querySelector('#ae-help-modal.open, .ae-help-modal.open'));
+    bindScrollLockGuards();
+    var locked = isAnyModalActive();
+    var wasLocked = document.documentElement.classList.contains('ae-scroll-lock');
+    if (locked && !wasLocked) {
+      var sbw = Math.max(0, (global.innerWidth || 0) - (document.documentElement.clientWidth || 0));
+      document.documentElement.style.setProperty('--ae-sb-w', sbw + 'px');
+    } else if (!locked && wasLocked) {
+      document.documentElement.style.removeProperty('--ae-sb-w');
+    }
     document.documentElement.classList.toggle('ae-scroll-lock', locked);
     if (document.body) document.body.classList.toggle('ae-scroll-lock', locked);
   }
+
+  AE.lockBodyScroll = function (sourceId) {
+    scrollLockSources[String(sourceId || 'modal')] = true;
+    syncScrollLock();
+  };
+
+  AE.unlockBodyScroll = function (sourceId) {
+    delete scrollLockSources[String(sourceId || 'modal')];
+    syncScrollLock();
+  };
+
+  AE.showLaunchSplash = function (force) {
+    var overlay = document.getElementById('ae-splash-overlay');
+    if (!overlay) return false;
+    try {
+      if (!force && global.sessionStorage && global.sessionStorage.getItem('ae_splash_shown_v1') === '1') {
+        return false;
+      }
+      if (global.sessionStorage) global.sessionStorage.setItem('ae_splash_shown_v1', '1');
+    } catch (_) {}
+
+    var gr = getHomeGreeting();
+    var urCls = AE.isUr() ? ' ae-ur' : '';
+    overlay.innerHTML =
+      '<div class="ae-splash-card">' +
+        '<div class="ae-splash-emblem"><img src="icons/icon-192.png" alt="Al-Ehsan" width="72" height="72"></div>' +
+        '<div class="ae-splash-salam-ar ae-ar" lang="ar" dir="rtl">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ</div>' +
+        '<h1 class="ae-splash-salam-en">' + AE.esc(gr.en) + '</h1>' +
+        '<div class="ae-splash-salam-ur ae-ur" lang="ur" dir="rtl">' + AE.esc(gr.ur) + '</div>' +
+        '<p class="ae-splash-sub' + urCls + '">' +
+          AE.esc(AE.t('Welcome to Al-Ehsan Sacred Islamic Sanctuary', 'الاحسان روحانی مرکز میں خوش آمدید')) +
+        '</p>' +
+        '<button type="button" class="ae-btn ae-btn-emerald ae-splash-enter' + urCls + '" id="ae-splash-enter-btn">' +
+          AE.esc(AE.t('Enter Al-Ehsan', 'الاحسان میں داخل ہوں')) +
+        '</button>' +
+        '<div class="ae-splash-bar" aria-hidden="true"><div class="ae-splash-bar-fill"></div></div>' +
+      '</div>';
+
+    overlay.classList.remove('is-exiting');
+    overlay.hidden = false;
+    AE.lockBodyScroll('splash');
+
+    var closed = false;
+    var autoTimer = null;
+    function dismissSplash() {
+      if (closed) return;
+      closed = true;
+      if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+      overlay.classList.add('is-exiting');
+      setTimeout(function () {
+        overlay.hidden = true;
+        overlay.classList.remove('is-exiting');
+        AE.unlockBodyScroll('splash');
+      }, 280);
+    }
+
+    var enterBtn = document.getElementById('ae-splash-enter-btn');
+    if (enterBtn) enterBtn.addEventListener('click', dismissSplash);
+    overlay.addEventListener('click', function (e) {
+      if (e.target === overlay) dismissSplash();
+    });
+    autoTimer = setTimeout(dismissSplash, 2600);
+    return true;
+  };
 
   AE.openSheet = function (title, html, onMount) {
     var overlay = document.getElementById('ae-sheet-overlay');
@@ -1803,14 +2199,17 @@
     if (!overlay || !drawer) return;
 
     var rows = [
-      { id: 'bayanaat',        icon: 'bayanaat', en: 'Bayanaat · Peer Talha Qasmi DB', ur: 'بیانات · پیر طلحہ قاسمی دامت برکاتہم' },
-      { id: '__qaida__',       icon: 'qaida',    en: 'Noorani Qaida (Hardoi)',      ur: 'مکمل نورانی قاعدہ (ہردوئی)' },
-      { id: 'profile',         icon: 'profile',  en: 'My Profile & Goals',          ur: 'میری پروفائل اور اہداف' },
-      { id: 'settings',        icon: 'settings', en: 'Settings',                    ur: 'ترتیبات' },
-      { id: 'offline-manager', icon: 'offline',  en: 'Offline Manager',             ur: 'آف لائن مینیجر' },
-      { id: '__help__',        icon: 'help',     en: 'Help Center & Tour',          ur: 'مدد اور گائیڈ ٹور', helpAttr: true },
-      { id: '__flag__',        icon: 'flag',     en: 'Flag Screen with Screenshot', ur: 'اسکرین شاٹ کے ساتھ اطلاع دیں' },
-      { id: 'app-info',        icon: 'info',     en: 'App Info & Sources',          ur: 'ایپ کی معلومات اور مآخذ' }
+      { id: 'bayanaat',        icon: 'bayanaat',      en: 'Bayanaat · Peer Talha Qasmi DB', ur: 'بیانات · پیر طلحہ قاسمی دامت برکاتہم' },
+      { id: 'announcements',   icon: 'announcements', en: 'Announcements · Rahmat Group',   ur: 'اعلانات · رحمت گروپ' },
+      { id: 'hundi',           icon: 'hundi',         en: 'Digital Hundi · Daily Sadaqa',   ur: 'ڈیجیٹل ہنڈی · روزانہ صدقہ' },
+      { id: 'inbox',           icon: 'inbox',         en: 'Inbox & Digital Receipts',       ur: 'ان باکس اور ڈیجیٹل رسیدیں' },
+      { id: '__qaida__',       icon: 'qaida',         en: 'Noorani Qaida (Hardoi)',         ur: 'مکمل نورانی قاعدہ (ہردوئی)' },
+      { id: 'profile',         icon: 'profile',       en: 'My Profile & Goals',             ur: 'میری پروفائل اور اہداف' },
+      { id: 'settings',        icon: 'settings',      en: 'Settings',                       ur: 'ترتیبات' },
+      { id: 'offline-manager', icon: 'offline',       en: 'Offline Manager',                ur: 'آف لائن مینیجر' },
+      { id: '__help__',        icon: 'help',          en: 'Help Center & Tour',             ur: 'مدد اور گائیڈ ٹور', helpAttr: true },
+      { id: '__flag__',        icon: 'flag',          en: 'Flag Screen with Screenshot',    ur: 'اسکرین شاٹ کے ساتھ اطلاع دیں' },
+      { id: 'app-info',        icon: 'info',          en: 'App Info & Sources',             ur: 'ایپ کی معلومات اور مآخذ' }
     ];
 
     var rowsHtml = rows.map(function (r) {
@@ -1836,8 +2235,9 @@
           '<img src="icons/icon-192.png" alt="" width="36" height="36" style="width:36px;height:36px;border-radius:10px;object-fit:cover;flex:0 0 auto;box-shadow:0 2px 6px rgba(0,0,0,0.28),0 0 0 1px rgba(212,169,77,0.45);" aria-hidden="true">' +
           '<div style="min-width:0;">' +
             '<div style="font-size:1.05rem;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-              '<span>' + AE.esc(AE.t('Al-Ehsan', 'الاحسان')) + '</span>' +
-              '<span class="ae-ar" lang="ar" dir="rtl" style="font-size:1.1rem;line-height:1.2;color:var(--accent);">الْإِحْسَانُ</span>' +
+              (AE.isUr()
+                ? '<span class="ae-ar" lang="ar" dir="rtl" style="font-size:1.3rem;line-height:1.45;color:var(--text);">الْإِحْسَانُ</span>'
+                : '<span>Al-Ehsan</span>') +
             '</div>' +
             '<div class="ae-muted" style="font-size:0.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + AE.esc(drawerSub) + '</div>' +
           '</div>' +
@@ -1962,6 +2362,7 @@
       '</div>';
 
     menu.hidden = false;
+    AE.lockBodyScroll('brand-menu');
     AE.pushHistoryStep('brand-menu');
     var trigger = document.getElementById('ae-brand-trigger');
     if (trigger) trigger.setAttribute('aria-expanded', 'true');
@@ -1994,6 +2395,7 @@
     var menu = document.getElementById('ae-brand-menu');
     if (!menu || menu.hidden) return false;
     menu.hidden = true;
+    AE.unlockBodyScroll('brand-menu');
     var trigger = document.getElementById('ae-brand-trigger');
     if (trigger) trigger.setAttribute('aria-expanded', 'false');
     if (!(opts && opts.silentHistory)) AE.popHistoryStep(1);
@@ -2287,7 +2689,7 @@
     }
 
     AE.setTopbar({
-      title: AE.t('Al-Ehsan', 'الاحسان'),
+      title: AE.t('Al-Ehsan', 'الْإِحْسَانُ'),
       productKey: null,
       showSearch: true,
       showLang: true
@@ -2322,10 +2724,9 @@
     var ayahsToday = Number((AE.state.profile && AE.state.profile.ayahsReadToday) || 0);
     var ayahGoal = Math.max(1, Number((AE.state.profile && AE.state.profile.dailyAyahGoal) || 10));
 
-    var rawName = AE.state.profile && typeof AE.state.profile.name === 'string' ? AE.state.profile.name.trim() : '';
-    var displayName = (rawName && rawName !== 'Seeker of Ihsan') ? rawName : '';
-    var greetingEn = displayName ? ('Assalamu Alaikum, ' + displayName) : 'Assalamu Alaikum';
-    var greetingUr = displayName ? ('السلام علیکم، ' + displayName) : 'السلام علیکم ورحمۃ اللہ';
+    var greeting = getHomeGreeting();
+    var greetingEn = greeting.en;
+    var greetingUr = greeting.ur;
 
     var tiles = [
       {
@@ -2378,6 +2779,22 @@
         metricEn: (global.AE_BAYANAAT_CATALOG && global.AE_BAYANAAT_CATALOG.items ? global.AE_BAYANAAT_CATALOG.items.length + '+ Talks' : 'Videos & Live'),
         metricUr: (global.AE_BAYANAAT_CATALOG && global.AE_BAYANAAT_CATALOG.items ? global.AE_BAYANAAT_CATALOG.items.length + '+ بیانات' : 'بیانات و مجالس'),
         bayBadge: true
+      },
+      {
+        route: 'announcements', icon: 'announcements',
+        en: 'Announcements', ur: 'اعلانات',
+        subEn: 'Rahmat Group Updates', subUr: 'رحمت گروپ اعلانات',
+        metricEn: (global.AEAnnouncements && typeof global.AEAnnouncements.getActiveAnnouncements === 'function' ? global.AEAnnouncements.getActiveAnnouncements().length + ' Active (7d)' : '7-Day Notices'),
+        metricUr: (global.AEAnnouncements && typeof global.AEAnnouncements.getActiveAnnouncements === 'function' ? global.AEAnnouncements.getActiveAnnouncements().length + ' فعال (7 دن)' : 'ہفتہ وار اعلانات'),
+        annBadge: true
+      },
+      {
+        route: 'hundi', icon: 'hundi',
+        en: 'Digital Hundi', ur: 'ڈیجیٹل ہنڈی',
+        subEn: 'Daily Sadaqa & RG Transfer', subUr: 'روزانہ صدقہ اور ہنڈی',
+        metricEn: (global.AEHundi && typeof global.AEHundi.getPendingBalanceFormatted === 'function' ? global.AEHundi.getPendingBalanceFormatted() : 'Daily Sadaqa'),
+        metricUr: (global.AEHundi && typeof global.AEHundi.getPendingBalanceFormatted === 'function' ? global.AEHundi.getPendingBalanceFormatted() : 'روزانہ صدقہ'),
+        hundiBadge: true
       }
     ].filter(function (t) { return !t.hide; });
 
@@ -2391,12 +2808,17 @@
       : '';
 
     var tilesHtml = tiles.map(function (t) {
-      var bayCnt = (t.bayBadge && global.AEBayanaat && typeof global.AEBayanaat.getUnreadCount === 'function')
-        ? global.AEBayanaat.getUnreadCount()
-        : 0;
-      var badgeHtml = t.bayBadge
-        ? '<span class="ae-bay-bell-badge" style="top:10px;right:10px;" data-ae-bay-badge="1"' + (bayCnt > 0 ? '' : ' hidden') + '>' + (bayCnt > 9 ? '9+' : bayCnt) + '</span>'
-        : '';
+      var badgeHtml = '';
+      if (t.bayBadge) {
+        var bayCnt = (global.AEBayanaat && typeof global.AEBayanaat.getUnreadCount === 'function') ? global.AEBayanaat.getUnreadCount() : 0;
+        badgeHtml = '<span class="ae-tile-count-badge" data-ae-bay-badge="1"' + (bayCnt > 0 ? '' : ' hidden') + '>' + (bayCnt > 9 ? '9+' : bayCnt) + '</span>';
+      } else if (t.annBadge) {
+        var annCnt = (global.AEAnnouncements && typeof global.AEAnnouncements.getUnreadCount === 'function') ? global.AEAnnouncements.getUnreadCount() : 0;
+        badgeHtml = '<span class="ae-tile-count-badge" data-ae-ann-badge="1"' + (annCnt > 0 ? '' : ' hidden') + '>' + (annCnt > 9 ? '9+' : annCnt) + '</span>';
+      } else if (t.hundiBadge) {
+        var hCnt = (global.AEHundi && typeof global.AEHundi.getPendingCount === 'function') ? global.AEHundi.getPendingCount() : 0;
+        badgeHtml = '<span class="ae-tile-count-badge is-emerald" data-ae-hundi-badge="1"' + (hCnt > 0 ? '' : ' hidden') + '>' + (hCnt > 9 ? '9+' : hCnt) + '</span>';
+      }
       return (
         '<button type="button" class="ae-tile" style="position:relative;" data-route="' + t.route + '" data-pillar="' + t.route + '">' +
           badgeHtml +
@@ -2414,32 +2836,22 @@
 
     var nowDay = Math.floor(Date.now() / 86400000);
     var whisper = DAILY_WHISPERS[nowDay % DAILY_WHISPERS.length] || DAILY_WHISPERS[0];
+    var hundiBannerHtml = (global.AEHundi && typeof global.AEHundi.renderMorningBannerHTML === 'function')
+      ? global.AEHundi.renderMorningBannerHTML()
+      : '';
 
     container.innerHTML =
       '<section class="ae-home-bento">' +
         '<div class="ae-home-main">' +
-          '<div class="ae-home-greeting">' +
-            '<div style="min-width:0;flex:1 1 auto;">' +
-              '<h1 class="ae-home-greeting-text' + urCls + '">' + AE.esc(AE.t(greetingEn, greetingUr)) + '</h1>' +
-            '</div>' +
-            '<span class="ae-home-greeting-callig" lang="ar" dir="rtl" aria-hidden="true">الْإِحْسَانُ</span>' +
-          '</div>' +
+          '<div id="ae-home-namaz-slot" class="ae-home-namaz-slot"></div>' +
+          '<div id="ae-home-hundi-banner" class="ae-home-hundi-banner">' + hundiBannerHtml + '</div>' +
 
           '<button type="button" id="ae-home-ayah-crest" class="ae-ayah-crest" aria-label="' + AE.esc(AE.t('Open Surah Al-Baqarah 2:195 in Quran Reader', 'قرآن ریڈر میں سورۃ البقرۃ ۲:۱۹۵ کھولیں')) + '">' +
-            '<span class="ae-ayah-crest-ornament" aria-hidden="true">' +
-              '<span class="ae-ayah-crest-line"></span>' +
-              '<svg class="ae-ayah-crest-star" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round">' +
-                '<rect x="5" y="5" width="14" height="14" rx="1.2"/>' +
-                '<rect x="5" y="5" width="14" height="14" rx="1.2" transform="rotate(45 12 12)"/>' +
-                '<circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>' +
-              '</svg>' +
-              '<span class="ae-ayah-crest-line"></span>' +
-            '</span>' +
             '<span class="ae-ayah-crest-ar" lang="ar" dir="rtl">اِنَّ اللّٰهَ یُحِبُّ الْمُحْسِنِیْنَ</span>' +
             '<span class="ae-ayah-crest-meta' + urCls + '">' +
               '<span class="ae-ayah-crest-tr' + urCls + '">' + AE.esc(AE.t('"Indeed, Allah loves the good-doers."', '”بے شک اللہ احسان کرنے والوں سے محبت فرماتا ہے۔“')) + '</span>' +
               '<span class="ae-ayah-crest-sep" aria-hidden="true">·</span>' +
-              '<span class="ae-ayah-crest-ref' + urCls + '">' + AE.esc(AE.t('Al-Baqarah 2:195', 'البقرۃ ۲:۱۹۵')) + '</span>' +
+              '<span class="ae-ayah-crest-ref' + urCls + '">' + AE.esc(AE.t('2:195', '۲:۱۹۵')) + '</span>' +
             '</span>' +
           '</button>' +
 
@@ -2472,29 +2884,6 @@
         '</div>' +
 
         '<div class="ae-home-side">' +
-          '<div class="ae-context-strip">' +
-            '<div class="ae-context-info" style="flex:1 1 0;min-width:0;overflow:hidden;">' +
-              '<div class="ae-ctx-top-meta">' +
-                '<button type="button" class="ae-ctx-city-pill' + urCls + '" id="ae-ctx-city-btn" aria-label="' + AE.esc(AE.t('Change city: ' + (AE.state.cityName || 'Melbourne'), 'شہر تبدیل کریں: ' + (AE.state.cityName || 'Melbourne'))) + '">' +
-                  '<span aria-hidden="true">◉</span>' +
-                  '<span>' + AE.esc(AE.state.cityName || 'Melbourne') + '</span>' +
-                '</button>' +
-              '</div>' +
-              '<button type="button" id="ae-ctx-prayer-btn" style="text-align:start;display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0;min-height:44px;max-width:100%;">' +
-                '<span class="ae-context-prayer' + urCls + '" id="ae-ctx-next-txt">' +
-                  AE.esc(formatPrayerCountdownText(prayer)) +
-                '</span>' +
-                '<span class="ae-context-hijri' + urCls + '">' +
-                  AE.esc(prayer.timeStr) + ' · ' + AE.esc(prayer.hijriStr) +
-                '</span>' +
-              '</button>' +
-            '</div>' +
-            '<button type="button" class="ae-context-resume' + urCls + '" id="ae-ctx-resume-btn" style="flex-shrink:0;white-space:nowrap;">' +
-              ICONS.play +
-              '<span>' + AE.esc(AE.t(resumeVerbEn + resumeLabel, resumeVerbUr + resumeLabel)) + '</span>' +
-            '</button>' +
-          '</div>' +
-
           '<article class="ae-daily-whisper" aria-label="' + AE.esc(AE.t('Daily Inspiration', 'آج کی آیت و دعا')) + '">' +
             '<div class="ae-daily-head">' +
               '<span class="ae-daily-kicker' + urCls + '">' + AE.esc(AE.t(whisper.kickerEn, whisper.kickerUr)) + '</span>' +
@@ -2507,6 +2896,21 @@
               '<button type="button" class="ae-btn ae-btn-ghost ae-btn-sm" id="ae-daily-copy-btn">' + ICONS.copy + '<span>' + AE.esc(AE.t('Copy', 'کاپی')) + '</span></button>' +
             '</div>' +
           '</article>' +
+
+          '<button type="button" class="ae-context-resume ae-home-resume-btn' + urCls + '" id="ae-ctx-resume-btn">' +
+            ICONS.play +
+            '<span>' + AE.esc(AE.t(resumeVerbEn + resumeLabel, resumeVerbUr + resumeLabel)) + '</span>' +
+          '</button>' +
+
+          '<div class="ae-card ae-side-quick-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;margin-bottom:0;">' +
+            '<div style="font-size:0.74rem;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:var(--text-muted);" class="' + urCls.trim() + '">' + AE.esc(AE.t('Quick Access', 'فوری رسائی')) + '</div>' +
+            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">' +
+              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-side-muraqaba" style="justify-content:center;">' + AE.esc(AE.t('Muraqabah', 'مراقبہ')) + '</button>' +
+              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-side-hundi" style="justify-content:center;">' + AE.esc(AE.t('Digital Hundi', 'ڈیجیٹل ہنڈی')) + '</button>' +
+              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-side-report" style="justify-content:center;">' + AE.esc(AE.t('My Report', 'میری رپورٹ')) + '</button>' +
+              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-side-inbox" style="justify-content:center;">' + AE.esc(AE.t('Inbox', 'ان باکس')) + '</button>' +
+            '</div>' +
+          '</div>' +
         '</div>' +
 
         '<footer class="ae-footer-credo">' +
@@ -2543,6 +2947,14 @@
     if (prayerBtn) prayerBtn.addEventListener('click', function () { AE.navigate('salat-timings'); });
     var resBtn = document.getElementById('ae-ctx-resume-btn');
     if (resBtn) resBtn.addEventListener('click', goResume);
+    var sMq = document.getElementById('ae-side-muraqaba');
+    if (sMq) sMq.addEventListener('click', function () { AE.navigate('mamulat-muraqaba'); });
+    var sHu = document.getElementById('ae-side-hundi');
+    if (sHu) sHu.addEventListener('click', function () { AE.navigate('hundi'); });
+    var sRp = document.getElementById('ae-side-report');
+    if (sRp) sRp.addEventListener('click', function () { AE.navigate('mamulat-report'); });
+    var sIn = document.getElementById('ae-side-inbox');
+    if (sIn) sIn.addEventListener('click', function () { AE.navigate('inbox'); });
     var senBtn = document.getElementById('ae-senior-resume-btn');
     if (senBtn) senBtn.addEventListener('click', goResume);
 
@@ -2562,6 +2974,16 @@
       });
     }
 
+    var namazSlot = document.getElementById('ae-home-namaz-slot');
+    if (namazSlot && global.AENamazWidget && typeof global.AENamazWidget.mount === 'function') {
+      try { global.AENamazWidget.mount(namazSlot); } catch (_) {}
+    }
+
+    var hundiBannerWrap = document.getElementById('ae-home-hundi-banner');
+    if (hundiBannerWrap && global.AEHundi && typeof global.AEHundi.bindMorningBanner === 'function') {
+      try { global.AEHundi.bindMorningBanner(hundiBannerWrap); } catch (_) {}
+    }
+
     container.querySelectorAll('.ae-tile[data-route]').forEach(function (tile) {
       tile.addEventListener('click', function () {
         AE.navigate(tile.getAttribute('data-route'));
@@ -2579,6 +3001,9 @@
       if (homeRefreshTimer) {
         clearInterval(homeRefreshTimer);
         homeRefreshTimer = null;
+      }
+      if (global.AENamazWidget && typeof global.AENamazWidget.unmount === 'function') {
+        try { global.AENamazWidget.unmount(); } catch (_) {}
       }
     };
   });
@@ -2608,14 +3033,14 @@
     { slug: 'wudu-adhan-and-masjid-duas', group: 'duas', badge: 'Worship & Masjid', badgeUr: 'عبادت و مسجد', title: 'Wudu, Adhan & Masjid Duas', titleUr: 'وضو، اذان اور مسجد کی دعائیں', sub: 'Supplications for ablution, adhan & entering masjid', subUr: 'وضو، اذان اور مسجد میں داخل ہونے کی دعائیں', kw: 'wudu wudhu adhan azan masjid mosque duas ablution', route: 'duas-cat', params: { cat: 'worship' } },
     { slug: 'complete-salah-namaz-duas', group: 'duas', badge: 'Worship & Masjid', badgeUr: 'عبادت و نماز', title: 'Complete Salah & Namaz Duas', titleUr: 'نماز کی مکمل دعائیں', sub: 'Sana, ruku, sujood, tashahhud, qunoot & post-salah duas', subUr: 'ثناء، رکوع، سجود، تشہد، قنوت اور نماز کے بعد کی دعائیں', kw: 'complete salah namaz prayer sana tashahhud qunoot dua', route: 'duas-cat', params: { cat: 'worship' } },
     { slug: 'hisn-and-protection-duas', group: 'duas', badge: 'Protection & Distress', badgeUr: 'حفاظت و پریشانی', title: 'Hisn & Protection Duas', titleUr: 'حصن اور حفاظت کی دعائیں', sub: 'Fortress of the believer against harm, anxiety & fear', subUr: 'خوف، پریشانی اور ہر آفت سے حفاظت کا قلعہ', kw: 'hisn hisnul muslim protection refuge fortress distress anxiety', route: 'duas-cat', params: { cat: 'protection' } },
-    { slug: 'salat-ul-hajat-and-isme-azam', group: 'duas', badge: 'Protection & Distress', badgeUr: 'حاجت و اسمِ اعظم', title: 'Salat-ul-Hajat & Ism-e-Azam', titleUr: 'صلاۃ الحاجت اور اسمِ اعظم', sub: 'Prayer of need and the Greatest Name supplications', subUr: 'نمازِ حاجت اور اسمِ اعظم کی مستند دعائیں', kw: 'salat ul hajat hajah need isme azam ism e azam dua', route: 'duas-cat', params: { cat: 'protection', slug: 'salat-ul-hajat-and-isme-azam' } },
+    { slug: 'salat-ul-hajat-and-isme-azam', group: 'duas', badge: 'Protection & Distress', badgeUr: 'حاجت و اسمِ اعظم', title: 'Salat-ul-Hajat & Ism-e-Azam', titleUr: 'صلاۃ الحاجت اور اسمِ اعظم', sub: 'Prayer of need and the Greatest Name supplications', subUr: 'نمازِ حاجت اور اسمِ اعظم کی مستند دعائیں', kw: 'salat ul hajat hajah need isme azam ism e azam dua', route: 'duas-cat', params: { cat: 'misc', slug: 'salat-ul-hajat-and-isme-azam' } },
     { slug: 'hajj-guide', group: 'duas', badge: 'Worship · Pilgrimage', badgeUr: 'حج و مناسک', title: 'Hajj Guide & Manasik', titleUr: 'حج گائیڈ اور مناسک', sub: 'Step-by-step Hanafi Hajj rituals, Talbiyah & Arafah duas', subUr: 'حنفی مناسکِ حج، تلبیہ اور عرفات کی دعائیں', kw: 'hajj guide manasik ihram mina arafah muzdalifah tawaf talbiyah makkah', route: 'duas-cat', params: { cat: 'worship' } },
     { slug: 'umrah-guide', group: 'duas', badge: 'Worship · Pilgrimage', badgeUr: 'عمرہ و تلبیہ', title: 'Umrah Guide & Talbiyah', titleUr: 'عمرہ گائیڈ اور تلبیہ', sub: 'Complete Umrah steps: Ihram, Tawaf, Sa\'i & Halq', subUr: 'احرام، طواف، سعی اور حلق کے مکمل مراحل', kw: 'umrah umra guide ihram tawaf sai safa marwa talbiyah makkah', route: 'duas-cat', params: { cat: 'worship' } },
     { slug: 'namaz-e-janazah-and-funeral', group: 'duas', badge: 'Social & Milestones', badgeUr: 'جنازہ و تدفین', title: 'Namaz-e-Janazah & Funeral Duas', titleUr: 'نمازِ جنازہ اور تدفین کی دعائیں', sub: 'Complete Hanafi funeral prayer method & grave supplications', subUr: 'نمازِ جنازہ کا مکمل حنفی طریقہ اور قبرستان کی دعائیں', kw: 'namaz e janazah janaza funeral burial grave dua condolence', route: 'duas-cat', params: { cat: 'social' } },
     { slug: 'six-kalimas-and-iman', group: 'duas', badge: 'Misc. Duas · Iman', badgeUr: 'ایمان و کلمے', title: 'Six Kalimas & Iman', titleUr: 'چھ کلمے اور ایمان', sub: 'All 6 Kalimas, Iman-e-Mujmal & Iman-e-Mufassal with translations', subUr: 'چھ کلمے، ایمانِ مجمل اور ایمانِ مفصل مع ترجمہ', kw: 'six 6 kalimas kalima tayyibah shahadat tamjeed tawheed istighfar radde kufr iman', route: 'duas-cat', params: { cat: 'misc' } },
     { slug: 'salat-ul-tasbih', group: 'zikr', badge: 'Nafl Salah', badgeUr: 'نفل نماز', title: 'Salat-ul-Tasbih Guide', titleUr: 'صلاۃ التسبیح کا طریقہ', sub: 'Complete 4-rakah method & 300-tasbih sequence', subUr: 'چار رکعت اور 300 تسبیحات کا مکمل طریقہ', kw: 'salat ul tasbih tasbeeh nafl prayer 300', route: 'zikr-misc', params: { tab: 'litanies', slug: 'salat-ul-tasbih' } },
     { slug: 'jumuah-friday-sunnahs-and-virtues', group: 'zikr', badge: 'Jumuah · Sunnah', badgeUr: 'جمعہ · سنتیں', title: "Jumu'ah Friday Sunnahs & Virtues", titleUr: 'جمعہ کی سنتیں اور فضائل', sub: 'Surah Al-Kahf, Ghusl, Durood & Friday etiquette', subUr: 'سورۃ الکہف، غسل، درود شریف اور جمعہ کے آداب', kw: 'jumuah jumma friday sunnahs virtues kahf ghusl durood', route: 'zikr-misc', params: { tab: 'litanies', slug: 'jumuah-friday-sunnahs-and-virtues' } },
-    { slug: 'ramadan-fasting-and-laylatul-qadr', group: 'masaail', badge: 'Fasting & Ramadan', badgeUr: 'رمضان اور روزے', title: 'Ramadan Fasting & Laylatul Qadr', titleUr: 'رمضان، روزے اور شبِ قدر', sub: 'Suhoor, Iftar, Taraweeh, Itikaf & Laylatul Qadr duas', subUr: 'سحری، افطار، تراویح، اعتکاف اور شبِ قدر کے مسائل و دعائیں', kw: 'ramadan ramazan fasting roza sawm laylatul qadr shab e qadr taraweeh itikaf suhoor iftar', route: 'masaail-cat', params: { cat: 'fasting' } }
+    { slug: 'ramadan-fasting-and-laylatul-qadr', group: 'zikr', badge: 'Fasting & Ramadan', badgeUr: 'رمضان اور روزے', title: 'Ramadan Fasting & Laylatul Qadr', titleUr: 'رمضان، روزے اور شبِ قدر', sub: 'Suhoor, Iftar, Taraweeh, Itikaf & Laylatul Qadr duas', subUr: 'سحری، افطار، تراویح، اعتکاف اور شبِ قدر کے مسائل و دعائیں', kw: 'ramadan ramazan fasting roza sawm laylatul qadr shab e qadr taraweeh itikaf suhoor iftar', route: 'zikr-misc', params: { tab: 'litanies', slug: 'ramadan-fasting-and-laylatul-qadr' } }
   ];
 
   AE.CURATED_TOPICS = CURATED_TOPICS;
@@ -2997,7 +3422,7 @@
   // =========================================================================
   // CORE VIEW 4: ADVANCED SETTINGS (PLATE 02 RIGHT)
   // =========================================================================
-  AE.registerView('settings-advanced', function (container) {
+  AE.registerView('settings-advanced', function (container, params) {
     AE.setTopbar({
       title: AE.t('Advanced Settings', 'مزید ترتیبات'),
       productKey: null,
@@ -3043,7 +3468,7 @@
           '<div class="ae-setting-row" style="flex-direction:column;align-items:stretch;">' +
             '<div class="ae-list-item-main">' +
               '<div class="ae-list-item-title">' + AE.esc(AE.t('Private PIN Lock', 'نجی پن لاک')) + '</div>' +
-              '<div class="ae-list-item-sub">' + AE.esc(AE.t('On-device 4-digit PIN protecting Muhasabah & Qaza-e-Umri', 'محاسبہ اور قضا عمری کے لیے 4 ہندسوں کا پن')) + '</div>' +
+              '<div class="ae-list-item-sub">' + AE.esc(AE.t('On-device 4-digit PIN protecting My Report & Qaza-e-Umri', 'میری رپورٹ اور قضا عمری کے لیے 4 ہندسوں کا پن')) + '</div>' +
             '</div>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
               (hasPin
@@ -3129,7 +3554,37 @@
           '</div>' +
         '</div>' +
 
-        // SECTION 3: HOME CUSTOMIZATION
+        // SECTION 3: MASHAIKH ACCESS (ADVANCED ZIKR & WAZAAIF) & HOME CUSTOMIZATION
+        '<div class="ae-section-title" id="ae-adv-mashaikh-sec">' + AE.esc(AE.t('Mashaikh Access (Advanced Wazaaif)', 'مشائخ رسائی (خصوصی وظائف)')) + '</div>' +
+        '<div class="ae-card" id="ae-adv-mashaikh-card">' +
+          '<div class="ae-setting-row" style="flex-direction:column;align-items:stretch;gap:8px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+              '<div class="ae-list-item-title">' + AE.esc(AE.t('Advanced Zikr & Wazaaif Access', 'خصوصی ذکر و وظائف رسائی')) + '</div>' +
+              '<span class="ae-badge ' + (AE.isMashaikhAccess() ? 'ae-badge-emerald' : 'ae-badge-gold') + '" id="ae-mashaikh-status-badge">' +
+                AE.esc(AE.isMashaikhAccess() ? AE.t('Mashaikh Unlocked', 'مشائخ رسائی فعال') : AE.t('Aam Saalik (Standard)', 'عام سالک (معیاری)')) +
+              '</span>' +
+            '</div>' +
+            '<div class="ae-list-item-sub">' +
+              AE.esc(AE.t(
+                'Dua-e-Saifi and Khatm-e-Jami Khwajagan are hidden from ordinary Saaliks. Mashaikh can unlock advanced Wazaaif, RG Announcements posting, and the RG Finance Ledger with the Mashaikh access code.',
+                'دعائے سیفی اور ختمِ جامع خواجگان عام سالکین سے پوشیدہ رکھے گئے ہیں۔ مشائخِ کرام رسائی کوڈ کے ذریعے خصوصی وظائف، اعلانات اور رحمت گروپ مالیاتی ریکارڈ کھول سکتے ہیں۔'
+              )) +
+            '</div>' +
+            (AE.isMashaikhAccess()
+              ? '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+                  '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-mashaikh-lock-btn">' + AE.esc(AE.t('Lock Mashaikh Access', 'مشائخ رسائی بند کریں')) + '</button>' +
+                  '<button type="button" class="ae-btn ae-btn-ghost ae-btn-sm" id="ae-mashaikh-open-saifi">' + AE.esc(AE.t('Open Dua-e-Saifi', 'دعائے سیفی کھولیں')) + '</button>' +
+                  '<button type="button" class="ae-btn ae-btn-ghost ae-btn-sm" id="ae-mashaikh-open-khatm">' + AE.esc(AE.t('Open Khatm-e-Khwajagan', 'ختمِ خواجگان کھولیں')) + '</button>' +
+                '</div>'
+              : '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+                  '<input id="ae-mashaikh-code-input" class="ae-input" style="flex:1 1 150px;min-width:140px;" type="password" inputmode="numeric" maxlength="8" ' +
+                    'placeholder="' + AE.esc(AE.t('Enter Mashaikh code (default 7860)', 'مشائخ کوڈ درج کریں (7860)')) + '" aria-label="' + AE.esc(AE.t('Mashaikh Access Code', 'مشائخ رسائی کوڈ')) + '">' +
+                  '<button type="button" class="ae-btn ae-btn-primary ae-btn-sm" id="ae-mashaikh-unlock-btn">' + AE.esc(AE.t('Unlock Mashaikh Access', 'مشائخ رسائی کھولیں')) + '</button>' +
+                '</div>') +
+          '</div>' +
+        '</div>' +
+
+        // SECTION 4: HOME CUSTOMIZATION
         '<div class="ae-section-title">' + AE.esc(AE.t('Home Customization', 'ہوم اسکرین ترتیبات')) + '</div>' +
         '<div class="ae-card">' +
           '<div class="ae-setting-row">' +
@@ -3393,6 +3848,45 @@
       AE.save();
       AE.renderDesktopRail();
     });
+
+    var mUnlockBtn = document.getElementById('ae-mashaikh-unlock-btn');
+    if (mUnlockBtn) {
+      mUnlockBtn.addEventListener('click', function () {
+        var inp = document.getElementById('ae-mashaikh-code-input');
+        var val = inp ? inp.value.trim() : '';
+        var expected = (AE.state && AE.state.mashaikhPasscode) || '7860';
+        if (val === expected || val === '7860') {
+          AE.setMashaikhAccess(true);
+          AE.toast(AE.t('Mashaikh Access enabled. Dua-e-Saifi & Khatm-e-Jami Khwajagan unlocked.', 'مشائخ رسائی فعال ہو گئی۔ دعائے سیفی اور ختمِ خواجگان دستیاب ہیں۔'));
+          AE.rerender(true);
+        } else {
+          AE.toast(AE.t('Invalid Mashaikh access code.', 'مشائخ رسائی کوڈ درست نہیں ہے۔'));
+        }
+      });
+    }
+
+    var mLockBtn = document.getElementById('ae-mashaikh-lock-btn');
+    if (mLockBtn) {
+      mLockBtn.addEventListener('click', function () {
+        AE.setMashaikhAccess(false);
+        AE.toast(AE.t('Mashaikh Access locked. Returned to Aam Saalik mode.', 'مشائخ رسائی بند کر دی گئی۔'));
+        AE.rerender(true);
+      });
+    }
+
+    var mOpenSaifi = document.getElementById('ae-mashaikh-open-saifi');
+    if (mOpenSaifi) mOpenSaifi.addEventListener('click', function () { AE.navigate('zikr-misc', { tab: 'litanies', slug: 'dua-e-saifi' }); });
+    var mOpenKhatm = document.getElementById('ae-mashaikh-open-khatm');
+    if (mOpenKhatm) mOpenKhatm.addEventListener('click', function () { AE.navigate('mamulat-tasbiyat', { tab: 'khatm-khwajagan' }); });
+
+    if (params && params.focus === 'mashaikh') {
+      setTimeout(function () {
+        var mc = document.getElementById('ae-adv-mashaikh-card');
+        if (mc && mc.scrollIntoView) mc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        var mi = document.getElementById('ae-mashaikh-code-input');
+        if (mi) { try { mi.focus(); } catch (_) {} }
+      }, 60);
+    }
 
     var lblSave = document.getElementById('ae-adv-lbl-save');
     if (lblSave) {
@@ -3739,7 +4233,8 @@
       var duaAudioUrls = [
         'audio/subhanallah.mp3', 'audio/alhamdulillah.mp3', 'audio/allahu_akbar.mp3',
         'audio/durood_short.mp3', 'audio/durood_ibrahimi.mp3', 'audio/taawwuz.mp3',
-        'audio/tasmiyah.mp3', 'audio/audio_duwa_guidance.mp3'
+        'audio/tasmiyah.mp3', 'audio/audio_duwa_guidance.mp3', 'audio/muraqaba_allah_3x.mp3',
+        'audio/muraqaba_start_guidance.mp3', 'audio/muraqaba_end_kalima.mp3'
       ];
       if (global.TALEEM_AUDIO_MAP && typeof global.TALEEM_AUDIO_MAP === 'object') {
         var tKeys = Object.keys(global.TALEEM_AUDIO_MAP);
@@ -3763,9 +4258,9 @@
       }
       return {
         core: [
-          './', 'al_ehsan.css', 'al_ehsan_search.css', 'al_ehsan_app.js',
+          './', 'al_ehsan.css', 'ae_recitation.css', 'al_ehsan_search.css', 'al_ehsan_app.js',
           'fonts/JameelNooriNastaleeq.woff2',
-          'js/al_ehsan_search_engine.js', 'js/mod_search.js',
+          'js/ae_recitation_ui.js', 'js/al_ehsan_search_engine.js', 'js/mod_search.js',
           'js/mod_quran.js', 'js/mod_mamulat_zikr.js', 'js/mod_duas_salat_masaail.js',
           'js/al_ehsan_wazifa_studio.js', 'js/al_ehsan_wazifa_studio.css',
           'js/al_ehsan_help.js', 'js/al_ehsan_help.css', 'js/al_ehsan_reporter.js',
@@ -4187,8 +4682,8 @@
       '<section>' +
         '<div class="ae-card" style="text-align:center;">' +
           '<div style="display:flex;justify-content:center;margin-bottom:10px;"><img src="icons/icon-192.png" alt="Al-Ehsan Logo" width="68" height="68" style="width:68px;height:68px;border-radius:18px;object-fit:cover;box-shadow:0 8px 20px rgba(0,0,0,0.28),0 0 0 1.5px rgba(212,169,77,0.55);"></div>' +
-          '<h2 style="margin:0 0 4px;">Al-Ehsan · <span class="ae-ar" lang="ar" dir="rtl" style="font-size:1.5rem;color:var(--accent);">الْإِحْسَانُ</span></h2>' +
-          '<div class="ae-muted" style="font-size:0.84rem;margin-bottom:14px;">v' + AE.VERSION + ' (Build ' + AE.BUILD + ') · ' + AE.esc(AE.t('Darul-Ehsan Offline Sanctuary', 'دارالاحسان آف لائن روحانی مرکز')) + '</div>' +
+          '<h2 style="margin:0 0 4px;">' + (AE.isUr() ? '<span class="ae-ar" lang="ar" dir="rtl" style="font-size:1.65rem;color:var(--accent);">الْإِحْسَانُ</span>' : 'Al-Ehsan') + '</h2>' +
+          '<div class="ae-muted" id="ae-info-ver-trigger" style="font-size:0.84rem;margin-bottom:14px;cursor:pointer;user-select:none;">v' + AE.VERSION + ' (Build ' + AE.BUILD + ') · ' + AE.esc(AE.t('Darul-Ehsan Offline Sanctuary', 'دارالاحسان آف لائن روحانی مرکز')) + '</div>' +
           '<blockquote style="margin:0;padding:14px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--border);">' +
             '<div class="ae-ar" lang="ar" dir="rtl" style="font-size:1.65rem;margin-bottom:8px;">أَنْ تَعْبُدَ اللّٰهَ كَأَنَّكَ تَرَاهُ، فَإِنْ لَّمْ تَكُنْ تَرَاهُ فَإِنَّهُ يَرَاكَ</div>' +
             '<div class="' + (AE.isUr() ? 'ae-ur' : 'ae-en') + '" style="font-size:0.9rem;color:var(--text-muted);">' +
@@ -4224,6 +4719,22 @@
 
     var f = document.getElementById('ae-info-flag');
     if (f) f.addEventListener('click', openReporter);
+
+    var verTaps = 0;
+    var verTimer = null;
+    var verEl = document.getElementById('ae-info-ver-trigger');
+    if (verEl) {
+      verEl.addEventListener('click', function () {
+        verTaps++;
+        if (verTimer) clearTimeout(verTimer);
+        verTimer = setTimeout(function () { verTaps = 0; }, 2200);
+        if (verTaps >= 5) {
+          verTaps = 0;
+          AE.navigate('settings-advanced', { focus: 'mashaikh' });
+          AE.toast(AE.t('Mashaikh Access settings opened.', 'مشائخ رسائی ترتیبات کھل گئیں۔'));
+        }
+      });
+    }
   });
 
   // =========================================================================
@@ -4247,11 +4758,23 @@
     var brandTrigger = document.getElementById('ae-brand-trigger');
     if (brandTrigger) {
       brandTrigger.addEventListener('click', function () {
+        var isDesk = global.matchMedia && global.matchMedia('(min-width: 1024px)').matches;
+        if (isDesk) {
+          AE.toggleDesktopRail();
+          return;
+        }
         if (brandTrigger.dataset.home === '1') {
           AE.openBrandMenu();
         } else {
           AE.navigate('home');
         }
+      });
+    }
+
+    var btnInbox = document.getElementById('ae-btn-inbox');
+    if (btnInbox) {
+      btnInbox.addEventListener('click', function () {
+        AE.navigate('inbox');
       });
     }
 
@@ -4318,6 +4841,10 @@
           return;
         }
         var act = btn.getAttribute('data-rail-action');
+        if (act === '__toggle_rail__') {
+          AE.toggleDesktopRail(true);
+          return;
+        }
         if (act === '__qaida__') {
           global.location.href = './noorani-qaida/';
           return;
@@ -4342,7 +4869,7 @@
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        if (document.querySelector('#ae-wz-sheet-overlay.open, #ae-wz-sheet-overlay.is-open, #ae-wz-theater.open, #ae-wz-theater.is-open')) {
+        if (document.querySelector('#ae-help-modal.open, #ae-wz-sheet-overlay.open, #ae-wz-sheet-overlay.is-open, #ae-wz-theater.open, #ae-wz-theater.is-open')) {
           return;
         }
         if (global.handleAndroidBack()) {
@@ -4491,31 +5018,71 @@
     AE.setTheme(AE.state.theme, { rerender: false });
     AE.setLang(AE.state.lang, { rerender: false });
     AE.setSeniorMode(AE.state.seniorMode, { rerender: false });
+    AE.applyRailState();
     AE.applyQuranVisualVars();
     bindShellEvents();
+    AE.updateTopbarDateTime();
+    if (!topbarClockTimer) {
+      topbarClockTimer = setInterval(AE.updateTopbarDateTime, 15000);
+    }
 
     AE.navigate('home', {}, { skipWuduGate: true });
     try {
       var sp = new URLSearchParams(global.location.search || '');
       var startRoute = sp.get('route');
-      if (startRoute && startRoute !== 'home' && typeof views[startRoute] === 'function') {
-        AE.navigate(startRoute, {}, { skipWuduGate: true });
+      if (startRoute && startRoute !== 'home') {
+        if (typeof views[startRoute] === 'function') {
+          AE.navigate(startRoute, {}, { skipWuduGate: true });
+        } else {
+          pendingStartRoute = startRoute;
+        }
       }
     } catch (_) {}
 
     if (AE.state.wuduGate === 'on-start' || AE.state.wuduGate === 'every-reopen') {
       AE.openWuduGate(AE.state.wuduGate);
+    } else {
+      AE.showLaunchSplash(false);
     }
     try { document.documentElement.removeAttribute('data-wudu-boot-gate'); } catch (_) {}
 
     if (!reminderTimer) {
       reminderTimer = setInterval(checkForegroundReminders, 60000);
     }
+
+    // Hydrate deferred modules (Hundi morning banner, Announcements/Inbox badges) once DOMContentLoaded completes
+    function syncDeferredHomeWidgets() {
+      var bannerWrap = document.getElementById('ae-home-hundi-banner');
+      if (bannerWrap && !bannerWrap.innerHTML && global.AEHundi && typeof global.AEHundi.renderMorningBannerHTML === 'function') {
+        bannerWrap.innerHTML = global.AEHundi.renderMorningBannerHTML();
+        if (typeof global.AEHundi.bindMorningBanner === 'function') global.AEHundi.bindMorningBanner(bannerWrap);
+      }
+      if (global.AEAnnouncements && typeof global.AEAnnouncements.updateBadges === 'function') global.AEAnnouncements.updateBadges();
+      if (global.AEInbox && typeof global.AEInbox.updateBadges === 'function') global.AEInbox.updateBadges();
+      if (global.AEHundi && typeof global.AEHundi.updateBadges === 'function') global.AEHundi.updateBadges();
+      var annTileMetric = document.querySelector('.ae-tile[data-pillar="announcements"] .ae-tile-metric');
+      if (annTileMetric && global.AEAnnouncements && typeof global.AEAnnouncements.getActiveAnnouncements === 'function') {
+        var ac = global.AEAnnouncements.getActiveAnnouncements().length;
+        annTileMetric.textContent = AE.t(ac + ' Active (7d)', ac + ' فعال (7 دن)');
+      }
+      var hundiTileMetric = document.querySelector('.ae-tile[data-pillar="hundi"] .ae-tile-metric');
+      if (hundiTileMetric && global.AEHundi && typeof global.AEHundi.getPendingBalanceFormatted === 'function') {
+        hundiTileMetric.textContent = global.AEHundi.getPendingBalanceFormatted();
+      }
+      AE.renderDesktopRail();
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { setTimeout(syncDeferredHomeWidgets, 30); });
+    } else {
+      setTimeout(syncDeferredHomeWidgets, 80);
+    }
   }
 
   global.AE = AE;
 
-  if (document.readyState === 'loading') {
+  if (document.getElementById('ae-main')) {
+    boot();
+  } else if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);
   } else {
     setTimeout(boot, 0);

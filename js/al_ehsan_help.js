@@ -540,6 +540,7 @@
         ov = document.createElement('div');
         ov.id = MODAL_ID;
         ov.className = 'ae-help-overlay';
+        ov.style.overscrollBehavior = 'none';
         ov.setAttribute('role', 'dialog');
         ov.setAttribute('aria-modal', 'true');
         ov.setAttribute('aria-label', 'Al-Ehsan Help Center');
@@ -1186,7 +1187,11 @@
         ov.setAttribute('dir', isUr() ? 'rtl' : 'ltr');
         ov.setAttribute('aria-label', t('Al-Ehsan Help Center', 'الاحسان رہنما سینٹر'));
         render();
-        document.body.style.overflow = 'hidden';
+        if (global.AE && typeof global.AE.lockBodyScroll === 'function') {
+            global.AE.lockBodyScroll('help');
+        } else {
+            document.body.style.overflow = 'hidden';
+        }
         ov.classList.add('open');
         ov.setAttribute('aria-hidden', 'false');
 
@@ -1202,14 +1207,20 @@
         state.histDepth = 0;
         state.open = false;
         if (!ov || !ov.classList.contains('open')) {
-            if (document.body.style.overflow === 'hidden') {
+            if (global.AE && typeof global.AE.unlockBodyScroll === 'function') {
+                global.AE.unlockBodyScroll('help');
+            } else if (document.body.style.overflow === 'hidden') {
                 document.body.style.overflow = '';
             }
             return;
         }
         ov.classList.remove('open');
         ov.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = (state.prevBodyOverflow === 'hidden' ? '' : (state.prevBodyOverflow || ''));
+        if (global.AE && typeof global.AE.unlockBodyScroll === 'function') {
+            global.AE.unlockBodyScroll('help');
+        } else {
+            document.body.style.overflow = (state.prevBodyOverflow === 'hidden' ? '' : (state.prevBodyOverflow || ''));
+        }
         state.prevBodyOverflow = '';
         if (depth > 0 && !(opts && opts.silentHistory) && global.AE && typeof global.AE.popHistoryStep === 'function') {
             global.AE.popHistoryStep(depth);

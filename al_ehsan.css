@@ -101,7 +101,8 @@
   --hero-grad: linear-gradient(135deg, #0c4a38 0%, #155c47 62%, #704904 100%);
   --dusk-grad: linear-gradient(150deg, #0c3b2e 0%, #154e3d 55%, #5b3b06 100%);
   --arabic-fs: 32px;
-  --urdu-fs: 20px;
+  --urdu-fs: 24px;
+  --urdu-lh: 2.25;
   --english-fs: 15px;
   --topbar-h: 56px;
   --radius-sm: 10px;
@@ -265,15 +266,20 @@ body {
 
 html.ae-scroll-lock,
 body.ae-scroll-lock,
-html:has(#ae-drawer-overlay:not([hidden]), #ae-sheet-overlay:not([hidden]), #ae-wudu-modal:not([hidden]), #ae-help-modal.open, .ae-help-modal.open),
-body:has(#ae-drawer-overlay:not([hidden]), #ae-sheet-overlay:not([hidden]), #ae-wudu-modal:not([hidden]), #ae-help-modal.open, .ae-help-modal.open) {
-  overflow: hidden;
+html:has(#ae-drawer-overlay:not([hidden]), #ae-sheet-overlay:not([hidden]), #ae-wudu-modal:not([hidden]), #ae-splash-overlay:not([hidden]), #ae-help-modal.open, .ae-help-modal.open, #def-backdrop.open, #ae-wz-sheet-overlay.open, #ae-wz-sheet-overlay.is-open, #ae-wz-theater.open, #ae-wz-theater.is-open, .ae-hundi-modal-overlay:not([hidden])),
+body:has(#ae-drawer-overlay:not([hidden]), #ae-sheet-overlay:not([hidden]), #ae-wudu-modal:not([hidden]), #ae-splash-overlay:not([hidden]), #ae-help-modal.open, .ae-help-modal.open, #def-backdrop.open, #ae-wz-sheet-overlay.open, #ae-wz-sheet-overlay.is-open, #ae-wz-theater.open, #ae-wz-theater.is-open, .ae-hundi-modal-overlay:not([hidden])) {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
+body.ae-scroll-lock {
+  padding-inline-end: var(--ae-sb-w, 0px);
 }
 
 html.ae-scroll-lock #ae-main,
 body.ae-scroll-lock #ae-main,
-body:has(#ae-drawer-overlay:not([hidden]), #ae-sheet-overlay:not([hidden]), #ae-wudu-modal:not([hidden]), #ae-help-modal.open, .ae-help-modal.open) #ae-main {
-  overflow: hidden;
+body:has(#ae-drawer-overlay:not([hidden]), #ae-sheet-overlay:not([hidden]), #ae-wudu-modal:not([hidden]), #ae-splash-overlay:not([hidden]), #ae-help-modal.open, .ae-help-modal.open, #def-backdrop.open, #ae-wz-sheet-overlay.open, #ae-wz-sheet-overlay.is-open, #ae-wz-theater.open, #ae-wz-theater.is-open, .ae-hundi-modal-overlay:not([hidden])) #ae-main {
+  overflow: hidden !important;
 }
 
 [hidden] {
@@ -355,11 +361,11 @@ svg {
 [lang="ur"] {
   direction: rtl;
   unicode-bidi: isolate;
+  line-height: var(--urdu-lh, 2.25);
 }
 
 .ae-ur {
-  line-height: 2.1;
-  font-size: var(--urdu-fs, 20px);
+  font-size: var(--urdu-fs, 24px);
 }
 
 html[lang="ur"] body {
@@ -375,6 +381,7 @@ html[lang="ur"] h4,
 html[lang="ur"] strong,
 html[lang="ur"] b,
 html[lang="ur"] .ae-topbar-title,
+html[lang="ur"] .ae-topbar-greeting,
 html[lang="ur"] .ae-tile-title,
 html[lang="ur"] .ae-btn,
 html[lang="ur"] .ae-badge,
@@ -668,6 +675,318 @@ header.ae-topbar,
   min-width: 0;
 }
 
+.ae-topbar-title.ae-ar {
+  font-size: 1.32rem;
+  font-weight: 400 !important;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--text);
+}
+
+.ae-topbar-greeting {
+  display: none !important;
+}
+
+.ae-brand-rail-hint {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  opacity: 0.78;
+  transition: transform 0.18s ease, color 0.15s ease;
+}
+
+.ae-tile-count-badge {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ae-tile-count-badge.is-emerald {
+  background: #0c5e44;
+}
+
+/* Topbar Bilingual Urdu + English Live Date & Time */
+.ae-topbar-datetime {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs, 0 1px 3px rgba(0, 0, 0, 0.04));
+  font-size: 0.73rem;
+  line-height: 1.25;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.ae-dt-en {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.ae-dt-time {
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ae-dt-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--border-strong);
+  flex: 0 0 auto;
+  opacity: 0.75;
+}
+
+.ae-dt-ur {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'Jameel Noori Nastaleeq', serif !important;
+  font-weight: 400 !important;
+  font-size: 0.94rem;
+  line-height: 1.45;
+  letter-spacing: 0 !important;
+  color: var(--text);
+}
+
+.ae-dt-ur-time {
+  color: var(--accent);
+  font-family: 'Jameel Noori Nastaleeq', serif !important;
+  font-weight: 400 !important;
+}
+
+@media (max-width: 767px) {
+  header.ae-topbar,
+  .ae-topbar {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .ae-topbar-datetime {
+    order: 10;
+    flex: 1 0 100%;
+    width: 100%;
+    margin: 2px -10px 0;
+    padding: 4px 12px 5px;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    border-top: 1px solid var(--border);
+    background: var(--surface-alt);
+    justify-content: space-between;
+    font-size: 0.69rem;
+    gap: 6px;
+  }
+
+  .ae-dt-ur {
+    font-size: 0.86rem;
+    line-height: 1.4;
+  }
+
+  .ae-dt-sep {
+    display: none;
+  }
+}
+
+.ae-top-badge {
+  position: absolute;
+  top: 5px;
+  inset-inline-end: 5px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+
+/* Royal Launch / Splash Screen (Salam Welcome) */
+.ae-splash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 24%, rgba(212, 169, 77, 0.2), rgba(7, 20, 22, 0.92) 72%);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  overscroll-behavior: none;
+  opacity: 1;
+  transition: opacity 0.34s ease, visibility 0.34s ease;
+}
+
+[data-theme="golden-glint"] .ae-splash-overlay {
+  background: radial-gradient(circle at 50% 22%, rgba(212, 169, 77, 0.24), rgba(248, 244, 234, 0.96) 72%);
+}
+
+[data-theme="classic-light"] .ae-splash-overlay {
+  background: radial-gradient(circle at 50% 22%, rgba(15, 82, 73, 0.16), rgba(245, 245, 240, 0.96) 72%);
+}
+
+.ae-splash-overlay.is-exiting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ae-splash-card {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  text-align: center;
+  padding: 32px 24px 26px;
+  border-radius: 26px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(212, 169, 77, 0.18);
+  animation: aeSplashRise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes aeSplashRise {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.ae-splash-emblem {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 14px;
+  border-radius: 20px;
+  padding: 4px;
+  background: linear-gradient(135deg, rgba(212, 169, 77, 0.35), rgba(12, 74, 56, 0.22));
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.ae-splash-emblem img {
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  object-fit: cover;
+  display: block;
+}
+
+.ae-splash-salam-ar {
+  font-family: 'AlQuran Neo v5x1', serif !important;
+  font-weight: 400 !important;
+  font-size: clamp(1.5rem, 4.6vw, 2.05rem);
+  line-height: 1.95;
+  color: var(--accent);
+  margin: 4px 0 8px;
+}
+
+.ae-splash-salam-en {
+  margin: 0 0 4px;
+  font-size: 1.24rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ae-splash-salam-ur {
+  margin: 0 0 12px;
+  font-family: 'Jameel Noori Nastaleeq', serif !important;
+  font-weight: 400 !important;
+  font-size: 1.48rem;
+  line-height: 1.95;
+  color: var(--text);
+}
+
+.ae-splash-sub {
+  margin: 0 0 20px;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.ae-splash-enter {
+  min-width: 196px;
+  min-height: 46px;
+  border-radius: 999px;
+}
+
+.ae-splash-bar {
+  width: 120px;
+  height: 3px;
+  margin: 16px auto 0;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.ae-splash-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  animation: aeSplashProgress 2.4s linear forwards;
+}
+
+@keyframes aeSplashProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ae-splash-card,
+  .ae-splash-bar-fill {
+    animation: none;
+  }
+}
+
+.ae-home-namaz-slot {
+  margin-bottom: 14px;
+}
+
+.ae-home-hundi-banner {
+  margin-bottom: 12px;
+}
+
+.ae-home-greeting {
+  display: none !important;
+}
+
 .ae-topbar-actions {
   display: flex;
   align-items: center;
@@ -782,6 +1101,13 @@ header.ae-topbar,
 
 .ae-context-resume:active {
   transform: scale(0.985);
+}
+
+.ae-home-resume-btn {
+  width: 100%;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 12px;
 }
 
 .ae-tile-grid {
@@ -1871,6 +2197,7 @@ html[lang="ur"] .ae-hub-banner-eyebrow {
   z-index: 90;
   background: var(--scrim);
   display: flex;
+  overscroll-behavior: none;
 }
 
 .ae-drawer {
@@ -1978,6 +2305,7 @@ html[dir="rtl"] .ae-brand-menu {
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  overscroll-behavior: none;
 }
 
 .ae-sheet {
@@ -2039,11 +2367,16 @@ html[dir="rtl"] .ae-brand-menu {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  overscroll-behavior: none;
 }
 
 .ae-wudu-card {
   width: 100%;
   max-width: 440px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: 20px;
@@ -2272,7 +2605,7 @@ html[dir="rtl"] .ae-brand-menu {
 .ae-toast {
   position: fixed;
   left: calc(50% + var(--ae-rail-shift, 0px));
-  transform: translateX(-50%);
+  transform: translate(-50%, 10px);
   bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   z-index: 1500;
   max-width: calc(100vw - var(--ae-rail-w, 0px) - 32px);
@@ -2284,6 +2617,16 @@ html[dir="rtl"] .ae-brand-menu {
   font-weight: 600;
   box-shadow: var(--shadow-lg);
   text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.ae-toast.is-visible,
+.ae-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
 }
 
 body:not(.ae-chrome-hidden) #ae-main[data-route="quran-mushaf"] ~ .ae-toast,
@@ -2316,7 +2659,8 @@ html[data-senior="on"] {
   font-size: 21.5px;
   font-size: clamp(19px, 5.2vw, 22.4px);
   --english-fs: clamp(18.5px, 5vw, 21px);
-  --urdu-fs: clamp(23px, 6.2vw, 27px);
+  --urdu-fs: clamp(26px, 6.6vw, 31px);
+  --urdu-lh: 2.35;
 }
 
 html.senior-mode .ae-topbar,
@@ -2698,15 +3042,6 @@ html[data-senior="on"] .ae-ar {
   margin-top: 1px;
 }
 
-.ae-home-greeting-callig {
-  flex: 0 0 auto;
-  font-family: 'AlQuran Neo v5x1', serif;
-  font-size: 1.32rem;
-  line-height: 1.7;
-  color: var(--accent);
-  opacity: 0.92;
-}
-
 /* Surah Al-Baqarah (2:195) Calligraphic Crest Card */
 .ae-ayah-crest {
   position: relative;
@@ -2716,7 +3051,7 @@ html[data-senior="on"] .ae-ar {
   justify-content: center;
   width: 100%;
   margin: 0 0 11px;
-  padding: 10px 16px 11px;
+  padding: 12px 16px 13px;
   border-radius: 18px;
   border: 1px solid var(--border-strong);
   background:
@@ -2756,33 +3091,6 @@ html[data-senior="on"] .ae-ar {
 
 .ae-ayah-crest:active {
   transform: translateY(0);
-}
-
-.ae-ayah-crest-ornament {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: min(210px, 68%);
-  margin-bottom: 2px;
-  color: var(--accent);
-  opacity: 0.82;
-}
-
-.ae-ayah-crest-line {
-  flex: 1 1 auto;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, currentColor);
-  opacity: 0.6;
-}
-
-.ae-ayah-crest-line:last-child {
-  background: linear-gradient(90deg, currentColor, transparent);
-}
-
-.ae-ayah-crest-star {
-  flex: 0 0 auto;
-  display: block;
 }
 
 .ae-ayah-crest .ae-ayah-crest-ar {
@@ -2886,10 +3194,6 @@ html[data-senior="on"] .ae-ar {
 
 [data-theme="classic-light"] .ae-ayah-crest::after {
   border-color: rgba(155, 115, 32, 0.20);
-}
-
-[data-theme="classic-light"] .ae-ayah-crest-ornament {
-  color: #966e1d;
 }
 
 [data-theme="classic-light"] .ae-ayah-crest .ae-ayah-crest-ar {
@@ -3007,6 +3311,18 @@ html[data-senior="on"] .ae-ar {
   --pillar-accent: #6c4610;
   --pillar-tint: rgba(112, 73, 4, 0.12);
 }
+.ae-tile[data-pillar="bayanaat"] {
+  --pillar-accent: #9b1c1c;
+  --pillar-tint: rgba(155, 28, 28, 0.11);
+}
+.ae-tile[data-pillar="announcements"] {
+  --pillar-accent: #1e40af;
+  --pillar-tint: rgba(30, 64, 175, 0.11);
+}
+.ae-tile[data-pillar="hundi"] {
+  --pillar-accent: #0f6845;
+  --pillar-tint: rgba(15, 104, 69, 0.12);
+}
 
 [data-theme="dark-luxury"] .ae-tile[data-pillar="quran"] {
   --pillar-accent: #34d399;
@@ -3031,6 +3347,18 @@ html[data-senior="on"] .ae-ar {
 [data-theme="dark-luxury"] .ae-tile[data-pillar="masaail"] {
   --pillar-accent: #e8c476;
   --pillar-tint: rgba(232, 196, 118, 0.14);
+}
+[data-theme="dark-luxury"] .ae-tile[data-pillar="bayanaat"] {
+  --pillar-accent: #f87171;
+  --pillar-tint: rgba(248, 113, 113, 0.14);
+}
+[data-theme="dark-luxury"] .ae-tile[data-pillar="announcements"] {
+  --pillar-accent: #93c5fd;
+  --pillar-tint: rgba(147, 197, 253, 0.14);
+}
+[data-theme="dark-luxury"] .ae-tile[data-pillar="hundi"] {
+  --pillar-accent: #6ee7b7;
+  --pillar-tint: rgba(110, 231, 183, 0.14);
 }
 
 .ae-tile[data-pillar] .ae-tile-icon {
@@ -3307,14 +3635,16 @@ html[data-senior="on"] .ae-daily-whisper {
   display: contents;
 }
 
-.ae-home-bento .ae-home-greeting { order: 1; }
-.ae-home-bento #ae-home-ayah-crest { order: 2; }
-.ae-home-bento .ae-context-strip { order: 3; }
+.ae-home-bento #ae-home-namaz-slot { order: 1; }
+.ae-home-bento #ae-home-hundi-banner { order: 2; }
+.ae-home-bento #ae-home-ayah-crest { order: 3; }
 .ae-home-bento #ae-senior-resume-btn { order: 4; }
 .ae-home-bento #ae-home-grid { order: 5; }
 .ae-home-bento .ae-sanctuary-progress { order: 6; }
 .ae-home-bento .ae-daily-whisper { order: 7; }
-.ae-home-bento .ae-footer-credo { order: 8; }
+.ae-home-bento .ae-home-resume-btn { order: 8; }
+.ae-home-bento .ae-side-quick-card { order: 9; }
+.ae-home-bento .ae-footer-credo { order: 10; }
 
 /* Profile 4-Card KPI Grid (2x2 on mobile, 4x1 on >= 900px, zero orphan bug) */
 .ae-kpi-grid-4 {
@@ -3374,12 +3704,13 @@ html[data-senior="on"] .ae-daily-whisper {
     --ae-rail-shift: calc(var(--ae-rail-w) / -2);
   }
 
-  body.ae-chrome-hidden {
+  body.ae-chrome-hidden,
+  html.ae-rail-hidden {
     --ae-rail-w: 0px;
     --ae-rail-shift: 0px;
   }
 
-  /* Persistent Slim Desktop Rail (automatically right-anchored in Urdu RTL) */
+  /* Persistent Slim Desktop Rail (automatically right-anchored in Urdu RTL; toggles on click of logo) */
   .ae-desktop-rail {
     display: flex;
     flex-direction: column;
@@ -3393,18 +3724,20 @@ html[data-senior="on"] .ae-daily-whisper {
     border-inline-end: 1px solid var(--border);
     box-shadow: var(--shadow-sm);
     padding: 14px 12px 12px;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    transition: transform 0.2s ease, opacity 0.2s ease;
+    overflow: hidden;
+    transition: transform 0.22s ease, opacity 0.22s ease, visibility 0.22s ease;
   }
 
-  body.ae-chrome-hidden .ae-desktop-rail {
+  body.ae-chrome-hidden .ae-desktop-rail,
+  html.ae-rail-hidden .ae-desktop-rail {
     transform: translateX(-100%);
     opacity: 0;
     pointer-events: none;
+    visibility: hidden;
   }
 
-  html[dir="rtl"] body.ae-chrome-hidden .ae-desktop-rail {
+  html[dir="rtl"] body.ae-chrome-hidden .ae-desktop-rail,
+  html[dir="rtl"].ae-rail-hidden .ae-desktop-rail {
     transform: translateX(100%);
   }
 
@@ -3413,6 +3746,8 @@ html[data-senior="on"] .ae-daily-whisper {
     align-items: center;
     gap: 10px;
     width: 100%;
+    flex: 0 0 auto;
+    flex-shrink: 0;
     padding: 8px 10px 12px;
     margin-bottom: 6px;
     border-bottom: 1px solid var(--border);
@@ -3470,9 +3805,9 @@ html[data-senior="on"] .ae-daily-whisper {
   }
 
   .ae-rail-brand-ar {
-    font-size: 1.02rem;
-    line-height: 1.3;
-    color: var(--accent);
+    font-size: 1.38rem;
+    line-height: 1.5;
+    color: var(--text);
   }
 
   .ae-rail-nav {
@@ -3481,9 +3816,16 @@ html[data-senior="on"] .ae-daily-whisper {
     gap: 2px;
     flex: 1 1 auto;
     min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    padding-inline-end: 2px;
   }
 
   .ae-rail-section {
+    flex: 0 0 auto;
+    flex-shrink: 0;
     font-size: 0.68rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -3496,6 +3838,8 @@ html[data-senior="on"] .ae-daily-whisper {
     display: flex;
     align-items: center;
     gap: 10px;
+    flex: 0 0 auto;
+    flex-shrink: 0;
     width: 100%;
     min-height: 40px;
     padding: 7px 10px;
@@ -3647,24 +3991,56 @@ html[data-senior="on"] .ae-daily-whisper {
     inset-inline-end: 0;
     padding-left: 0;
     padding-right: 0;
-    padding-inline-start: 24px;
-    padding-inline-end: 24px;
+    padding-inline-start: 20px;
+    padding-inline-end: 20px;
+    gap: 10px;
+    transition: width 0.22s ease, margin-inline-start 0.22s ease, transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
   }
 
-  /* Hide redundant Home hamburger when rail is visible; keep Back arrow on subviews */
+  /* Hide redundant Home hamburger on desktop; Al-Ehsan logo toggles the side rail cleanly */
   #ae-topbar[data-home="1"] #ae-btn-menu {
     display: none;
   }
 
-  /* Keep #ae-brand-trigger clickable for Quick Menu while hiding duplicate icon next to rail brand */
-  #ae-topbar[data-home="1"] #ae-brand-trigger {
+  /* Keep Al-Ehsan logo visible in topbar ONLY when rail is hidden (no duplicate logo when sidebar is open!) */
+  #ae-topbar #ae-brand-trigger {
+    display: inline-flex;
     flex: 0 1 auto;
-    margin-inline-end: auto;
-    padding: 0 10px;
+    padding: 0 10px 0 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
   }
 
-  #ae-topbar[data-home="1"] #ae-brand-trigger .ae-brand-icon-img {
+  html:not(.ae-rail-hidden) #ae-topbar[data-home="1"] #ae-brand-trigger {
     display: none;
+  }
+
+  html:not(.ae-rail-hidden) #ae-topbar[data-home="0"] #ae-brand-trigger {
+    border-color: transparent;
+    background: transparent;
+    padding-inline: 4px;
+  }
+
+  html:not(.ae-rail-hidden) #ae-topbar[data-home="0"] #ae-brand-trigger .ae-brand-star,
+  html:not(.ae-rail-hidden) #ae-topbar[data-home="0"] #ae-brand-trigger .ae-brand-rail-hint {
+    display: none !important;
+  }
+
+  html.ae-rail-hidden #ae-topbar #ae-brand-trigger .ae-brand-star {
+    display: block !important;
+  }
+
+  #ae-topbar .ae-brand-rail-hint {
+    display: inline-flex;
+  }
+
+  html:not(.ae-rail-hidden) #ae-topbar .ae-brand-rail-hint {
+    color: var(--accent);
+    opacity: 1;
+  }
+
+  html[dir="rtl"] #ae-topbar .ae-brand-rail-hint {
+    transform: scaleX(-1);
   }
 
   /* Keep Help & Language switcher visible on subviews at >= 1024px */
@@ -3735,22 +4111,37 @@ html[data-senior="on"] .ae-daily-whisper {
     position: sticky;
     top: calc(var(--topbar-h) + 18px);
     align-self: start;
+    max-height: calc(100dvh - var(--topbar-h, 56px) - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    padding-inline-end: 4px;
+    padding-bottom: 14px;
   }
 
   .ae-home-bento .ae-home-greeting,
+  .ae-home-bento #ae-home-namaz-slot,
+  .ae-home-bento #ae-home-hundi-banner,
   .ae-home-bento #ae-home-ayah-crest,
   .ae-home-bento .ae-context-strip,
   .ae-home-bento #ae-senior-resume-btn,
   .ae-home-bento #ae-home-grid,
   .ae-home-bento .ae-sanctuary-progress,
   .ae-home-bento .ae-daily-whisper,
+  .ae-home-bento .ae-home-resume-btn,
+  .ae-home-bento .ae-side-quick-card,
   .ae-home-bento .ae-footer-credo {
     order: 0;
   }
 
+  .ae-home-bento .ae-home-greeting {
+    display: none;
+  }
+
   .ae-home-bento .ae-ayah-crest {
     margin-bottom: 14px;
-    padding: 13px 22px 14px;
+    padding: 14px 22px 15px;
   }
 
   .ae-home-bento .ae-ayah-crest .ae-ayah-crest-ar {
@@ -3769,14 +4160,6 @@ html[data-senior="on"] .ae-daily-whisper {
     line-height: 1.72;
   }
 
-  .ae-home-bento .ae-home-greeting {
-    padding: 0 2px 12px;
-  }
-
-  .ae-home-bento .ae-home-greeting-text {
-    font-size: 1.06rem;
-  }
-
   .ae-home-side .ae-context-strip {
     margin-bottom: 0;
     flex-direction: column;
@@ -3791,9 +4174,8 @@ html[data-senior="on"] .ae-daily-whisper {
     overflow: visible !important;
   }
 
-  .ae-home-side .ae-context-resume {
-    justify-content: center;
-    width: 100%;
+  .ae-home-side .ae-home-resume-btn {
+    margin-top: 0;
   }
 
   .ae-home-side .ae-daily-whisper {
@@ -3843,6 +4225,11 @@ html[data-senior="on"] .ae-daily-whisper {
   :root {
     --ae-rail-w: 256px;
     --ae-content-max: 1280px;
+  }
+
+  html.ae-rail-hidden,
+  body.ae-chrome-hidden {
+    --ae-rail-w: 0px;
   }
 
   .ae-desktop-rail {
@@ -3908,5 +4295,109 @@ html.ae-m15-fullscreen #ae-main[data-route="quran-mushaf"] > .ae-m15-shell {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   PRINT MEDIA READABILITY (Crisp White Paper & Dark Ink Across All 3 Themes)
+   ========================================================================== */
+
+@media print {
+  :root,
+  html,
+  html[data-theme="golden-glint"],
+  html[data-theme="dark-luxury"],
+  html[data-theme="classic-light"] {
+    color-scheme: light !important;
+    --bg: #ffffff !important;
+    --surface: #ffffff !important;
+    --surface-alt: #f5f5f5 !important;
+    --border: #cccccc !important;
+    --border-strong: #999999 !important;
+    --accent: #0c4a38 !important;
+    --accent-emerald: #0c4a38 !important;
+    --accent-text: #111111 !important;
+    --emerald-text: #111111 !important;
+    --text: #111111 !important;
+    --text-muted: #333333 !important;
+    --card-grad: none !important;
+    --hero-grad: none !important;
+    --dusk-grad: none !important;
+    --glow-top: none !important;
+    --ae-rail-w: 0px !important;
+    --ae-rail-shift: 0px !important;
+    --ae-bg: #ffffff !important;
+    --ae-surface: #ffffff !important;
+    --ae-surface-alt: #f5f5f5 !important;
+    --ae-surface-2: #f5f5f5 !important;
+    --ae-border: #cccccc !important;
+    --ae-accent: #0c4a38 !important;
+    --ae-emerald: #0c4a38 !important;
+    --ae-gold: #0c4a38 !important;
+    --ae-text: #111111 !important;
+    --ae-muted: #333333 !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #111111 !important;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  body:not(.aewz-printing):not(.aemz-printing) #ae-desktop-rail,
+  body:not(.aewz-printing):not(.aemz-printing) #ae-topbar,
+  body:not(.aewz-printing):not(.aemz-printing) #ae-drawer-overlay,
+  body:not(.aewz-printing):not(.aemz-printing) #ae-brand-menu,
+  body:not(.aewz-printing):not(.aemz-printing) #ae-sheet-overlay,
+  body:not(.aewz-printing):not(.aemz-printing) #ae-wudu-modal,
+  body:not(.aewz-printing):not(.aemz-printing) #ae-toast,
+  body:not(.aewz-printing):not(.aemz-printing) .ae-footer-credo,
+  body:not(.aewz-printing):not(.aemz-printing) .ae-bay-mini-player,
+  body:not(.aewz-printing):not(.aemz-printing) .ae-help-modal,
+  body:not(.aewz-printing):not(.aemz-printing) .ae-help-fab {
+    display: none !important;
+  }
+
+  body:not(.aewz-printing):not(.aemz-printing) #ae-main {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    overflow: visible !important;
+    height: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 8px 12px !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #111111 !important;
+  }
+
+  body:not(.aewz-printing):not(.aemz-printing) #ae-main * {
+    visibility: visible !important;
+    background: transparent !important;
+    background-image: none !important;
+    color: #111111 !important;
+    -webkit-text-fill-color: #111111 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    border-color: #cccccc !important;
+    max-width: 100% !important;
+  }
+
+  body:not(.aewz-printing):not(.aemz-printing) #ae-main .ae-card,
+  body:not(.aewz-printing):not(.aemz-printing) #ae-main .ae-tile,
+  body:not(.aewz-printing):not(.aemz-printing) #ae-main article {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

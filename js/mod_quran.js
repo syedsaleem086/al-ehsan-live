@@ -1313,6 +1313,9 @@
     clearKaraokeHighlight();
   }
   function startKaraokeLoop() {
+    if (typeof global.getQwbwTimestamps !== 'function') {
+      ensureWbwTimestampsLoaded();
+    }
     if (rt.karaokeRaf) return;
     function tick() {
       if (!rt.playingVk || !rt.audioEl || rt.audioEl.paused) {
@@ -3789,7 +3792,7 @@
         'html.senior-mode .ae-qaida-grid{grid-template-columns:repeat(3,minmax(0,1fr));}' +
         'html.senior-mode #ae-surah-list,html.senior-mode #ae-paras-body{grid-template-columns:minmax(0,1fr);}' +
         '.aeq-qaida-book-split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start;}' +
-        '.aeq-qaida-book-pane{position:sticky;top:calc(var(--topbar-h,56px) + 18px);}' +
+        '.aeq-qaida-book-pane{position:sticky;top:calc(var(--topbar-h,56px) + 18px);max-height:calc(100dvh - var(--topbar-h,56px) - 32px);overflow-y:auto;overscroll-behavior:contain;}' +
         '.aeq-book-stage{max-height:80vh;}' +
       '}',
       '@media (min-width:1280px){' +
