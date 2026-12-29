@@ -71,6 +71,12 @@
       .replace(/'/g, '&#39;');
   }
 
+  var UR_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+
+  function toUrduDigits(str) {
+    return String(str).replace(/\d/g, function (d) { return UR_DIGITS[Number(d)] || d; });
+  }
+
   function pad2(n) {
     return n < 10 ? '0' + n : '' + n;
   }
@@ -134,11 +140,15 @@
       isha: Number.isFinite(Number(rawOffsets.isha)) ? Math.round(Number(rawOffsets.isha)) : 0
     };
 
-    var hijriOffset = 0;
-    if (st.hijri && typeof st.hijri === 'object' && typeof st.hijri.offset === 'number' && Number.isFinite(st.hijri.offset)) {
-      hijriOffset = Math.max(-3, Math.min(3, Math.round(st.hijri.offset)));
-    } else if (typeof st.hijriOffset === 'number' && Number.isFinite(st.hijriOffset)) {
-      hijriOffset = Math.max(-3, Math.min(3, Math.round(st.hijriOffset)));
+    var hijriOffset = (AE && typeof AE.getEffectiveHijriOffset === 'function')
+      ? AE.getEffectiveHijriOffset()
+      : -1;
+    if (!(AE && typeof AE.getEffectiveHijriOffset === 'function')) {
+      if (st.hijri && st.hijri.userOffsetSet === true && typeof st.hijri.offset === 'number' && Number.isFinite(st.hijri.offset)) {
+        hijriOffset = Math.max(-2, Math.min(2, Math.round(st.hijri.offset)));
+      } else if (st.hijriUserOffsetSet === true && typeof st.hijriOffset === 'number' && Number.isFinite(st.hijriOffset)) {
+        hijriOffset = Math.max(-2, Math.min(2, Math.round(st.hijriOffset)));
+      }
     }
 
     var madhab = (typeof st.madhab === 'string' && st.madhab.toLowerCase() === 'shafi') ? 'shafi' : 'hanafi';
@@ -274,16 +284,20 @@
     var monShortEn = HIJRI_MONTHS_SHORT_EN[idx];
     var monUr = HIJRI_MONTHS_UR[idx];
 
+    var hDayUr = toUrduDigits(hDay);
+    var hYearUr = toUrduDigits(hYear);
+
     return {
       day: hDay,
       month: hMonth,
       year: hYear,
-      en: hDay + ' ' + monEn + ' ' + hYear + ' AH',
+      en: hDay + ' ' + monEn + ' ' + hYear,
       enFull: hDay + ' ' + monEn,
       enShort: hDay + ' ' + monShortEn,
-      ur: hDay + ' ' + monUr + ' ' + hYear + ' ہجری',
-      urFull: hDay + ' ' + monUr,
-      yearStr: String(hYear)
+      ur: hDayUr + ' ' + monUr + ' ' + hYearUr,
+      urFull: hDayUr + ' ' + monUr,
+      yearStr: String(hYear),
+      yearStrUr: hYearUr
     };
   }
 
@@ -449,9 +463,9 @@
       phase = 'SUNRISE_MAKRUH';
       makruh = {
         kind: 'sunrise',
-        titleEn: 'Makruh: Sunrise (+15m)',
+        titleEn: 'Makruh: Sunrise',
         noteEn: 'Avoid Salah for 15 min after sunrise; Ishraq opens after.',
-        titleUr: 'مکروہ وقت: طلوعِ آفتاب (+15 منٹ)',
+        titleUr: 'مکروہ وقت: طلوعِ آفتاب',
         noteUr: 'طلوعِ آفتاب کے 15 منٹ بعد تک نماز مکروہ ہے، اس کے بعد اشراق کا وقت ہے۔',
         endMs: sunriseMakruhEnd
       };
@@ -461,9 +475,9 @@
       phase = 'ZAWAL_MAKRUH';
       makruh = {
         kind: 'zawal',
-        titleEn: 'Makruh: Zawal (-10m)',
-        noteEn: isFriday ? "Sun at solar zenith; wait for Jumu'ah." : 'Sun at solar zenith; wait for Dhuhr.',
-        titleUr: 'مکروہ وقت: زوالِ آفتاب (-10 منٹ)',
+        titleEn: 'Makruh: Zawal',
+        noteEn: isFriday ? "Wait for Jumu'ah." : 'Wait for Dhuhr.',
+        titleUr: 'مکروہ وقت: زوالِ آفتاب',
         noteUr: isFriday ? 'زوال کا وقت ہے، نمازِ جمعہ تک انتظار کریں۔' : 'زوال کا وقت ہے، نمازِ ظہر تک انتظار کریں۔',
         endMs: dhuhr
       };
@@ -475,11 +489,11 @@
       phase = 'SUNSET_MAKRUH';
       makruh = {
         kind: 'sunset',
-        titleEn: 'Makruh: Sunset (-15m)',
+        titleEn: 'Makruh: Sunset',
         noteEn: cfg.madhab === 'hanafi'
           ? "Avoid Nafl Salah; only today's unprayed Fard Asr is permitted."
           : 'Avoid Nafl Salah during the 15 min before sunset.',
-        titleUr: 'مکروہ وقت: غروبِ آفتاب (-15 منٹ)',
+        titleUr: 'مکروہ وقت: غروبِ آفتاب',
         noteUr: cfg.madhab === 'hanafi'
           ? 'غروب سے 15 منٹ پہلے نفل نماز مکروہ ہے (صرف آج کی فرض عصر ادا کی جا سکتی ہے)۔'
           : 'غروبِ آفتاب سے 15 منٹ پہلے نفل نماز مکروہ ہے۔',
@@ -583,7 +597,8 @@
     var theme = getActiveTheme();
     var isUr = isUrduLang();
     var civil = getCityCivilDate(dt, cfg.tz);
-    var hijri = computeHijri(civil, cfg.hijriOffset);
+    var bangaloreCivil = getCityCivilDate(dt, (global.AE && global.AE.BANGALORE_TZ) || 'Asia/Kolkata');
+    var hijri = computeHijri(bangaloreCivil, cfg.hijriOffset);
     var qibla = computeQiblaInfo(cfg.lat, cfg.lon);
     var days = getCachedPrayerDays(dt, cfg, civil);
 
@@ -694,8 +709,8 @@
     var madhabUr = snap.madhab === 'shafi' ? 'شافعی' : 'حنفی';
     var madhabLabel = isUr ? madhabUr : madhabEn;
     var madhabTitle = isUr
-      ? ('فقہی مسلک: ' + madhabUr + ' - تبدیل کرنے کے لیے کلک کریں')
-      : ('Juristic school: ' + madhabEn + ' - tap to change');
+      ? ('مسلک: ' + madhabUr)
+      : ('Prayer school: ' + madhabEn);
 
     var cityTitle = isUr
       ? (snap.cityName + ' - شہر اور مسلک تبدیل کریں')
@@ -776,7 +791,7 @@
       );
     }
 
-    var cardAria = isUr ? 'الاحسان اوقاتِ نماز ویجٹ' : 'Al-Ehsan Live Namaz Timing Widget';
+    var cardAria = isUr ? 'اوقاتِ نماز' : 'Prayer Times';
 
     return (
       '<section class="aenw-card' + (isUr ? ' aenw-is-ur' : '') + '"' +
@@ -794,7 +809,7 @@
             '<span class="aenw-hijri' + (isUr ? ' ae-ur' : '') + '" dir="' + (isUr ? 'rtl' : 'ltr') + '"' + (isUr ? ' lang="ur"' : '') + ' title="' + esc(hijriTitle) + '">' +
               '<span class="aenw-hijri-full">' + esc(hijriFull) + '</span>' +
               '<span class="aenw-hijri-short">' + esc(hijriShort) + '</span>' +
-              '<span class="aenw-hijri-yr">&nbsp;' + esc(snap.hijri.yearStr) + '</span>' +
+              '<span class="aenw-hijri-yr">&nbsp;' + esc(isUr ? snap.hijri.yearStrUr : snap.hijri.yearStr) + '</span>' +
             '</span>' +
             qiblaHtml +
             '<button type="button" class="aenw-madhab-btn' + (isUr ? ' ae-ur' : '') + '" data-aenw-action="madhab"' + (isUr ? ' lang="ur" dir="rtl"' : '') + ' title="' + esc(madhabTitle) + '" aria-label="' + esc(madhabTitle) + '">' +

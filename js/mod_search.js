@@ -417,24 +417,6 @@
     }
   }
 
-  function getMatchBadgeMeta(matchType, isUr) {
-    var map = {
-      ref:        { lbl: isUr ? 'براہِ راست حوالہ' : 'Direct Ref',      cls: 'tone-ref' },
-      famous:     { lbl: isUr ? 'معروف آیت' : 'Featured Ayah',          cls: 'tone-famous' },
-      'ar-exact': { lbl: isUr ? 'عین عربی مطابقت' : 'Exact Arabic',      cls: 'tone-ar' },
-      'ar-imlaei':{ lbl: isUr ? 'عربی مطابقت' : 'Arabic Match',         cls: 'tone-ar' },
-      'ar-fuzzy': { lbl: isUr ? 'قریبی عربی' : 'Arabic Phrase',          cls: 'tone-ar-soft' },
-      'ur-exact': { lbl: isUr ? 'اردو ترجمہ' : 'Urdu Match',             cls: 'tone-ur' },
-      'ur-match': { lbl: isUr ? 'اردو ترجمہ' : 'Urdu Match',             cls: 'tone-ur' },
-      'en-exact': { lbl: isUr ? 'انگریزی ترجمہ' : 'Exact English',       cls: 'tone-en' },
-      'en-match': { lbl: isUr ? 'انگریزی ترجمہ' : 'English Match',       cls: 'tone-en' },
-      synonym:    { lbl: isUr ? 'متعلقہ مفہوم' : 'Related Concept',       cls: 'tone-syn' },
-      typo:       { lbl: isUr ? 'قریبی املا' : 'Closest Match',           cls: 'tone-typo' },
-      preview:    { lbl: isUr ? 'سورت کی آیت' : 'Surah Verse',           cls: 'tone-preview' }
-    };
-    return map[matchType] || null;
-  }
-
   function resolveDirectRefOrFamous(rawQ, surahsAll) {
     var eng = global.AESearchEngine;
     var surahs = Array.isArray(surahsAll) ? surahsAll : ((global.QURAN_META && global.QURAN_META.surahs) || []);
@@ -690,8 +672,8 @@
       badgeUr: 'اعلانات',
       title: 'Announcements & Rahmat Group',
       titleUr: 'اعلانات اور رحمت گروپ',
-      sub: 'Official Jamia notices, Rahmat Group updates & community alerts',
-      subUr: 'جامعہ کے اہم اعلانات، رحمت گروپ اپڈیٹس اور پیغامات',
+      sub: 'Jamia notices & Rahmat Group updates',
+      subUr: 'جامعہ اور رحمت گروپ کے اعلانات',
       kw: 'announcement announcements rahmat group notice news updates alert alerts majlis events اعلانات اعلان رحمت گروپ خبریں'
     },
     {
@@ -699,10 +681,10 @@
       params: {},
       badge: 'Digital Hundi',
       badgeUr: 'ڈیجیٹل ہنڈی',
-      title: 'Digital Hundi (Sadaqa, Zakaat & Atiya)',
-      titleUr: 'ڈیجیٹل ہنڈی (صدقہ، زکوٰۃ اور عطیہ)',
-      sub: 'Contribute Sadaqa, Zakaat, Atiya & Jamia welfare with instant receipt',
-      subUr: 'صدقہ، زکوٰۃ اور عطیات کی ادائیگی مع فوری رسید',
+      title: 'Digital Hundi',
+      titleUr: 'ڈیجیٹل ہنڈی',
+      sub: 'Sadaqa, Zakaat & Atiya with instant receipt',
+      subUr: 'صدقہ، زکوٰۃ اور عطیات مع فوری رسید',
       kw: 'digital hundi sadaqa sadaqah sadqa zakaat zakat atiya atiyah charity donation donate welfare khairat fitrana ہنڈی ڈیجیٹل ہنڈی صدقہ زکوٰۃ زکوۃ عطیہ عطیات خیرات'
     },
     {
@@ -710,21 +692,21 @@
       params: {},
       badge: "Ma'mulat",
       badgeUr: 'معمولات',
-      title: 'My Report (Daily Spiritual Progress)',
-      titleUr: 'میری رپورٹ (روزانہ روحانی کارکردگی)',
-      sub: "Review your daily Ma'mulat log, consistency streaks & personal summary",
-      subUr: 'اپنے روزانہ معمولات، تسلسل اور ذاتی روحانی رپورٹ کا جائزہ لیں',
+      title: 'My Report',
+      titleUr: 'میری رپورٹ',
+      sub: "Daily Ma'mulat progress & streaks",
+      subUr: 'روزانہ معمولات اور کارکردگی',
       kw: 'my report mamulat report daily progress summary streak spiritual log muhasaba میری رپورٹ معمولات رپورٹ کارکردگی'
     },
     {
       route: 'inbox',
       params: {},
-      badge: 'Inbox · Receipts',
-      badgeUr: 'ان باکس · رسیدیں',
+      badge: 'Inbox',
+      badgeUr: 'ان باکس',
       title: 'Inbox & Receipts',
       titleUr: 'ان باکس اور رسیدیں',
-      sub: 'View saved Digital Hundi donation receipts, confirmations & messages',
-      subUr: 'ڈیجیٹل ہنڈی کی رسیدیں، تصدیقی پیغامات اور ان باکس دیکھیں',
+      sub: 'Donation receipts & messages',
+      subUr: 'رسیدیں اور پیغامات',
       kw: 'inbox receipts receipt confirmation hundi receipt messages notifications رسید رسیدیں ان باکس پیغامات'
     }
   ];
@@ -961,10 +943,10 @@
       out.qaida.push({
         score: qaidaBannerSc + 20,
         isHero: true,
-        badge: AE.t('Flagship App', 'مکمل ایپ'),
+        badge: '',
         title: 'Noorani Qaida (Hardoi Edition)',
         titleUr: 'مکمل نورانی قاعدہ (ہردوئی ایڈیشن)',
-        sub: AE.t('29 Interactive Takhtis, 56 Book Pages, Studio Qari Audio, Makharij Lab & Quizzes', '29 تختیاں، 56 اصل صفحات، قاری آڈیو، مخارج لیب اور مشقی کوئز'),
+        sub: AE.t('29 Takhtis with audio & quizzes', '29 تختیاں مع آڈیو اور کوئز'),
         href: './noorani-qaida/'
       });
     }
@@ -1031,7 +1013,7 @@
 
     AE.registerView('search', function (container, params) {
       AE.setTopbar({
-        title: AE.t('Universal Search', 'تلاش کریں'),
+        title: AE.t('Search', 'تلاش'),
         productKey: null,
         showSearch: false
       });
@@ -1105,7 +1087,7 @@
                 '</button>' +
                 '<div class="ae-voice-pill-group" role="group" aria-label="' + AE.esc(AE.t('Voice Search', 'صوتی تلاش')) + '">' +
                   '<button type="button" id="ae-search-mic" class="ds-voice-mic-btn" data-ds-voice-search="ae-search-input" ' +
-                    'aria-label="' + AE.esc(AE.t('Voice Recitation Search', 'صوتی تلاوت تلاش')) + '" title="' + AE.esc(AE.t('Voice Recitation Search', 'صوتی تلاوت تلاش')) + '">' +
+                    'aria-label="' + AE.esc(AE.t('Voice Search', 'صوتی تلاش')) + '" title="' + AE.esc(AE.t('Voice Search', 'صوتی تلاش')) + '">' +
                     '<span class="material-symbols-rounded" aria-hidden="true" style="font-size:19px;">mic</span>' +
                   '</button>' +
                   '<span class="ae-voice-pill-sep" aria-hidden="true"></span>' +
@@ -1159,17 +1141,13 @@
 
           '<div id="ae-search-empty" class="ae-search-empty">' +
             '<span class="material-symbols-rounded" aria-hidden="true" style="font-size:44px;color:var(--accent);">manage_search</span>' +
-            '<div class="ae-search-empty-title' + urCls + '">' + AE.esc(AE.t('Search 6,236 Ayahs, Surahs, Duas, Masaail & Qaida', '6,236 آیات، سورتیں، دعائیں، مسائل اور نورانی قاعدہ تلاش کریں')) + '</div>' +
+            '<div class="ae-search-empty-title' + urCls + '">' + AE.esc(AE.t("Search Qur'an, Duas & Masaail", 'قرآن، دعائیں اور مسائل تلاش کریں')) + '</div>' +
             '<div class="ae-search-empty-sub' + urCls + '">' +
               AE.esc(AE.t(
-                'Recite or speak by Voice, use Phonetic spelling (Faateha, Kahaf, Kawsar), Roman Urdu Synonyms (Sabr, Rizq, Shifa, Namaz), Ayah refs (2:255, Baqarah 255, Ayatul Kursi), Page (p 42), or Juz (juz 30).',
-                'آواز سے تلاوت یا لفظ بولیں، صوتی املا (Faateha، Kahaf)، رومن اردو مترادفات (Sabr، Rizq، Shifa، Namaz)، آیت حوالہ (2:255، آیت الکرسی)، صفحہ (صفحہ 42) یا پارہ (پارہ 30) فوری تلاش کریں۔'
+                'Try a Surah, Ayah (2:255), word, Dua, or topic.',
+                'سورت، آیت (2:255)، لفظ، دعا یا موضوع لکھ کر تلاش کریں۔'
               )) +
             '</div>' +
-            '<button type="button" id="ae-empty-voice-cta" class="ae-empty-voice-btn">' +
-              '<span class="material-symbols-rounded" aria-hidden="true" style="font-size:20px;">mic</span>' +
-              '<span>' + AE.esc(AE.t('Tap Mic to Recite or Speak (عربي / EN / اردو)', 'تلاوت یا لفظ بول کر تلاش کریں (عربي / EN / اردو)')) + '</span>' +
-            '</button>' +
             '<div id="ae-recent-box" class="ae-recent-box" hidden></div>' +
             '<div class="ae-popular-row" id="ae-popular-row">' +
               popularQueries.map(function (pq) {
@@ -1368,7 +1346,6 @@
         var expTerms = state.expandedTerms || [];
         var enHtml = highlightSnippet(AE, v.en || '', hlQ, { lang: 'en', expandedTerms: expTerms, matchType: matchType });
         var urHtml = highlightSnippet(AE, v.ur || '', hlQ, { lang: 'ur', expandedTerms: expTerms, matchType: matchType });
-        var badge = getMatchBadgeMeta(matchType, isUr);
         var isPlayingThis = Boolean(AE.audioState && AE.audioState.playing && activePlayVk === vk);
 
         return (
@@ -1376,8 +1353,7 @@
             '<div class="ae-ayah-card-hdr">' +
               '<div class="ae-ayah-card-meta">' +
                 '<span class="ae-ayah-ref-badge">' + AE.esc(isUr ? ('سورۃ ' + sNum + ' · آیت ' + aNum) : ('Surah ' + sNum + '. ' + (v.sn || '') + ' : ' + aNum)) + '</span>' +
-                '<span class="ae-ayah-loc-pill">' + AE.esc(isUr ? ('پارہ ' + juzNum + ' · صفحہ ' + m15p) : ('Juz ' + juzNum + ' · 15-Line p.' + m15p)) + '</span>' +
-                (badge ? '<span class="ae-match-badge ' + badge.cls + '">' + AE.esc(badge.lbl) + '</span>' : '') +
+                '<span class="ae-ayah-loc-pill">' + AE.esc(isUr ? ('پارہ ' + juzNum + ' · صفحہ ' + m15p) : ('Juz ' + juzNum + ' · Page ' + m15p)) + '</span>' +
               '</div>' +
               '<div class="ae-ayah-card-actions">' +
                 '<button type="button" class="ae-s-act-btn is-play" data-play-vk="' + AE.esc(vk) + '" data-play-s="' + sNum + '" data-play-a="' + aNum + '" ' +
@@ -1392,12 +1368,12 @@
                   'aria-label="' + AE.esc(AE.t('Copy Ayah ' + vk, 'آیت کاپی کریں ' + vk)) + '" title="' + AE.esc(AE.t('Copy', 'کاپی')) + '">' +
                   '<span class="material-symbols-rounded" aria-hidden="true">content_copy</span>' +
                 '</button>' +
-                '<button type="button" class="ae-s-act-btn" data-open-surah="' + sNum + '" data-open-ayah="' + aNum + '" title="' + AE.esc(AE.t('Open in Reader', 'قاری موڈ میں کھولیں')) + '">' +
-                  '<span>' + AE.esc(AE.t('Reader', 'قاری')) + '</span>' +
+                '<button type="button" class="ae-s-act-btn" data-open-surah="' + sNum + '" data-open-ayah="' + aNum + '" title="' + AE.esc(AE.t('Read', 'پڑھیں')) + '">' +
+                  '<span>' + AE.esc(AE.t('Read', 'پڑھیں')) + '</span>' +
                   '<span class="material-symbols-rounded" aria-hidden="true" style="font-size:15px;">north_east</span>' +
                 '</button>' +
-                '<button type="button" class="ae-s-act-btn" data-open-mushaf-s="' + sNum + '" data-open-mushaf-a="' + aNum + '" data-open-mushaf-p="' + m15p + '" title="' + AE.esc(AE.t('Open 15-Line Mushaf', '15 سطری مصحف')) + '">' +
-                  '<span>' + AE.esc(AE.t('15-Line', '15 سطری')) + '</span>' +
+                '<button type="button" class="ae-s-act-btn" data-open-mushaf-s="' + sNum + '" data-open-mushaf-a="' + aNum + '" data-open-mushaf-p="' + m15p + '" title="' + AE.esc(AE.t('Open Mushaf', 'مصحف کھولیں')) + '">' +
+                  '<span>' + AE.esc(AE.t('Mushaf', 'مصحف')) + '</span>' +
                 '</button>' +
               '</div>' +
             '</div>' +
@@ -1428,12 +1404,15 @@
             ? 'data-open-href="' + AE.esc(it.href) + '"'
             : 'data-domain-sec="' + sectionKey + '" data-domain-idx="' + idx + '"';
           var titleTxt = isUr ? (it.titleUr || it.title) : (it.title || it.titleUr);
+          var topHtml = (it.badge || it.ar)
+            ? '<div class="ae-domain-card-top">' +
+                (it.badge ? '<span class="ae-badge ae-badge-gold">' + AE.esc(it.badge) + '</span>' : '') +
+                (it.ar ? '<span class="ae-domain-card-ar" lang="ar" dir="rtl">' + AE.esc(it.ar) + '</span>' : '') +
+              '</div>'
+            : '';
           return (
             '<button type="button" class="ae-domain-card" ' + attr + '>' +
-              '<div class="ae-domain-card-top">' +
-                '<span class="ae-badge ae-badge-gold">' + AE.esc(it.badge || '') + '</span>' +
-                (it.ar ? '<span class="ae-domain-card-ar" lang="ar" dir="rtl">' + AE.esc(it.ar) + '</span>' : '') +
-              '</div>' +
+              topHtml +
               '<div class="ae-domain-card-title' + (isUr ? ' is-ur' : '') + '">' + AE.esc(titleTxt) + '</div>' +
               (it.sub ? '<div class="ae-domain-card-sub' + (isUr ? ' is-ur' : '') + '">' + AE.esc(it.sub) + '</div>' : '') +
             '</button>'
@@ -1551,12 +1530,12 @@
               '<div class="ae-search-empty">' +
                 '<span class="material-symbols-rounded" aria-hidden="true" style="font-size:40px;color:var(--text-muted);">search_off</span>' +
                 '<div class="ae-search-empty-title">' + AE.esc(AE.t('No matches found for "' + state.rawQuery + '"', '"' + state.rawQuery + '" کے لیے کوئی نتیجہ نہیں ملا')) + '</div>' +
-                '<div class="ae-search-empty-sub">' + AE.esc(AE.t('Try a Surah name (Yaseen, 36), Ayah (2:255), Page (p 42), Dua, Mas\'alah, or tap a suggestion:', 'سورت کا نام (یٰسٓ، 36)، آیت (2:255)، صفحہ (p 42)، دعا یا مسئلہ آزمائیں:')) + '</div>' +
+                '<div class="ae-search-empty-sub">' + AE.esc(AE.t('Try a Surah, Ayah (2:255), Page (p 42), Dua, or topic:', 'سورت، آیت (2:255)، صفحہ (p 42)، دعا یا موضوع آزمائیں:')) + '</div>' +
                 '<div class="ae-popular-row">' +
                   sugs.map(function (s) { return '<button type="button" class="ae-pop-chip" data-search-q="' + AE.esc(s) + '">' + AE.esc(s) + '</button>'; }).join('') +
                 '</div>' +
                 (state.scope !== 'all'
-                  ? '<div style="margin-top:12px;"><button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-reset-scope-all">' + AE.esc(AE.t('Switch scope to All Fields', 'تمام زبانوں میں تلاش کریں')) + '</button></div>'
+                  ? '<div style="margin-top:12px;"><button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-reset-scope-all">' + AE.esc(AE.t('Search everywhere', 'ہر جگہ تلاش کریں')) + '</button></div>'
                   : '') +
               '</div>';
           }
@@ -1682,15 +1661,15 @@
                 '<div style="min-width:0;">' +
                   '<div class="ae-quick-jump-title' + urCls + '">' +
                     AE.esc(isUr
-                      ? ('براہِ راست جائیں: سورۃ ' + (rS.name_ur || rS.name_en) + ' · آیت ' + rA + rEnd)
-                      : ('Direct Jump: Surah ' + rS.id + '. ' + rS.name_en + ' : Ayah ' + rA + rEnd)) +
+                      ? ('سورۃ ' + (rS.name_ur || rS.name_en) + ' · آیت ' + rA + rEnd)
+                      : ('Surah ' + rS.id + '. ' + rS.name_en + ' · ' + rA + rEnd)) +
                   '</div>' +
-                  '<div class="ae-quick-jump-sub">' + AE.esc(AE.t('15-Line Mushaf Page ' + rPage + ' · Choose your reading mode', '15 سطری مصحف صفحہ ' + rPage + ' · تلاوت کا انداز منتخب کریں')) + '</div>' +
+                  '<div class="ae-quick-jump-sub">' + AE.esc(AE.t('Mushaf Page ' + rPage, 'مصحف صفحہ ' + rPage)) + '</div>' +
                 '</div>' +
               '</div>' +
               '<div class="ae-quick-jump-actions">' +
-                '<button type="button" class="ae-btn ae-btn-primary ae-btn-sm" data-open-surah="' + rS.id + '" data-open-ayah="' + rA + '">' + AE.esc(AE.t('Open in Reader', 'قاری میں کھولیں')) + '</button>' +
-                '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" data-open-mushaf-s="' + rS.id + '" data-open-mushaf-a="' + rA + '" data-open-mushaf-p="' + rPage + '">' + AE.esc(AE.t('Open 15-Line', '15 سطری مصحف')) + '</button>' +
+                '<button type="button" class="ae-btn ae-btn-primary ae-btn-sm" data-open-surah="' + rS.id + '" data-open-ayah="' + rA + '">' + AE.esc(AE.t('Read', 'پڑھیں')) + '</button>' +
+                '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" data-open-mushaf-s="' + rS.id + '" data-open-mushaf-a="' + rA + '" data-open-mushaf-p="' + rPage + '">' + AE.esc(AE.t('Mushaf', 'مصحف')) + '</button>' +
               '</div>' +
             '</div>';
         }
@@ -1701,7 +1680,7 @@
                 '<span class="ae-quick-jump-ico"><span class="material-symbols-rounded" aria-hidden="true">school</span></span>' +
                 '<div style="min-width:0;">' +
                   '<div class="ae-quick-jump-title' + urCls + '">' + AE.esc(AE.t('Noorani Qaida (Hardoi Edition)', 'مکمل نورانی قاعدہ (ہردوئی ایڈیشن)')) + '</div>' +
-                  '<div class="ae-quick-jump-sub' + urCls + '">' + AE.esc(AE.t('29 Takhtis · 56 Hardoi Book Pages · Studio Qari Audio · Makharij Lab', '29 تختیاں · 56 اصل صفحات · قاری آڈیو · مخارج لیب')) + '</div>' +
+                  '<div class="ae-quick-jump-sub' + urCls + '">' + AE.esc(AE.t('29 Takhtis with audio & quizzes', '29 تختیاں مع آڈیو اور کوئز')) + '</div>' +
                 '</div>' +
               '</div>' +
               '<div class="ae-quick-jump-actions">' +
@@ -1793,7 +1772,7 @@
         renderDomainSection(qaidaEl, 'qaida', 'school', 'Noorani Qaida', 'نورانی قاعدہ', domains.qaida, 4);
         renderDomainSection(duasEl, 'duas', 'volunteer_activism', 'Masnoon Duas', 'مسنون دعائیں', domains.duas, 4);
         renderDomainSection(masaailEl, 'masaail', 'balance', 'Hanafi Masaail', 'حنفی مسائل', domains.masaail, 4);
-        renderDomainSection(zikrEl, 'zikr', 'brightness_7', 'Zikr & 99 Names', 'ذکر اور اسماء الحسنیٰ', domains.zikr, 4);
+        renderDomainSection(zikrEl, 'zikr', 'stars', 'Zikr & 99 Names', 'ذکر اور اسماء الحسنیٰ', domains.zikr, 4);
         renderDomainSection(bayanaatEl, 'bayanaat', 'play_circle', 'Bayanaat · Peer Talha Qasmi DB', 'بیانات · پیر طلحہ قاسمی دامت برکاتہم', domains.bayanaat || [], 4);
 
         // 6. Search All 6,236 Ayahs (Off-Main-Thread Web Worker -> Main-Thread Fallback)
@@ -1816,7 +1795,7 @@
           if (ayahResultsEl && !ayahResultsEl.querySelector('.ae-ayah-card')) {
             ayahResultsEl.innerHTML =
               '<div class="ae-search-loading" role="status" aria-live="polite" style="padding:18px 12px;text-align:center;color:var(--text-muted);font-size:0.86rem;">' +
-                AE.esc(AE.t('Searching 6,236 Ayahs...', '6,236 آیات میں تلاش جاری ہے...')) +
+                AE.esc(AE.t('Searching...', 'تلاش جاری ہے...')) +
               '</div>';
           }
         }, 150);
@@ -2020,7 +1999,7 @@
             synonymBannerEl.innerHTML =
               '<span class="ae-syn-banner-lbl' + urCls + '">' +
                 '<span class="material-symbols-rounded" aria-hidden="true" style="font-size:16px;">auto_awesome</span>' +
-                '<span>' + AE.esc(AE.t('Synonyms & Phonetic:', 'مترادفات اور صوتی مطابقت:')) + '</span>' +
+                '<span>' + AE.esc(AE.t('Related:', 'متعلقہ:')) + '</span>' +
               '</span>' +
               '<div class="ae-syn-pills">' + pillsHtml + '</div>';
             synonymBannerEl.hidden = false;
@@ -2126,13 +2105,6 @@
         if (!mounted) return;
         var target = e.target;
         if (!target || !target.closest) return;
-
-        if (target.closest('#ae-empty-voice-cta')) {
-          if (eng && typeof eng.startVoiceQuranSearch === 'function') {
-            eng.startVoiceQuranSearch(micBtn);
-          }
-          return;
-        }
 
         var catBtn = target.closest('.ae-cat-tab[data-cat]');
         if (catBtn) {

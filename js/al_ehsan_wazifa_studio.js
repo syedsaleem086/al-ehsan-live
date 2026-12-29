@@ -1366,7 +1366,7 @@
 
   function saveStore() {
     if (!safeLSSet(STUDIO_KEY, JSON.stringify(store))) {
-      toast(t('Storage full. Export JSON backup or clear unused Wazaif.', 'اسٹوریج بھرا ہوا ہے، پرانے وظائف حذف یا بیک اپ کریں۔'));
+      toast(t('Storage full. Export a backup file or clear unused Wazaif.', 'اسٹوریج بھرا ہوا ہے، پرانے وظائف حذف یا بیک اپ کریں۔'));
     }
   }
 
@@ -2639,7 +2639,7 @@
           renderMiniBar();
           return;
         }
-        runtime.errorMsg = t('Audio unavailable offline - continuing in Guided Chime pace.', 'آڈیو آف لائن دستیاب نہیں - گائیڈڈ گھنٹی کے ساتھ جاری ہے۔');
+        runtime.errorMsg = t('Qari audio unavailable - continuing with chime.', 'آڈیو دستیاب نہیں، گھنٹی کے ساتھ جاری ہے۔');
         startGuidedExecution(track, settings.guidedMode, myToken);
       }
     );
@@ -3083,12 +3083,12 @@
                 '<button type="button" class="aewz-th-cycle-btn" id="aewz-th-cycle-btn" data-aewz-th="toggle-jump" title="Tap to jump to cycle">' +
                   '<span id="aewz-th-cycle-cur">1</span><span class="aewz-th-cycle-den" id="aewz-th-cycle-tot"> / 1</span>' +
                 '</button>' +
-                '<div class="aewz-th-mode-pill" id="aewz-th-mode-pill">Complete Surah Cycle</div>' +
+                '<div class="aewz-th-mode-pill" id="aewz-th-mode-pill">Full Recitation</div>' +
                 '<div class="aewz-th-sub-label" id="aewz-th-sub-label">Preparing...</div>' +
               '</div>' +
             '</div>' +
             '<div class="aewz-th-jump-bar" id="aewz-th-jump-bar">' +
-              '<label for="aewz-jump-input" class="aewz-th-jump-lbl" id="aewz-jump-lbl">Jump to Cycle:</label>' +
+              '<label for="aewz-jump-input" class="aewz-th-jump-lbl" id="aewz-jump-lbl">Jump to #:</label>' +
               '<input type="number" min="1" max="10000" inputmode="numeric" id="aewz-jump-input" class="aewz-th-jump-input" value="1">' +
               '<span id="aewz-jump-max" dir="ltr">/ 1</span>' +
               '<button type="button" class="aewz-th-jump-go" id="aewz-jump-go" data-aewz-th="apply-jump">Go</button>' +
@@ -3120,22 +3120,22 @@
               '</div>' +
             '</div>' +
             '<div class="aewz-th-transport" id="aewz-th-transport">' +
-              '<button type="button" class="aewz-th-tr-btn" data-aewz-th="prev-cycle" aria-label="Previous Cycle">' + mIcon('skip_previous') + '<span id="aewz-th-prev-lbl">Prev Cycle</span></button>' +
+              '<button type="button" class="aewz-th-tr-btn" data-aewz-th="prev-cycle" aria-label="Previous">' + mIcon('skip_previous') + '<span id="aewz-th-prev-lbl">Previous</span></button>' +
               '<button type="button" class="aewz-th-play-btn" id="aewz-th-play-btn" data-aewz-th="toggle-play" aria-label="Play or Pause">' + mIcon('play_arrow') + '</button>' +
-              '<button type="button" class="aewz-th-tr-btn" data-aewz-th="next-cycle" aria-label="Next Cycle"><span id="aewz-th-next-lbl">Next Cycle</span>' + mIcon('skip_next') + '</button>' +
+              '<button type="button" class="aewz-th-tr-btn" data-aewz-th="next-cycle" aria-label="Next"><span id="aewz-th-next-lbl">Next</span>' + mIcon('skip_next') + '</button>' +
             '</div>' +
           '</div>' +
           '<div class="aewz-th-controls" id="aewz-th-controls">' +
             '<button type="button" class="aewz-th-ctrl-pill" id="aewz-pill-qari" data-aewz-th="open-reciter">Qari: Alafasy</button>' +
-            '<button type="button" class="aewz-th-ctrl-pill" id="aewz-pill-gap" data-aewz-th="cycle-gap">Gap: 0.8s</button>' +
+            '<button type="button" class="aewz-th-ctrl-pill" id="aewz-pill-gap" data-aewz-th="cycle-gap">Pause: 0.8s</button>' +
             '<button type="button" class="aewz-th-ctrl-pill" id="aewz-pill-speed" data-aewz-th="cycle-speed">Speed: 1x</button>' +
             '<button type="button" class="aewz-th-ctrl-pill" id="aewz-pill-chime" data-aewz-th="toggle-chime">Chime: On</button>' +
             '<button type="button" class="aewz-th-ctrl-pill" id="aewz-pill-trans" data-aewz-th="open-display">Display</button>' +
-            '<button type="button" class="aewz-th-ctrl-pill" id="aewz-pill-queue" data-aewz-th="open-queue">Steps Queue</button>' +
+            '<button type="button" class="aewz-th-ctrl-pill" id="aewz-pill-queue" data-aewz-th="open-queue">Steps</button>' +
           '</div>' +
-          '<div class="aewz-th-drawer" id="aewz-drawer-queue" aria-label="Steps Queue">' +
+          '<div class="aewz-th-drawer" id="aewz-drawer-queue" aria-label="Steps">' +
             '<div class="aewz-th-drawer-hdr">' +
-              '<h3 class="aewz-th-drawer-title" id="aewz-drawer-queue-title">Steps Queue</h3>' +
+              '<h3 class="aewz-th-drawer-title" id="aewz-drawer-queue-title">Steps</h3>' +
               '<button type="button" class="aewz-th-icon-btn" data-aewz-th="close-drawers" aria-label="Close">' + mIcon('close') + '</button>' +
             '</div>' +
             '<div class="aewz-th-drawer-list" id="aewz-drawer-queue-list"></div>' +
@@ -3485,8 +3485,8 @@
     var badgeEl = document.getElementById('aewz-th-step-badge');
     if (badgeEl) {
       badgeEl.textContent = t(
-        'Step ' + (tr.stepIdx + 1) + ' of ' + plan.totalSteps + ' · ' + overallPct + '% Overall',
-        'مرحلہ ' + (tr.stepIdx + 1) + ' از ' + plan.totalSteps + ' · ' + overallPct + '% مکمل'
+        'Step ' + (tr.stepIdx + 1) + ' of ' + plan.totalSteps,
+        'مرحلہ ' + (tr.stepIdx + 1) + ' از ' + plan.totalSteps
       );
     }
 
@@ -3521,9 +3521,9 @@
     if (modePill) {
       if (runtime.status === 'completed') modePill.textContent = t('Completed', 'مکمل ہو گیا');
       else if (runtime.status === 'gap') modePill.textContent = t('Breath Pause...', 'سانس کا وقفہ...');
-      else if (effMode === 'manual_tap') modePill.textContent = t('Manual Tap Mode', 'دستی ٹیپ موڈ');
-      else if (effMode === 'timed_chime') modePill.textContent = t('Guided Chime', 'گائیڈڈ گھنٹی');
-      else modePill.textContent = tr.repeatMode === 'per_ayah' ? t('Per-Ayah Repeat', 'ہر آیت کی تکرار') : t('Whole-Cycle Recitation', 'مکمل چکر تلاوت');
+      else if (effMode === 'manual_tap') modePill.textContent = t('Tap Mode', 'دستی ٹیپ');
+      else if (effMode === 'timed_chime') modePill.textContent = t('Timed Chime', 'وقتی گھنٹی');
+      else modePill.textContent = tr.repeatMode === 'per_ayah' ? t('Repeat Each Ayah', 'ہر آیت کی تکرار') : t('Full Recitation', 'مکمل تلاوت');
     }
 
     var subEl = document.getElementById('aewz-th-sub-label');
@@ -3561,15 +3561,15 @@
     var qDrTitle = document.getElementById('aewz-drawer-queue-title');
     var rDrTitle = document.getElementById('aewz-drawer-reciter-title');
     var rSearch = document.getElementById('aewz-reciter-search');
-    if (jumpLbl) jumpLbl.textContent = t('Jump to Cycle:', 'چکر پر جائیں:');
+    if (jumpLbl) jumpLbl.textContent = t('Jump to #:', 'نمبر پر جائیں:');
     if (jumpGo) jumpGo.textContent = t('Go', 'جائیں');
-    if (prevLbl) prevLbl.textContent = t('Prev Cycle', 'پچھلا چکر');
-    if (nextLbl) nextLbl.textContent = t('Next Cycle', 'اگلا چکر');
+    if (prevLbl) prevLbl.textContent = t('Previous', 'پچھلا');
+    if (nextLbl) nextLbl.textContent = t('Next', 'اگلا');
     if (compTitle) compTitle.textContent = t('Alhamdulillah · Wazifa Complete', 'الحمد للہ · وظیفہ مکمل');
     if (compSub) compSub.textContent = t('May Allah accept your recitation and grant Barakah.', 'اللہ تعالیٰ آپ کی تلاوت قبول فرمائے اور برکت عطا فرمائے۔');
     if (replayLbl) replayLbl.textContent = t('Replay', 'دوبارہ چلائیں');
     if (closeLbl) closeLbl.textContent = t('Close', 'بند کریں');
-    if (qDrTitle) qDrTitle.textContent = t('Steps Queue', 'مراحل کی فہرست');
+    if (qDrTitle) qDrTitle.textContent = t('Steps', 'مراحل');
     if (rDrTitle) rDrTitle.textContent = t('Select Qari', 'قاری منتخب کریں');
     if (rSearch) rSearch.placeholder = t('Search reciter (Alafasy, Sudais, Husary)...', 'قاری تلاش کریں (العفاسی، السدیس، الحصری)...');
 
@@ -3625,8 +3625,8 @@
         if (sw) {
           sw.innerHTML =
             (!stepObj.isGuidedOnly ? '<button type="button" class="aewz-th-seg-btn' + (effMode === 'qari' ? ' active' : '') + '" data-aewz-th="set-step-mode" data-step-idx="' + tr.stepIdx + '" data-mode="qari">' + esc(t('Qari Audio', 'قاری آڈیو')) + '</button>' : '') +
-            '<button type="button" class="aewz-th-seg-btn' + (effMode === 'timed_chime' ? ' active' : '') + '" data-aewz-th="set-step-mode" data-step-idx="' + tr.stepIdx + '" data-mode="timed_chime">' + esc(t('Guided Chime', 'گائیڈڈ گھنٹی')) + '</button>' +
-            '<button type="button" class="aewz-th-seg-btn' + (effMode === 'manual_tap' ? ' active' : '') + '" data-aewz-th="set-step-mode" data-step-idx="' + tr.stepIdx + '" data-mode="manual_tap">' + esc(t('Manual Tap', 'دستی ٹیپ')) + '</button>';
+            '<button type="button" class="aewz-th-seg-btn' + (effMode === 'timed_chime' ? ' active' : '') + '" data-aewz-th="set-step-mode" data-step-idx="' + tr.stepIdx + '" data-mode="timed_chime">' + esc(t('Timed Chime', 'وقتی گھنٹی')) + '</button>' +
+            '<button type="button" class="aewz-th-seg-btn' + (effMode === 'manual_tap' ? ' active' : '') + '" data-aewz-th="set-step-mode" data-step-idx="' + tr.stepIdx + '" data-mode="manual_tap">' + esc(t('Tap Mode', 'دستی ٹیپ')) + '</button>';
         }
       }
     }
@@ -3650,7 +3650,7 @@
     var trnPill = document.getElementById('aewz-pill-trans');
     var qPill = document.getElementById('aewz-pill-queue');
     if (qariPill) qariPill.textContent = t('Qari: ', 'قاری: ') + getReciterShortName(runtime.reciterId);
-    if (gapPill) gapPill.textContent = t('Gap: ', 'وقفہ: ') + (settings.gapMs ? (settings.gapMs / 1000) + 's' : '0s');
+    if (gapPill) gapPill.textContent = t('Pause: ', 'وقفہ: ') + (settings.gapMs ? (settings.gapMs / 1000) + 's' : '0s');
     if (spdPill) spdPill.textContent = t('Speed: ', 'رفتار: ') + settings.speed + 'x';
     if (chmPill) {
       chmPill.textContent = t('Chime: ', 'گھنٹی: ') + (settings.chimeEnabled ? t('On', 'آن') : t('Off', 'بند'));
@@ -3783,7 +3783,7 @@
     if (global.AndroidBridge && typeof global.AndroidBridge.shareWazifaPdf === 'function') {
       try {
         global.AndroidBridge.shareWazifaPdf(html, safeName, lit.title);
-        toast(t('Preparing A4 PDF for "' + lit.title + '"...', 'پی ڈی ایف تیار ہو رہی ہے...'));
+        toast(t('Preparing PDF for "' + lit.title + '"...', 'پی ڈی ایف تیار ہو رہی ہے...'));
         return;
       } catch (_) {}
     }
@@ -3808,7 +3808,7 @@
         } catch (_) {}
       };
       frame.srcdoc = html;
-      toast(t('Opening A4 Print / PDF for "' + lit.title + '"', 'پرنٹ / پی ڈی ایف کھل رہا ہے'));
+      toast(t('Opening Print / PDF for "' + lit.title + '"', 'پرنٹ / پی ڈی ایف کھل رہا ہے'));
     } catch (_) {
       var removePrintCls = function () {
         try { if (document.body) document.body.classList.remove('aewz-printing'); } catch (__) {}
@@ -3908,7 +3908,7 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
       toast(t('Downloaded "' + safeName + '"', '"' + safeName + '" ڈاؤن لوڈ ہو گیا'));
     } catch (_) {
-      toast(t('Could not export JSON.', 'JSON برآمد نہیں ہو سکا۔'));
+      toast(t('Could not save backup file.', 'وظیفہ فائل محفوظ نہیں ہو سکی۔'));
     }
   }
 
@@ -3922,7 +3922,7 @@
       var parsed = JSON.parse(rawStr);
       var lit = (parsed && parsed.schema === 'deen_custom_litany_v1' && parsed.litany) ? parsed.litany : parsed;
       if (!lit || typeof lit !== 'object' || !lit.title || !Array.isArray(lit.verses) || !lit.verses.length) {
-        toast(t('Invalid Wazifa JSON file.', 'درست وظیفہ JSON فائل نہیں ہے۔'));
+        toast(t('Invalid backup file.', 'درست وظیفہ فائل نہیں ہے۔'));
         return { ok: false };
       }
       var now = Date.now();
@@ -3973,7 +3973,7 @@
       toast(t('Imported "' + clean.title + '" (' + clean.verses.length + ' steps)', '"' + (clean.title_ur || clean.title) + '" درآمد ہو گیا (' + clean.verses.length + ' مراحل)'));
       return { ok: true, litany: clean };
     } catch (_) {
-      toast(t('Could not read Wazifa JSON file.', 'وظیفہ فائل پڑھی نہیں جا سکی۔'));
+      toast(t('Could not read backup file.', 'وظیفہ فائل پڑھی نہیں جا سکی۔'));
       return { ok: false };
     }
   }
@@ -4308,8 +4308,8 @@
       ? (draft.editSlug ? t('Edit Wazifa', 'وظیفہ ترمیم کریں') : t('Wazifa Builder', 'وظیفہ ساز'))
       : (isRead ? t('Read Wazifa', 'وظیفہ تلاوت') : t('Wazifa Studio', 'وظیفہ اسٹوڈیو'));
     var sub = t(
-      'Whole-cycle Surah repeat, Hanafi Bismillah rules, Qari audio & A4 PDF',
-      'مکمل سورۃ کی تکرار، حنفی بسم اللہ اصول، قاری آڈیو اور پی ڈی ایف'
+      'Build and listen to your personal Wazaif',
+      'اپنے ذاتی وظائف بنائیں اور سنیں'
     );
     return (
       '<header class="aewz-hero">' +
@@ -4320,7 +4320,7 @@
             '<div class="aewz-hero-sub' + (ur ? ' ae-ur' : '') + '">' + esc(sub) + '</div>' +
           '</div>' +
           '<button type="button" class="aewz-tpl-pill" data-aewz-act="open-templates">' +
-            mIcon('auto_awesome') + '<span>' + esc(t('Templates (8)', 'سانچے (8)')) + '</span>' +
+            mIcon('auto_awesome') + '<span>' + esc(t('Templates (8)', 'تیار وظائف (8)')) + '</span>' +
           '</button>' +
         '</div>' +
         '<div class="aewz-tabs" role="tablist" aria-label="' + esc(t('Wazifa Studio tabs', 'وظیفہ اسٹوڈیو')) + '">' +
@@ -4387,14 +4387,14 @@
             '<div class="aewz-tier-1">' +
               '<button type="button" class="aewz-tier-btn" data-aewz-read="' + esc(l.slug) + '">' + mIcon('menu_book') + '<span>' + esc(t('Read', 'پڑھیں')) + '</span></button>' +
               '<button type="button" class="aewz-tier-btn' + (tr.doneToday ? ' is-done' : '') + '" data-aewz-done="' + esc(l.slug) + '">' + mIcon('check_circle') + '<span>' + esc(tr.doneToday ? t('Done Today', 'آج مکمل') : t('Mark Done', 'مکمل نشان')) + '</span></button>' +
-              '<button type="button" class="aewz-tier-btn" data-aewz-pdf="' + esc(l.slug) + '">' + mIcon('picture_as_pdf') + '<span>' + esc(t('A4 Print / PDF', 'پرنٹ / PDF')) + '</span></button>' +
+              '<button type="button" class="aewz-tier-btn" data-aewz-pdf="' + esc(l.slug) + '">' + mIcon('picture_as_pdf') + '<span>' + esc(t('Print / PDF', 'پرنٹ / PDF')) + '</span></button>' +
               '<button type="button" class="aewz-tier-btn" data-aewz-edit="' + esc(l.slug) + '">' + mIcon('edit') + '<span>' + esc(t('Edit', 'ترمیم')) + '</span></button>' +
             '</div>' +
             '<div class="aewz-tier-2" role="toolbar" aria-label="' + esc(t('More actions', 'مزید اختیارات')) + '">' +
               '<button type="button" class="aewz-util-btn" data-aewz-share="' + esc(l.slug) + '">' + mIcon('share') + '<span>' + esc(t('Share', 'شیئر')) + '</span></button>' +
               '<button type="button" class="aewz-util-btn" data-aewz-copy="' + esc(l.slug) + '">' + mIcon('content_copy') + '<span>' + esc(t('Copy', 'کاپی')) + '</span></button>' +
               '<button type="button" class="aewz-util-btn" data-aewz-dup="' + esc(l.slug) + '">' + mIcon('library_add') + '<span>' + esc(t('Duplicate', 'نقل')) + '</span></button>' +
-              '<button type="button" class="aewz-util-btn" data-aewz-export="' + esc(l.slug) + '">' + mIcon('download') + '<span>JSON</span></button>' +
+              '<button type="button" class="aewz-util-btn" data-aewz-export="' + esc(l.slug) + '">' + mIcon('download') + '<span>' + esc(t('Backup', 'بیک اپ')) + '</span></button>' +
               '<button type="button" class="aewz-util-btn is-danger' + (isDelConfirm ? ' is-confirm' : '') + '" data-aewz-del="' + esc(l.slug) + '">' + mIcon('delete') + '<span>' + esc(isDelConfirm ? t('Confirm?', 'تصدیق؟') : t('Delete', 'حذف')) + '</span></button>' +
             '</div>' +
           '</article>';
@@ -4402,10 +4402,10 @@
       : '<div class="aewz-empty">' +
           '<div class="aewz-empty-medallion" aria-hidden="true">' + TPL_MEDALLION_SVGS.alam_nashrah + '</div>' +
           '<h4 class="aewz-empty-title' + (ur ? ' ae-ur' : '') + '">' + esc(t('No Custom Wazaif Saved Yet', 'ابھی کوئی ذاتی وظیفہ محفوظ نہیں')) + '</h4>' +
-          '<p class="aewz-empty-desc' + (ur ? ' ae-ur' : '') + '">' + esc(t('Create step-by-step Wazaif with complete Surah repeat, Hanafi Bismillah rules, Qari audio, A4 PDF print, and daily streak tracking.', 'مکمل سورۃ کی تکرار، حنفی بسم اللہ اصول، قاری آڈیو، پرنٹ اور روزانہ تسلسل کے ساتھ اپنا ذاتی وظیفہ بنائیں۔')) + '</p>' +
+          '<p class="aewz-empty-desc' + (ur ? ' ae-ur' : '') + '">' + esc(t('Build a custom Wazifa or start from a template.', 'اپنا ذاتی وظیفہ بنائیں یا کسی تیار وظیفے سے شروع کریں۔')) + '</p>' +
           '<div class="aewz-empty-ctas">' +
             '<button type="button" class="aewz-btn-pri" data-aewz-tpl="alam_nashrah_79">' + mIcon('auto_awesome') + '<span>' + esc(t('Start with Alam Nashrah 79x', 'الم نشرح ۷۹ مرتبہ لوڈ کریں')) + '</span></button>' +
-            '<button type="button" class="aewz-btn-sec" data-aewz-act="open-templates">' + esc(t('Browse 8 Templates', 'تمام 8 سانچے دیکھیں')) + '</button>' +
+            '<button type="button" class="aewz-btn-sec" data-aewz-act="open-templates">' + esc(t('Browse 8 Templates', 'تمام 8 تیار وظائف دیکھیں')) + '</button>' +
           '</div>' +
         '</div>';
 
@@ -4418,8 +4418,8 @@
         '</div>' +
         '<div class="aewz-action-row">' +
           '<button type="button" class="aewz-btn-pri" data-aewz-act="new-wazifa">' + mIcon('add_circle') + '<span>' + esc(t('Create Wazifa', 'نیا وظیفہ')) + '</span></button>' +
-          '<button type="button" class="aewz-btn-sec" data-aewz-act="open-templates">' + mIcon('auto_awesome') + '<span>' + esc(t('Templates (8)', 'سانچے (8)')) + '</span></button>' +
-          '<button type="button" class="aewz-btn-sec" data-aewz-act="import-json">' + mIcon('file_upload') + '<span>' + esc(t('Import JSON', 'JSON درآمد')) + '</span></button>' +
+          '<button type="button" class="aewz-btn-sec" data-aewz-act="open-templates">' + mIcon('auto_awesome') + '<span>' + esc(t('Templates (8)', 'تیار وظائف (8)')) + '</span></button>' +
+          '<button type="button" class="aewz-btn-sec" data-aewz-act="import-json">' + mIcon('file_upload') + '<span>' + esc(t('Import', 'درآمد')) + '</span></button>' +
         '</div>' +
         '<div class="aewz-card-list">' + cardsHtml + '</div>' +
       '</section>'
@@ -4554,7 +4554,7 @@
           '<div class="aewz-read-all-done-title">' + esc(t('Alhamdulillah · All Steps Completed', 'الحمد للہ · تمام مراحل مکمل ہو گئے')) + '</div>' +
           '<div class="aewz-read-all-done-sub">' + esc(tr.doneToday
             ? t('Logged as Done Today (' + tr.streak + 'd streak).', 'آج مکمل کے طور پر محفوظ ہو چکا ہے (' + tr.streak + ' دن تسلسل)۔')
-            : t('Tap below to log today\'s completion and update your streak.', 'آج کی تکمیل اور تسلسل محفوظ کرنے کے لیے نیچے ٹیپ کریں۔')) + '</div>' +
+            : t('Tap below to save today\'s completion.', 'آج کی تکمیل محفوظ کرنے کے لیے نیچے ٹیپ کریں۔')) + '</div>' +
         '</div>' +
         '<div class="aewz-read-all-done-actions">' +
           '<button type="button" class="aewz-btn-pri" data-aewz-done="' + esc(lit.slug) + '">' + mIcon('check_circle') + '<span>' + esc(tr.doneToday ? t('Log Again Today', 'آج دوبارہ محفوظ کریں') : t('Mark Done Today', 'آج مکمل نشان')) + '</span></button>' +
@@ -4578,7 +4578,7 @@
             '<button type="button" class="aewz-play-btn" data-aewz-play="' + esc(lit.slug) + '">' + mIcon('play_arrow') + '<span>' + esc(t('Play Wazifa', 'وظیفہ چلائیں')) + '</span></button>' +
             (cp ? '<button type="button" class="aewz-resume-pill" data-aewz-resume="' + esc(lit.slug) + '">' + mIcon('play_circle') + '<span>' + esc(t('Resume Step ' + cp.step + ' · Cycle ' + cp.cycle + '/' + cp.totalCycles, 'جاری: مرحلہ ' + cp.step + ' · چکر ' + cp.cycle + '/' + cp.totalCycles)) + '</span></button>' : '') +
             '<button type="button" class="aewz-tier-btn' + (tr.doneToday ? ' is-done' : '') + '" data-aewz-done="' + esc(lit.slug) + '">' + mIcon('check_circle') + '<span>' + esc(tr.doneToday ? t('Done Today', 'آج مکمل') : t('Mark Done', 'مکمل نشان')) + '</span></button>' +
-            '<button type="button" class="aewz-tier-btn" data-aewz-pdf="' + esc(lit.slug) + '">' + mIcon('picture_as_pdf') + '<span>' + esc(t('A4 PDF', 'پرنٹ / PDF')) + '</span></button>' +
+            '<button type="button" class="aewz-tier-btn" data-aewz-pdf="' + esc(lit.slug) + '">' + mIcon('picture_as_pdf') + '<span>' + esc(t('PDF', 'پی ڈی ایف')) + '</span></button>' +
           '</div>' +
         '</div>' +
         '<div class="aewz-read-list">' + stepsHtml + '</div>' +
@@ -4605,7 +4605,7 @@
     if (isMultiAyah || bismMeta) {
       var repModeLabel = it.repeatMode === 'per_ayah'
         ? t('Per Ayah', 'ہر آیت')
-        : (isFullSurah ? t('Full Surah ↻', 'مکمل سورۃ ↻') : t('Whole Block ↻', 'مکمل حصہ ↻'));
+        : (isFullSurah ? t('Full Surah ↻', 'مکمل سورۃ ↻') : t('Whole Range ↻', 'مکمل حصہ ↻'));
       pillsHtml = '<div class="aewz-step-pills">' +
         (isMultiAyah ? '<button type="button" class="aewz-pill' + (it.repeatMode !== 'per_ayah' ? ' is-primary' : '') + '" data-aewz-toggle-repmode="' + i + '">' +
           mIcon(it.repeatMode === 'per_ayah' ? 'repeat_one' : 'repeat') + '<span>' + esc(repModeLabel) + '</span></button>' : '') +
@@ -4658,7 +4658,7 @@
 
     var draftBanner = (draft.restoredFromDraft && !draft.editSlug)
       ? '<div class="aewz-draft-pill">' +
-          '<span class="aewz-draft-pill-txt">' + mIcon('history') + '<span>' + esc(t('Auto-saved draft restored', 'مسودہ بحال ہو گیا')) + '</span></span>' +
+          '<span class="aewz-draft-pill-txt">' + mIcon('history') + '<span>' + esc(t('Draft restored', 'مسودہ بحال ہو گیا')) + '</span></span>' +
           '<button type="button" class="aewz-link-btn" data-aewz-act="discard-draft">' + esc(t('Start Fresh', 'نیا شروع کریں')) + '</button>' +
         '</div>'
       : '';
@@ -4697,7 +4697,7 @@
           '<p class="aewz-empty-desc' + (ur ? ' ae-ur' : '') + '">' + esc(t('Tap + below to add Tasmiyah, Durood, complete Surahs, Ayah ranges, or Zikr, or start from Alam Nashrah 79x.', 'نیچے + پر ٹیپ کر کے تسمیہ، درود، سورتیں یا اذکار شامل کریں، یا الم نشرح ۷۹ مرتبہ سے شروع کریں۔')) + '</p>' +
           '<div class="aewz-empty-ctas">' +
             '<button type="button" class="aewz-btn-pri" data-aewz-tpl="alam_nashrah_79">' + mIcon('auto_awesome') + '<span>' + esc(t('Start with Alam Nashrah 79x', 'الم نشرح ۷۹ مرتبہ لوڈ کریں')) + '</span></button>' +
-            '<button type="button" class="aewz-btn-sec" data-aewz-act="open-templates">' + esc(t('All 8 Templates', 'تمام 8 سانچے')) + '</button>' +
+            '<button type="button" class="aewz-btn-sec" data-aewz-act="open-templates">' + esc(t('All 8 Templates', 'تمام 8 تیار وظائف')) + '</button>' +
           '</div>' +
         '</div>';
 
@@ -4705,7 +4705,7 @@
       '<div class="aewz-stage-head">' +
         '<h4 class="aewz-stage-title">' + esc(t('Steps (' + qStats.count + ')', 'مراحل (' + qStats.count + ')')) + '</h4>' +
         (draft.items.length ? '<div class="aewz-stage-tools">' +
-          '<button type="button" class="aewz-text-btn" data-aewz-act="wrap-durood">' + mIcon('auto_awesome') + '<span>' + esc(t('+ Durood Wrap', '+ اول و آخر درود')) + '</span></button>' +
+          '<button type="button" class="aewz-text-btn" data-aewz-act="wrap-durood">' + mIcon('auto_awesome') + '<span>' + esc(t('+ Opening & Closing Durood', '+ اول و آخر درود')) + '</span></button>' +
           '<button type="button" class="aewz-text-btn is-danger" data-aewz-act="clear-draft">' + esc(pendingClearConfirm ? t('Tap again to Clear', 'دوبارہ ٹیپ کریں') : t('Clear All', 'سب صاف')) + '</button>' +
         '</div>' : '') +
       '</div>' +
@@ -4927,14 +4927,14 @@
       '<span class="aewz-switch-track" aria-hidden="true"></span>' +
       '<div class="aewz-bism-copy">' +
         '<div class="aewz-bism-title">' + esc(t('Recite Bismillah before each repeat', 'ہر تکرار سے پہلے بسم اللہ پڑھیں')) + '</div>' +
-        '<div class="aewz-bism-note">' + esc(checked ? t('Bismillah plays before every complete repeat cycle', 'ہر مکمل چکر کے آغاز میں بسم اللہ تلاوت ہو گی') : t('Off (toggle Each / Once / Off anytime on the step card)', 'بند (مرحلہ کارڈ پر بھی تبدیل کر سکتے ہیں)')) + '</div>' +
+        '<div class="aewz-bism-note">' + esc(checked ? t('Bismillah plays before every complete repeat cycle', 'ہر مکمل چکر کے آغاز میں بسم اللہ تلاوت ہو گی') : t('Off', 'بند')) + '</div>' +
       '</div>' +
     '</label>';
   }
 
   function renderRepeatModeCardsHtml(isFullSurah, repeatMode, repeatCount) {
     var n = clampRepeat(repeatCount, 1);
-    var wholeTitle = isFullSurah ? t('Complete Surah Repeat', 'مکمل سورۃ کی تکرار') : t('Complete Block Repeat', 'مکمل حصے کی تکرار');
+    var wholeTitle = isFullSurah ? t('Complete Surah Repeat', 'مکمل سورۃ کی تکرار') : t('Complete Range Repeat', 'مکمل حصے کی تکرار');
     var wholeDesc = isFullSurah
       ? t('Plays Ayah 1 to end, then repeats all ' + n + ' time' + (n === 1 ? '' : 's'), 'آیت 1 سے آخر تک پوری سورۃ ' + n + ' مرتبہ دہرائی جائے گی')
       : t('Plays Ayah ' + sheetState.ayahFrom + ' to ' + sheetState.ayahTo + ', then repeats all ' + n + ' time' + (n === 1 ? '' : 's'), 'آیت ' + sheetState.ayahFrom + ' تا ' + sheetState.ayahTo + ' مکمل حصہ ' + n + ' مرتبہ دہرایا جائے گا');
@@ -5155,7 +5155,7 @@
 
     return (
       '<div class="aewz-field-group">' +
-        '<label class="aewz-field-lbl">' + esc(t('Al-Ehsan Curated Topics (' + visibleTopics.length + ')', 'الاحسان مستند موضوعات (' + visibleTopics.length + ')')) + '</label>' +
+        '<label class="aewz-field-lbl">' + esc(t('Collections (' + visibleTopics.length + ')', 'مجموعے (' + visibleTopics.length + ')')) + '</label>' +
         '<div class="aewz-search-box">' +
           mIcon('search') +
           '<input type="search" id="aewz-topic-filter" class="aewz-input aewz-search-in" value="' + esc(sheetState.topicFilterQuery) + '" placeholder="' + esc(t('Filter Manzil, Protection, Shifa, Rizq, Sabr...', 'منزل، حفاظت، شفاء، رزق، صبر تلاش کریں...')) + '">' +
@@ -5255,9 +5255,9 @@
     }
 
     var rowsHtml = !idxArr.length && sheetState.loadingSearchIdx
-      ? '<div class="aewz-list-empty">' + esc(t('Loading offline 6,236-Ayah index...', 'آیات کی آف لائن فہرست لوڈ ہو رہی ہے...')) + '</div>'
+      ? '<div class="aewz-list-empty">' + esc(t('Loading verses...', 'آیات لوڈ ہو رہی ہیں...')) + '</div>'
       : (q.length < 2
-          ? '<div class="aewz-list-empty">' + esc(t('Type a keyword (sabr, rizq, shifa), ref (baqarah 255, 3 129), or tap mic', 'لفظ (صبر، رزق، شفاء)، حوالہ (2:255) لکھیں یا مائیک دبائیں')) + '</div>'
+          ? ''
           : (matches.length
               ? matches.map(function (m) {
                   var meta = getSurahMeta(m.s);
@@ -5272,10 +5272,10 @@
               : '<div class="aewz-list-empty">' + esc(t('No matching ayahs for "' + rawQ + '"', '"' + rawQ + '" کے لیے کوئی آیت نہیں ملی')) + '</div>'));
 
     return '<div class="aewz-field-group">' +
-      '<label class="aewz-field-lbl" for="aewz-ayah-search">' + esc(t('Search All 6,236 Ayahs Offline', 'تمام 6,236 آیات آف لائن تلاش کریں')) + '</label>' +
+      '<label class="aewz-field-lbl" for="aewz-ayah-search">' + esc(t("Search Qur'an Ayahs", 'قرآن کی آیات تلاش کریں')) + '</label>' +
       '<div class="aewz-search-box aewz-has-mic" style="position:relative;">' +
         mIcon('search') +
-        '<input type="search" id="aewz-ayah-search" class="aewz-input aewz-search-in" dir="auto" value="' + esc(sheetState.searchQuery) + '" placeholder="' + esc(t('Search 6,236 Ayahs (sabr, shifa, ayatul kursi, baqarah 255)...', 'آیت تلاش کریں (صبر، شفاء، آیت الکرسی، 2:255)...')) + '">' +
+        '<input type="search" id="aewz-ayah-search" class="aewz-input aewz-search-in" dir="auto" value="' + esc(sheetState.searchQuery) + '" placeholder="' + esc(t('Search by keyword or reference (sabr, shifa, 2:255)...', 'لفظ یا حوالہ لکھیں (صبر، شفاء، 2:255)...')) + '">' +
         '<button type="button" id="aewz-ayah-mic" class="ds-voice-mic-btn aewz-inline-mic" data-ds-voice-search="aewz-ayah-search" aria-label="' + esc(t('Voice Recitation Search', 'صوتی تلاوت تلاش')) + '" title="' + esc(t('Voice Recitation Search', 'صوتی تلاوت تلاش')) + '">' +
           '<span class="material-symbols-rounded" aria-hidden="true" style="font-size:19px;">mic</span>' +
         '</button>' +
@@ -5377,7 +5377,7 @@
       title = t('Add Complete Surah', 'مکمل سورۃ شامل کریں');
       bodyHtml =
         '<div class="aewz-field-group">' +
-          '<label class="aewz-field-lbl" for="aewz-surah-search">' + esc(t('Choose Surah (name, alias, or number)', 'سورۃ منتخب کریں (نام یا نمبر لکھیں)')) + '</label>' +
+          '<label class="aewz-field-lbl" for="aewz-surah-search">' + esc(t('Choose Surah', 'سورۃ منتخب کریں')) + '</label>' +
           '<div class="aewz-search-box">' + mIcon('search') + '<input type="search" id="aewz-surah-search" class="aewz-input aewz-search-in" value="' + esc(sheetState.surahQuery) + '" placeholder="' + esc(t('e.g. Alam Nashrah, Fatihah, 94, Yaseen...', 'مثلاً الم نشرح، فاتحہ، 94، یٰسٓ...')) + '"></div>' +
           '<div id="aewz-surah-list" class="aewz-surah-list">' + renderSurahPickerListHtml(sheetState.surahQuery, sheetState.surah) + '</div>' +
           '<div class="aewz-selected-chip">' + mIcon('menu_book') + '<span><strong>' + meta1.id + '. ' + esc(meta1.nameEn) + '</strong> · ' + meta1.total + ' ' + esc(t('Ayahs', 'آیات')) + '</span></div>' +
@@ -5399,7 +5399,7 @@
       title = t('Add Ayah Range', 'آیات منتخب کریں');
       bodyHtml =
         '<div class="aewz-field-group">' +
-          '<label class="aewz-field-lbl" for="aewz-range-quickref">' + esc(t('Quick Reference (e.g. 2:255, 2:285-286, alam nashrah 1-4, kursi)', 'فوری حوالہ (مثلاً 2:255، 2:285-286، alam nashrah 1-4)')) + '</label>' +
+          '<label class="aewz-field-lbl" for="aewz-range-quickref">' + esc(t('Quick Reference', 'فوری حوالہ')) + '</label>' +
           '<div class="aewz-quickref-row">' +
             '<input type="text" id="aewz-range-quickref" class="aewz-input" value="' + esc(sheetState.quickRef) + '" placeholder="' + esc(t('2:255 or alam nashrah 1-4...', '2:255 یا الم نشرح 1-4...')) + '">' +
             '<button type="button" class="aewz-btn-sec" data-aewz-apply-quickref="1">' + esc(t('Set', 'سیٹ')) + '</button>' +
@@ -5491,7 +5491,7 @@
 
       bodyHtml =
         '<div class="aewz-subtabs" role="tablist">' +
-          '<button type="button" class="aewz-subtab' + (sheetState.zikrTab === 'presets' ? ' active' : '') + '" data-aewz-zikr-tab="presets">' + esc(t('Audio Presets', 'مسنون اذکار')) + '</button>' +
+          '<button type="button" class="aewz-subtab' + (sheetState.zikrTab === 'presets' ? ' active' : '') + '" data-aewz-zikr-tab="presets">' + esc(t('Quick Duas', 'مسنون اذکار')) + '</button>' +
           '<button type="button" class="aewz-subtab' + (sheetState.zikrTab === 'custom' ? ' active' : '') + '" data-aewz-zikr-tab="custom">' + esc(t('Custom Text', 'ذاتی متن')) + '</button>' +
           '<button type="button" class="aewz-subtab' + (sheetState.zikrTab === 'topics' ? ' active' : '') + '" data-aewz-zikr-tab="topics">' + esc(t('Topics & Search', 'موضوعات')) + '</button>' +
         '</div>' + subBody;
@@ -5555,7 +5555,7 @@
         '<button type="button" class="aewz-btn-sec" data-aewz-close-sheet="1">' + esc(t('Cancel', 'منسوخ')) + '</button>' +
         '<button type="button" class="aewz-btn-pri" data-aewz-commit-edit="1">' + mIcon('check') + '<span>' + esc(t('Save Step', 'تبدیلی محفوظ کریں')) + '</span></button>';
     } else if (mode === 'templates') {
-      title = t('Authentic Wazifa Templates (8)', 'مستند وظیفہ سانچے (8)');
+      title = t('Ready Wazaif (8)', 'تیار وظائف (8)');
       var confTpl = sheetState.confirmTemplateId
         ? WAZIFA_TEMPLATES.filter(function (x) { return x.id === sheetState.confirmTemplateId; })[0]
         : null;
@@ -5915,8 +5915,8 @@
 
           if (allDoneNow && !prevAllDone) {
             toast(t(
-              'Alhamdulillah! All ' + totalSteps + ' steps completed. Tap "Mark Done Today" to save your streak.',
-              'الحمد للہ! تمام ' + totalSteps + ' مراحل مکمل ہو گئے۔ تسلسل محفوظ کرنے کے لیے "آج مکمل نشان" پر ٹیپ کریں۔'
+              'Alhamdulillah! All ' + totalSteps + ' steps completed. Tap "Mark Done Today" to save today\'s completion.',
+              'الحمد للہ! تمام ' + totalSteps + ' مراحل مکمل ہو گئے۔ آج کی تکمیل محفوظ کرنے کے لیے "آج مکمل نشان" پر ٹیپ کریں۔'
             ));
           } else if (next >= rep && prev < rep && !allDoneNow && readRoot && global.AERecitation && typeof global.AERecitation.resolveLayers === 'function') {
             var curLayers = global.AERecitation.resolveLayers();

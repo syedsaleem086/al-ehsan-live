@@ -312,20 +312,20 @@
       { ar: 'اَشَدَّ', tr: 'A-shad-da', tip: 'Firm Daal Mushaddadah' }
     ],
     19: [
-      { ar: 'جَآءَ', tr: 'Jaa-a (Madd Muttasil)', tip: 'Thick arched Madd (U+0653): Hamza in same word (4-5 counts)' },
-      { ar: 'السَّمَآءِ', tr: 'As-sa-maa-i (Muttasil)', tip: 'Madd Muttasil (U+0653): obligatory stretch' },
-      { ar: 'سُوْٓءَ', tr: 'Soo-a (Muttasil)', tip: 'Waw Maddah + Hamza in same word (U+0653)' },
-      { ar: 'لَاۤ إِلٰهَ', tr: 'Laa i-laa-ha (Munfasil)', tip: 'Wavy Madd (U+06E4): Hamza in next word (2-4 counts)' },
-      { ar: 'إِلَّاۤ أَنْتَ', tr: 'Il-laa an-ta (Munfasil)', tip: 'Madd Munfasil (U+06E4) before separate Hamza' },
-      { ar: 'فِیْۤ اَنْفُسِكُمْ', tr: 'Fee an-fu-si-kum (Munfasil)', tip: 'Yaa Maddah + separate Hamza (U+06E4)' },
-      { ar: 'قَالُوْۤا اٰمَنَّا', tr: 'Qaa-loo aa-man-naa', tip: 'Waw Maddah Munfasil (U+06E4)' },
-      { ar: 'یٰۤاَیُّهَا', tr: 'Yaa ay-yu-haa (Munfasil)', tip: 'Orthographic Munfasil Hukmi (U+06E4)' },
-      { ar: 'هٰۤؤُلَآءِ', tr: 'Haa-u-laa-i (Both)', tip: 'Munfasil (U+06E4) then Muttasil (U+0653) in one word' }
+      { ar: 'جَآءَ', tr: 'Jaa-a (Madd Muttasil)', tip: 'Thick arched Madd: Hamza in same word (4-5 counts)' },
+      { ar: 'السَّمَآءِ', tr: 'As-sa-maa-i (Muttasil)', tip: 'Madd Muttasil: obligatory stretch' },
+      { ar: 'سُوْٓءَ', tr: 'Soo-a (Muttasil)', tip: 'Waw Maddah + Hamza in same word' },
+      { ar: 'لَاۤ إِلٰهَ', tr: 'Laa i-laa-ha (Munfasil)', tip: 'Wavy Madd: Hamza in next word (2-4 counts)' },
+      { ar: 'إِلَّاۤ أَنْتَ', tr: 'Il-laa an-ta (Munfasil)', tip: 'Madd Munfasil before separate Hamza' },
+      { ar: 'فِیْۤ اَنْفُسِكُمْ', tr: 'Fee an-fu-si-kum (Munfasil)', tip: 'Yaa Maddah + separate Hamza' },
+      { ar: 'قَالُوْۤا اٰمَنَّا', tr: 'Qaa-loo aa-man-naa', tip: 'Waw Maddah Munfasil' },
+      { ar: 'یٰۤاَیُّهَا', tr: 'Yaa ay-yu-haa (Munfasil)', tip: 'Munfasil Hukmi' },
+      { ar: 'هٰۤؤُلَآءِ', tr: 'Haa-u-laa-i (Both)', tip: 'Munfasil then Muttasil in one word' }
     ],
     20: [
-      { ar: 'الضَّآلِّیْنَ', tr: 'Ad-daaal-lee-na', tip: 'Madd Lazim Kalimi Muthaqqal (U+0653): 6 counts' },
+      { ar: 'الضَّآلِّیْنَ', tr: 'Ad-daaal-lee-na', tip: 'Madd Lazim Kalimi Muthaqqal: 6 counts' },
       { ar: 'دَآبَّةٍ', tr: 'Daaab-ba-tin', tip: 'Alif Maddah before Baa Tashdeed: full 6 counts' },
-      { ar: 'اَلْحَآقَّةُ', tr: 'Al-haaaq-qa-tu', tip: 'Madd Lazim (U+0653) + heavy Qaaf Tashdeed' },
+      { ar: 'اَلْحَآقَّةُ', tr: 'Al-haaaq-qa-tu', tip: 'Madd Lazim + heavy Qaaf Tashdeed' },
       { ar: 'اَلطَّآمَّةُ', tr: 'At-taaam-ma-tu', tip: 'Madd Lazim (6 counts) + Meem Ghunnah (2 counts)' },
       { ar: 'اَلصَّآخَّةُ', tr: 'As-saaakh-kha-tu', tip: 'Madd Lazim (6 counts) + Khaa Tashdeed' },
       { ar: 'كَآفَّةً', tr: 'Kaaaf-fa-tan', tip: 'Alif Maddah + Faa Tashdeed: 6 counts' },
@@ -389,26 +389,26 @@
       { ar: 'لَا تَأْمَنَّا', tr: 'Laa ta\'-man-naa (Ishmam)', tip: 'Subtle lip-rounding during Ghunnah (12:11)' }
     ],
     28: [
-      { ar: 'لَاۤ إِلٰهَ إِلَّا اللّٰهُ مُحَمَّدٌ رَّسُوْلُ اللّٰهِ', tr: '1st Kalimah Tayyibah', tip: 'Madd Munfasil (U+06E4) on Laa, Khari Zabar on Ilah' },
+      { ar: 'لَاۤ إِلٰهَ إِلَّا اللّٰهُ مُحَمَّدٌ رَّسُوْلُ اللّٰهِ', tr: '1st Kalimah Tayyibah', tip: 'Madd Munfasil on Laa, Khari Zabar on Ilah' },
       { ar: 'أَشْهَدُ أَنْ لَّاۤ إِلٰهَ إِلَّا اللّٰهُ وَحْدَهٗ لَا شَرِیْكَ لَهٗ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهٗ وَرَسُوْلُهٗ', tr: '2nd Kalimah Shahadah', tip: 'Testimony of Tawheed and Risalah' },
       { ar: 'سُبْحَانَ اللّٰهِ وَالْحَمْدُ لِلّٰهِ وَلَاۤ إِلٰهَ إِلَّا اللّٰهُ وَاللّٰهُ أَكْبَرُ', tr: '3rd Kalimah Tamjeed', tip: 'Glorification and Praise of Allah' },
       { ar: 'لَاۤ إِلٰهَ إِلَّا اللّٰهُ وَحْدَهٗ لَا شَرِیْكَ لَهٗ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ', tr: '4th Kalimah Tawheed', tip: 'Oneness and Sovereignty of Allah' },
       { ar: 'أَسْتَغْفِرُ اللّٰهَ رَبِّیْ مِنْ كُلِّ ذَنْۢبٍ أَذْنَبْتُهٗ عَمَدًا أَوْ خَطَأً', tr: '5th Kalimah Istighfar', tip: 'Includes Ikhfa and Iqlab rules' },
-      { ar: 'اٰمَنْتُ بِاللّٰهِ كَمَا هُوَ بِأَسْمَآئِهٖ وَصِفَاتِهٖ وَقَبِلْتُ جَمِیْعَ أَحْكَامِهٖ', tr: 'Iman-e-Mujmal', tip: 'Summary declaration of Faith (Madd Muttasil U+0653)' },
+      { ar: 'اٰمَنْتُ بِاللّٰهِ كَمَا هُوَ بِأَسْمَآئِهٖ وَصِفَاتِهٖ وَقَبِلْتُ جَمِیْعَ أَحْكَامِهٖ', tr: 'Iman-e-Mujmal', tip: 'Summary declaration of Faith (Madd Muttasil)' },
       { ar: 'اٰمَنْتُ بِاللّٰهِ وَمَلٰٓئِكَتِهٖ وَكُتُبِهٖ وَرُسُلِهٖ وَالْیَوْمِ الْاٰخِرِ', tr: 'Iman-e-Mufassal', tip: 'Detailed Articles of Islamic Faith' },
       { ar: 'اَللّٰهُمَّ أَنْتَ رَبِّیْ لَاۤ إِلٰهَ إِلَّاۤ أَنْتَ خَلَقْتَنِیْ وَأَنَا عَبْدُكَ', tr: 'Sayyid-ul-Istighfar', tip: 'Chief supplication for forgiveness' },
       { ar: 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ الْعَلِیِّ الْعَظِیْمِ', tr: 'Hawqalah', tip: 'Treasure from the treasures of Paradise' }
     ],
     29: [
       { ar: 'اَللّٰهُ أَكْبَرُ اَللّٰهُ أَكْبَرُ', tr: 'Allahu Akbar (2x)', tip: 'Keep Alif clean, never stretch Akbaar' },
-      { ar: 'أَشْهَدُ أَنْ لَّاۤ إِلٰهَ إِلَّا اللّٰهُ', tr: 'Ash-hadu an laa ilaha illallah', tip: 'Idgham Bila Ghunnah (An-laa) + Munfasil (U+06E4)' },
+      { ar: 'أَشْهَدُ أَنْ لَّاۤ إِلٰهَ إِلَّا اللّٰهُ', tr: 'Ash-hadu an laa ilaha illallah', tip: 'Idgham Bila Ghunnah (An-laa) + Munfasil' },
       { ar: 'أَشْهَدُ أَنَّ مُحَمَّدًا رَّسُوْلُ اللّٰهِ', tr: 'Ash-hadu anna Muhammadar Rasulullah', tip: 'Ghunnah on Anna + Idgham into Raa' },
       { ar: 'حَیَّ عَلَی الصَّلٰوةِ', tr: 'Hayya alas-Salah', tip: 'Turn face slightly right; crisp throat Haa' },
       { ar: 'حَیَّ عَلَی الْفَلَاحِ', tr: 'Hayya alal-Falah', tip: 'Turn face slightly left; crisp Haa at end' },
       { ar: 'اَلصَّلٰوةُ خَیْرٌ مِّنَ النَّوْمِ', tr: 'As-Salatu Khayrum minan-Nawm', tip: 'Fajr Azan addition (2x): Idgham Ghunnah' },
       { ar: 'قَدْ قَامَتِ الصَّلٰوةُ', tr: 'Qad qamatis-Salah', tip: 'Iqamat addition (2x): Qalqalah on Daal' },
       { ar: 'لَاۤ إِلٰهَ إِلَّا اللّٰهُ', tr: 'Laa ilaha illallah', tip: 'Concluding declaration of Tawheed' },
-      { ar: 'اَللّٰهُمَّ رَبَّ هٰذِهِ الدَّعْوَةِ التَّآمَّةِ', tr: 'Dua After Azan', tip: 'Madd Lazim (U+0653) on At-Taammah' }
+      { ar: 'اَللّٰهُمَّ رَبَّ هٰذِهِ الدَّعْوَةِ التَّآمَّةِ', tr: 'Dua After Azan', tip: 'Madd Lazim on At-Taammah' }
     ]
   });
 
@@ -838,7 +838,7 @@
 
   function modeLabel(mode) {
     if (mode === 'mushaf15') return L('15-Line Mushaf', '۱۵ سطری مصحف');
-    if (mode === 'wbw') return L('Word-by-Word Study', 'لفظ بلفظ مطالعہ');
+    if (mode === 'wbw') return L('Word by Word', 'لفظ بلفظ');
     return L('Normal Reading', 'نارمل تلاوت');
   }
 
@@ -1201,7 +1201,7 @@
       if (wordEl) wordEl.classList.remove('is-word-playing');
       toast(navigator.onLine
         ? L('Word audio unavailable right now', 'لفظ کی آڈیو اس وقت دستیاب نہیں')
-        : L('Word audio requires internet (or cache Surah offline)', 'لفظ کی آڈیو کے لیے انٹرنیٹ یا محفوظ شدہ سورت درکار ہے'));
+        : L('Connect to internet or download this Surah in Settings', 'انٹرنیٹ سے جڑیں یا ترتیبات میں یہ سورت محفوظ کریں'));
     };
 
     if (!navigator.onLine) {
@@ -1348,7 +1348,7 @@
   }
   async function cacheSurahAudioOffline(sId, reciterId, onProgress) {
     if (typeof caches === 'undefined' || !caches.open) {
-      toast(L('Offline audio cache is not supported in this browser.', 'اس براؤزر میں آف لائن آڈیو کیش دستیاب نہیں۔'));
+      toast(L('Saving audio is not supported here', 'یہاں آڈیو محفوظ کرنے کی سہولت دستیاب نہیں'));
       return { ok: 0, total: 0 };
     }
     if (rt.surahCacheBusy) return { ok: 0, total: 0 };
@@ -1491,11 +1491,11 @@
       rt.audioEl.addEventListener('error', function () {
         if (rt.audioState.phase === 'ur' && rt.playingQueue.length) {
           rt.audioState.phase = 'ar';
-          toast(L('Urdu audio stream unavailable - continuing Arabic recitation', 'اردو ترجمہ آڈیو دستیاب نہیں، عربی تلاوت جاری ہے'));
+          toast(L('Urdu audio unavailable - continuing Arabic', 'اردو آڈیو دستیاب نہیں - عربی تلاوت جاری ہے'));
           handleAudioEnded();
           return;
         }
-        toast(L('Audio unavailable offline (cache Surah in Settings or connect online)', 'آڈیو آف لائن دستیاب نہیں، سیٹنگز میں سورت محفوظ کریں یا انٹرنیٹ سے جڑیں'));
+        toast(L('Audio unavailable - connect to internet or download this Surah in Settings', 'آڈیو دستیاب نہیں - انٹرنیٹ سے جڑیں یا ترتیبات میں یہ سورت محفوظ کریں'));
         stopQuranAudio(true);
       });
     }
@@ -1561,7 +1561,7 @@
         const parts = activeVk.split(':');
         const sm = getSurahMeta(parts[0]);
         const phaseTag = ' · ' + (rt.audioState.phase === 'ur' ? 'UR' : 'AR');
-        const abTag = rt.abRepeat.enabled ? (' · A-B ' + rt.abRepeat.startA + '-' + rt.abRepeat.endA + ' (' + (rt.abRepeat.done + 1) + '/' + (rt.abRepeat.reps === 0 ? '∞' : rt.abRepeat.reps) + ')') : '';
+        const abTag = rt.abRepeat.enabled ? (' · ' + L('Repeat ', 'تکرار ') + rt.abRepeat.startA + '-' + rt.abRepeat.endA + ' (' + (rt.abRepeat.done + 1) + '/' + (rt.abRepeat.reps === 0 ? '∞' : rt.abRepeat.reps) + ')') : '';
         dockStatus.textContent = (isUr() ? sm.name_ur : sm.name_en) + ' ' + activeVk + phaseTag + abTag;
       } else {
         dockStatus.textContent = L('Tap Ayah or Play', 'تلاوت کے لیے پلے دبائیں');
@@ -1573,7 +1573,7 @@
     if (rdAbBtn) {
       rdAbBtn.classList.toggle('active', !!rt.abRepeat.enabled);
       const abLbl = rdAbBtn.querySelector('span:not(.material-symbols-rounded)');
-      const abTxt = rt.abRepeat.enabled ? 'A-B ✓' : L('A-B Repeat', 'تکرار A-B');
+      const abTxt = rt.abRepeat.enabled ? L('Repeat ✓', 'تکرار ✓') : L('Repeat Ayahs', 'آیات کی تکرار');
       if (abLbl) abLbl.textContent = abTxt;
       else rdAbBtn.textContent = abTxt;
     }
@@ -1666,7 +1666,7 @@
       el.play().then(function () {
         startKaraokeLoop();
       }).catch(function () {
-        toast(L('Unable to stream reciter audio right now', 'اس وقت تلاوت نہیں چل سکی'));
+        toast(L('Unable to play audio right now', 'اس وقت آڈیو نہیں چل سکی'));
         stopQuranAudio(true);
       });
     });
@@ -2009,8 +2009,8 @@
     updateAudioUiHighlights(false);
     const rShort = formatRangeShort(rt.rangeSel.start, rt.rangeSel.end);
     toast(rt.rangeSel.loop
-      ? L('Repeat loop ON (' + rShort + ')', 'تکرار فعال (' + rShort + ')')
-      : L('Repeat loop OFF', 'تکرار بند'));
+      ? L('Repeat ON (' + rShort + ')', 'تکرار فعال (' + rShort + ')')
+      : L('Repeat OFF', 'تکرار بند'));
     return rt.rangeSel.loop;
   }
 
@@ -2032,9 +2032,9 @@
             '<span class="material-symbols-rounded" aria-hidden="true">play_arrow</span>' +
             '<span>' + esc(L('Play', 'سنیں')) + '</span>' +
           '</button>' +
-          '<button type="button" class="ae-range-btn" id="ae-rsel-repeat" aria-pressed="false" aria-label="' + esc(L('Repeat Selected Range', 'منتخب آیات کی تکرار')) + '">' +
+          '<button type="button" class="ae-range-btn" id="ae-rsel-repeat" aria-pressed="false" aria-label="' + esc(L('Repeat Selected Ayahs', 'منتخب آیات کی تکرار')) + '">' +
             '<span class="material-symbols-rounded" aria-hidden="true">repeat</span>' +
-            '<span>' + esc(L('Loop', 'تکرار')) + '</span>' +
+            '<span>' + esc(L('Repeat', 'تکرار')) + '</span>' +
           '</button>' +
           '<button type="button" class="ae-range-btn" id="ae-rsel-copy" aria-label="' + esc(L('Copy Selected Ayahs', 'منتخب آیات کاپی کریں')) + '">' +
             '<span class="material-symbols-rounded" aria-hidden="true">content_copy</span>' +
@@ -2202,7 +2202,7 @@
     prewarmRangeSurahs(rt.rangeSel.start, rt.rangeSel.end);
     syncRangeSelectionUI();
     if (!silentToast) {
-      toast(L('Selected ' + s + ':' + a + ' - tap another Ayah for range', s + ':' + a + ' منتخب - رینج کے لیے دوسری آیت پر ٹیپ کریں'));
+      toast(L('Selected ' + s + ':' + a + ' - tap another Ayah to extend', s + ':' + a + ' منتخب - مزید آیات منتخب کرنے کے لیے دوسری آیت پر ٹیپ کریں'));
     }
   }
 
@@ -2338,7 +2338,7 @@
     pop.className = 'ae-as-speed-popover';
     pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-modal', 'false');
-    pop.setAttribute('aria-label', L('Auto-Scroll Speed', 'آٹو اسکرول کی رفتار'));
+    pop.setAttribute('aria-label', L('Scroll Speed', 'اسکرول کی رفتار'));
     pop.setAttribute('aria-hidden', 'true');
     const curSpd = getAutoScrollSpeedValue();
     const presetBtns = AUTOSCROLL_PRESETS.map(function (p) {
@@ -2362,7 +2362,7 @@
           '<span class="material-symbols-rounded" aria-hidden="true">remove</span>' +
         '</button>' +
         '<div class="ae-ass-track-wrap">' +
-          '<input type="range" id="ae-as-speed-slider" class="ae-ass-slider" min="' + AUTOSCROLL_MIN_SPEED + '" max="' + AUTOSCROLL_MAX_SPEED + '" step="0.05" value="' + curSpd + '" aria-label="Auto-Scroll Speed">' +
+          '<input type="range" id="ae-as-speed-slider" class="ae-ass-slider" min="' + AUTOSCROLL_MIN_SPEED + '" max="' + AUTOSCROLL_MAX_SPEED + '" step="0.05" value="' + curSpd + '" aria-label="' + esc(L('Scroll Speed', 'اسکرول کی رفتار')) + '">' +
           '<div class="ae-ass-ends" aria-hidden="true">' +
             '<span id="ae-as-lbl-slower">' + esc(L('Slower', 'آہستہ')) + '</span>' +
             '<span id="ae-as-lbl-faster">' + esc(L('Faster', 'تیز')) + '</span>' +
@@ -2535,8 +2535,8 @@
     document.documentElement.classList.toggle('ae-autoscrolling', active);
     const lblText = active ? L('Pause', 'روکیں') : L('Scroll', 'اسکرول');
     const ariaLbl = active
-      ? L('Pause Auto-Scroll', 'آٹو اسکرول روکیں')
-      : L('Start Smooth Auto-Scroll', 'آٹو اسکرول شروع کریں');
+      ? L('Pause Scroll', 'اسکرول روکیں')
+      : L('Start Scroll', 'اسکرول شروع کریں');
 
     const rdBtn = document.getElementById('ae-rd-autoscroll');
     if (rdBtn) {
@@ -2748,7 +2748,7 @@
 
   function startAutoScroll() {
     if (rt.playingVk) {
-      toast(L('Pause recitation audio to use Auto-Scroll', 'آٹو اسکرول کے لیے تلاوت روکیں'));
+      toast(L('Pause audio to use Scroll', 'اسکرول کے لیے تلاوت روکیں'));
       return stopAutoScroll;
     }
     const scroller = document.scrollingElement || document.documentElement;
@@ -2869,12 +2869,12 @@
     haptic('light');
     if (rt.autoScrollRunning) {
       stopAutoScroll();
-      toast(L('Auto-Scroll paused', 'آٹو اسکرول رک گیا'));
+      toast(L('Scroll paused', 'اسکرول رک گیا'));
     } else {
       startAutoScroll();
       if (rt.autoScrollRunning) {
         const s = getAutoScrollSpeedValue();
-        toast(L('Auto-Scroll: ' + formatAutoScrollSpeed(s) + ' · ' + getAutoScrollPaceLabel(s), 'آٹو اسکرول: ' + formatAutoScrollSpeed(s) + ' · ' + getAutoScrollPaceLabel(s)));
+        toast(L('Scroll: ' + formatAutoScrollSpeed(s) + ' · ' + getAutoScrollPaceLabel(s), 'اسکرول: ' + formatAutoScrollSpeed(s) + ' · ' + getAutoScrollPaceLabel(s)));
       }
     }
   }
@@ -3389,11 +3389,11 @@
         '<img src="' + dataUrl + '" alt="' + esc(sm.name_en + ' ' + vk) + '" style="width:100%;max-width:340px;border-radius:14px;border:1px solid var(--border-strong);box-shadow:var(--shadow-md);">' +
       '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-        '<button type="button" class="ae-btn ae-btn-emerald" id="ae-card-share" style="flex:1;"><span class="material-symbols-rounded" aria-hidden="true">share</span><span>' + esc(L('Share Card', 'کارڈ شیئر کریں')) + '</span></button>' +
-        '<button type="button" class="ae-btn ae-btn-outline" id="ae-card-dl" style="flex:1;"><span class="material-symbols-rounded" aria-hidden="true">download</span><span>' + esc(L('Save PNG', 'تصویر محفوظ کریں')) + '</span></button>' +
+        '<button type="button" class="ae-btn ae-btn-emerald" id="ae-card-share" style="flex:1;"><span class="material-symbols-rounded" aria-hidden="true">share</span><span>' + esc(L('Share', 'شیئر کریں')) + '</span></button>' +
+        '<button type="button" class="ae-btn ae-btn-outline" id="ae-card-dl" style="flex:1;"><span class="material-symbols-rounded" aria-hidden="true">download</span><span>' + esc(L('Save Image', 'تصویر محفوظ کریں')) + '</span></button>' +
       '</div>';
 
-    openSheet(L('Calligraphy Share Card', 'خطاطی شیئر کارڈ') + ' · ' + vk, sheetHtml, function (b) {
+    openSheet(L('Share Ayah', 'آیت شیئر کریں') + ' · ' + vk, sheetHtml, function (b) {
       const root = b || document.getElementById('ae-sheet-body');
       if (!root) return;
       function downloadPng() {
@@ -3403,7 +3403,7 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
-        toast(L('Calligraphy card saved!', 'خطاطی کارڈ محفوظ ہو گیا!'));
+        toast(L('Image saved', 'تصویر محفوظ ہو گئی'));
       }
       root.querySelector('#ae-card-dl').addEventListener('click', downloadPng);
       root.querySelector('#ae-card-share').addEventListener('click', function () {
@@ -3816,7 +3816,7 @@
     const modes = [
       { id: 'normal', en: 'Normal', ur: 'نارمل' },
       { id: 'mushaf15', en: '15-Line', ur: '۱۵ سطری' },
-      { id: 'wbw', en: 'WBW', ur: 'لفظ بلفظ' }
+      { id: 'wbw', en: 'Word by Word', ur: 'لفظ بلفظ' }
     ];
     const transOpts = [
       { id: 'ar', en: 'Arabic', ur: 'صرف عربی' },
@@ -3861,7 +3861,7 @@
         '</div>' +
         '<div id="ae-qs-m15-suggest" class="ae-m15-suggest" style="margin-top:8px;' + (showM15Tip ? '' : 'display:none;') + '">' +
           '<div class="ae-m15-suggest-txt' + (isUr() ? ' ae-ur' : '') + '">' +
-            esc(L('15-Line Mushaf keeps each line strictly on 1 line. Switch to Normal Reading for larger font.', '۱۵ سطری مصحف ہر سطر کو ایک لائن پر رکھتا ہے۔ بڑے خط کے لیے نارمل تلاوت موڈ استعمال کریں۔')) +
+            esc(L('For larger text, switch to Normal view.', 'بڑے خط کے لیے نارمل انداز اختیار کریں۔')) +
           '</div>' +
           '<button type="button" class="ae-btn ae-btn-primary ae-btn-sm" id="ae-qs-switch-normal">' + esc(L('Switch to Normal Reading', 'نارمل تلاوت موڈ')) + '</button>' +
         '</div>' +
@@ -3876,18 +3876,18 @@
               return '<optgroup label="' + esc(grp.group) + '">' +
                 (grp.items || []).map(function (r) {
                   const baseLbl = (isUr() && r.ur) ? r.ur : r.name;
-                  const lbl = isWbwReciter(r.id) ? (baseLbl + ' ★ WBW') : baseLbl;
+                  const lbl = isWbwReciter(r.id) ? (baseLbl + ' ★') : baseLbl;
                   return '<option value="' + esc(r.id) + '"' + (q.reciter === r.id ? ' selected' : '') + '>' + esc(lbl) + '</option>';
                 }).join('') +
               '</optgroup>';
             }).join('') +
           '</select>' +
-          '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-qs-cache-surah" aria-label="' + esc(L('Cache Current Surah Audio Offline', 'موجودہ سورت کا آڈیو آف لائن محفوظ کریں')) + '" title="' + esc(L('Cache Surah Offline', 'سورت آڈیو محفوظ کریں')) + '" style="flex:0 0 auto;min-width:48px;padding:0 10px;">' +
+          '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-qs-cache-surah" aria-label="' + esc(L('Download Surah Audio', 'سورت آڈیو محفوظ کریں')) + '" title="' + esc(L('Download Surah Audio', 'سورت آڈیو محفوظ کریں')) + '" style="flex:0 0 auto;min-width:48px;padding:0 10px;">' +
             '<span class="material-symbols-rounded" aria-hidden="true">download_for_offline</span>' +
           '</button>' +
         '</div>' +
         '<div id="ae-qs-cache-status" class="aeq-muted" style="font-size:0.75rem;margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-          '<span>' + esc(L('Offline Audio: Surah ' + getSurahMeta(q.lastSurah).name_en + ' (' + getSurahMeta(q.lastSurah).verses + ' Ayahs)', 'آف لائن آڈیو: سورۃ ' + getSurahMeta(q.lastSurah).name_ur + ' (' + getSurahMeta(q.lastSurah).verses + ' آیات)')) + '</span>' +
+          '<span>' + esc(L('Download Audio: Surah ' + getSurahMeta(q.lastSurah).name_en + ' (' + getSurahMeta(q.lastSurah).verses + ' Ayahs)', 'آڈیو محفوظ کریں: سورۃ ' + getSurahMeta(q.lastSurah).name_ur + ' (' + getSurahMeta(q.lastSurah).verses + ' آیات)')) + '</span>' +
           '<strong id="ae-qs-cache-pct" class="aeq-accent"></strong>' +
         '</div>' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap;">' +
@@ -4102,15 +4102,15 @@
           const sId = rt.readerSurahId || curQ.lastSurah || 1;
           const sm = getSurahMeta(sId);
           cacheBtn.disabled = true;
-          if (cachePct) cachePct.textContent = '0/' + sm.verses + ' ' + L('cached', 'محفوظ');
+          if (cachePct) cachePct.textContent = '0/' + sm.verses + ' ' + L('saved', 'محفوظ');
           haptic('light');
           cacheSurahAudioOffline(sId, curQ.reciter, function (ok, done, total) {
-            if (cachePct) cachePct.textContent = ok + '/' + total + ' ' + L('cached', 'محفوظ');
+            if (cachePct) cachePct.textContent = ok + '/' + total + ' ' + L('saved', 'محفوظ');
           }).then(function (res) {
             cacheBtn.disabled = false;
             if (res.total > 0) {
-              if (cachePct) cachePct.textContent = res.ok + '/' + res.total + ' ' + L('cached ✓', 'محفوظ ✓');
-              toast(L('Cached ' + res.ok + '/' + res.total + ' Ayahs of ' + sm.name_en + ' offline', 'سورۃ ' + sm.name_ur + ' کی ' + res.ok + '/' + res.total + ' آیات آف لائن محفوظ ہو گئیں'));
+              if (cachePct) cachePct.textContent = res.ok + '/' + res.total + ' ' + L('saved ✓', 'محفوظ ✓');
+              toast(L('Saved ' + res.ok + '/' + res.total + ' Ayahs of ' + sm.name_en, 'سورۃ ' + sm.name_ur + ' کی ' + res.ok + '/' + res.total + ' آیات محفوظ ہو گئیں'));
             }
           });
         });
@@ -4188,12 +4188,12 @@
     const contPagePill = isUr() ? ('ص ' + q.lastPage) : ('p.' + q.lastPage);
 
     const tiles = [
-      { view: 'quran-surahs', icon: 'surahs', en: '114 Surahs', ur: '۱۱۴ سورتیں', subEn: 'Full Surah Index', subUr: 'مکمل فہرستِ سورتیں' },
+      { view: 'quran-surahs', icon: 'surahs', en: '114 Surahs', ur: '۱۱۴ سورتیں', subEn: 'Search & browse', subUr: 'تلاش اور فہرست' },
       { view: 'quran-paras', icon: 'paras', en: 'Paras & Juz', ur: 'پارے اور منازل', subEn: '30 Paras · 7 Manzils', subUr: '۳۰ پارے · ۷ منازل' },
-      { view: 'quran-mushaf', icon: 'mushaf', en: '15-Line Mushaf', ur: '۱۵ سطری مصحف', subEn: '610-Page IndoPak', subUr: '۶۱۰ صفحات انڈوپاک' },
+      { view: 'quran-mushaf', icon: 'mushaf', en: '15-Line Mushaf', ur: '۱۵ سطری مصحف', subEn: 'Classic 15-Line', subUr: 'روایتی ۱۵ سطری' },
       { view: 'quran-bookmarks', icon: 'bookmarks', en: 'Bookmarks', ur: 'نشانیاں اور ختم', subEn: 'Saved, Notes & Khatm', subUr: 'محفوظ آیات اور ختم' },
-      { view: 'quran-tafsir', icon: 'tafsir', en: 'Tafsir & Hifz', ur: 'تفسیر اور حفظ', subEn: "Ma'ariful & Recall", subUr: 'معارف القرآن اور حفظ' },
-      { view: 'quran-qaida', icon: 'qaida', en: 'Noorani Qaidah', ur: 'نورانی قاعدہ', subEn: '29 Guided Lessons', subUr: '۲۹ ہردوئی اسباق' }
+      { view: 'quran-tafsir', icon: 'tafsir', en: 'Tafsir & Hifz', ur: 'تفسیر اور حفظ', subEn: 'Tafsir & Memorization', subUr: 'تفسیر اور حفظ' },
+      { view: 'quran-qaida', icon: 'qaida', en: 'Noorani Qaidah', ur: 'نورانی قاعدہ', subEn: '29 Guided Lessons', subUr: '۲۹ رہنمائی اسباق' }
     ];
 
     container.innerHTML =
@@ -4220,8 +4220,8 @@
             '<span class="aeq-hub-mode-sub">' + esc(L('Continuous', 'مسلسل تلاوت')) + '</span>' +
           '</button>' +
           '<button type="button" class="aeq-hub-mode-btn' + (q.mode === 'wbw' ? ' active' : '') + '" data-hub-mode="wbw">' +
-            '<span>' + esc(L('Word-by-Word', 'لفظ بلفظ')) + '</span>' +
-            '<span class="aeq-hub-mode-sub">' + esc(L('WBW + Audio', 'معانی و آڈیو')) + '</span>' +
+            '<span>' + esc(L('Word by Word', 'لفظ بلفظ')) + '</span>' +
+            '<span class="aeq-hub-mode-sub">' + esc(L('Meanings & Audio', 'معانی اور آڈیو')) + '</span>' +
           '</button>' +
         '</div>' +
 
@@ -4236,7 +4236,7 @@
         '</div>' +
 
         '<div class="aeq-sec-hdr">' +
-          '<div class="aeq-sec-title">' + esc(L('Daily Blessed Recitations', 'مسنون و روزانہ تلاوت')) + '</div>' +
+          '<div class="aeq-sec-title">' + esc(L('Quick Surahs', 'فوری سورتیں')) + '</div>' +
         '</div>' +
         '<div class="aeq-hscroll">' +
           QUICK_JUMPS.map(function (mr) {
@@ -4455,7 +4455,7 @@
             '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
               '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-jump-normal">' + esc(L('Normal Reading', 'نارمل تلاوت')) + '</button>' +
               '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-jump-mushaf">' + esc(L('15-Line p.' + pg, '۱۵ سطری ص ' + pg)) + '</button>' +
-              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-jump-wbw">' + esc(L('Word-by-Word', 'لفظ بلفظ')) + '</button>' +
+              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-jump-wbw">' + esc(L('Word by Word', 'لفظ بلفظ')) + '</button>' +
               '<button type="button" class="ae-btn ae-btn-primary ae-btn-sm" id="ae-jump-tafsir">' + esc(L('Tafsir', 'تفسیر')) + '</button>' +
             '</div>' +
           '</div>';
@@ -4514,11 +4514,11 @@
               '<span class="aeq-surah-bridge-ico"><span class="material-symbols-rounded" aria-hidden="true">manage_search</span></span>' +
               '<span class="aeq-surah-bridge-body">' +
                 '<span class="aeq-surah-bridge-title' + (isUr() ? ' ae-ur' : '') + '">' +
-                  esc(L('Search all 6,236 Ayahs, Duas & Masaail for "' + term + '"', '"' + term + '" کے لیے تمام 6,236 آیات، دعائیں اور مسائل تلاش کریں')) +
+                  esc(L('Search Quran, Duas & Masaail for "' + term + '"', '"' + term + '" کے لیے قرآن، دعائیں اور مسائل تلاش کریں')) +
                 '</span>' +
                 (synPreview
-                  ? '<span class="aeq-surah-bridge-syns"><span class="aeq-surah-bridge-syn-lbl">' + esc(L('Synonyms:', 'مترادفات:')) + '</span> ' + synPreview + '</span>'
-                  : '<span class="aeq-surah-bridge-sub">' + esc(L('Arabic, Urdu, English, Phonetic & Synonym Universal Search', 'عربی، اردو، انگریزی، صوتی اور مترادفات تلاش')) + '</span>') +
+                  ? '<span class="aeq-surah-bridge-syns"><span class="aeq-surah-bridge-syn-lbl">' + esc(L('Related:', 'متعلقہ:')) + '</span> ' + synPreview + '</span>'
+                  : '') +
               '</span>' +
               '<span class="material-symbols-rounded aeq-surah-bridge-arrow" aria-hidden="true">arrow_forward</span>' +
             '</button>';
@@ -4535,7 +4535,7 @@
       }
 
       if (!filtered.length) {
-        listHost.innerHTML = '<div class="aeq-card aeq-muted" style="text-align:center;padding:22px 16px;">' + esc(L('No Surah names matched "' + term + '" - tap the Universal Search card above to search all 6,236 Ayahs, Duas & Masaail.', '"' + term + '" سے کوئی سورت نہیں ملی، اوپر موجود یونیورسل تلاش پر کلک کریں۔')) + '</div>';
+        listHost.innerHTML = '<div class="aeq-card aeq-muted" style="text-align:center;padding:22px 16px;">' + esc(L('No Surah matched "' + term + '". Tap above to search Quran, Duas & Masaail.', '"' + term + '" سے کوئی سورت نہیں ملی۔ قرآن، دعاؤں اور مسائل میں تلاش کے لیے اوپر ٹیپ کریں۔')) + '</div>';
         return;
       }
 
@@ -4744,8 +4744,8 @@
         const list = getHanafiSajdahs();
         body.innerHTML =
           '<div class="aeq-card aeq-card-accent">' +
-            '<div style="font-weight:700;margin-bottom:4px;">' + esc(L('14 Hanafi Sajdah-e-Tilawah Ayahs (Wajib)', '۱۴ حنفی آیاتِ سجدۂ تلاوت (واجب)')) + '</div>' +
-            '<div class="aeq-muted" style="font-size:0.84rem;margin-bottom:8px;">' + esc(L('In Hanafi Fiqh, performing Sajdah-e-Tilawah is Wajib upon reciting or hearing any of these 14 verses (includes 38:24; 22:77 is not a Sajdah-e-Tilawah in Hanafi Fiqh).', 'فقہ حنفی میں ان ۱۴ آیات کی تلاوت یا سننے پر سجدۂ تلاوت واجب ہے (سورۃ ص ۳۸:۲۴ شامل ہے)۔')) + '</div>' +
+            '<div style="font-weight:700;margin-bottom:4px;">' + esc(L('14 Sajdah-e-Tilawah Ayahs (Hanafi)', '۱۴ آیاتِ سجدۂ تلاوت (حنفی)')) + '</div>' +
+            '<div class="aeq-muted" style="font-size:0.84rem;margin-bottom:8px;">' + esc(L('In Hanafi Fiqh, Sajdah-e-Tilawah is Wajib upon reciting or hearing any of these 14 Ayahs.', 'فقہ حنفی میں ان ۱۴ آیات کی تلاوت کرنے یا سننے پر سجدۂ تلاوت واجب ہے۔')) + '</div>' +
             '<div class="ae-ar" lang="ar" dir="rtl" style="font-size:1.35rem;line-height:2;margin-bottom:6px;">' + SAJDAH_DUA_AR + '</div>' +
             '<div class="' + (isUr() ? 'ae-ur' : 'aeq-muted') + '" style="font-size:0.86rem;">' + esc(L(SAJDAH_DUA_EN, SAJDAH_DUA_UR)) + '</div>' +
           '</div>' +
@@ -4841,7 +4841,7 @@
       return '<div class="ae-m15-orn"' + spanStyle + '>' +
         '<div class="ae-m15-orn-inner" dir="' + ornDir + '">' + cornersHtml +
           '<div class="ae-m15-orn-badge" aria-hidden="true">' + STAR_BADGE_SVG + '<span>1</span></div>' +
-          '<div class="aeq-accent' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.72rem;' + (isUr() ? '' : 'letter-spacing:0.06em;text-transform:uppercase;font-weight:700;') + '">' + esc(L('15-Line IndoPak Huffaz Mushaf', '۱۵ سطری انڈوپاک حفاظی مصحف')) + '</div>' +
+          '<div class="aeq-accent' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.72rem;' + (isUr() ? '' : 'letter-spacing:0.06em;text-transform:uppercase;font-weight:700;') + '">' + esc(L('Holy Qur\'an', 'قرآنِ کریم')) + '</div>' +
           '<div class="ae-ar aeq-emerald" lang="ar" dir="rtl" style="font-size:clamp(1.55rem,5.2vw,1.95rem);line-height:1.45;margin:1px 0;">سُوْرَةُ الْفَاتِحَةِ</div>' +
           '<div class="ae-m15-orn-rule" aria-hidden="true"><span class="ae-m15-orn-diamond"></span></div>' +
           '<div class="ae-m15-orn-pill' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Makki · 7 Ayahs · Para 1 (', 'مکی · ۷ آیات · پارہ ۱ (')) + '<span class="ae-ar" lang="ar" dir="rtl">الٓمّٓ</span>)</div>' +
@@ -4853,14 +4853,14 @@
         '<div class="ae-m15-orn-inner" dir="' + ornDir + '">' + cornersHtml +
           '<div class="aeq-accent' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.74rem;' + (isUr() ? '' : 'letter-spacing:0.05em;text-transform:uppercase;font-weight:700;') + '">' + esc(L('Para 1 · Alif-Laam-Meem', 'پارہ ۱ · الم')) + '</div>' +
           '<div class="ae-ar aeq-emerald" lang="ar" dir="rtl" style="font-size:1.75rem;line-height:1.5;margin:4px 0;">الْقُرْاٰنُ الْكَرِیْمُ</div>' +
-          '<div class="aeq-muted' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.78rem;">' + esc(L('610 Pages · 15 Lines Per Page', '۶۱۰ صفحات · ۱۵ سطور فی صفحہ')) + '</div>' +
+          '<div class="aeq-muted' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.78rem;">' + esc(L('Holy Qur\'an', 'قرآنِ کریم')) + '</div>' +
         '</div>' +
       '</div>';
     }
     return '<div class="ae-m15-orn"' + spanStyle + '>' +
       '<div class="ae-m15-orn-inner" dir="' + ornDir + '">' + cornersHtml +
         '<div class="ae-ar aeq-emerald" lang="ar" dir="rtl" style="font-size:1.7rem;line-height:1.5;margin:4px 0;">صَدَقَ اللّٰهُ الْعَظِیْمُ</div>' +
-        '<div class="aeq-muted' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.78rem;">' + esc(L('Completion of the Holy Qur\'an · Page 610 of 610', 'تکمیلِ قرآنِ کریم · صفحہ ۶۱۰ از ۶۱۰')) + '</div>' +
+        '<div class="aeq-muted' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.78rem;">' + esc(L('Completion of the Holy Qur\'an', 'تکمیلِ قرآنِ کریم')) + '</div>' +
       '</div>' +
     '</div>';
   }
@@ -4991,8 +4991,8 @@
     const txt = bar.querySelector('.ae-m15-suggest-txt');
     if (txt) {
       txt.textContent = L(
-        '15-Line Mushaf keeps every line on 1 single line. For larger Arabic text, switch to Normal Reading Mode.',
-        '۱۵ سطری مصحف میں ہر سطر ایک ہی لائن پر رہتی ہے۔ بڑے عربی خط کے لیے نارمل تلاوت موڈ استعمال کریں۔'
+        'For larger text, switch to Normal view.',
+        'بڑے خط کے لیے نارمل انداز اختیار کریں۔'
       );
     }
   }
@@ -5023,7 +5023,7 @@
     const bm = isBookmarked(vk);
     const note = getNoteText(vk);
     const wbwStripHtml = (verseObj && Array.isArray(verseObj.words) && verseObj.words.length)
-      ? '<div class="aeq-muted" style="font-size:0.72rem;font-weight:700;margin-bottom:4px;">' + esc(L('Word-by-Word (Tap any word to listen)', 'لفظ بلفظ (آڈیو کے لیے کسی لفظ پر ٹیپ کریں)')) + '</div>' +
+      ? '<div class="aeq-muted" style="font-size:0.72rem;font-weight:700;margin-bottom:4px;">' + esc(L('Word by Word (Tap any word to listen)', 'لفظ بلفظ (سننے کے لیے کسی لفظ پر ٹیپ کریں)')) + '</div>' +
         '<div class="aeq-qs-wbw-strip" lang="ar" dir="rtl">' +
           verseObj.words.map(function (w, idx) {
             return '<button type="button" class="aeq-qs-wbw-chip" data-qs-wbw-wi="' + idx + '">' +
@@ -5045,10 +5045,10 @@
         '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-ma-bm"><span class="material-symbols-rounded" aria-hidden="true">' + (bm ? 'bookmark' : 'bookmark_border') + '</span><span>' + esc(bm ? L('Bookmarked', 'محفوظ ہے') : L('Bookmark', 'نشانی')) + '</span></button>' +
         '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-ma-note"><span class="material-symbols-rounded" aria-hidden="true">edit_note</span><span>' + esc(note ? L('Edit Note', 'نوٹ ترمیم') : L('Add Note', 'نوٹ لکھیں')) + '</span></button>' +
         '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-ma-copy"><span class="material-symbols-rounded" aria-hidden="true">content_copy</span><span>' + esc(L('Copy Text', 'کاپی کریں')) + '</span></button>' +
-        '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-ma-share-card"><span class="material-symbols-rounded" aria-hidden="true">share</span><span>' + esc(L('Share Card', 'شیئر کارڈ')) + '</span></button>' +
+        '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-ma-share-card"><span class="material-symbols-rounded" aria-hidden="true">share</span><span>' + esc(L('Share Ayah', 'آیت شیئر کریں')) + '</span></button>' +
         '<button type="button" class="ae-btn ae-btn-primary ae-btn-sm" id="ae-ma-tafsir"><span class="material-symbols-rounded" aria-hidden="true">menu_book</span><span>' + esc(L('Tafsir', 'تفسیر')) + '</span></button>' +
         '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-ma-select-range"><span class="material-symbols-rounded" aria-hidden="true">checklist</span><span>' + esc(L('Select Range', 'آیات منتخب کریں')) + '</span></button>' +
-        '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-ma-study"><span class="material-symbols-rounded" aria-hidden="true">translate</span><span>' + esc(L('WBW Study', 'لفظ بلفظ')) + '</span></button>' +
+        '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-ma-study"><span class="material-symbols-rounded" aria-hidden="true">translate</span><span>' + esc(L('Word by Word', 'لفظ بلفظ')) + '</span></button>' +
       '</div>';
 
     openSheet((isUr() ? sm.name_ur : sm.name_en) + ' · ' + vk, html, function (b) {
@@ -5433,8 +5433,8 @@
             '<div class="ae-m15-tb-actions">' +
               '<button type="button" class="ae-m15-tb-btn' + (rt.rangeSel ? ' active' : '') + '" id="ae-m15-select-btn" aria-pressed="' + (rt.rangeSel ? 'true' : 'false') + '" aria-label="' + esc(L('Select Multiple Ayahs', 'متعدد آیات منتخب کریں')) + '" title="' + esc(L('Select Range', 'آیات منتخب کریں')) + '"><span class="material-symbols-rounded" aria-hidden="true">checklist</span></button>' +
               '<button type="button" class="ae-m15-tb-btn" id="ae-m15-settings-btn" aria-label="' + esc(L('Quran Settings', 'قرآن ترتیبات')) + '"><span class="material-symbols-rounded" aria-hidden="true">tune</span></button>' +
-              (canWebFs ? '<button type="button" class="ae-m15-tb-btn" id="ae-m15-webfs-btn" aria-label="' + esc(L('Browser Fullscreen', 'مکمل اسکرین')) + '"><span class="material-symbols-rounded" aria-hidden="true">open_in_full</span></button>' : '') +
-              '<button type="button" class="ae-m15-tb-btn" id="ae-m15-chrome-btn" aria-label="' + esc(L('Immersive Mode', 'خالص تلاوت')) + '"><span class="material-symbols-rounded" aria-hidden="true">fullscreen</span></button>' +
+              (canWebFs ? '<button type="button" class="ae-m15-tb-btn" id="ae-m15-webfs-btn" aria-label="' + esc(L('Full Screen', 'مکمل اسکرین')) + '"><span class="material-symbols-rounded" aria-hidden="true">open_in_full</span></button>' : '') +
+              '<button type="button" class="ae-m15-tb-btn" id="ae-m15-chrome-btn" aria-label="' + esc(L('Hide Controls', 'بٹن چھپائیں')) + '"><span class="material-symbols-rounded" aria-hidden="true">fullscreen</span></button>' +
             '</div>' +
           '</div>' +
 
@@ -5462,13 +5462,13 @@
             '<div class="ae-m15-dwell-bar" id="ae-m15-dwell-bar" aria-hidden="true"></div>' +
             '<button type="button" class="aeq-dock-btn" id="ae-m15-prev" data-m15-prev="" aria-label="Previous Page"' + (page <= 1 ? ' disabled' : '') + '><span class="material-symbols-rounded" aria-hidden="true">chevron_left</span></button>' +
             '<button type="button" class="aeq-dock-btn primary' + (rt.playingVk ? ' is-playing' : '') + '" id="ae-m15-play-btn" aria-label="Play Reciter Audio"><span class="material-symbols-rounded" aria-hidden="true">' + (rt.playingVk ? 'pause' : 'play_arrow') + '</span></button>' +
-            '<button type="button" class="aeq-dock-btn' + (rt.autoScrollRunning ? ' is-scrolling active' : '') + '" id="ae-m15-autoscroll" aria-pressed="' + (rt.autoScrollRunning ? 'true' : 'false') + '" aria-label="' + esc(L('Start Smooth Auto-Scroll', 'آٹو اسکرول شروع کریں')) + '"><span class="material-symbols-rounded" aria-hidden="true">' + (rt.autoScrollRunning ? 'pause' : 'south') + '</span></button>' +
-            '<button type="button" class="ae-m15-as-speed' + (rt.autoScrollRunning ? ' show' : '') + '" id="ae-m15-as-speed" aria-controls="ae-as-speed-popover" aria-expanded="false" aria-label="' + esc(L('Adjust Auto-Scroll Speed', 'اسکرول کی رفتار')) + '">' + formatAutoScrollSpeed(q.autoScrollSpeed) + '</button>' +
+            '<button type="button" class="aeq-dock-btn' + (rt.autoScrollRunning ? ' is-scrolling active' : '') + '" id="ae-m15-autoscroll" aria-pressed="' + (rt.autoScrollRunning ? 'true' : 'false') + '" aria-label="' + esc(L('Start Scroll', 'اسکرول شروع کریں')) + '"><span class="material-symbols-rounded" aria-hidden="true">' + (rt.autoScrollRunning ? 'pause' : 'south') + '</span></button>' +
+            '<button type="button" class="ae-m15-as-speed' + (rt.autoScrollRunning ? ' show' : '') + '" id="ae-m15-as-speed" aria-controls="ae-as-speed-popover" aria-expanded="false" aria-label="' + esc(L('Adjust Scroll Speed', 'اسکرول کی رفتار')) + '">' + formatAutoScrollSpeed(q.autoScrollSpeed) + '</button>' +
             '<button type="button" class="aeq-dock-btn' + (isPageBm ? ' is-bm' : '') + '" id="ae-m15-bm-btn" aria-label="Bookmark Page"><span class="material-symbols-rounded" aria-hidden="true">' + (isPageBm ? 'bookmark' : 'bookmark_border') + '</span></button>' +
             '<button type="button" class="aeq-dock-btn" id="ae-m15-zoom-out" aria-label="Decrease Font"><span class="material-symbols-rounded" aria-hidden="true">text_decrease</span></button>' +
             '<button type="button" class="aeq-dock-btn" id="ae-m15-zoom-in" aria-label="Increase Font"><span class="material-symbols-rounded" aria-hidden="true">text_increase</span></button>' +
             '<button type="button" class="aeq-dock-btn" data-q-mode="normal" id="ae-m15-to-normal" aria-label="' + esc(L('Switch to Normal Reading', 'نارمل تلاوت موڈ')) + '">' + esc(L('Normal', 'نارمل')) + '</button>' +
-            '<button type="button" class="aeq-dock-btn" data-q-mode="wbw" id="ae-m15-to-wbw" aria-label="' + esc(L('Switch to Word-by-Word Study', 'لفظ بلفظ موڈ')) + '">' + esc(L('WBW', 'لفظ بلفظ')) + '</button>' +
+            '<button type="button" class="aeq-dock-btn" data-q-mode="wbw" id="ae-m15-to-wbw" aria-label="' + esc(L('Switch to Word by Word', 'لفظ بلفظ موڈ')) + '">' + esc(L('Words', 'لفظ بلفظ')) + '</button>' +
             '<button type="button" class="aeq-dock-btn" id="ae-m15-next" data-m15-next="" aria-label="Next Page"' + (page >= 610 ? ' disabled' : '') + '><span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></button>' +
           '</div>' +
         '</div>';
@@ -5864,8 +5864,8 @@
     const html =
       '<div class="aeq-sheet-group">' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
-          '<div><div class="aeq-sheet-label"><span>' + esc(L('From Ayah (A)', 'آیت الف سے')) + '</span></div><input type="number" id="ae-ab-a" class="ae-input" inputmode="numeric" min="1" max="' + totalVerses + '" value="' + Math.min(totalVerses, ab.startA) + '"></div>' +
-          '<div><div class="aeq-sheet-label"><span>' + esc(L('To Ayah (B)', 'آیت ب تک')) + '</span></div><input type="number" id="ae-ab-b" class="ae-input" inputmode="numeric" min="1" max="' + totalVerses + '" value="' + Math.min(totalVerses, Math.max(ab.startA, ab.endA)) + '"></div>' +
+          '<div><div class="aeq-sheet-label"><span>' + esc(L('From Ayah', 'آیت سے')) + '</span></div><input type="number" id="ae-ab-a" class="ae-input" inputmode="numeric" min="1" max="' + totalVerses + '" value="' + Math.min(totalVerses, ab.startA) + '"></div>' +
+          '<div><div class="aeq-sheet-label"><span>' + esc(L('To Ayah', 'آیت تک')) + '</span></div><input type="number" id="ae-ab-b" class="ae-input" inputmode="numeric" min="1" max="' + totalVerses + '" value="' + Math.min(totalVerses, Math.max(ab.startA, ab.endA)) + '"></div>' +
         '</div>' +
       '</div>' +
       '<div class="aeq-sheet-group">' +
@@ -5876,12 +5876,12 @@
         '</div>' +
       '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-        '<button type="button" class="ae-btn ae-btn-emerald" id="ae-ab-start" style="flex:1 1 180px;">' + esc(L('Start Hifz A-B Loop', 'حفظ تکرار شروع کریں')) + '</button>' +
-        '<button type="button" class="ae-btn ae-btn-outline" id="ae-ab-copy" aria-label="' + esc(L('Copy Ayahs A to B', 'آیات کاپی کریں')) + '" style="flex:0 0 auto;white-space:nowrap;"><span class="material-symbols-rounded" aria-hidden="true">content_copy</span><span>' + esc(L('Copy', 'کاپی')) + '</span></button>' +
+        '<button type="button" class="ae-btn ae-btn-emerald" id="ae-ab-start" style="flex:1 1 180px;">' + esc(L('Start Repeat', 'تکرار شروع کریں')) + '</button>' +
+        '<button type="button" class="ae-btn ae-btn-outline" id="ae-ab-copy" aria-label="' + esc(L('Copy Selected Ayahs', 'آیات کاپی کریں')) + '" style="flex:0 0 auto;white-space:nowrap;"><span class="material-symbols-rounded" aria-hidden="true">content_copy</span><span>' + esc(L('Copy', 'کاپی')) + '</span></button>' +
         (ab.enabled ? '<button type="button" class="ae-btn ae-btn-outline" id="ae-ab-off">' + esc(L('Off', 'بند')) + '</button>' : '') +
       '</div>';
 
-    openSheet(L('Hifz A-B Repeat', 'حفظ اے-بی تکرار'), html, function (b) {
+    openSheet(L('Repeat Ayahs', 'آیات کی تکرار'), html, function (b) {
       const root = b || document.getElementById('ae-sheet-body');
       if (!root) return;
       const repsInput = root.querySelector('#ae-ab-reps');
@@ -6154,8 +6154,8 @@
             '<button type="button" class="aeq-act-btn' + (bm ? ' is-bm' : '') + '" data-bm-a="' + v.ayah + '" aria-label="Bookmark Ayah ' + vk + '" aria-pressed="' + bm + '"><span class="material-symbols-rounded" aria-hidden="true">' + (bm ? 'bookmark' : 'bookmark_border') + '</span></button>' +
             '<button type="button" class="aeq-act-btn' + (note ? ' active' : '') + '" data-note-a="' + v.ayah + '" aria-label="Edit Note for Ayah ' + vk + '"><span class="material-symbols-rounded" aria-hidden="true">edit_note</span></button>' +
             '<button type="button" class="aeq-act-btn" data-copy-a="' + v.ayah + '" aria-label="Copy Ayah ' + vk + '"><span class="material-symbols-rounded" aria-hidden="true">content_copy</span></button>' +
-            '<button type="button" class="aeq-act-btn" data-share-a="' + v.ayah + '" aria-label="Share Calligraphy Card ' + vk + '"><span class="material-symbols-rounded" aria-hidden="true">share</span></button>' +
-            (isWbw ? '<button type="button" class="aeq-act-btn" data-roots-a="' + v.ayah + '" aria-label="Word Roots ' + vk + '" title="' + esc(L('Word Roots & Morphology', 'الفاظ کے مادے اور تحلیل')) + '"><span class="material-symbols-rounded" aria-hidden="true">account_tree</span></button>' : '') +
+            '<button type="button" class="aeq-act-btn" data-share-a="' + v.ayah + '" aria-label="Share Ayah ' + vk + '"><span class="material-symbols-rounded" aria-hidden="true">share</span></button>' +
+            (isWbw ? '<button type="button" class="aeq-act-btn" data-roots-a="' + v.ayah + '" aria-label="Word Root & Meaning ' + vk + '" title="' + esc(L('Word Root & Meaning', 'لفظ کا مادہ اور معنی')) + '"><span class="material-symbols-rounded" aria-hidden="true">account_tree</span></button>' : '') +
             '<button type="button" class="aeq-act-btn" data-tafsir-a="' + v.ayah + '" aria-label="Open Tafsir for Ayah ' + vk + '"><span class="material-symbols-rounded" aria-hidden="true">menu_book</span></button>' +
           '</div>' +
         '</div>' +
@@ -6180,7 +6180,6 @@
             '<button type="button" class="' + (isArOnly ? 'active' : '') + '" id="ae-normal-ar-only" aria-pressed="' + isArOnly + '">' + esc(L('Arabic Only', 'صرف عربی')) + '</button>' +
             '<button type="button" class="' + (!isArOnly ? 'active' : '') + '" id="ae-normal-inline-toggle" aria-pressed="' + (!isArOnly) + '">' + esc(L('With Translation', 'مع ترجمہ')) + '</button>' +
           '</div>' +
-          '<span class="aeq-muted" style="font-size:0.76rem;">' + esc(isArOnly ? L('Tap any Ayah · Pinch to resize', 'آیت پر ٹیپ کریں · زوم کے لیے دو انگلیاں') : L('Pinch to resize Arabic text', 'خط بڑا کرنے کے لیے دو انگلیوں سے زوم')) + '</span>' +
         '</div>' +
         '<div id="ae-reader-body">' +
           (isArOnly ? (
@@ -6198,12 +6197,12 @@
     } else {
       bodyHtml =
         '<div class="aeq-wbw-bar" id="ae-wbw-bar">' +
-          '<div class="aeq-wbw-toggles" role="group" aria-label="' + esc(L('Word-by-Word Glosses', 'لفظ بلفظ تفصیل')) + '">' +
+          '<div class="aeq-wbw-toggles" role="group" aria-label="' + esc(L('Word by Word Options', 'لفظ بلفظ اختیارات')) + '">' +
             '<button type="button" class="aeq-wbw-tog' + (q.wbwEn ? ' active' : '') + '" data-wbw-tog="wbwEn" aria-pressed="' + q.wbwEn + '">' + esc(L('English', 'انگریزی')) + '</button>' +
             '<button type="button" class="aeq-wbw-tog' + (q.wbwUr ? ' active' : '') + '" data-wbw-tog="wbwUr" aria-pressed="' + q.wbwUr + '">' + esc(L('Urdu', 'اردو')) + '</button>' +
-            '<button type="button" class="aeq-wbw-tog' + (q.wbwTr ? ' active' : '') + '" data-wbw-tog="wbwTr" aria-pressed="' + q.wbwTr + '">' + esc(L('Translit', 'تلفظ')) + '</button>' +
+            '<button type="button" class="aeq-wbw-tog' + (q.wbwTr ? ' active' : '') + '" data-wbw-tog="wbwTr" aria-pressed="' + q.wbwTr + '">' + esc(L('Pronunciation', 'تلفظ')) + '</button>' +
           '</div>' +
-          '<span class="aeq-muted" style="font-size:0.74rem;">' + esc(L('Tap word for audio · Hold for root', 'آڈیو کے لیے لفظ ٹیپ کریں · مادہ کے لیے دبائے رکھیں')) + '</span>' +
+          '<span class="aeq-muted" style="font-size:0.74rem;">' + esc(L('Tap word to listen', 'سننے کے لیے لفظ پر ٹیپ کریں')) + '</span>' +
         '</div>' +
         '<div id="ae-reader-body">' +
           '<div id="ae-verses-host">' +
@@ -6230,7 +6229,7 @@
             '<div class="aeq-seg" role="tablist" aria-label="Reading Mode">' +
               '<button type="button" class="aeq-seg-btn' + (isNormal ? ' active' : '') + '" id="ae-rm-normal" data-rd-mode="normal" data-q-mode="normal" aria-pressed="' + isNormal + '">' + esc(L('Normal', 'نارمل')) + '</button>' +
               '<button type="button" class="aeq-seg-btn" id="ae-rm-mushaf" data-rd-mode="mushaf15" data-q-mode="mushaf15" aria-pressed="false">' + esc(L('15-Line', '۱۵ سطری')) + '</button>' +
-              '<button type="button" class="aeq-seg-btn' + (isWbw ? ' active' : '') + '" id="ae-rm-wbw" data-rd-mode="wbw" data-q-mode="wbw" aria-pressed="' + isWbw + '">' + esc(L('WBW', 'لفظ بلفظ')) + '</button>' +
+              '<button type="button" class="aeq-seg-btn' + (isWbw ? ' active' : '') + '" id="ae-rm-wbw" data-rd-mode="wbw" data-q-mode="wbw" aria-pressed="' + isWbw + '">' + esc(L('Word by Word', 'لفظ بلفظ')) + '</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -6260,7 +6259,7 @@
         '</div>' +
         '<div class="ae-rcs-grid">' +
           '<button type="button" class="ae-rcs-chip' + (q.urduAudio ? ' is-scrolling' : '') + '" id="ae-rd-urdu-audio" aria-pressed="' + (!!q.urduAudio) + '"><span class="material-symbols-rounded" aria-hidden="true">translate</span><span>' + esc(L('+ Urdu Audio', '+ اردو آڈیو')) + '</span></button>' +
-          '<button type="button" class="ae-rcs-chip' + (rt.abRepeat.enabled ? ' active' : '') + '" id="ae-rd-ab" aria-label="Hifz A-B Repeat"><span class="material-symbols-rounded" aria-hidden="true">repeat</span><span>' + esc(rt.abRepeat.enabled ? 'A-B ✓' : L('A-B Repeat', 'تکرار A-B')) + '</span></button>' +
+          '<button type="button" class="ae-rcs-chip' + (rt.abRepeat.enabled ? ' active' : '') + '" id="ae-rd-ab" aria-label="' + esc(L('Repeat Ayahs', 'آیات کی تکرار')) + '"><span class="material-symbols-rounded" aria-hidden="true">repeat</span><span>' + esc(rt.abRepeat.enabled ? L('Repeat ✓', 'تکرار ✓') : L('Repeat Ayahs', 'آیات کی تکرار')) + '</span></button>' +
           '<button type="button" class="ae-rcs-chip' + (rt.sleepTimer.mins ? ' active' : '') + '" id="ae-rd-sleep" aria-label="Sleep Timer"><span class="material-symbols-rounded" aria-hidden="true">bedtime</span><span id="ae-sleep-badge">' + esc(rt.sleepTimer.mins ? rt.sleepTimer.mins + 'm' : L('Sleep Timer', 'نیند ٹائمر')) + '</span></button>' +
           '<button type="button" class="ae-rcs-chip" id="ae-rd-sheet-select" aria-label="' + esc(L('Select Multiple Ayahs', 'متعدد آیات منتخب کریں')) + '"><span class="material-symbols-rounded" aria-hidden="true">checklist</span><span>' + esc(L('Select Ayahs', 'آیات انتخاب')) + '</span></button>' +
           '<button type="button" class="ae-rcs-chip" id="ae-rd-sheet-settings" aria-label="' + esc(L('Font & Display Settings', 'خط اور ترتیبات')) + '"><span class="material-symbols-rounded" aria-hidden="true">tune</span><span>' + esc(L('Font & Style', 'خط اور سیٹنگ')) + '</span></button>' +
@@ -6274,14 +6273,14 @@
             '<button type="button" class="ae-rf-btn" id="ae-rd-prev" aria-label="Previous Ayah" style="display:' + (rt.playingVk ? 'inline-flex' : 'none') + ';padding:0 6px;"><span class="material-symbols-rounded" aria-hidden="true">skip_previous</span></button>' +
             '<button type="button" class="ae-rf-btn primary' + (rt.playingVk ? ' is-playing' : '') + '" id="ae-rd-play" aria-label="Play or Pause"><span class="material-symbols-rounded" aria-hidden="true">' + (rt.playingVk ? 'pause' : 'play_arrow') + '</span></button>' +
             '<button type="button" class="ae-rf-btn" id="ae-rd-next" aria-label="Next Ayah" style="display:' + (rt.playingVk ? 'inline-flex' : 'none') + ';padding:0 6px;"><span class="material-symbols-rounded" aria-hidden="true">skip_next</span></button>' +
-            '<button type="button" class="ae-rf-btn" id="ae-rd-autoscroll" aria-pressed="false" aria-label="' + esc(L('Start Smooth Auto-Scroll', 'آٹو اسکرول شروع کریں')) + '"><span class="material-symbols-rounded" aria-hidden="true">south</span><span class="ae-rf-as-lbl">' + esc(L('Scroll', 'اسکرول')) + '</span></button>' +
-            '<button type="button" class="ae-rf-btn" id="ae-rd-as-speed" style="display:none;" aria-controls="ae-as-speed-popover" aria-expanded="false" aria-label="' + esc(L('Adjust Auto-Scroll Speed', 'اسکرول کی رفتار')) + '">' + formatAutoScrollSpeed(q.autoScrollSpeed) + '</button>' +
+            '<button type="button" class="ae-rf-btn" id="ae-rd-autoscroll" aria-pressed="false" aria-label="' + esc(L('Start Scroll', 'اسکرول شروع کریں')) + '"><span class="material-symbols-rounded" aria-hidden="true">south</span><span class="ae-rf-as-lbl">' + esc(L('Scroll', 'اسکرول')) + '</span></button>' +
+            '<button type="button" class="ae-rf-btn" id="ae-rd-as-speed" style="display:none;" aria-controls="ae-as-speed-popover" aria-expanded="false" aria-label="' + esc(L('Adjust Scroll Speed', 'اسکرول کی رفتار')) + '">' + formatAutoScrollSpeed(q.autoScrollSpeed) + '</button>' +
             '<button type="button" class="ae-rf-btn' + ((q.urduAudio || rt.abRepeat.enabled || rt.sleepTimer.mins) ? ' has-active-opt' : '') + '" id="ae-rd-tools-btn" aria-controls="ae-reader-controls-sheet" aria-expanded="false" aria-label="' + esc(L('Audio & Reading Controls', 'آڈیو اور تلاوت کے اختیارات')) + '" title="' + esc(L('Audio & Reading Controls', 'آڈیو اور تلاوت کے اختیارات')) + '"><span class="material-symbols-rounded" aria-hidden="true">tune</span><span class="ae-rf-btn-dot" aria-hidden="true"></span></button>' +
           '</div>' +
           '<div class="ae-rf-modes" role="group" aria-label="Reading Mode">' +
             '<button type="button" class="ae-rf-mode-pill' + (isNormal ? ' active' : '') + '" data-rf-mode="normal" aria-pressed="' + isNormal + '">' + esc(L('Normal', 'نارمل')) + '</button>' +
             '<button type="button" class="ae-rf-mode-pill" data-rf-mode="mushaf15" aria-pressed="false">' + esc(L('15-Line', '۱۵ سطری')) + '</button>' +
-            '<button type="button" class="ae-rf-mode-pill' + (isWbw ? ' active' : '') + '" data-rf-mode="wbw" aria-pressed="' + isWbw + '">' + esc(L('WBW', 'لفظ بلفظ')) + '</button>' +
+            '<button type="button" class="ae-rf-mode-pill' + (isWbw ? ' active' : '') + '" data-rf-mode="wbw" aria-pressed="' + isWbw + '">' + esc(L('Words', 'لفظ بلفظ')) + '</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -6437,7 +6436,7 @@
       function openWordMorphologySheet(aNum, wIdx, ar, tr, en, ur) {
         const analysis = (global.DeenWordRoots && typeof global.DeenWordRoots.analyzeWord === 'function')
           ? global.DeenWordRoots.analyzeWord(ar) : null;
-        openSheet(L('Word Morphology & Root', 'لفظ کا مادہ اور تحلیل'),
+        openSheet(L('Word Root & Meaning', 'لفظ کا مادہ اور معنی'),
           '<div class="ae-ar" lang="ar" dir="rtl" style="font-size:2.4rem;text-align:center;margin-bottom:6px;">' + esc(ar) + '</div>' +
           (tr ? '<div style="text-align:center;font-size:0.84rem;color:var(--accent);margin-bottom:4px;">' + esc(tr) + '</div>' : '') +
           (en ? '<div style="text-align:center;font-weight:700;margin-bottom:4px;">' + esc(cleanText(en)) + '</div>' : '') +
@@ -6942,7 +6941,7 @@
           const fmtLbl = fmt === 'mushaf'
             ? L('15-Line p.' + pg, '۱۵ سطری ص ' + pg)
             : (fmt === 'wbw'
-              ? L('Word-by-Word · p.' + pg, 'لفظ بلفظ · ص ' + pg)
+              ? L('Word by Word · p.' + pg, 'لفظ بلفظ · ص ' + pg)
               : (fmt === 'normal'
                 ? L('Normal Reading · p.' + pg, 'نارمل تلاوت · ص ' + pg)
                 : L('15-Line p.' + pg, '۱۵ سطری ص ' + pg)));
@@ -7112,7 +7111,7 @@
             '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-kh-add="-1">-1</button>' +
           '</div>' +
           '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">' +
-            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-kh-sync" style="flex:1;">' + esc(L('Sync Mushaf (p.' + q.lastPage + ')', 'مصحف ص ' + q.lastPage + ' سے ہم آہنگ')) + '</button>' +
+            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-kh-sync" style="flex:1;">' + esc(L('Use Current Page (p.' + q.lastPage + ')', 'موجودہ صفحہ (ص ' + q.lastPage + ') لگائیں')) + '</button>' +
             '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-kh-reset">' + esc(L('Reset', 'ری سیٹ')) + '</button>' +
           '</div>' +
         '</div>';
@@ -7138,7 +7137,7 @@
         kh.pagesRead = q.lastPage;
         q.khatmPagesRead = kh.pagesRead;
         saveState();
-        toast(L('Synced to page ' + q.lastPage, 'صفحہ ' + q.lastPage + ' محفوظ ہو گیا'));
+        toast(L('Updated to page ' + q.lastPage, 'صفحہ ' + q.lastPage + ' محفوظ ہو گیا'));
         renderTab();
       });
       body.querySelector('#ae-kh-reset').addEventListener('click', function () {
@@ -7263,7 +7262,7 @@
         const vk = sId + ':' + aNum;
         const bm = isBookmarked(vk);
         const rawTaf = tafGroup ? String(tafGroup[2] || '').replace(/<[^>]+>/g, '') : '';
-        const tafText = rawTaf ? cleanText(rawTaf) : (isUrTafsir ? 'اس آیت کی اردو تفسیر دستیاب نہیں ہے۔' : L('Offline commentary entry not found for this verse.', 'اس آیت کی تفسیر دستیاب نہیں ہے۔'));
+        const tafText = rawTaf ? cleanText(rawTaf) : (isUrTafsir ? 'اس آیت کی اردو تفسیر دستیاب نہیں ہے۔' : L('Tafsir is not available for this Ayah.', 'اس آیت کی تفسیر دستیاب نہیں ہے۔'));
         const rangeLabel = tafGroup
           ? (tafGroup[0] === tafGroup[1]
             ? (isUrTafsir ? ('آیت ' + toArNum(tafGroup[0])) : ('Ayah ' + tafGroup[0]))
@@ -7279,7 +7278,7 @@
                 '<span class="aeq-ayah-badge">' + esc((isUr() ? sm.name_ur : sm.name_en) + ' · ' + vk) + '</span>' +
                 '<div style="display:flex;gap:4px;">' +
                   '<button type="button" class="aeq-act-btn' + (bm ? ' is-bm' : '') + '" id="ae-tf-bm" aria-label="Bookmark Ayah"><span class="material-symbols-rounded" aria-hidden="true">' + (bm ? 'bookmark' : 'bookmark_border') + '</span></button>' +
-                  '<button type="button" class="aeq-act-btn" id="ae-tf-share" aria-label="Share Calligraphy Card"><span class="material-symbols-rounded" aria-hidden="true">share</span></button>' +
+                  '<button type="button" class="aeq-act-btn" id="ae-tf-share" aria-label="Share Ayah"><span class="material-symbols-rounded" aria-hidden="true">share</span></button>' +
                   '<button type="button" class="aeq-act-btn" id="ae-tf-copy" aria-label="Copy Commentary"><span class="material-symbols-rounded" aria-hidden="true">content_copy</span></button>' +
                 '</div>' +
               '</div>' +
@@ -7291,7 +7290,7 @@
 
           '<button type="button" class="ae-btn ae-btn-emerald ae-btn-block" id="ae-switch-hifz" style="margin-bottom:12px;">' +
             '<span class="material-symbols-rounded" aria-hidden="true">visibility_off</span>' +
-            '<span>' + esc(L('Switch to Hifz Recall Mode', 'حفظ ٹیسٹ موڈ پر جائیں')) + '</span>' +
+            '<span>' + esc(L('Practice Hifz', 'حفظ کی مشق کریں')) + '</span>' +
           '</button>' +
 
           '<div class="aeq-card" id="ae-tafsir-host">' +
@@ -7464,7 +7463,6 @@
           }).slice(0, 60);
 
           rList.innerHTML =
-            '<div class="aeq-muted" style="font-size:0.78rem;margin-bottom:8px;">' + esc(L('Showing ' + matches.length + ' of ' + keys.length + ' curated Quranic roots', keys.length + ' قرآنی مادوں میں سے ' + matches.length + ' دکھائے جا رہے ہیں')) + '</div>' +
             matches.map(function (k) {
               const e = lexicon[k];
               return '<div class="aeq-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">' +
@@ -7801,7 +7799,7 @@
       const strokeW = isHit ? '2.6' : '1.4';
       return 'class="aeq-vt-zone" data-vt-zone="' + id + '" fill="' + baseColor + '" fill-opacity="' + fillOp + '" stroke="' + baseColor + '" stroke-width="' + strokeW + '"';
     }
-    return '<svg class="aeq-vt-svg" viewBox="0 0 320 230" role="img" aria-label="' + esc(L('5 Makharij Anatomical Vocal Tract Diagram', 'پانچ مخارج کا تصویری نقشہ')) + '">' +
+    return '<svg class="aeq-vt-svg" viewBox="0 0 320 230" role="img" aria-label="' + esc(L('Makharij Guide Diagram', 'مخارج گائیڈ نقشہ')) + '">' +
       '<defs>' +
         '<linearGradient id="aeq-vt-bg" x1="0" y1="0" x2="1" y2="1">' +
           '<stop offset="0%" stop-color="currentColor" stop-opacity="0.06"/>' +
@@ -7916,17 +7914,17 @@
         '<div class="ae-q-wrap">' +
           '<div class="aeq-card aeq-card-emerald" style="text-align:center;padding:26px 18px;">' +
             '<div class="ae-ar aeq-emerald" lang="ar" dir="rtl" style="font-size:2rem;margin-bottom:6px;">نُوْرَانِیْ قَاعِدَہ</div>' +
-            '<h2 style="margin:0 0 8px;font-size:1.15rem;">' + esc(L('Noorani Qaidah Studio (Hardoi Edition)', 'نورانی قاعدہ اسٹوڈیو (ہردوئی ایڈیشن)')) + '</h2>' +
+            '<h2 style="margin:0 0 8px;font-size:1.15rem;">' + esc(L('Noorani Qaidah', 'نورانی قاعدہ')) + '</h2>' +
             '<p class="aeq-muted' + (isUr() ? ' ae-ur' : '') + '" style="margin:0 0 16px;font-size:0.9rem;line-height:1.6;">' +
-              esc(L('29 Hardoi Takhtis, Interactive Makharij Lab, Practice Lab, Voice Mirror, Guided Videos, and 56-Page Scanned Book Reader.', '۲۹ ہردوئی تختیاں، مخارج لیب، مشق لیب، وائس مرر، ویڈیوز اور ۵۶ صفحات کی مکمل کتاب۔')) +
+              esc(L('29 guided lessons with pronunciation, audio, and book pages.', '۲۹ رہنمائی اسباق، تلفظ، آڈیو اور کتاب کے صفحات کے ساتھ۔')) +
             '</p>' +
             '<div style="display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto;">' +
               '<a class="ae-btn ae-btn-emerald ae-btn-block" id="ae-qaida-launch-link" href="./noorani-qaida/">' +
                 '<span class="material-symbols-rounded" aria-hidden="true">menu_book</span>' +
-                '<span>' + esc(L('Open Full Noorani Qaidah Studio', 'مکمل نورانی قاعدہ اسٹوڈیو کھولیں')) + '</span>' +
+                '<span>' + esc(L('Open Noorani Qaidah', 'نورانی قاعدہ کھولیں')) + '</span>' +
               '</a>' +
               '<button type="button" class="ae-btn ae-btn-outline ae-btn-block" id="ae-qaida-inline-btn">' +
-                esc(L('Quick Inline Preview', 'مختصر جھلک یہاں دیکھیں')) +
+                esc(L('Open Here', 'یہاں کھولیں')) +
               '</button>' +
             '</div>' +
           '</div>' +
@@ -8018,7 +8016,7 @@
             '</div>' +
             '<div class="' + (isUr() ? 'ae-ur ' : '') + 'aeq-muted" style="font-size:0.86rem;margin-bottom:8px;">' + esc(cleanText(isUr() ? curT.goalUr : curT.goalEn)) + '</div>' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">' +
-              '<span class="aeq-muted" style="font-size:0.76rem;">' + esc(L(cells.length + ' Studio Qari Drills · Tap any tile to hear', toArNum(cells.length) + ' قاری مشقیں · سننے کے لیے کسی بھی خانے پر ٹیپ کریں')) + '</span>' +
+              '<span class="aeq-muted" style="font-size:0.76rem;">' + esc(L('Tap any box to listen', 'سننے کے لیے کسی بھی خانے پر ٹیپ کریں')) + '</span>' +
               (tkPages.length ? '<button type="button" class="aeq-chip" id="ae-q-open-book-pg" style="min-height:32px;padding:3px 10px;font-size:0.74rem;"><span class="material-symbols-rounded" style="font-size:16px;" aria-hidden="true">menu_book</span><span>' + esc(L('Book p.' + tkPages[0], 'کتاب ص ' + toArNum(tkPages[0]))) + '</span></button>' : '') +
             '</div>' +
             '<div class="aeq-prog-track"><div class="aeq-prog-fill" style="width:' + pct + '%;"></div></div>' +
@@ -8188,7 +8186,7 @@
           '<div class="aeq-qaida-book-pane">' +
           '<div class="aeq-card" style="padding:12px;">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">' +
-              '<div class="aeq-accent' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.78rem;font-weight:700;">' + esc(L('Scanned Hardoi Noorani Qaidah Book', 'اصلی ہردوئی نورانی قاعدہ کتاب')) + '</div>' +
+              '<div class="aeq-accent' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.78rem;font-weight:700;">' + esc(L('Noorani Qaidah Book', 'نورانی قاعدہ کتاب')) + '</div>' +
               '<button type="button" class="aeq-chip" id="ae-qb-zoom" style="min-height:34px;padding:3px 10px;font-size:0.74rem;"><span class="material-symbols-rounded" style="font-size:16px;" aria-hidden="true">' + (zoomPct > 100 ? 'zoom_out' : 'zoom_in') + '</span><span>' + zoomPct + '%</span></button>' +
             '</div>' +
 
@@ -8319,7 +8317,7 @@
 
         body.innerHTML =
           '<div class="aeq-vt-wrap">' +
-            '<div class="aeq-accent' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.78rem;font-weight:700;">' + esc(L('Interactive Vocal-Tract Makharij Map · Tap any zone', 'مخارج کا تصویری نقشہ · کسی بھی حصے پر ٹیپ کریں')) + '</div>' +
+            '<div class="aeq-accent' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.78rem;font-weight:700;">' + esc(L('Makharij Guide · Tap any area', 'مخارج گائیڈ · کسی بھی حصے پر ٹیپ کریں')) + '</div>' +
             buildVocalTractSvg(activeZone) +
           '</div>' +
 

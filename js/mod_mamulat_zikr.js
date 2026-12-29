@@ -1745,11 +1745,11 @@
       '</div>' +
       '<h2>' + esc(L('Time & Sessions by Sabaq', 'ہر سبق کا وقت اور نشستیں')) + '</h2>' +
       '<table><thead><tr><th>' + esc(L('Sabaq', 'سبق')) + '</th><th>' + esc(L('Sessions', 'نشستیں')) + '</th><th>' + esc(L('Total Time', 'کل وقت')) + '</th><th>' + esc(L('Average', 'اوسط')) + '</th><th>' + esc(L('Share', 'تناسب')) + '</th></tr></thead><tbody>' + sabaqRows + '</tbody></table>' +
-      '<h2>' + esc(L('Session-by-Session History', 'ہر نشست کی تفصیل')) + '</h2>' +
+      '<h2>' + esc(L('Session History', 'نشستوں کا ریکارڈ')) + '</h2>' +
       (logRows
         ? '<table><thead><tr><th>' + esc(L('Date', 'تاریخ')) + '</th><th>' + esc(L('Time', 'وقت')) + '</th><th>' + esc(L('Sabaq', 'سبق')) + '</th><th>' + esc(L('Duration', 'دورانیہ')) + '</th><th>' + esc(L('Details', 'تفصیل')) + '</th></tr></thead><tbody>' + logRows + '</tbody></table>'
         : '<p>' + esc(L('No sessions logged in this period yet.', 'اس مدت میں کوئی نشست درج نہیں ہوئی۔')) + '</p>') +
-      '<div class="foot">' + esc(L('Al-Ehsan · Private Muraqaba Report · Stored Exclusively On Device', 'الاحسان · نجی مراقبہ رپورٹ · صرف آپ کی ڈیوائس پر محفوظ')) + '</div>' +
+      '<div class="foot">' + esc(L('Al-Ehsan · Muraqaba Report', 'الاحسان · مراقبہ رپورٹ')) + '</div>' +
       '</body></html>';
   }
 
@@ -3280,10 +3280,7 @@
               '</p>' +
             '</div>' +
           '</div>' +
-          '<div class="ae-mz-banner-foot">' +
-            (m.restPause
-              ? '<span class="ae-mz-pause-badge' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Pause Active · No Streak Pressure', 'وقفہ فعال · کوئی دباؤ نہیں')) + '</span>'
-              : '<span style="font-size:0.78rem;color:rgba(247,240,224,0.84);display:inline-flex;align-items:center;gap:4px;">' + SVG.lock + ' ' + esc(L('Private · On-Device', 'نجی · صرف فون پر')) + '</span>') +
+          '<div class="ae-mz-banner-foot" style="justify-content:flex-end;">' +
             '<button type="button" class="ae-mz-pause-btn' + (m.restPause ? ' active' : '') + '" id="mz-rest-toggle" aria-pressed="' + (m.restPause ? 'true' : 'false') + '">' +
               '<span>' + esc(L(m.restPause ? 'Pause Active' : 'Rest / Travel Pause', m.restPause ? 'وقفہ فعال' : 'سفر / آرام وقفہ')) + '</span>' +
             '</button>' +
@@ -3308,7 +3305,7 @@
           '<span class="ae-mz-tile-icon" aria-hidden="true">' + SVG.doc + '</span>' +
           '<div class="ae-mz-feature-copy">' +
             '<div class="ae-mz-feature-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(L("Ma'mulat Card (PDF)", 'معمولات کارڈ (PDF)')) + '</div>' +
-            '<div class="ae-mz-feature-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Wazaif, Khatmaat & Shajra Tayyiba', 'وظائف، ختمات اور شجرۂ طیبہ (PDF)')) + '</div>' +
+            '<div class="ae-mz-feature-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Wazaif, Khatmaat & Shajra Tayyiba', 'وظائف، ختمات اور شجرۂ طیبہ')) + '</div>' +
           '</div>' +
           '<span class="ae-mz-feature-badge">EN · UR</span>' +
           '<span class="ae-mz-feature-chev" aria-hidden="true" style="color:var(--mz-muted);display:inline-flex;">' + SVG.chev + '</span>' +
@@ -3316,8 +3313,7 @@
 
         '<section class="ae-mz-card">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-            '<div style="font-weight:700;font-size:0.94rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('7-Day Gentle Istiqamah', '7 دن کی استقامت')) + '</div>' +
-            '<span style="font-size:0.78rem;color:var(--mz-muted);display:inline-flex;align-items:center;gap:4px;">' + SVG.lock + ' ' + esc(L('Private · On-Device Only', 'نجی · صرف آپ کے فون پر')) + '</span>' +
+            '<div style="font-weight:700;font-size:0.94rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Last 7 Days', 'گزشتہ 7 دن')) + '</div>' +
           '</div>' +
           buildWeekStripHTML() +
         '</section>' +
@@ -4040,7 +4036,7 @@
                   (running ? SVG.pause : SVG.play) + ' <span>' + esc(running ? L('Pause', 'روکیں') : L('Resume', 'جاری رکھیں')) + '</span>' +
                 '</button>' +
                 '<button type="button" class="ae-mz-btn-quit-pill' + (isUr() ? ' ae-ur' : '') + '" id="mz-mq-quit">' +
-                  SVG.stop + ' <span>' + esc(L('Quit & Save', 'ختم اور محفوظ')) + '</span>' +
+                  SVG.stop + ' <span>' + esc(L('End & Save', 'ختم اور محفوظ')) + '</span>' +
                 '</button>' +
               '</div>');
 
@@ -4189,7 +4185,7 @@
           '<div class="ae-mz-dash-hero-top">' +
             '<div>' +
               '<div style="font-size:0.74rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#E5B863;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                esc(L('Muraqaba Practice Analytics', 'مراقبہ کی تفصیلی رپورٹ')) +
+                esc(L('Muraqaba Summary', 'مراقبہ خلاصہ')) +
               '</div>' +
               '<div class="ae-mz-dash-big">' + esc(formatTotalDuration(stats.totalSec)) + '</div>' +
               '<div class="ae-mz-dash-sub' + (isUr() ? ' ae-ur' : '') + '">' +
@@ -4199,9 +4195,6 @@
                 )) +
               '</div>' +
             '</div>' +
-            '<span style="font-size:0.76rem;color:rgba(247,240,224,0.85);display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:rgba(5,16,12,0.55);border:1px solid rgba(229,184,99,0.3);">' +
-              SVG.lock + ' ' + esc(L('Private · On-Device', 'نجی · صرف ڈیوائس پر')) +
-            '</span>' +
           '</div>' +
           '<div class="ae-mz-dash-ranges" role="group" aria-label="' + esc(L('Timeframe filter', 'مدت کا انتخاب')) + '">' +
             ranges.map(function (rg) {
@@ -4224,7 +4217,6 @@
           '<div class="ae-mz-kpi-card">' +
             '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Avg Session Time', 'اوسط دورانیہ')) + '</div>' +
             '<div class="ae-mz-kpi-val">' + esc(stats.loggedCount ? formatSessionDuration(stats.avgSec) : L('0m', '0 منٹ')) + '</div>' +
-            '<div class="ae-mz-kpi-hint' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Per logged sitting', 'فی درج شدہ نشست')) + '</div>' +
           '</div>' +
           '<div class="ae-mz-kpi-card">' +
             '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Longest Sitting', 'طویل ترین نشست')) + '</div>' +
@@ -4236,8 +4228,8 @@
         (stats.legacySessions > 0 && dashRange === 'all'
           ? '<div style="font-size:0.78rem;color:var(--mz-muted);margin:-4px 0 12px;padding:8px 12px;border-radius:11px;background:var(--mz-card);border:1px dashed var(--mz-border);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
               esc(L(
-                'Includes ' + stats.legacySessions + ' earlier sessions completed before per-session timing was enabled. All new sessions track exact start/end times and duration.',
-                'اس میں ' + stats.legacySessions + ' سابقہ نشستیں بھی شامل ہیں جو تفصیلی وقت کے ریکارڈ سے پہلے مکمل ہوئیں۔ اب ہر نئی نشست کا مکمل وقت محفوظ ہوتا ہے۔'
+                'Includes ' + stats.legacySessions + ' earlier sessions.',
+                'اس میں ' + stats.legacySessions + ' سابقہ نشستیں شامل ہیں۔'
               )) +
             '</div>'
           : '') +
@@ -4296,7 +4288,7 @@
         '<section class="ae-mz-card">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
             '<h3 style="margin:0;font-size:0.96rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('30-Day Muraqaba Activity Heatmap', '30 دن کی مراقبہ سرگرمی کا نقشہ')) +
+              esc(L('Last 30 Days', 'گزشتہ 30 دن')) +
             '</h3>' +
             '<span style="font-size:0.74rem;color:var(--mz-muted);">' + esc(L('0m · 1-15m · 16-30m · 31-60m · 60m+', '0 · 1-15 · 16-30 · 31-60 · 60+ منٹ')) + '</span>' +
           '</div>' +
@@ -4314,7 +4306,7 @@
         '<section class="ae-mz-card">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
             '<h3 style="margin:0;font-size:0.98rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Session-by-Session History (' + filteredLogs.length + ')', 'ہر نشست کا تفصیلی ریکارڈ (' + filteredLogs.length + ')')) +
+              esc(L('Session History (' + filteredLogs.length + ')', 'نشستوں کا ریکارڈ (' + filteredLogs.length + ')')) +
             '</h3>' +
             '<button type="button" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-primary" id="mz-dash-manual-toggle">' +
               esc(dashManualOpen ? L('Close Form', 'فارم بند کریں') : L('+ Log Past Session', '+ پچھلی نشست درج کریں')) +
@@ -4629,7 +4621,7 @@
           }
           if (running || hasStartedThisCycle || transitionPendingNext) {
             if (latId !== m.muraqabaLatifa) {
-              toast('Quit & Save or complete the active sitting before switching Sabaq.', 'سبق تبدیل کرنے سے پہلے جاری نشست محفوظ یا مکمل کریں۔');
+              toast('End & Save or complete the active sitting before switching Sabaq.', 'سبق تبدیل کرنے سے پہلے جاری نشست ختم اور محفوظ یا مکمل کریں۔');
             }
             return;
           }
@@ -4735,7 +4727,7 @@
           var nextTm = tb.getAttribute('data-timer-mode') === 'sequence' ? 'sequence' : 'simple';
           if (timerMode === nextTm) return;
           if (running || hasStartedThisCycle || transitionPendingNext) {
-            toast('Quit & Save or finish the active sitting before switching timer mode.', 'ٹائمر موڈ بدلنے سے پہلے جاری نشست محفوظ یا مکمل کریں۔');
+            toast('End & Save or finish the active sitting before switching timer mode.', 'ٹائمر موڈ بدلنے سے پہلے جاری نشست ختم اور محفوظ یا مکمل کریں۔');
             return;
           }
           timerMode = nextTm;
@@ -4862,8 +4854,8 @@
           var hasElapsed = running || (hasStartedThisCycle && remaining < totalSec);
           if (hasElapsed && typeof global.confirm === 'function') {
             var okDiscard = global.confirm(L(
-              'Discard this sitting without saving elapsed time? Tip: Cancel and tap "Quit & Save Time" to keep your elapsed time.',
-              'کیا واقعی یہ نشست وقت محفوظ کیے بغیر ختم کرنی ہے؟ (وقت محفوظ کرنے کے لیے منسوخ کر کے "ختم کریں (وقت محفوظ)" دبائیں۔)'
+              'Reset timer without saving this session?',
+              'کیا یہ نشست محفوظ کیے بغیر ٹائمر ری سیٹ کرنا ہے؟'
             ));
             if (!okDiscard) return;
           }
@@ -5373,12 +5365,12 @@
         bindMashaikhGateActions(body);
         return;
       }
-      body.innerHTML = '<div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Loading verified offline Khatm...', 'مستند ختم لوڈ ہو رہا ہے...')) + '</p></div>';
+      body.innerHTML = '<div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Loading...', 'لوڈ ہو رہا ہے...')) + '</p></div>';
       var promise = loadedTopics[slug] ? Promise.resolve(loadedTopics[slug]) : AE.loadTopic(slug);
       promise.then(function (topic) {
         if (disposed || !document.body.contains(root) || activeTab !== slug) return;
         if (!topic) {
-          body.innerHTML = '<div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Could not load topic data offline.', 'ڈیٹا لوڈ نہیں ہو سکا۔')) + '</p></div>';
+          body.innerHTML = '<div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Unable to load right now.', 'ابھی لوڈ نہیں ہو سکا۔')) + '</p></div>';
           return;
         }
         loadedTopics[slug] = topic;
@@ -5472,7 +5464,7 @@
         paintKhatmInner();
       }).catch(function () {
         if (disposed || !document.body.contains(root) || activeTab !== slug) return;
-        body.innerHTML = '<div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Unable to load offline topic.', 'موضوع لوڈ نہیں ہو سکا۔')) + '</p></div>';
+        body.innerHTML = '<div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Unable to load right now.', 'ابھی لوڈ نہیں ہو سکا۔')) + '</p></div>';
       });
     }
 
@@ -5500,8 +5492,8 @@
             '</h3>' +
             '<p style="font-size:0.84rem;color:rgba(247,240,224,0.88);margin:0;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
               esc(L(
-                checkedCount + ' of ' + TILAWAT_SURAHS.length + ' daily Surahs checked · Open in Normal Reading or 15-Line Indo-Pak Mushaf.',
-                checkedCount + ' از ' + TILAWAT_SURAHS.length + ' مسنون سورتیں مکمل · عام تلاوت یا 15 سطری مصحف میں کھولیں۔'
+                checkedCount + ' of ' + TILAWAT_SURAHS.length + ' read today',
+                'آج ' + checkedCount + ' از ' + TILAWAT_SURAHS.length + ' مکمل'
               )) +
             '</p>' +
           '</div>' +
@@ -5510,7 +5502,7 @@
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' +
               '<div>' +
                 '<div style="font-weight:700;font-size:0.96rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                  esc(L('Daily Juz / Para Quick-Launch', 'روزانہ پارہ / جزء کی تلاوت')) +
+                  esc(L('Daily Para / Juz', 'روزانہ پارہ')) +
                 '</div>' +
                 '<div style="font-size:0.78rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
                   esc(L('Para ' + juzNum + ' (Starts Surah ' + juzStart[0] + ':' + juzStart[1] + ')', 'پارہ ' + juzNum + ' (آغاز سورۃ ' + juzStart[0] + ':' + juzStart[1] + ')')) +
@@ -5696,17 +5688,17 @@
             '<h3 style="margin:0 0 6px;font-size:1.04rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
               esc(L('Wuquf-e-Qalbi (Vigilant Heart Awareness)', 'وقوفِ قلبی (دل کی دائمی بیداری)')) +
             '</h3>' +
-            '<p class="ae-mz-en">' +
-              esc('Wuquf-e-Qalbi is one of the foundational Naqshbandi principles: turning the heart gently and continuously toward Allah Almighty, whether in solitude or amidst daily responsibilities, guarding the heart from heedlessness.') +
-            '</p>' +
-            '<p class="ae-mz-ur-text ae-ur">' +
-              esc('وقوفِ قلبی سلسلہ نقشبندیہ کے بنیادی اصولوں میں سے ہے: خلوت ہو یا جلوت، اپنے دل کو ہر لمحہ اللہ تعالیٰ کی طرف متوجہ رکھنا اور دل کو غفلت سے بچانا۔') +
+            '<p class="' + (isUr() ? 'ae-mz-ur-text ae-ur' : 'ae-mz-en') + '" style="margin:0;">' +
+              esc(L(
+                'Wuquf-e-Qalbi is one of the foundational Naqshbandi principles: turning the heart gently and continuously toward Allah Almighty, whether in solitude or amidst daily responsibilities, guarding the heart from heedlessness.',
+                'وقوفِ قلبی سلسلہ نقشبندیہ کے بنیادی اصولوں میں سے ہے: خلوت ہو یا جلوت، اپنے دل کو ہر لمحہ اللہ تعالیٰ کی طرف متوجہ رکھنا اور دل کو غفلت سے بچانا۔'
+              )) +
             '</p>' +
           '</section>' +
 
           '<section class="ae-mz-oled mz-oled-sanctuary">' +
             '<div style="font-size:0.84rem;color:#E5B863;margin-bottom:6px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('60-Second Silent Heart-Pause Exercise', '60 سیکنڈ کی خاموش قلبی توجہ کی مشق')) +
+              esc(L('60-Second Heart Pause', '60 سیکنڈ قلبی توجہ')) +
             '</div>' +
             '<div style="position:relative;width:156px;height:156px;margin:10px auto;display:flex;align-items:center;justify-content:center;">' +
               '<svg width="156" height="156" viewBox="0 0 156 156" style="transform:rotate(-90deg)">' +
@@ -5732,14 +5724,14 @@
           '<section class="ae-mz-card">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
               '<div style="font-weight:700;font-size:0.95rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                esc(L('Active Session Check-In Timer', 'فعال یاد دہانی ٹائمر')) +
+                esc(L('Gentle Reminder', 'یاد دہانی ٹائمر')) +
               '</div>' +
               '<span id="mz-wq-nextdue" class="ae-mz-pause-badge' + (isUr() ? ' ae-ur' : '') + '">' + esc(getNextCheckinLabel()) + '</span>' +
             '</div>' +
             '<p style="font-size:0.82rem;color:var(--mz-muted);margin:0 0 8px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
               esc(L(
-                'Plays a gentle chime when due while Al-Ehsan is open' + (notifGranted ? ' (alerts enabled).' : '.'),
-                'جب ایپ کھلی ہو تو وقت پورا ہونے پر ہلکی گھنٹی بجتی ہے' + (notifGranted ? ' (نوٹیفکیشن فعال)۔' : '۔')
+                'Soft chime while the app is open' + (notifGranted ? ' (notifications on).' : '.'),
+                'ایپ کھلی ہونے پر ہلکی گھنٹی بجتی ہے' + (notifGranted ? ' (نوٹیفکیشن آن)۔' : '۔')
               )) +
             '</p>' +
             '<div class="ae-mz-pill-row">' +
@@ -5750,11 +5742,11 @@
             '</div>' +
             (canRequestNotif && Number(m.wuqufIntervalMin) > 0
               ? '<button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-wq-notif" style="margin-bottom:8px;">' +
-                  SVG.bell + ' <span>' + esc(L('Enable Device Alert Notification', 'نوٹیفکیشن کی اجازت دیں')) + '</span>' +
+                  SVG.bell + ' <span>' + esc(L('Enable Notifications', 'نوٹیفکیشن آن کریں')) + '</span>' +
                 '</button>'
               : '') +
             '<button type="button" class="ae-mz-btn ' + (isDone ? 'ae-mz-btn-gold' : 'ae-mz-btn-primary') + '" id="mz-wq-checkin" style="width:100%;margin-top:4px;">' +
-              SVG.wuquf + ' <span>' + esc(L('Log Heart-Awareness Check-In', 'وقوفِ قلبی حاضری درج کریں')) + ' (' + (m.wuqufCheckins || 0) + ')</span>' +
+              SVG.wuquf + ' <span>' + esc(L('Log Check-In', 'حاضری درج کریں')) + ' (' + (m.wuqufCheckins || 0) + ')</span>' +
             '</button>' +
           '</section>' +
         '</div>';
@@ -5905,7 +5897,7 @@
           : '';
         shajrahHTML = shMasthead + buildTopicCardsHTML(topic, 'shajrah-tayyibah', { showCheckbox: false });
       } else {
-        shajrahHTML = '<div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Loading verified Shajrah Tayyibah...', 'شجرۂ طیبہ لوڈ ہو رہا ہے...')) + '</p></div>';
+        shajrahHTML = '<div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Loading...', 'لوڈ ہو رہا ہے...')) + '</p></div>';
       }
 
       root.innerHTML =
@@ -5930,7 +5922,7 @@
                   '</button>'
                 : '') +
               '<button type="button" class="ae-mz-btn" id="mz-open-card-shajra" style="background:rgba(229,184,99,0.18);color:#FFFDF7;border-color:rgba(229,184,99,0.48);">' +
-                SVG.doc + ' <span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L("Open Official Ma'mulat Card & Shajra PDF", 'معمولات کارڈ اور شجرۂ طیبہ (PDF)')) + '</span>' +
+                SVG.doc + ' <span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L("Ma'mulat Card & Shajra", 'معمولات کارڈ اور شجرۂ طیبہ')) + '</span>' +
               '</button>' +
             '</div>' +
           '</section>' +
@@ -6023,7 +6015,7 @@
     }).catch(function () {
       if (disposed || !document.body.contains(root)) return;
       var b = root.querySelector('#mz-shajrah-body');
-      if (b) b.innerHTML = '<div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Unable to load Shajrah offline.', 'شجرہ لوڈ نہیں ہو سکا۔')) + '</p></div>';
+      if (b) b.innerHTML = '<div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Unable to load right now.', 'ابھی لوڈ نہیں ہو سکا۔')) + '</p></div>';
     });
     return function () { runCleanups(); };
   }
@@ -6092,7 +6084,7 @@
           '<div class="ae-mz-card-actions">' +
             '<a class="ae-mz-btn ae-mz-btn-primary" href="' + PDF_URL + '" download="' + PDF_NAME + '">' +
               SVG.download +
-              '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Download Complete PDF (EN + UR)', 'مکمل پی ڈی ایف ڈاؤن لوڈ کریں (EN + UR)')) + '</span>' +
+              '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Download PDF', 'پی ڈی ایف ڈاؤن لوڈ')) + '</span>' +
             '</a>' +
             '<a class="ae-mz-btn" href="' + PDF_URL + '" target="_blank" rel="noopener">' +
               SVG.external +
@@ -6116,7 +6108,7 @@
                   esc(L(cur.titleEn, cur.titleUr)) +
                 '</div>' +
                 '<div style="font-size:0.78rem;color:var(--mz-muted);margin-top:2px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                  esc(L('Page ' + (pageIdx + 1) + ' of ' + PAGES.length + (isZoomed ? ' · Drag or scroll to pan' : ' · Tap zoom to read fine text'), 'صفحہ ' + (pageIdx + 1) + ' از ' + PAGES.length + (isZoomed ? ' · دیکھنے کے لیے اسکرول کریں' : ' · قریب سے پڑھنے کے لیے زوم کریں'))) +
+                  esc(L('Page ' + (pageIdx + 1) + ' of ' + PAGES.length, 'صفحہ ' + (pageIdx + 1) + ' از ' + PAGES.length)) +
                 '</div>' +
               '</div>' +
               '<div class="ae-mz-card-zoom" role="group" aria-label="' + esc(L('Zoom controls', 'زوم کنٹرول')) + '">' +
@@ -6331,7 +6323,7 @@
           legLow: '1-2',
           legMid: '3-4',
           legFull: '5-6',
-          footer: 'Al-Ehsan · Private Ma\'mulat Report · Prepared on Device for Spiritual Guidance',
+          footer: 'Al-Ehsan · My Report · For Spiritual Guidance',
           items: [
             { k: 'muraqaba', lbl: 'Muraqaba (Silent Contemplation)' },
             { k: 'tasbiyat', lbl: 'Daily Tasbiyat & Awrad' },
@@ -6788,7 +6780,7 @@
               esc(L('My Report Locked', 'میری رپورٹ مقفل ہے')) +
             '</h3>' +
             '<p style="font-size:0.86rem;color:var(--mz-muted);margin:0;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Enter your 4-digit on-device PIN to view your private report.', 'اپنی نجی رپورٹ دیکھنے کے لیے 4 ہندسوں کا پن درج کریں۔')) +
+              esc(L('Enter your 4-digit PIN.', 'اپنا 4 ہندسوں کا پن درج کریں۔')) +
             '</p>' +
             '<div class="ae-mz-pin-dots" aria-label="PIN digits">' +
               [0, 1, 2, 3].map(function (i) {
@@ -6835,7 +6827,7 @@
         { k: 'tilawat', en: "Daily Qur'an Tilawat", ur: 'روزانہ تلاوتِ قرآن' },
         { k: 'wuquf', en: 'Wuquf-e-Qalbi (Heart Awareness)', ur: 'وقوفِ قلبی' },
         { k: 'rabt', en: 'Rabt-e-Shaikh & Shajrah', ur: 'ربطِ شیخ و شجرۂ طیبہ' },
-        { k: 'report', en: 'Daily Reflection (My Report)', ur: 'روزانہ تاثرات (میری رپورٹ)' }
+        { k: 'report', en: 'Daily Reflection', ur: 'روزانہ تاثرات' }
       ];
       var moods = [
         { id: 'Peaceful', ur: 'پُرسکون' },
@@ -6866,7 +6858,7 @@
                 esc(L('Muraqaba Time & Sessions', 'مراقبہ کا وقت اور نشستیں')) +
               '</h3>' +
               '<button type="button" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-primary" id="mz-rep-open-mq-dash">' +
-                '<span>' + esc(L('Open Muraqaba Dashboard', 'مراقبہ ڈیش بورڈ کھولیں')) + '</span><span class="ae-mz-chev-rtl" style="display:inline-flex;">' + SVG.chev + '</span>' +
+                '<span>' + esc(L('Muraqaba Summary', 'مراقبہ خلاصہ')) + '</span><span class="ae-mz-chev-rtl" style="display:inline-flex;">' + SVG.chev + '</span>' +
               '</button>' +
             '</div>' +
             '<div class="ae-mz-kpi-grid" style="margin-bottom:0;">' +
@@ -6894,10 +6886,10 @@
               '<h3 style="margin:0;font-size:1.02rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
                 esc(L("Today's 6-Item Ma'mulat (" + countTodayDone() + '/6)', 'آج کے معمولات (' + countTodayDone() + '/6)')) +
               '</h3>' +
-              '<span style="font-size:0.78rem;color:var(--mz-muted);display:inline-flex;align-items:center;gap:4px;">' + SVG.lock + ' ' + esc(L('Private · On-Device Only', 'نجی · صرف فون میں')) + '</span>' +
+              '<span style="font-size:0.78rem;color:var(--mz-muted);display:inline-flex;align-items:center;gap:4px;">' + SVG.lock + ' ' + esc(L('Private', 'نجی')) + '</span>' +
             '</div>' +
             (m.restPause
-              ? '<div class="ae-mz-pause-badge" style="margin-bottom:10px;">' + esc(L('Rest / Travel Pause Active - No Streak Pressure', 'سفر / آرام کا وقفہ فعال')) + '</div>'
+              ? '<div class="ae-mz-pause-badge" style="margin-bottom:10px;">' + esc(L('Rest / Travel Pause Active', 'سفر / آرام کا وقفہ فعال')) + '</div>'
               : '') +
             buildWeekStripHTML() +
             '<div>' +
@@ -6914,13 +6906,13 @@
           '<section class="ae-mz-card">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
               '<h3 style="margin:0;font-size:0.98rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                esc(L('30-Day Istiqamah Heatmap', '30 دن کی استقامت کا نقشہ')) +
+                esc(L('Last 30 Days', 'گزشتہ 30 دن')) +
               '</h3>' +
               '<span style="font-size:0.8rem;font-weight:700;color:var(--mz-emerald);">' +
                 esc(L(active30 + ' / 30 active days', active30 + ' / 30 فعال ایام')) +
               '</span>' +
             '</div>' +
-            '<div class="ae-mz-heatmap" aria-label="' + esc(L('30-day consistency heatmap', '30 دن کی استقامت')) + '">' +
+            '<div class="ae-mz-heatmap" aria-label="' + esc(L('Last 30 days', 'گزشتہ 30 دن')) + '">' +
               days30.map(function (d) {
                 var lvl = d.done >= 5 ? ' lvl3' : (d.done >= 3 ? ' lvl2' : (d.done > 0 ? ' lvl1' : ''));
                 return '<div class="ae-mz-hcell' + lvl + (d.isToday ? ' today' : '') + '" title="' + esc(d.key + ': ' + d.done + '/6') + '">' + d.dayNum + '</div>';
@@ -6946,20 +6938,20 @@
 
           '<section class="ae-mz-card">' +
             '<h3 style="margin:0 0 6px;font-size:1rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Daily Reflection Journal (My Report)', 'روزانہ تاثرات و روزنامچہ (میری رپورٹ)')) +
+              esc(L('Daily Reflection', 'روزانہ تاثرات')) +
             '</h3>' +
             '<p style="font-size:0.82rem;color:var(--mz-muted);margin:0 0 8px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('What brought your heart closest to Allah today? Stored privately on this device.', 'آج کون سا عمل دل کو اللہ کے قریب لایا؟ یہ تحریر صرف آپ کے فون میں محفوظ رہتی ہے۔')) +
+              esc(L('What brought your heart closest to Allah today?', 'آج کون سا عمل دل کو اللہ کے قریب لایا؟')) +
             '</p>' +
             '<div class="ae-mz-pill-row">' +
               moods.map(function (md) {
                 return '<button type="button" class="ae-mz-pill' + (selectedMood === md.id ? ' active' : '') + '" data-mood="' + esc(md.id) + '">' + esc(L(md.id, md.ur)) + '</button>';
               }).join('') +
             '</div>' +
-            '<textarea id="mz-ref-text" class="ae-mz-textarea" placeholder="' + esc(L('Write a brief private reflection for My Report...', 'میری رپورٹ کے لیے مختصر نجی تاثرات تحریر کریں...')) + '">' + esc(draftReflection) + '</textarea>' +
+            '<textarea id="mz-ref-text" class="ae-mz-textarea" placeholder="' + esc(L('Write a brief reflection...', 'مختصر تاثرات تحریر کریں...')) + '">' + esc(draftReflection) + '</textarea>' +
             '<div class="ae-mz-btn-row" style="margin-top:10px;">' +
               '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-save-ref" style="flex:1 1 180px;">' +
-                SVG.check + ' <span>' + esc(L('Save to My Report', 'میری رپورٹ میں محفوظ کریں')) + '</span>' +
+                SVG.check + ' <span>' + esc(L('Save Reflection', 'تاثرات محفوظ کریں')) + '</span>' +
               '</button>' +
             '</div>' +
             (m.reflections.length
@@ -6989,23 +6981,23 @@
 
           '<section class="ae-mz-card">' +
             '<h3 style="margin:0 0 6px;font-size:1rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Export Private Report for Shaykh', 'شیخ کے لیے نجی رپورٹ ایکسپورٹ')) +
+              esc(L('Share Report with Shaykh', 'شیخ کے ساتھ رپورٹ شیئر کریں')) +
             '</h3>' +
             '<p style="font-size:0.82rem;color:var(--mz-muted);margin:0 0 10px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Copy a clean summary, download text, or save a PDF report in English, Urdu, or Roman Urdu.', 'مرتب خلاصہ کاپی کریں، ٹیکسٹ محفوظ کریں یا انگریزی، اردو یا رومن اردو میں پی ڈی ایف ڈاؤن لوڈ کریں۔')) +
+              esc(L('Copy a clean summary, save text, or download a PDF report in English, Urdu, or Roman Urdu.', 'مرتب خلاصہ کاپی کریں، ٹیکسٹ محفوظ کریں یا انگریزی، اردو یا رومن اردو میں پی ڈی ایف ڈاؤن لوڈ کریں۔')) +
             '</p>' +
             '<div class="ae-mz-btn-row">' +
               '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-exp-pdf">' + SVG.print + ' <span>' + esc(L('Download PDF', 'پی ڈی ایف ڈاؤن لوڈ')) + '</span></button>' +
               '<button type="button" class="ae-mz-btn ae-mz-btn-gold" id="mz-exp-copy">' + SVG.copy + ' <span>' + esc(L('Copy Summary', 'خلاصہ کاپی')) + '</span></button>' +
-              '<button type="button" class="ae-mz-btn" id="mz-exp-txt">' + esc(L('Download .txt', 'ٹیکسٹ ڈاؤن لوڈ')) + '</button>' +
+              '<button type="button" class="ae-mz-btn" id="mz-exp-txt">' + esc(L('Save Text', 'ٹیکسٹ محفوظ کریں')) + '</button>' +
             '</div>' +
           '</section>' +
 
           '<section class="ae-mz-card">' +
             '<div style="display:flex;flex-direction:column;gap:10px;">' +
               '<div>' +
-                '<div style="font-weight:700;font-size:0.94rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('4-Digit Private PIN Lock', '4 ہندسوں کا نجی پن لاک')) + '</div>' +
-                '<div style="font-size:0.8rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(m.privatePin ? L('Active on this device', 'اس ڈیوائس پر فعال ہے') : L('Optional privacy lock for My Report', 'نجی رپورٹ کے لیے اختیاری تالا')) + '</div>' +
+                '<div style="font-weight:700;font-size:0.94rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('PIN Lock', 'پن لاک')) + '</div>' +
+                '<div style="font-size:0.8rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(m.privatePin ? L('PIN lock active', 'پن لاک فعال ہے') : L('Optional lock for My Report', 'میری رپورٹ کے لیے اختیاری تالا')) + '</div>' +
               '</div>' +
               '<div class="ae-mz-btn-row">' +
                 '<input type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" id="mz-pin-input" class="ae-mz-input" style="width:112px;text-align:center;" placeholder="' + esc(L('4 digits', '4 ہندسے')) + '" aria-label="' + esc(L('New 4-digit PIN', 'نیا 4 ہندسوں کا پن')) + '"/>' +
@@ -7076,7 +7068,7 @@
           m.todayDone.report = true;
           syncTodayHistory();
           haptic('success', true);
-          toast('Reflection saved privately to My Report.', 'آپ کے تاثرات میری رپورٹ میں محفوظ ہو گئے۔');
+          toast('Reflection saved.', 'تاثرات محفوظ ہو گئے۔');
           paintUnlocked();
         });
       }
@@ -7180,9 +7172,9 @@
     var rightNowLabelUr = 'اس وقت · ' + (isMorning ? 'صبح کے اذکار' : 'شام کے اذکار') + ' (' + prog.done + '/' + prog.total + ' مکمل)';
 
     var tiles = [
-      { view: 'zikr-tasbeeh', icon: icon('tasbeeh'), tEn: 'Smart Tasbeeh', tUr: 'سمارٹ تسبیح', sEn: 'Eyes-Free Counter', sUr: 'بغیر دیکھے گنتی اور والیوم' },
+      { view: 'zikr-tasbeeh', icon: icon('tasbeeh'), tEn: 'Smart Tasbeeh', tUr: 'سمارٹ تسبیح', sEn: 'Digital Counter', sUr: 'ڈیجیٹل تسبیح کاؤنٹر' },
       { view: 'zikr-adaab', icon: icon('adaab'), tEn: 'Adaab-e-Zikr', tUr: 'آدابِ ذکر', sEn: 'Etiquette & Virtues', sUr: 'ذکر کے آداب و فضائل' },
-      { view: 'zikr-morning', icon: icon('morning'), tEn: 'Morning Azkar', tUr: 'صبح کے اذکار', sEn: 'Authentic Adhkar', sUr: 'مسنون صبح کی دعائیں' },
+      { view: 'zikr-morning', icon: icon('morning'), tEn: 'Morning Azkar', tUr: 'صبح کے اذکار', sEn: 'After Fajr', sUr: 'بعد از فجر' },
       { view: 'zikr-evening', icon: icon('evening'), tEn: 'Evening Azkar', tUr: 'شام کے اذکار', sEn: 'Night Shield & Duas', sUr: 'شام و رات کا حصار' },
       { view: 'zikr-quranic', icon: icon('wazaif'), tEn: 'Quranic Wazaif', tUr: 'قرآنی وظائف', sEn: 'Manzil · Shifa · 40', sUr: 'منزل · شفا · 40 ربّنا' },
       { view: 'zikr-misc', icon: icon('misc'), tEn: 'Misc. Zikr', tUr: 'متفرق اذکار', sEn: 'Litanies · 99 Names', sUr: 'حزب البحر · 99 اسماء' }
@@ -7404,8 +7396,8 @@
                 '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
                   '<span style="font-size:0.78rem;font-weight:700;color:var(--mz-emerald);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(meta.stepLabel) + '</span>' +
                   '<div class="ae-mz-btn-row" style="gap:6px;">' +
-                    '<button type="button" class="ae-mz-btn ae-mz-btn-sm' + (z.soundClick ? ' ae-mz-btn-gold' : '') + '" id="mz-tb-sound" aria-pressed="' + (z.soundClick ? 'true' : 'false') + '" aria-label="' + esc(L('Toggle wooden bead click sound', 'تسبیح کے دانے کی آواز')) + '">' +
-                      (z.soundClick ? SVG.audio : SVG.mute) + ' <span>' + esc(L(z.soundClick ? 'Click: On' : 'Click: Off', z.soundClick ? 'آواز: آن' : 'آواز: بند')) + '</span>' +
+                    '<button type="button" class="ae-mz-btn ae-mz-btn-sm' + (z.soundClick ? ' ae-mz-btn-gold' : '') + '" id="mz-tb-sound" aria-pressed="' + (z.soundClick ? 'true' : 'false') + '" aria-label="' + esc(L('Toggle bead sound', 'تسبیح کی آواز')) + '">' +
+                      (z.soundClick ? SVG.audio : SVG.mute) + ' <span>' + esc(L(z.soundClick ? 'Sound: On' : 'Sound: Off', z.soundClick ? 'آواز: آن' : 'آواز: بند')) + '</span>' +
                     '</button>' +
                     (meta.audio
                       ? '<button type="button" class="ae-mz-btn ae-mz-btn-sm' + (playingThis ? ' ae-mz-btn-gold' : '') + '" id="mz-tb-audio">' +
@@ -7423,7 +7415,7 @@
             '</div>' +
 
             '<div class="ae-mz-tb-ring-col">' +
-              '<div class="ae-mz-tasbeeh-zone" id="mz-tasbeeh-zone" role="region" aria-label="' + esc(L('Eyes-free Tasbeeh sanctuary tap zone', 'تسبیح گننے کا حلقہ')) + '">' +
+              '<div class="ae-mz-tasbeeh-zone" id="mz-tasbeeh-zone" role="region" aria-label="' + esc(L('Tasbeeh tap counter', 'تسبیح گننے کا حلقہ')) + '">' +
                 '<button type="button" id="mz-bead-tap" class="ae-mz-bead-btn' + (didPulse ? ' pulse' : '') + '" aria-label="' + esc(L('Tap to count dhikr: ' + countNow + ' of ' + meta.target, 'ذکر گننے کے لیے ٹیپ کریں')) + '">' +
                   '<svg class="ae-mz-bead-svg" viewBox="0 0 270 270">' +
                     '<defs>' +
@@ -7446,7 +7438,7 @@
                   '<span class="ae-mz-bead-round">' + esc(L('Round ' + roundNum, 'دور ' + roundNum)) + '</span>' +
                   '<span class="ae-mz-bead-count">' + countNow + '</span>' +
                   '<span class="ae-mz-bead-target">/ ' + meta.target + '</span>' +
-                  '<span class="ae-mz-bead-hint' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Tap anywhere here or press Volume Down', 'یہاں کہیں بھی ٹیپ یا والیوم ڈاؤن دبائیں')) + '</span>' +
+                  '<span class="ae-mz-bead-hint' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Tap or Volume Down', 'ٹیپ کریں یا والیوم ڈاؤن دبائیں')) + '</span>' +
                 '</button>' +
                 '<div class="ae-mz-tb-kbd-hint"><kbd>Space</kbd><span>' + esc(L('to count dhikr', 'تسبیح گننے کے لیے')) + '</span></div>' +
               '</div>' +
@@ -7455,7 +7447,7 @@
                 '<button type="button" class="ae-mz-btn" id="mz-tb-undo" aria-label="' + esc(L('Undo 1 count', '1 کم کریں')) + '"' + (countNow <= 0 ? ' disabled style="opacity:0.48;"' : '') + '>-1</button>' +
                 '<button type="button" class="ae-mz-btn" id="mz-tb-reset">' + esc(L('Reset', 'صفر')) + '</button>' +
                 '<button type="button" class="ae-mz-btn" id="mz-tb-haptic">' +
-                  esc(L('Haptics: ' + (z.haptics ? 'On' : 'Off'), 'وائبریشن: ' + (z.haptics ? 'آن' : 'بند'))) +
+                  esc(L('Vibrate: ' + (z.haptics ? 'On' : 'Off'), 'وائبریشن: ' + (z.haptics ? 'آن' : 'بند'))) +
                 '</button>' +
                 '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-tb-next">' +
                   '<span>' + esc(L('Next Dhikr ›', 'اگلا ذکر ›')) + '</span>' +
@@ -7642,7 +7634,7 @@
 
         '<section class="ae-rec-card">' +
           '<h3 class="ae-rec-card-title' + (isUr() ? ' ae-ur' : '') + '" style="margin-bottom:10px;">' +
-            esc(L('Etiquette of Remembrance (Adaab-e-Zikr)', 'ذکرِ الٰہی کے آداب')) +
+            esc(L('Core Etiquettes', 'بنیادی آداب')) +
           '</h3>' +
           ADAAB_ETIQUETTE.map(function (e, i) {
             var etLayers = (rec && typeof rec.renderLayersHTML === 'function')
@@ -7767,7 +7759,7 @@
             darkHero: true,
             kicker: L('Masnoon Adhkar', 'مسنون اذکار'),
             title: getCatHeading(activeSub),
-            subtitle: L('Authentic Prophetic remembrances with tactile counter', 'مستند مسنون اذکار اور تسبیح کاؤنٹر'),
+            subtitle: L('Authentic Prophetic remembrances', 'مستند مسنون اذکار'),
             done: prog.done,
             total: prog.total,
             totalLabelEn: 'completed today',
@@ -8041,10 +8033,10 @@
         '<div class="ae-mz-wrap ae-rec-column">' +
           '<div class="ae-mz-art-hero" style="background-image:url(\'art/nafi/card_manuscript.webp\');">' +
             '<h3 style="margin:0 0 4px;font-size:1.05rem;color:#FFFDF7;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Verified Offline Quranic Wazaif', 'مستند قرآنی وظائف (آف لائن)')) +
+              esc(L('Quranic Wazaif', 'قرآنی وظائف')) +
             '</h3>' +
             '<p style="font-size:0.84rem;color:rgba(247,240,224,0.88);margin:0;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Select any blessed collection below to read or listen with sequential recitation.', 'تلاوت اور سماعت کے لیے نیچے کوئی بھی قرآنی وظیفہ منتخب کریں۔')) +
+              esc(L('Choose a collection to read or listen.', 'پڑھنے یا سننے کے لیے کوئی بھی وظیفہ منتخب کریں۔')) +
             '</p>' +
           '</div>' +
           '<div class="ae-mz-hub-grid">' +
@@ -8076,14 +8068,14 @@
         readerHistPushed = true;
         if (AE && typeof AE.pushHistoryStep === 'function') AE.pushHistoryStep('qw-reader');
       }
-      root.innerHTML = '<div class="ae-mz-wrap ae-rec-column"><div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Loading verified collection...', 'مجموعہ لوڈ ہو رہا ہے...')) + '</p></div></div>';
+      root.innerHTML = '<div class="ae-mz-wrap ae-rec-column"><div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Loading...', 'لوڈ ہو رہا ہے...')) + '</p></div></div>';
       AE.loadTopic(slug).then(function (topic) {
         if (disposed || !document.body.contains(root) || activeSlug !== slug) return;
         activeTopic = topic;
         paintReader();
       }).catch(function () {
         if (disposed || !document.body.contains(root) || activeSlug !== slug) return;
-        root.innerHTML = '<div class="ae-mz-wrap ae-rec-column"><div class="ae-rec-card"><p class="ae-mz-en">' + esc(L('Could not load collection offline.', 'لوڈ نہیں ہو سکا۔')) + '</p><button type="button" class="ae-mz-btn" id="mz-qw-back">' + esc(L('Back', 'واپس')) + '</button></div></div>';
+        root.innerHTML = '<div class="ae-mz-wrap ae-rec-column"><div class="ae-rec-card"><p class="ae-mz-en">' + esc(L('Unable to load right now.', 'ابھی لوڈ نہیں ہو سکا۔')) + '</p><button type="button" class="ae-mz-btn" id="mz-qw-back">' + esc(L('Back', 'واپس')) + '</button></div></div>';
         var bk = root.querySelector('#mz-qw-back');
         if (bk) bk.addEventListener('click', exitReader);
       });
@@ -8289,7 +8281,7 @@
         return;
       }
       if (targetBody) {
-        targetBody.innerHTML = '<div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Loading verified litany...', 'وظیفہ لوڈ ہو رہا ہے...')) + '</p></div>';
+        targetBody.innerHTML = '<div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Loading...', 'لوڈ ہو رہا ہے...')) + '</p></div>';
       }
       AE.loadTopic(slug).then(function (topic) {
         if (disposed || !document.body.contains(root) || openLitanySlug !== slug) return;
@@ -8298,7 +8290,7 @@
       }).catch(function () {
         if (disposed || !document.body.contains(root) || openLitanySlug !== slug) return;
         var b = root.querySelector('#mz-misc-body');
-        if (b) b.innerHTML = '<div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Could not load litany.', 'لوڈ نہیں ہو سکا۔')) + '</p></div>';
+        if (b) b.innerHTML = '<div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Unable to load right now.', 'ابھی لوڈ نہیں ہو سکا۔')) + '</p></div>';
       });
     }
 
@@ -8543,7 +8535,7 @@
             '<div class="ae-ar" lang="ar" dir="rtl" style="font-size:clamp(2rem,8vw,2.6rem);margin:10px 0 6px;color:var(--mz-text);">' + esc(qEntry[1]) + '</div>' +
             '<div style="font-size:1.02rem;font-weight:700;color:var(--mz-emerald);margin-bottom:10px;">' + esc(qEntry[2]) + '</div>' +
             (qAudio
-              ? '<div style="margin-bottom:10px;"><button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-quiz-audio">' + SVG.play + ' <span>' + esc(L('Listen Qari', 'تلفظ سنیں')) + '</span></button></div>'
+              ? '<div style="margin-bottom:10px;"><button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-quiz-audio">' + SVG.play + ' <span>' + esc(L('Listen', 'سنیں')) + '</span></button></div>'
               : '') +
             '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">' +
               quizState.options.map(function (optIdx) {
@@ -8666,7 +8658,7 @@
       var html =
         '<div class="ae-mz-sheet" style="padding:6px 4px;">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
-            '<div style="font-size:0.8rem;color:var(--mz-gold);font-weight:700;">#' + num + ' · ' + esc(entry[5] || '') + ' (' + esc(entry[6] || 'verbatim') + ')</div>' +
+            '<div style="font-size:0.8rem;color:var(--mz-gold);font-weight:700;">#' + num + (entry[5] ? ' · ' + esc(entry[5]) : '') + '</div>' +
             '<button type="button" class="ae-rec-tb-btn" style="min-height:36px;padding:0 11px;font-size:0.76rem;" data-mz-sheet-act="open-rec-settings">' +
               esc(L('Display', 'ڈسپلے') + (dispLbl ? ' · ' + dispLbl : '')) +
             '</button>' +
@@ -8677,7 +8669,7 @@
           '<div class="ae-mz-btn-row" style="justify-content:center;margin-top:14px;">' +
             (audioUrl
               ? '<button type="button" class="ae-mz-btn" data-mz-sheet-act="asma-audio" data-audio-url="' + esc(audioUrl) + '" data-audio-lbl="' + esc(entry[2]) + '">' +
-                  SVG.play + ' <span>' + esc(L('Listen Qari', 'تلفظ سنیں')) + '</span>' +
+                  SVG.play + ' <span>' + esc(L('Listen', 'سنیں')) + '</span>' +
                 '</button>'
               : '') +
             '<button type="button" class="ae-mz-btn ae-mz-btn-primary" data-mz-sheet-act="asma-tap" data-asma-id="' + num + '">' +
@@ -8954,21 +8946,21 @@
       '<div class="ae-mz-sheet-row">' +
         '<div>' +
           '<div style="font-weight:700;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Rest / Travel Pause', 'سفر / آرام کا وقفہ')) + '</div>' +
-          '<div style="font-size:0.8rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Compassionate pause with zero streak pressure', 'بغیر کسی دباؤ کے آرام یا سفر کا وقفہ')) + '</div>' +
+          '<div style="font-size:0.8rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Pause daily tracking while resting or travelling', 'سفر یا آرام کے دوران روزانہ ریکارڈ روکیں')) + '</div>' +
         '</div>' +
         '<button type="button" class="ae-mz-toggle' + (m.restPause ? ' on' : '') + '" data-mz-sheet-act="m-rest">' + esc(m.restPause ? L('On', 'آن') : L('Off', 'بند')) + '</button>' +
       '</div>' +
 
       '<div class="ae-mz-sheet-row">' +
         '<div>' +
-          '<div style="font-weight:700;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Muraqaba Authentic Voice Audio', 'مراقبہ مستند آواز (آغاز و اختتام)')) + '</div>' +
+          '<div style="font-weight:700;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Muraqaba Voice Guidance', 'مراقبہ صوتی رہنمائی')) + '</div>' +
           '<div style="font-size:0.8rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Hazrat DB guidance + Allah 3x on start, La Ilaha Illallah alarm on end', 'شروع میں حضرت کی رہنمائی و اللہ ×3 اور اختتام پر لا الہ الا اللہ الارم')) + '</div>' +
         '</div>' +
         '<button type="button" class="ae-mz-toggle' + (m.muraqabaVoiceAlarm !== false ? ' on' : '') + '" data-mz-sheet-act="m-voice">' + esc(m.muraqabaVoiceAlarm !== false ? L('On', 'آن') : L('Off', 'بند')) + '</button>' +
       '</div>' +
 
       '<div class="ae-mz-sheet-row" style="flex-direction:column;align-items:stretch;">' +
-        '<div style="font-weight:700;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Active Sabaq Default Duration', 'فعال سبق کا دورانیہ')) + '</div>' +
+        '<div style="font-weight:700;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Sabaq Duration', 'سبق کا دورانیہ')) + '</div>' +
         '<div class="ae-mz-pill-row">' +
           [{ min: 15, en: '15m', ur: '15 منٹ' }, { min: 30, en: '30m', ur: '30 منٹ' }, { min: 45, en: '45m', ur: '45 منٹ' }, { min: 60, en: '60m', ur: '60 منٹ' }].map(function (pr) {
             return '<button type="button" class="ae-mz-pill' + (getSabaqMin(m, m.muraqabaLatifa) === pr.min ? ' active' : '') + '" data-mz-sheet-act="m-mins" data-val="' + pr.min + '">' + esc(L(pr.en, pr.ur)) + '</button>';
@@ -8988,7 +8980,7 @@
       '<div class="ae-mz-sheet-row" style="flex-direction:column;align-items:stretch;gap:10px;">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
           '<div>' +
-            '<div style="font-weight:700;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Private PIN Lock', 'نجی پن لاک')) + '</div>' +
+            '<div style="font-weight:700;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('PIN Lock', 'پن لاک')) + '</div>' +
             '<div style="font-size:0.8rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(m.privatePin ? L('4-digit PIN active on My Report', '4 ہندسوں کا پن فعال ہے') : L('Manage PIN in My Report', 'میری رپورٹ میں پن سیٹ کریں')) + '</div>' +
           '</div>' +
           '<button type="button" class="ae-mz-toggle' + (m.privatePin ? ' on' : '') + '" data-mz-sheet-act="m-pin">' + esc(m.privatePin ? L(sheetPinPromptOpen ? 'Cancel' : 'Manage', sheetPinPromptOpen ? 'منسوخ' : 'ترتیب') : L('Setup', 'سیٹ اپ')) + '</button>' +
@@ -9028,7 +9020,7 @@
 
       '<div class="ae-mz-sheet-row">' +
         '<div>' +
-          '<div style="font-weight:700;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Haptic Feedback', 'ہلکی وائبریشن (ہیپٹک)')) + '</div>' +
+          '<div style="font-weight:700;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Vibration', 'وائبریشن')) + '</div>' +
           '<div style="font-size:0.8rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Gentle pulse on each tap & milestones', 'ہر ٹیپ اور 33/66/99/100 پر احساس')) + '</div>' +
         '</div>' +
         '<button type="button" class="ae-mz-toggle' + (z.haptics ? ' on' : '') + '" data-mz-sheet-act="z-haptics">' + esc(z.haptics ? L('On', 'آن') : L('Off', 'بند')) + '</button>' +
@@ -9036,23 +9028,23 @@
 
       '<div class="ae-mz-sheet-row">' +
         '<div>' +
-          '<div style="font-weight:700;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Wooden Bead Click Sound', 'تسبیح کے دانے کی آواز')) + '</div>' +
-          '<div style="font-size:0.8rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Soft acoustic wood tap on each count', 'ہر گنتی پر ہلکی لکڑی کی آواز')) + '</div>' +
+          '<div style="font-weight:700;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Bead Sound', 'تسبیح کی آواز')) + '</div>' +
+          '<div style="font-size:0.8rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Soft click on each count', 'ہر گنتی پر ہلکی آواز')) + '</div>' +
         '</div>' +
         '<button type="button" class="ae-mz-toggle' + (z.soundClick ? ' on' : '') + '" data-mz-sheet-act="z-sound">' + esc(z.soundClick ? L('On', 'آن') : L('Off', 'بند')) + '</button>' +
       '</div>' +
 
       '<div class="ae-mz-sheet-row">' +
         '<div>' +
-          '<div style="font-weight:700;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Volume-Down Hardware Counting', 'والیوم ڈاؤن بٹن سے گنتی')) + '</div>' +
-          '<div style="font-size:0.8rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Eyes-free counting using phone Volume Down key', 'اسکرین دیکھے بغیر والیوم بٹن سے تسبیح')) + '</div>' +
+          '<div style="font-weight:700;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Volume Button Counting', 'والیوم بٹن سے گنتی')) + '</div>' +
+          '<div style="font-size:0.8rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Count using the phone Volume Down button', 'فون کے والیوم ڈاؤن بٹن سے تسبیح گنیں')) + '</div>' +
         '</div>' +
         '<button type="button" class="ae-mz-toggle' + (z.volKey ? ' on' : '') + '" data-mz-sheet-act="z-vol">' + esc(z.volKey ? L('On', 'آن') : L('Off', 'بند')) + '</button>' +
       '</div>' +
 
       '<div class="ae-mz-sheet-row">' +
         '<div>' +
-          '<div style="font-weight:700;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Auto-Advance Tasbeeh-e-Fatimah', 'تسبیحِ فاطمہ خودکار تبدیلی')) + '</div>' +
+          '<div style="font-weight:700;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Auto-Next in Tasbeeh-e-Fatimah', 'تسبیحِ فاطمہ میں خودکار اگلا ذکر')) + '</div>' +
           '<div style="font-size:0.8rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Automatically step from 33 -> 33 -> 34', '33 کے بعد اگلے ذکر پر خودکار منتقلی')) + '</div>' +
         '</div>' +
         '<button type="button" class="ae-mz-toggle' + (z.autoAdvance ? ' on' : '') + '" data-mz-sheet-act="z-auto">' + esc(z.autoAdvance ? L('On', 'آن') : L('Off', 'بند')) + '</button>' +

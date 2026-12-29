@@ -133,18 +133,18 @@
       khankahNameUr: 'خانقاہ دارالاحسان و مدرسہ ٹرسٹ',
       upiId: 'rahmatgroup@upi',
       upiPayeeName: 'Rahmat Group Khankah',
-      upiConfigurableNoteEn: 'Configurable RG Official UPI ID',
-      upiConfigurableNoteUr: 'رحمت گروپ آفیشل یو پی آئی (قابلِ ترتیب)',
+      upiConfigurableNoteEn: 'Rahmat Group UPI',
+      upiConfigurableNoteUr: 'رحمت گروپ یو پی آئی',
       bankName: 'Rahmat Group Welfare & Khankah Treasury',
       accountName: 'Rahmat Group Khankah Darul Ehsan',
       accountNumber: 'RG-TRUST-0048-9210',
       ifscOrBsb: 'RGIF0001086 / PayID: donations@rahmatgroup.org',
-      bankConfigurableNoteEn: 'Configurable RG Official Bank / PayID Details',
-      bankConfigurableNoteUr: 'رحمت گروپ آفیشل بینک / پے آئی ڈی تفصیلات (قابلِ ترتیب)',
+      bankConfigurableNoteEn: 'Bank / PayID Details',
+      bankConfigurableNoteUr: 'بینک / پے آئی ڈی تفصیلات',
       receiptPrefix: 'RG',
       supportEmail: 'receipts@rahmatgroup.org',
-      gatewayLabelEn: 'Stripe / Razorpay Instant Checkout Ready',
-      gatewayLabelUr: 'اسٹرائپ / ریزرپے فوری آن لائن ادائیگی'
+      gatewayLabelEn: 'Secure Online Payment',
+      gatewayLabelUr: 'محفوظ آن لائن ادائیگی'
     };
   }
 
@@ -282,7 +282,7 @@
   }
 
   function getChannelLabel(channelId) {
-    if (channelId === 'card') return AE.t('Online Card / Gateway', 'آن لائن کارڈ / گیٹ وے');
+    if (channelId === 'card') return AE.t('Online Card', 'آن لائن کارڈ');
     if (channelId === 'bank') return AE.t('Bank Transfer / PayID', 'بینک ٹرانسفر / پے آئی ڈی');
     return AE.t('UPI / Instant Pay', 'یو پی آئی / فوری ادائیگی');
   }
@@ -553,13 +553,19 @@
     var mins = Math.max(1, Math.floor((ms % 3600000) / 60000));
     if (days > 0) {
       return AE.t(
-        'Auto-removes in ' + days + 'd ' + hours + 'h',
-        days + ' دن ' + hours + ' گھنٹے باقی'
+        'Expires in ' + days + 'd',
+        days + ' دن باقی'
+      );
+    }
+    if (hours > 0) {
+      return AE.t(
+        'Expires in ' + hours + 'h',
+        hours + ' گھنٹے باقی'
       );
     }
     return AE.t(
-      'Auto-removes in ' + hours + 'h ' + mins + 'm',
-      hours + ' گھنٹے ' + mins + ' منٹ باقی'
+      'Expires in ' + mins + 'm',
+      mins + ' منٹ باقی'
     );
   }
 
@@ -1273,8 +1279,8 @@
             '</div>' +
           '</div>' +
           '<div>' +
-            '<label class="ae-ha-field-label' + urCls() + '" for="ae-pay-utr">' + AE.esc(AE.t('Optional UPI / UTR Reference', 'اختیاری یو پی آئی حوالہ نمبر')) + '</label>' +
-            '<input id="ae-pay-utr" type="text" class="ae-ha-input" data-pay-txref="1" placeholder="' + AE.esc(AE.t('Auto-generated if left blank', 'خالی چھوڑنے پر خودکار بن جائے گا')) + '" maxlength="50">' +
+            '<label class="ae-ha-field-label' + urCls() + '" for="ae-pay-utr">' + AE.esc(AE.t('Reference (Optional)', 'حوالہ نمبر (اختیاری)')) + '</label>' +
+            '<input id="ae-pay-utr" type="text" class="ae-ha-input" data-pay-txref="1" placeholder="' + AE.esc(AE.t('Optional', 'اختیاری')) + '" maxlength="50">' +
           '</div>'
         );
       }
@@ -1287,8 +1293,8 @@
           '</div>' +
           '<p style="margin:0;font-size:0.84rem;color:var(--text-muted);line-height:1.5;" class="' + urCls().trim() + '">' +
             AE.esc(AE.t(
-              'Proceeding completes your contribution via Rahmat Group\'s unified gateway channel and immediately issues an official serialized digital receipt to your Inbox and email.',
-              'تصدیق کرنے پر رحمت گروپ کے محفوظ آن لائن چینل کے ذریعے ادائیگی مکمل ہوگی اور فوری طور پر مستند ڈیجیٹل رسید آپ کے ان باکس اور ای میل پر بھیج دی جائے گی۔'
+              'Your digital receipt will be saved to your Inbox right away.',
+              'ادائیگی کے بعد رسید فوراً آپ کے ان باکس میں محفوظ ہو جائے گی۔'
             )) +
           '</p>'
         );
@@ -1342,9 +1348,7 @@
       '<div class="ae-pay-form-grid">' +
         '<div>' +
           '<label class="ae-ha-field-label' + urCls() + '" for="ae-pay-amount">' +
-            AE.esc(sourceType === 'hundi'
-              ? AE.t('Transfer Amount (Full or Partial)', 'منتقلی کی رقم (مکمل یا جزوی)')
-              : AE.t('Contribution Amount', 'تعاون کی رقم')) +
+            AE.esc(AE.t('Amount', 'رقم')) +
           '</label>' +
           '<div class="ae-hundi-amount-box" style="padding:2px 10px;">' +
             '<span class="ae-hundi-amount-sym" style="font-size:1.1rem;">' + AE.esc((CURRENCY_MAP[currency] || CURRENCY_MAP.INR).sym) + '</span>' +
@@ -1364,7 +1368,7 @@
       '</div>' +
 
       '<div>' +
-        '<div class="ae-ha-field-label' + urCls() + '">' + AE.esc(AE.t('Choose Rahmat Group Payment Channel', 'رحمت گروپ ادائیگی کا طریقہ منتخب کریں')) + '</div>' +
+        '<div class="ae-ha-field-label' + urCls() + '">' + AE.esc(AE.t('Payment Method', 'ادائیگی کا طریقہ')) + '</div>' +
         '<div class="ae-pay-channel-tabs" role="tablist">' +
           '<button type="button" class="ae-pay-channel-tab is-active' + urCls() + '" data-pay-channel="upi" role="tab" aria-selected="true">' +
             ico('qr', 18) + '<span>' + AE.esc(AE.t('UPI / Instant Pay', 'یو پی آئی')) + '</span>' +
@@ -1384,7 +1388,7 @@
 
       '<div class="ae-pay-form-grid">' +
         '<div>' +
-          '<label class="ae-ha-field-label' + urCls() + '" for="ae-pay-name">' + AE.esc(AE.t('Donor Name (Saved on device)', 'نام (ڈیوائس پر محفوظ رہے گا)')) + '</label>' +
+          '<label class="ae-ha-field-label' + urCls() + '" for="ae-pay-name">' + AE.esc(AE.t('Your Name', 'آپ کا نام')) + '</label>' +
           '<input id="ae-pay-name" type="text" class="ae-ha-input" data-pay-name="1" value="' + AE.esc(h.donor.name || '') + '" placeholder="' + AE.esc(AE.t('Your Name or Well-Wisher', 'آپ کا نام')) + '" maxlength="100">' +
         '</div>' +
         '<div>' +
@@ -1397,11 +1401,11 @@
       '<button type="button" class="ae-ha-btn' + urCls() + '" data-modal-close="1">' + AE.esc(AE.t('Cancel', 'منسوخ')) + '</button>' +
       '<button type="button" class="ae-ha-btn ae-ha-btn-primary' + urCls() + '" data-pay-submit="1">' +
         ico('verified', 17) +
-        '<span>' + AE.esc(AE.t('Confirm Payment & Issue Receipt', 'ادائیگی کی تصدیق اور رسید حاصل کریں')) + '</span>' +
+        '<span>' + AE.esc(AE.t('Confirm & Pay', 'ادائیگی کی تصدیق کریں')) + '</span>' +
       '</button>';
 
     openModal({
-      title: AE.t('Unified Rahmat Group Payment Channel', 'رحمت گروپ متحدہ ادائیگی چینل'),
+      title: AE.t('Send to Rahmat Group', 'رحمت گروپ کو بھیجیں'),
       icon: 'shield',
       bodyHtml: bodyHtml,
       footHtml: footHtml,
@@ -1501,7 +1505,7 @@
             }
 
             submitBtn.disabled = true;
-            submitBtn.innerHTML = '<span>' + AE.esc(AE.t('Processing & Generating Receipt...', 'رسید تیار کی جا رہی ہے...')) + '</span>';
+            submitBtn.innerHTML = '<span>' + AE.esc(AE.t('Confirming...', 'تصدیق ہو رہی ہے...')) + '</span>';
 
             submitPaymentToBackend({
               amount: amt,
@@ -1545,10 +1549,7 @@
     if (status === 'sent') {
       return AE.t('Sent to ' + donorEmail, donorEmail + ' پر ای میل بھیج دی گئی');
     }
-    if (donorEmail) {
-      return AE.t('Delivered to Inbox · Ready to Email (' + donorEmail + ')', 'ان باکس میں محفوظ · ای میل کے لیے تیار');
-    }
-    return AE.t('Delivered to Al-Ehsan Inbox', 'الاحسان ان باکس میں محفوظ');
+    return AE.t('Saved in Inbox', 'ان باکس میں محفوظ');
   }
 
   function renderReceiptCardHTML(rcpt) {
@@ -1579,11 +1580,10 @@
           '<div class="ae-rcpt-row"><span class="ae-rcpt-row-lbl' + urCls() + '">' + AE.esc(AE.t('Donor Name', 'نام')) + '</span><span class="ae-rcpt-row-val' + urCls() + '">' + AE.esc(rcpt.donorName || AE.t('Well-Wisher', 'خیر خواہ')) + '</span></div>' +
           (rcpt.donorEmail ? '<div class="ae-rcpt-row"><span class="ae-rcpt-row-lbl' + urCls() + '">' + AE.esc(AE.t('Donor Email', 'ای میل')) + '</span><span class="ae-rcpt-row-val">' + AE.esc(rcpt.donorEmail) + '</span></div>' : '') +
           '<div class="ae-rcpt-row"><span class="ae-rcpt-row-lbl' + urCls() + '">' + AE.esc(AE.t('Source', 'ذریعہ')) + '</span><span class="ae-rcpt-row-val' + urCls() + '">' + AE.esc(AE.t(rcpt.sourceTitleEn, rcpt.sourceTitleUr)) + '</span></div>' +
-          '<div class="ae-rcpt-row"><span class="ae-rcpt-row-lbl' + urCls() + '">' + AE.esc(AE.t('Fund Allocation', 'مد / فنڈ کی تفصیل')) + '</span><span class="ae-rcpt-row-val' + urCls() + '">' + AE.esc(fbText) + '</span></div>' +
+          '<div class="ae-rcpt-row"><span class="ae-rcpt-row-lbl' + urCls() + '">' + AE.esc(AE.t('Fund', 'مد / فنڈ')) + '</span><span class="ae-rcpt-row-val' + urCls() + '">' + AE.esc(fbText) + '</span></div>' +
           (obText ? '<div class="ae-rcpt-row"><span class="ae-rcpt-row-lbl' + urCls() + '">' + AE.esc(AE.t('Sadaqa Occasions', 'صدقہ کے مواقع')) + '</span><span class="ae-rcpt-row-val' + urCls() + '">' + AE.esc(obText) + '</span></div>' : '') +
-          '<div class="ae-rcpt-row"><span class="ae-rcpt-row-lbl' + urCls() + '">' + AE.esc(AE.t('Payment Channel', 'ادائیگی کا طریقہ')) + '</span><span class="ae-rcpt-row-val' + urCls() + '">' + AE.esc(getChannelLabel(rcpt.channel)) + '</span></div>' +
-          '<div class="ae-rcpt-row"><span class="ae-rcpt-row-lbl' + urCls() + '">' + AE.esc(AE.t('Transaction Ref', 'حوالہ نمبر')) + '</span><span class="ae-rcpt-row-val" style="font-family:ui-monospace,monospace;">' + AE.esc(rcpt.txRef || rcpt.receiptId) + '</span></div>' +
-          '<div class="ae-rcpt-row"><span class="ae-rcpt-row-lbl' + urCls() + '">' + AE.esc(AE.t('Delivery Status', 'رسید کی ترسیل')) + '</span><span class="ae-rcpt-row-val' + urCls() + '">' + AE.esc(emailStatusLabel(rcpt.emailStatus, rcpt.donorEmail)) + '</span></div>' +
+          '<div class="ae-rcpt-row"><span class="ae-rcpt-row-lbl' + urCls() + '">' + AE.esc(AE.t('Method', 'ادائیگی کا طریقہ')) + '</span><span class="ae-rcpt-row-val' + urCls() + '">' + AE.esc(getChannelLabel(rcpt.channel)) + '</span></div>' +
+          '<div class="ae-rcpt-row"><span class="ae-rcpt-row-lbl' + urCls() + '">' + AE.esc(AE.t('Reference', 'حوالہ نمبر')) + '</span><span class="ae-rcpt-row-val" style="font-family:ui-monospace,monospace;">' + AE.esc(rcpt.txRef || rcpt.receiptId) + '</span></div>' +
         '</div>' +
         '<div class="ae-rcpt-dua">' +
           '<div class="ae-ar ae-rcpt-dua-ar" lang="ar" dir="rtl">جَزَاكُمُ اللّٰهُ خَيْرًا كَثِيْرًا</div>' +
@@ -1619,9 +1619,9 @@
           '<tr><td>Donor Name</td><td class="val">' + AE.esc(rcpt.donorName || 'Well-Wisher') + '</td></tr>' +
           (rcpt.donorEmail ? '<tr><td>Donor Email</td><td class="val">' + AE.esc(rcpt.donorEmail) + '</td></tr>' : '') +
           '<tr><td>Source</td><td class="val">' + AE.esc(rcpt.sourceTitleEn) + '</td></tr>' +
-          '<tr><td>Primary Fund</td><td class="val">' + AE.esc(rcpt.fundCategory) + '</td></tr>' +
-          '<tr><td>Channel</td><td class="val">' + AE.esc(getChannelLabel(rcpt.channel)) + '</td></tr>' +
-          '<tr><td>Transaction Ref</td><td class="val">' + AE.esc(rcpt.txRef || rcpt.receiptId) + '</td></tr>' +
+          '<tr><td>Fund</td><td class="val">' + AE.esc(rcpt.fundCategory) + '</td></tr>' +
+          '<tr><td>Method</td><td class="val">' + AE.esc(getChannelLabel(rcpt.channel)) + '</td></tr>' +
+          '<tr><td>Reference</td><td class="val">' + AE.esc(rcpt.txRef || rcpt.receiptId) + '</td></tr>' +
         '</table>' +
         '<div class="foot">Jazakumullahu Khairan Katheeran · Rahmat Group Official Digital Receipt</div>' +
       '</div></body></html>';
@@ -1665,15 +1665,15 @@
       'Donor: ' + (rcpt.donorName || 'Well-Wisher'),
       'Source: ' + rcpt.sourceTitleEn,
       'Fund: ' + rcpt.fundCategory,
-      'Payment Channel: ' + rcpt.channel.toUpperCase(),
-      'Transaction Ref: ' + (rcpt.txRef || rcpt.receiptId),
+      'Method: ' + rcpt.channel.toUpperCase(),
+      'Reference: ' + (rcpt.txRef || rcpt.receiptId),
       '',
       'Jazakumullahu Khairan Katheeran.'
     ];
 
     if (targetEmail && typeof fetch === 'function') {
       if (typeof fetch !== 'function' || !hasEdgeApi()) {
-        AE.toast(AE.t('Receipt copy ready for ' + email, 'رسید کی کاپی ای میل کے لیے تیار ہے'));
+        AE.toast(AE.t('Receipt copy ready for ' + targetEmail, 'رسید کی کاپی ای میل کے لیے تیار ہے'));
         return;
       }
       fetch('/api/payments', {
@@ -1704,14 +1704,14 @@
       (o.justIssued
         ? '<div class="ae-ha-pill is-wa" style="align-self:center;">' +
             ico('check', 15) +
-            '<span class="' + urCls().trim() + '">' + AE.esc(AE.t('Payment Confirmed · Receipt Saved to Inbox', 'ادائیگی کی تصدیق ہو گئی · رسید ان باکس میں محفوظ')) + '</span>' +
+            '<span class="' + urCls().trim() + '">' + AE.esc(AE.t('Payment Confirmed', 'ادائیگی کی تصدیق ہو گئی')) + '</span>' +
           '</div>'
         : '') +
       renderReceiptCardHTML(rcpt);
 
     var footHtml =
       '<button type="button" class="ae-ha-btn ae-ha-btn-sm' + urCls() + '" data-rcpt-print="1">' +
-        ico('print', 16) + '<span>' + AE.esc(AE.t('Print / Download PDF', 'پرنٹ / پی ڈی ایف')) + '</span>' +
+        ico('print', 16) + '<span>' + AE.esc(AE.t('Print / PDF', 'پرنٹ / پی ڈی ایف')) + '</span>' +
       '</button>' +
       '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-soft' + urCls() + '" data-rcpt-email="1">' +
         ico('mail', 16) + '<span>' + AE.esc(AE.t('Email Receipt', 'ای میل رسید')) + '</span>' +
@@ -1821,7 +1821,7 @@
     a.click();
     document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    AE.toast(AE.t('RG Finance Ledger CSV exported.', 'رحمت گروپ مالیاتی کھاتہ CSV ڈاؤن لوڈ ہو گیا۔'));
+    AE.toast(AE.t('Contribution records CSV exported.', 'مالیاتی ریکارڈ CSV ڈاؤن لوڈ ہو گیا۔'));
   }
 
   function renderMashaikhLedgerHTML() {
@@ -1849,11 +1849,11 @@
         '<div class="ae-ledger-head">' +
           '<div style="display:flex;align-items:center;gap:8px;">' +
             '<span class="ae-ha-pill is-gold">' + ico('ledger', 14) + '<span>' + AE.esc(AE.t('Mashaikh Admin', 'مشائخ ایڈمن')) + '</span></span>' +
-            '<strong class="' + urCls().trim() + '">' + AE.esc(AE.t('RG Finance & Receipts Ledger', 'رحمت گروپ مالیاتی کھاتہ و رسیدیں')) + ' (' + rows.length + ')</strong>' +
+            '<strong class="' + urCls().trim() + '">' + AE.esc(AE.t('Contribution Records', 'مالیاتی ریکارڈ')) + ' (' + rows.length + ')</strong>' +
           '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
             '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-soft' + urCls() + '" data-ledger-toggle="1">' +
-              AE.esc(ui.ledgerExpanded ? AE.t('Collapse', 'سمیٹیں') : AE.t('Expand Ledger', 'کھاتہ کھولیں')) +
+              AE.esc(ui.ledgerExpanded ? AE.t('Collapse', 'سمیٹیں') : AE.t('View All', 'تفصیل دیکھیں')) +
             '</button>' +
             '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-gold' + urCls() + '" data-ledger-csv="1"' + (rows.length ? '' : ' disabled') + '>' +
               ico('download', 15) + '<span>' + AE.esc(AE.t('Export CSV', 'CSV ایکسپورٹ')) + '</span>' +
@@ -1879,7 +1879,7 @@
                     '<th>' + AE.esc(AE.t('Donor', 'معاون')) + '</th>' +
                     '<th>' + AE.esc(AE.t('Fund', 'فنڈ')) + '</th>' +
                     '<th>' + AE.esc(AE.t('Amount', 'رقم')) + '</th>' +
-                    '<th>' + AE.esc(AE.t('Channel', 'چینل')) + '</th>' +
+                    '<th>' + AE.esc(AE.t('Method', 'طریقہ')) + '</th>' +
                   '</tr></thead><tbody>' +
                   rows.slice(0, 60).map(function (r) {
                     return (
@@ -1943,7 +1943,7 @@
     var bodyHtml =
       '<div class="ae-ha-pill is-gold" style="align-self:flex-start;">' +
         ico('clock', 14) +
-        '<span class="' + urCls().trim() + '">' + AE.esc(AE.t('Strict 7-Day Auto-Expiry · Auto-removes after 1 week', 'سات دن بعد خودکار اخراج')) + '</span>' +
+        '<span class="' + urCls().trim() + '">' + AE.esc(AE.t('Visible for 7 days', '7 دن تک ظاہر رہے گا')) + '</span>' +
       '</div>' +
       '<div>' +
         '<label class="ae-ha-field-label' + urCls() + '" for="ae-pa-cat">' + AE.esc(AE.t('Category', 'زمرہ')) + '</label>' +
@@ -2075,7 +2075,7 @@
               saveState();
               updateBadges();
               closeActiveModal();
-              AE.toast(AE.t('RG Announcement published (auto-removes in 7 days).', 'رحمت گروپ اعلان شائع ہو گیا (7 دن بعد خودکار ختم)۔'));
+              AE.toast(AE.t('Announcement published (visible for 7 days).', 'اعلان شائع ہو گیا (7 دن تک ظاہر رہے گا)۔'));
               if (isCurrentRoute('announcements')) AE.rerender(true);
             };
 
@@ -2154,9 +2154,8 @@
                 '<div class="ae-ann-pay-head">' +
                   '<span class="ae-ann-pay-title' + urCls() + '">' +
                     ico('coins', 17) +
-                    '<span>' + AE.esc(AE.t('Direct Contribution · Instant Digital Receipt', 'براہِ راست تعاون · فوری ڈیجیٹل رسید')) + '</span>' +
+                    '<span>' + AE.esc(AE.t('Contribute', 'تعاون کریں')) + '</span>' +
                   '</span>' +
-                  '<span class="ae-ha-pill is-emerald">' + ico('shield', 12) + '<span>' + AE.esc(AE.t('Unified RG Channel', 'رحمت گروپ چینل')) + '</span></span>' +
                 '</div>' +
                 '<div class="ae-ann-pay-chips">' +
                   item.suggestedAmounts.map(function (amt) {
@@ -2187,13 +2186,9 @@
               '<div class="ae-ann-card-top">' +
                 '<div class="ae-ann-badges">' +
                   (isUnread ? '<span class="ae-ann-unread-dot" title="' + AE.esc(AE.t('Unread', 'نیا اعلان')) + '"></span>' : '') +
-                  '<span class="ae-ha-pill is-wa">' +
-                    ico('whatsapp', 13) +
-                    '<span class="' + urCls().trim() + '">' + AE.esc(AE.t(item.sourceLabelEn, item.sourceLabelUr)) + '</span>' +
-                  '</span>' +
                   '<span class="ae-ha-pill is-gold' + urCls() + '">' + AE.esc(categoryBadgeLabel(item.category)) + '</span>' +
                 '</div>' +
-                '<span class="ae-ha-pill is-warn" title="' + AE.esc(AE.t('Automatically removed 7 days after publishing', 'شائع ہونے کے 7 دن بعد خودکار ہٹ جائے گا')) + '">' +
+                '<span class="ae-ha-pill is-warn" title="' + AE.esc(AE.t('Visible for 7 days after publishing', 'شائع ہونے کے 7 دن تک ظاہر رہے گا')) + '">' +
                   ico('clock', 13) +
                   '<span class="' + urCls().trim() + '">' + AE.esc(formatExpiryCountdown(item.expiresAt)) + '</span>' +
                 '</span>' +
@@ -2231,9 +2226,8 @@
         '<section class="ae-ha-hero">' +
           '<div class="ae-ha-hero-top">' +
             '<div class="ae-ha-hero-copy">' +
-              '<span class="ae-ha-eyebrow' + urCls() + '">' + ico('verified', 15) + '<span>' + AE.esc(AE.t('Rahmat Group Official · WhatsApp Channel', 'رحمت گروپ آفیشل · واٹس ایپ چینل')) + '</span></span>' +
               '<h1 class="ae-ha-hero-title' + urCls() + '">' + AE.esc(AE.t('Rahmat Group Announcements', 'رحمت گروپ اعلانات')) + '</h1>' +
-              '<p class="ae-ha-hero-sub' + urCls() + '">' + AE.esc(AE.t('Official Majalis, Khankah, Madrasa & Safar notices. Every announcement auto-expires after 7 days.', 'مجالس، خانقاہ، مدرسہ اور اسفار کے مستند اعلانات۔ ہر اعلان 7 دن بعد خودکار ختم ہو جاتا ہے۔')) + '</p>' +
+              '<p class="ae-ha-hero-sub' + urCls() + '">' + AE.esc(AE.t('Majalis, Khankah, Madrasa & Safar updates.', 'مجالس، خانقاہ، مدرسہ اور اسفار کے اعلانات۔')) + '</p>' +
             '</div>' +
             '<div class="ae-ha-hero-actions">' +
               (isMashaikhAccess()
@@ -2267,14 +2261,6 @@
         '</div>' +
 
         '<div class="ae-ann-list">' + cardsHtml + '</div>' +
-
-        '<div class="ae-ann-expiry-foot' + urCls() + '">' +
-          ico('clock', 15) +
-          '<span>' + AE.esc(AE.t(
-            '1-Week Auto-Expiry Active · Showing ' + activeAll.length + ' fresh notices' + (merged.expiredCount > 0 ? ' (' + merged.expiredCount + ' expired notice auto-removed)' : ''),
-            '7 دن کی خودکار مدت فعال · ' + activeAll.length + ' تازہ اعلانات موجود ہیں'
-          )) + '</span>' +
-        '</div>' +
 
         renderMashaikhLedgerHTML() +
       '</div>';
@@ -2419,7 +2405,7 @@
       ? AE.t('Notifications Enabled', 'نوٹیفکیشن فعال ہے')
       : (notifPerm === 'denied'
           ? AE.t('Notifications Blocked', 'نوٹیفکیشن بلاک ہے')
-          : AE.t('Enable Browser Alerts', 'براؤزر الرٹ فعال کریں'));
+          : AE.t('Enable Alerts', 'الرٹ آن کریں'));
 
     // Pending Entries list (filtered to active currency first, or showing all with currency tags!)
     var pendingHtml = h.entries.length
@@ -2491,9 +2477,8 @@
         '<section class="ae-ha-hero">' +
           '<div class="ae-ha-hero-top">' +
             '<div class="ae-ha-hero-copy">' +
-              '<span class="ae-ha-eyebrow' + urCls() + '">' + ico('sparkle', 14) + '<span>' + AE.esc(AE.t('Al-Ehsan · Rahmat Group Digital Sadaqa Jar', 'الاحسان · رحمت گروپ ڈیجیٹل صدقہ ہنڈی')) + '</span></span>' +
               '<h1 class="ae-ha-hero-title' + urCls() + '">' + AE.esc(AE.t('Digital Hundi', 'ڈیجیٹل ہنڈی')) + '</h1>' +
-              '<p class="ae-ha-hero-sub' + urCls() + '">' + AE.esc(AE.t('Set aside daily Sadaqa for every blessing, test, travel, or Ibadah, and transfer seamlessly to Rahmat Group with official receipts.', 'ہر نعمت، خوشی، سفر، عبادت یا پریشانی کے وقت روزانہ صدقہ جمع کریں اور مستند رسید کے ساتھ رحمت گروپ کو منتقل کریں۔')) + '</p>' +
+              '<p class="ae-ha-hero-sub' + urCls() + '">' + AE.esc(AE.t('Set aside daily Sadaqa and send it to Rahmat Group anytime.', 'روزانہ صدقہ جمع کریں اور کسی بھی وقت رحمت گروپ کو بھیجیں۔')) + '</p>' +
             '</div>' +
             '<div class="ae-ha-hero-actions">' +
               '<button type="button" class="ae-ha-hero-btn' + urCls() + '" data-nav-route="announcements">' +
@@ -2518,12 +2503,11 @@
           '<div class="ae-hundi-kpi">' +
             '<span class="ae-hundi-kpi-lbl' + urCls() + '">' + AE.esc(AE.t('Added Today', 'آج کا صدقہ')) + '</span>' +
             '<span class="ae-hundi-kpi-val ae-ha-nums">' + AE.esc(fmtMoney(stats.todayTotal, stats.currency)) + '</span>' +
-            '<span class="ae-hundi-kpi-sub' + urCls() + '">' + AE.esc(hasAddedSadaqaToday() ? AE.t('Alhamdulillah! Logged today', 'الحمد للہ! آج درج ہو گیا') : AE.t('Not added yet today', 'آج ابھی درج نہیں ہوا')) + '</span>' +
+            '<span class="ae-hundi-kpi-sub' + urCls() + '">' + AE.esc(hasAddedSadaqaToday() ? AE.t('Logged today', 'آج درج ہو گیا') : AE.t('Not yet', 'ابھی نہیں')) + '</span>' +
           '</div>' +
           '<div class="ae-hundi-kpi">' +
             '<span class="ae-hundi-kpi-lbl' + urCls() + '">' + AE.esc(AE.t('This Month Total', 'اس ماہ کا مجموعہ')) + '</span>' +
             '<span class="ae-hundi-kpi-val ae-ha-nums">' + AE.esc(fmtMoney(stats.monthTotal, stats.currency)) + '</span>' +
-            '<span class="ae-hundi-kpi-sub">' + AE.esc(stats.currency) + '</span>' +
           '</div>' +
           '<div class="ae-hundi-kpi">' +
             '<span class="ae-hundi-kpi-lbl' + urCls() + '">' + AE.esc(AE.t('Transferred to RG', 'رحمت گروپ کو منتقل')) + '</span>' +
@@ -2537,14 +2521,14 @@
           '<div class="ae-hundi-jar-card">' +
             renderHundiJarSVG(stats, isDropping) +
             '<div class="ae-hundi-jar-balance">' +
-              '<span class="ae-hundi-jar-balance-lbl' + urCls() + '">' + AE.esc(AE.t('Ready to Transfer to Rahmat Group', 'رحمت گروپ کو بھیجنے کے لیے تیار')) + '</span>' +
+              '<span class="ae-hundi-jar-balance-lbl' + urCls() + '">' + AE.esc(AE.t('Ready to Send', 'بھیجنے کے لیے تیار')) + '</span>' +
               '<span class="ae-hundi-jar-balance-val ae-ha-nums">' + AE.esc(fmtMoney(stats.pendingBalance, stats.currency)) + '</span>' +
             '</div>' +
             (breakdownChips ? '<div class="ae-hundi-jar-breakdown">' + breakdownChips + '</div>' : '') +
             otherCurNote +
             '<button type="button" class="ae-ha-btn ae-ha-btn-primary ae-ha-btn-block' + urCls() + '" data-hundi-transfer-btn="1">' +
               ico('send', 17) +
-              '<span>' + AE.esc(AE.t('Transfer Hundi Amount to RG', 'ہنڈی کی رقم رحمت گروپ کو بھیجیں')) + '</span>' +
+              '<span>' + AE.esc(AE.t('Send to Rahmat Group', 'رحمت گروپ کو بھیجیں')) + '</span>' +
             '</button>' +
             '<div class="ae-hundi-hadith-strip">' +
               '<div class="ae-ar ae-hundi-hadith-ar" lang="ar" dir="rtl">اَلصَّدَقَةُ تُطْفِئُ الْخَطِيْئَةَ كَمَا يُطْفِئُ الْمَآءُ النَّارَ</div>' +
@@ -2564,7 +2548,7 @@
             '</div>' +
 
             '<div>' +
-              '<div class="ae-ha-field-label' + urCls() + '"><span>' + AE.esc(AE.t('Fund Intention (Niyyah)', 'صدقہ / فنڈ کی نیت')) + '</span></div>' +
+              '<div class="ae-ha-field-label' + urCls() + '"><span>' + AE.esc(AE.t('Fund', 'فنڈ')) + '</span></div>' +
               '<div class="ae-hundi-fund-row">' +
                 FUNDS.map(function (f) {
                   return '<button type="button" class="ae-hundi-fund-pill' + (h.selectedFund === f.id ? ' is-active' : '') + urCls() + '" data-hundi-fund="' + f.id + '">' + AE.esc(AE.t(f.en, f.ur)) + '</button>';
@@ -2573,7 +2557,7 @@
             '</div>' +
 
             '<div>' +
-              '<div class="ae-ha-field-label' + urCls() + '"><span>' + AE.esc(AE.t('Sadaqa Occasion / Reason', 'صدقہ کا موقع / وجہ')) + '</span></div>' +
+              '<div class="ae-ha-field-label' + urCls() + '"><span>' + AE.esc(AE.t('Occasion', 'موقع')) + '</span></div>' +
               '<div class="ae-hundi-reason-grid">' +
                 SADAQA_REASONS.map(function (r) {
                   var act = h.selectedReason === r.id;
@@ -2588,7 +2572,7 @@
             '</div>' +
 
             '<div>' +
-              '<label class="ae-ha-field-label' + urCls() + '" for="ae-hundi-amt-input"><span>' + AE.esc(AE.t('Amount Calculator', 'رقم درج کریں')) + '</span></label>' +
+              '<label class="ae-ha-field-label' + urCls() + '" for="ae-hundi-amt-input"><span>' + AE.esc(AE.t('Amount', 'رقم')) + '</span></label>' +
               '<div class="ae-hundi-amount-box">' +
                 '<span class="ae-hundi-amount-sym">' + AE.esc((CURRENCY_MAP[h.currency] || CURRENCY_MAP.INR).sym) + '</span>' +
                 '<input id="ae-hundi-amt-input" type="number" inputmode="decimal" min="1" step="any" class="ae-hundi-amount-input" data-hundi-amt="1" placeholder="0">' +
@@ -2602,13 +2586,13 @@
             '</div>' +
 
             '<div>' +
-              '<label class="ae-ha-field-label' + urCls() + '" for="ae-hundi-note-input"><span>' + AE.esc(AE.t('Optional Note / Dua Intention', 'اختیاری نوٹ / دعا کی نیت')) + '</span></label>' +
+              '<label class="ae-ha-field-label' + urCls() + '" for="ae-hundi-note-input"><span>' + AE.esc(AE.t('Note (Optional)', 'نوٹ (اختیاری)')) + '</span></label>' +
               '<input id="ae-hundi-note-input" type="text" class="ae-ha-input' + urCls() + '" data-hundi-note="1" maxlength="160" placeholder="' + AE.esc(AE.t('e.g., Shukrana for good health, Isal-e-Sawab for parents', 'مثلاً: صحت پر شکرانہ، والدین کے ایصالِ ثواب کے لیے')) + '">' +
             '</div>' +
 
             '<button type="button" class="ae-ha-btn ae-ha-btn-gold ae-ha-btn-block' + urCls() + '" style="min-height:48px;font-size:0.96rem;" data-hundi-drop="1">' +
               ico('coins', 19) +
-              '<span>' + AE.esc(AE.t('Drop in Digital Hundi', 'ڈیجیٹل ہنڈی میں ڈالیں')) + '</span>' +
+              '<span>' + AE.esc(AE.t('Add to Hundi', 'ہنڈی میں شامل کریں')) + '</span>' +
             '</button>' +
           '</div>' +
         '</section>' +
@@ -2637,9 +2621,6 @@
                   ico('bell', 15) + '<span>' + AE.esc(notifBtnText) + '</span>' +
                 '</button>'
               : '') +
-            '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-soft' + urCls() + '" data-rem-test="1">' +
-              ico('sparkle', 15) + '<span>' + AE.esc(AE.t('Test Morning Reminder', 'صبح کی یاددہانی ٹیسٹ کریں')) + '</span>' +
-            '</button>' +
           '</div>' +
         '</section>' +
 
@@ -2647,10 +2628,10 @@
         '<section>' +
           '<div class="ae-seg" role="tablist">' +
             '<button type="button" class="ae-seg-btn' + (ui.hundiTab === 'pending' ? ' active' : '') + urCls() + '" data-hundi-tab="pending">' +
-              AE.esc(AE.t('Pending Hundi Entries (' + h.entries.length + ')', 'ہنڈی کے اندراجات (' + h.entries.length + ')')) +
+              AE.esc(AE.t('In Hundi (' + h.entries.length + ')', 'ہنڈی میں (' + h.entries.length + ')')) +
             '</button>' +
             '<button type="button" class="ae-seg-btn' + (ui.hundiTab === 'transfers' ? ' active' : '') + urCls() + '" data-hundi-tab="transfers">' +
-              AE.esc(AE.t('Transferred History (' + h.transfers.length + ')', 'منتقلی کی تاریخ (' + h.transfers.length + ')')) +
+              AE.esc(AE.t('Sent (' + h.transfers.length + ')', 'بھیجی گئی (' + h.transfers.length + ')')) +
             '</button>' +
           '</div>' +
           '<div class="ae-hundi-ledger-list">' +
@@ -2925,7 +2906,6 @@
                   '<div class="ae-inbox-tags">' +
                     '<span class="ae-ha-pill is-emerald' + urCls() + '">' + AE.esc(getFundLabel(m.fundCategory)) + '</span>' +
                     '<span class="ae-ha-pill">' + AE.esc(getChannelLabel(m.channel)) + '</span>' +
-                    '<span class="ae-ha-pill is-wa">' + ico('verified', 12) + '<span>' + AE.esc(AE.t('Official Receipt', 'مستند رسید')) + '</span></span>' +
                   '</div>' +
                 '</div>' +
               '</div>' +
@@ -2951,9 +2931,8 @@
         '<section class="ae-ha-hero">' +
           '<div class="ae-ha-hero-top">' +
             '<div class="ae-ha-hero-copy">' +
-              '<span class="ae-ha-eyebrow' + urCls() + '">' + ico('receipt', 14) + '<span>' + AE.esc(AE.t('Rahmat Group · Official Digital Receipts', 'رحمت گروپ · مستند ڈیجیٹل رسیدیں')) + '</span></span>' +
-              '<h1 class="ae-ha-hero-title' + urCls() + '">' + AE.esc(AE.t('Messages & Receipts Inbox', 'پیغامات اور رسیدوں کا ان باکس')) + '</h1>' +
-              '<p class="ae-ha-hero-sub' + urCls() + '">' + AE.esc(AE.t('Tap any receipt to view full itemized details, print/download PDF, or send an email copy.', 'مکمل تفصیلات دیکھنے، پرنٹ یا پی ڈی ایف ڈاؤن لوڈ کرنے، یا ای میل کرنے کے لیے کسی بھی رسید پر ٹیپ کریں۔')) + '</p>' +
+              '<h1 class="ae-ha-hero-title' + urCls() + '">' + AE.esc(AE.t('Messages & Receipts', 'پیغامات و رسیدیں')) + '</h1>' +
+              '<p class="ae-ha-hero-sub' + urCls() + '">' + AE.esc(AE.t('Tap any receipt to view, print, or email.', 'تفصیلات دیکھنے، پرنٹ کرنے یا ای میل کے لیے کسی بھی رسید پر ٹیپ کریں۔')) + '</p>' +
             '</div>' +
             '<div class="ae-ha-hero-actions">' +
               '<button type="button" class="ae-ha-hero-btn' + urCls() + '" data-nav-route="hundi">' + ico('coins', 16) + '<span>' + AE.esc(AE.t('Digital Hundi', 'ڈیجیٹل ہنڈی')) + '</span></button>' +
