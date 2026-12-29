@@ -3666,17 +3666,17 @@
           '</div>' +
           '<div class="ae-setting-row" style="flex-direction:column;align-items:stretch;">' +
             '<div class="ae-list-item-title" style="margin-bottom:8px;">' + AE.esc(AE.t('Manual Prayer Offsets (+/- 15 min)', 'اوقاتِ نماز میں دستی ترمیم (+/- 15 منٹ)')) + '</div>' +
-            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;">' +
               offsetPrayers.map(function (pk) {
                 var val = Number((AE.state.prayerOffsets && AE.state.prayerOffsets[pk]) || 0);
                 var nm = PRAYER_NAMES[pk];
                 return (
-                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);">' +
-                    '<span style="font-size:0.84rem;font-weight:600;">' + AE.esc(AE.t(nm.en, nm.ur)) + '</span>' +
-                    '<div style="display:inline-flex;align-items:center;gap:4px;">' +
-                      '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" style="min-width:44px;min-height:44px;padding:0;" data-off-p="' + pk + '" data-off-d="-1" aria-label="Decrease ' + nm.en + '">-</button>' +
-                      '<span style="min-width:34px;text-align:center;font-size:0.82rem;font-weight:700;" id="ae-off-val-' + pk + '">' + (val > 0 ? '+' + val : val) + 'm</span>' +
-                      '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" style="min-width:44px;min-height:44px;padding:0;" data-off-p="' + pk + '" data-off-d="1" aria-label="Increase ' + nm.en + '">+</button>' +
+                  '<div style="min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt);">' +
+                    '<span style="font-size:0.86rem;font-weight:600;white-space:nowrap;">' + AE.esc(AE.t(nm.en, nm.ur)) + '</span>' +
+                    '<div dir="ltr" style="display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;">' +
+                      '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" style="width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border-radius:9px;" data-off-p="' + pk + '" data-off-d="-1" aria-label="Decrease ' + nm.en + '">-</button>' +
+                      '<span style="min-width:36px;text-align:center;font-size:0.84rem;font-weight:700;font-variant-numeric:tabular-nums;" id="ae-off-val-' + pk + '">' + (val > 0 ? '+' + val : val) + 'm</span>' +
+                      '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" style="width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border-radius:9px;" data-off-p="' + pk + '" data-off-d="1" aria-label="Increase ' + nm.en + '">+</button>' +
                     '</div>' +
                   '</div>'
                 );
