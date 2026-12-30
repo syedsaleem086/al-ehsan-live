@@ -1,0 +1,2022 @@
+/* ==========================================================================
+   Al-Ehsan Authentication Gate, Onboarding, Live Selfie Modal & Admin Console
+   3-Theme Variable Driven (golden-glint, dark-luxury, classic-light)
+   RTL Urdu, Senior Mode (140%), Touch >= 48px, Input >= 16px, Safe Area Ready
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. SHELL LOCK & FULL-SCREEN AUTH / ONBOARDING GATES
+   -------------------------------------------------------------------------- */
+
+html.ae-auth-locked body,
+html.ae-selfie-open body,
+html.ae-govid-open body {
+  overflow: hidden;
+}
+
+.ae-auth-gate,
+.ae-onboarding-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--bg);
+  background-image: var(--glow-top);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: calc(20px + env(safe-area-inset-top, 0px))
+           calc(16px + env(safe-area-inset-right, 0px))
+           calc(28px + env(safe-area-inset-bottom, 0px))
+           calc(16px + env(safe-area-inset-left, 0px));
+}
+
+.ae-auth-gate[hidden],
+.ae-onboarding-gate[hidden],
+.ae-selfie-overlay[hidden],
+.ae-govid-overlay[hidden] {
+  display: none !important;
+}
+
+.ae-auth-shell {
+  width: 100%;
+  max-width: 460px;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ae-onboarding-shell {
+  width: 100%;
+  max-width: 640px;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ae-auth-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ae-auth-theme-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ae-auth-theme-dot {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+}
+
+.ae-auth-theme-dot-fill {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  display: block;
+}
+
+.ae-auth-theme-dot[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.ae-auth-lang-btn {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ae-auth-card {
+  background: var(--card-grad, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 28px 22px 24px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ae-auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.ae-auth-logo-wrap {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ae-auth-logo {
+  width: 62px;
+  height: 62px;
+  border-radius: 16px;
+  object-fit: cover;
+  display: block;
+}
+
+.ae-auth-title {
+  margin: 0;
+  font-size: 1.48rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.ae-auth-title.ae-ar {
+  font-size: 1.95rem;
+  line-height: 1.65;
+}
+
+.ae-auth-subtitle {
+  margin: 0;
+  text-align: center;
+  font-size: 0.96rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.ae-auth-alert {
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.ae-auth-alert.is-danger {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.ae-auth-alert.is-warn {
+  background: var(--warn-soft);
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.ae-auth-alert.is-success {
+  background: var(--success-soft);
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.ae-auth-alert.is-info {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+/* Official Google Sign-In Button */
+.ae-google-btn {
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-strong);
+  background: #ffffff;
+  color: #1f1f1f;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+[data-theme="dark-luxury"] .ae-google-btn {
+  background: #fffdf8;
+  color: #121717;
+  border-color: var(--accent);
+}
+
+.ae-google-btn:active {
+  transform: scale(0.985);
+}
+
+.ae-google-btn:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.ae-google-icon {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  display: inline-block;
+}
+
+.ae-auth-note {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.ae-auth-footer-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: 0.84rem;
+}
+
+.ae-auth-link {
+  color: var(--accent);
+  text-decoration: underline;
+  min-height: 48px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font-size: inherit;
+}
+
+/* Shimmer loading state during /api/auth/me check */
+.ae-auth-shimmer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 8px;
+  text-align: center;
+}
+
+.ae-auth-shimmer-bar {
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--surface-alt) 25%, var(--border) 50%, var(--surface-alt) 75%);
+  background-size: 200% 100%;
+  animation: aeAuthShimmer 1.4s infinite linear;
+}
+
+@keyframes aeAuthShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Offline subtle lease badge */
+.ae-offline-lease-pill {
+  position: fixed;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  inset-inline-end: calc(14px + env(safe-area-inset-right, 0px));
+  z-index: 120;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  font-size: 0.78rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+}
+
+.ae-offline-lease-pill[hidden] {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. ONBOARDING GATE (SELFIE + ADDRESS 2-STEP CARD)
+   -------------------------------------------------------------------------- */
+
+.ae-onboard-header {
+  background: var(--hero-grad);
+  color: #ffffff;
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ae-onboard-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ae-onboard-title {
+  margin: 0;
+  font-size: 1.28rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.ae-onboard-sub {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.ae-onboard-email-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 0.82rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ae-onboard-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ae-onboard-step-pill {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.ae-onboard-step-pill.is-done {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.ae-onboard-step-pill.is-error {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.ae-onboard-section {
+  background: var(--card-grad, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px 18px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ae-onboard-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ae-onboard-section-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ae-selfie-card-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ae-selfie-avatar-frame {
+  width: 88px;
+  height: 88px;
+  border-radius: 999px;
+  border: 2.5px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex: 0 0 88px;
+  position: relative;
+}
+
+.ae-selfie-avatar-frame.is-verified {
+  border-color: var(--success);
+  box-shadow: 0 0 0 3px var(--success-soft);
+}
+
+.ae-selfie-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ae-selfie-card-copy {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ae-selfie-policy-note {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* Shared Form Grid (Onboarding + Profile Address Editor) */
+.ae-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ae-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ae-form-field.is-full {
+  grid-column: 1 / -1;
+}
+
+.ae-form-label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ae-form-req {
+  color: var(--danger);
+  margin-inline-start: 2px;
+}
+
+.ae-auth-gate input,
+.ae-auth-gate select,
+.ae-auth-gate textarea,
+.ae-onboarding-gate input,
+.ae-onboarding-gate select,
+.ae-onboarding-gate textarea,
+.ae-form-grid input,
+.ae-form-grid select,
+.ae-form-grid textarea,
+.ae-profile-account-card input,
+.ae-profile-account-card select,
+.ae-profile-account-card textarea,
+.ae-admin-shell input,
+.ae-admin-shell select,
+.ae-admin-shell textarea {
+  font-size: 16px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  width: 100%;
+  font-family: inherit;
+}
+
+.ae-form-grid input:focus,
+.ae-form-grid select:focus,
+.ae-form-grid textarea:focus,
+.ae-profile-account-card input:focus,
+.ae-profile-account-card select:focus,
+.ae-admin-shell input:focus,
+.ae-admin-shell select:focus,
+.ae-admin-shell textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.ae-city-suggest-wrap {
+  position: relative;
+}
+
+.ae-city-suggest-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline: 0;
+  z-index: 40;
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ae-city-suggest-list[hidden] {
+  display: none !important;
+}
+
+.ae-city-suggest-item {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.92rem;
+}
+
+.ae-city-suggest-country {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.ae-onboard-submit-btn {
+  min-height: 54px;
+  font-size: 1rem;
+  width: 100%;
+}
+
+.ae-onboard-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* --------------------------------------------------------------------------
+   3. LIVE SELFIE CAMERA MODAL (#ae-selfie-modal)
+   -------------------------------------------------------------------------- */
+
+.ae-selfie-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1700;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(14px + env(safe-area-inset-top, 0px))
+           calc(14px + env(safe-area-inset-right, 0px))
+           calc(14px + env(safe-area-inset-bottom, 0px))
+           calc(14px + env(safe-area-inset-left, 0px));
+  overflow-y: auto;
+}
+
+.ae-selfie-dialog {
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 22px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ae-selfie-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.ae-selfie-head-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ae-selfie-title {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ae-selfie-sub {
+  margin: 3px 0 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.ae-selfie-close-btn {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ae-selfie-body {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ae-selfie-loading {
+  padding: 40px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.ae-selfie-spinner {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  border: 3.5px solid var(--border);
+  border-top-color: var(--accent);
+  animation: aeSelfieSpin 0.85s linear infinite;
+}
+
+@keyframes aeSelfieSpin {
+  to { transform: rotate(360deg); }
+}
+
+.ae-selfie-loading-msg {
+  font-size: 0.94rem;
+  color: var(--text-muted);
+}
+
+.ae-selfie-stage-live,
+.ae-selfie-stage-preview,
+.ae-selfie-stage-error {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ae-selfie-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0a0f10;
+  border: 1.5px solid var(--border-strong);
+}
+
+.ae-selfie-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  display: block;
+}
+
+.ae-selfie-oval-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ae-selfie-scrim-rect {
+  fill: rgba(7, 16, 18, 0.42);
+}
+
+.ae-selfie-oval-ring {
+  stroke: var(--accent);
+  stroke-dasharray: 8 6;
+  transition: stroke 0.2s ease, filter 0.2s ease;
+}
+
+.ae-selfie-oval-svg.is-scanning .ae-selfie-oval-ring {
+  stroke: #f5b942;
+  animation: aeOvalPulse 1.8s ease-in-out infinite;
+}
+
+.ae-selfie-oval-svg.is-ready .ae-selfie-oval-ring {
+  stroke: #22c55e;
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.72));
+}
+
+.ae-selfie-oval-svg.is-error .ae-selfie-oval-ring {
+  stroke: #fb7185;
+  stroke-dasharray: 5 5;
+  filter: drop-shadow(0 0 6px rgba(251, 113, 133, 0.58));
+}
+
+@keyframes aeOvalPulse {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.55; }
+}
+
+.ae-selfie-pill {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: rgba(7, 16, 18, 0.84);
+  color: #fffdf6;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.4;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.ae-selfie-pill.is-ready {
+  background: rgba(12, 94, 68, 0.92);
+  border-color: #4ade80;
+  color: #ffffff;
+}
+
+.ae-selfie-pill.is-error {
+  background: rgba(159, 18, 57, 0.92);
+  border-color: #fb7185;
+  color: #ffffff;
+}
+
+.ae-selfie-telemetry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 4px;
+}
+
+.ae-selfie-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ae-selfie-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 2px solid var(--border-strong);
+  background: var(--surface-alt);
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.ae-selfie-dot.is-filled {
+  background: var(--success);
+  border-color: var(--success);
+  transform: scale(1.12);
+}
+
+.ae-selfie-conf {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.ae-selfie-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ae-selfie-cta {
+  min-height: 52px;
+  width: 100%;
+  font-size: 1rem;
+}
+
+.ae-selfie-preview-ring {
+  width: 210px;
+  height: 210px;
+  margin: 4px auto 0;
+  border-radius: 999px;
+  padding: 5px;
+  border: 3px solid var(--success);
+  background: var(--surface-alt);
+  box-shadow: 0 0 0 5px var(--success-soft);
+}
+
+.ae-selfie-preview-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  object-fit: cover;
+  display: block;
+}
+
+.ae-selfie-verified-badge {
+  margin: 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.ae-selfie-preview-note {
+  margin: 0;
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.ae-selfie-stage-error {
+  text-align: center;
+  padding: 12px 6px 4px;
+}
+
+.ae-selfie-err-icon {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ae-selfie-err-icon .material-symbols-rounded {
+  font-size: 30px;
+}
+
+.ae-selfie-err-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ae-selfie-err-body {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+/* --------------------------------------------------------------------------
+   3B. CLEAR GOVERNMENT ID CAPTURE MODAL (#ae-govid-modal) & STATUS PILLS
+   -------------------------------------------------------------------------- */
+
+.ae-govid-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1710;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(14px + env(safe-area-inset-top, 0px))
+           calc(14px + env(safe-area-inset-right, 0px))
+           calc(14px + env(safe-area-inset-bottom, 0px))
+           calc(14px + env(safe-area-inset-left, 0px));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ae-govid-dialog {
+  width: 100%;
+  max-width: 600px;
+  margin: auto 0;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 22px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ae-govid-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.ae-govid-head-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ae-govid-title {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ae-govid-sub {
+  margin: 3px 0 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.ae-govid-close-btn {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ae-govid-body {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ae-govid-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ae-govid-dialog input,
+.ae-govid-dialog select,
+.ae-govid-dialog textarea {
+  font-size: 16px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  width: 100%;
+  font-family: inherit;
+}
+
+.ae-govid-dialog select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.ae-govid-camera-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ae-govid-camera-panel[hidden] {
+  display: none !important;
+}
+
+.ae-govid-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #081012;
+  border: 1.5px solid var(--border-strong);
+}
+
+.ae-govid-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ae-govid-guide-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ae-govid-scrim {
+  fill: rgba(7, 16, 18, 0.48);
+}
+
+.ae-govid-guide-rect {
+  stroke: var(--accent);
+  stroke-dasharray: 10 6;
+}
+
+.ae-govid-camera-pill {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: rgba(7, 16, 18, 0.86);
+  color: #fffdf6;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.4;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.ae-govid-camera-actions,
+.ae-govid-footer-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ae-govid-cta {
+  min-height: 52px;
+  width: 100%;
+  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ae-govid-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ae-govid-preview-grid[hidden] {
+  display: none !important;
+}
+
+.ae-govid-side-card {
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ae-govid-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ae-govid-side-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ae-govid-thumb-box {
+  width: 100%;
+  aspect-ratio: 1.586 / 1;
+  border-radius: 12px;
+  border: 1.5px dashed var(--border-strong);
+  background: var(--surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.ae-govid-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ae-govid-thumb-icon {
+  font-size: 32px;
+  color: var(--accent);
+}
+
+.ae-govid-thumb-hint {
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.ae-govid-side-meta {
+  font-size: 0.76rem;
+  color: var(--success);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ae-govid-side-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.ae-govid-side-btn {
+  min-height: 48px;
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 0.86rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.ae-govid-file-label {
+  margin: 0;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.ae-govid-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ae-govid-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.3;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.ae-govid-status-pill.is-required {
+  background: var(--warn-soft);
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.ae-govid-status-pill.is-optional {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--text-muted);
+}
+
+.ae-govid-status-pill.is-pending {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ae-govid-status-pill.is-verified {
+  background: var(--success-soft);
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.ae-govid-status-pill.is-rejected {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.ae-govid-autofill-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--success-soft);
+  border: 1.5px solid var(--success);
+  color: var(--success);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.ae-govid-card-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ae-govid-icon-frame {
+  width: 76px;
+  height: 76px;
+  border-radius: 18px;
+  border: 2px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 76px;
+}
+
+.ae-govid-icon-frame.is-verified {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.ae-govid-icon-frame.is-rejected {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.ae-govid-uploaded-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 600;
+  width: fit-content;
+}
+
+.ae-govid-last4 {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--accent);
+  margin-inline-start: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   4. TOPBAR CIRCULAR AVATAR BUTTON & ACCOUNT SHELL CHIP
+   -------------------------------------------------------------------------- */
+
+.ae-topbar-avatar-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.ae-topbar-avatar-ring {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent);
+  background: var(--surface-alt);
+  color: var(--accent);
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.84rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}
+
+.ae-topbar-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ae-topbar-admin-dot {
+  position: absolute;
+  bottom: 2px;
+  inset-inline-end: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--accent-emerald);
+  color: var(--emerald-text);
+  border: 2px solid var(--topbar-bg, var(--bg));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  line-height: 1;
+}
+
+/* --------------------------------------------------------------------------
+   5. PROFILE ACCOUNT, ADDRESS & 2-STEP DELETE DANGER CARDS
+   -------------------------------------------------------------------------- */
+
+.ae-profile-account-card,
+.ae-profile-danger-card {
+  background: var(--card-grad, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ae-profile-account-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ae-profile-identity {
+  flex: 1 1 190px;
+  min-width: 0;
+}
+
+.ae-profile-name {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+.ae-profile-email {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.ae-profile-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.ae-profile-account-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ae-profile-danger-card {
+  border-color: var(--danger);
+  background: var(--surface);
+}
+
+.ae-profile-danger-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--danger);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ae-profile-danger-body {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.ae-btn-danger {
+  background: var(--danger);
+  color: #ffffff;
+  border-color: var(--danger);
+}
+
+.ae-btn-danger-outline {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.ae-danger-confirm-box {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--danger-soft);
+  border: 1px solid var(--danger);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* --------------------------------------------------------------------------
+   6. MAGENTO 2 ADMIN PANEL STYLES (SHARED WITH js/al_ehsan_admin.js)
+   -------------------------------------------------------------------------- */
+
+.ae-admin-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+}
+
+.ae-admin-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+  scrollbar-width: thin;
+}
+
+.ae-admin-tab {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ae-admin-tab.is-active,
+.ae-admin-tab[aria-selected="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.ae-admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.ae-admin-kpi-card {
+  background: var(--card-grad, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ae-admin-kpi-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.ae-admin-kpi-val {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.15;
+}
+
+.ae-admin-kpi-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.ae-admin-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ae-admin-search-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 260px;
+  flex-wrap: wrap;
+}
+
+.ae-admin-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.ae-admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 640px;
+  font-size: 0.88rem;
+}
+
+.ae-admin-table th,
+.ae-admin-table td {
+  padding: 12px 14px;
+  text-align: start;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.ae-admin-table thead th {
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ae-admin-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ae-admin-user-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ae-admin-avatar-sm {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--accent);
+  object-fit: cover;
+  flex: 0 0 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+/* Magento 2 Hierarchical ACL Resource Tree */
+.ae-acl-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.ae-acl-node {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ae-acl-node-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.ae-acl-node-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+  flex: 0 0 22px;
+  cursor: pointer;
+}
+
+.ae-acl-node-label {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text);
+  flex: 1 1 auto;
+}
+
+.ae-acl-node-code {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.ae-acl-children {
+  margin-inline-start: 22px;
+  padding-inline-start: 14px;
+  border-inline-start: 2px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Role Cards */
+.ae-role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.ae-role-card {
+  background: var(--card-grad, var(--surface));
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ae-role-card.is-system {
+  border-color: var(--accent);
+}
+
+.ae-role-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ae-role-card-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ae-role-card-meta {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.ae-role-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+/* Audit Log Rows */
+.ae-audit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ae-audit-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ae-audit-main {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ae-audit-action {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ae-audit-detail {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.ae-audit-time {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   7. HOVER STATES (GUARDED BY @media (hover: hover))
+   -------------------------------------------------------------------------- */
+
+@media (hover: hover) {
+  .ae-google-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-md);
+  }
+
+  .ae-auth-theme-dot:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .ae-auth-lang-btn:hover,
+  .ae-selfie-close-btn:hover,
+  .ae-govid-close-btn:hover,
+  .ae-admin-tab:hover:not(.is-active) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .ae-city-suggest-item:hover {
+    background: var(--accent-soft);
+  }
+
+  .ae-topbar-avatar-btn:hover .ae-topbar-avatar-ring {
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .ae-admin-table tbody tr:hover {
+    background: var(--surface-alt);
+  }
+
+  .ae-acl-node-row:hover {
+    border-color: var(--accent);
+  }
+
+  .ae-role-card:hover {
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   8. RTL URDU & SENIOR MODE (140%) ADAPTATIONS
+   -------------------------------------------------------------------------- */
+
+html[lang="ur"] .ae-auth-title,
+html[lang="ur"] .ae-auth-lang-btn,
+html[lang="ur"] .ae-google-btn,
+html[lang="ur"] .ae-onboard-title,
+html[lang="ur"] .ae-onboard-section-title,
+html[lang="ur"] .ae-onboard-step-pill,
+html[lang="ur"] .ae-form-label,
+html[lang="ur"] .ae-selfie-title,
+html[lang="ur"] .ae-selfie-pill,
+html[lang="ur"] .ae-selfie-conf,
+html[lang="ur"] .ae-selfie-verified-badge,
+html[lang="ur"] .ae-selfie-err-title,
+html[lang="ur"] .ae-govid-title,
+html[lang="ur"] .ae-govid-side-title,
+html[lang="ur"] .ae-govid-camera-pill,
+html[lang="ur"] .ae-govid-status-pill,
+html[lang="ur"] .ae-govid-autofill-banner,
+html[lang="ur"] .ae-govid-uploaded-summary,
+html[lang="ur"] .ae-profile-name,
+html[lang="ur"] .ae-profile-danger-title,
+html[lang="ur"] .ae-admin-tab,
+html[lang="ur"] .ae-admin-kpi-label,
+html[lang="ur"] .ae-admin-table thead th,
+html[lang="ur"] .ae-acl-node-label,
+html[lang="ur"] .ae-role-card-title,
+html[lang="ur"] .ae-audit-action {
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html.senior-mode .ae-auth-card,
+html[data-senior="on"] .ae-auth-card,
+html.senior-mode .ae-onboard-section,
+html[data-senior="on"] .ae-onboard-section,
+html.senior-mode .ae-selfie-dialog,
+html[data-senior="on"] .ae-selfie-dialog,
+html.senior-mode .ae-govid-dialog,
+html[data-senior="on"] .ae-govid-dialog,
+html.senior-mode .ae-profile-account-card,
+html[data-senior="on"] .ae-profile-account-card,
+html.senior-mode .ae-role-card,
+html[data-senior="on"] .ae-role-card,
+html.senior-mode .ae-admin-kpi-card,
+html[data-senior="on"] .ae-admin-kpi-card {
+  border-width: 2px;
+  border-color: var(--accent);
+}
+
+html.senior-mode .ae-google-btn,
+html[data-senior="on"] .ae-google-btn,
+html.senior-mode .ae-selfie-cta,
+html[data-senior="on"] .ae-selfie-cta,
+html.senior-mode .ae-govid-cta,
+html[data-senior="on"] .ae-govid-cta,
+html.senior-mode .ae-onboard-submit-btn,
+html[data-senior="on"] .ae-onboard-submit-btn,
+html.senior-mode .ae-admin-tab,
+html[data-senior="on"] .ae-admin-tab {
+  min-height: 60px;
+}
+
+/* --------------------------------------------------------------------------
+   9. RESPONSIVE BREAKPOINTS
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 680px) {
+  .ae-onboard-steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .ae-auth-card {
+    padding: 22px 16px 20px;
+  }
+
+  .ae-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ae-govid-preview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ae-acl-children {
+    margin-inline-start: 12px;
+    padding-inline-start: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ae-auth-shimmer-bar,
+  .ae-selfie-spinner,
+  .ae-selfie-oval-svg.is-scanning .ae-selfie-oval-ring {
+    animation: none;
+  }
+}
+
+/* Jamia Abi Hurairah Full Logo Copyright Footer */
+.ae-jamia-copyright {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.ae-jamia-full-logo {
+  height: 36px;
+  width: auto;
+  max-width: min(210px, 75vw);
+  object-fit: contain;
+  display: block;
+}
+
+.ae-jamia-copy-text {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}

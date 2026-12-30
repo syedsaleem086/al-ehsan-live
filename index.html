@@ -18,7 +18,7 @@
         var br = window.AndroidBridge;
         var ls = window.localStorage;
         if (!br || !ls || typeof br.saveNativeKv !== 'function' || typeof br.loadAllNativeKvJson !== 'function') return;
-        var MIRROR = { 'ae_state_v1': 1, 'ae_recent_searches_v1': 1, 'ae_wazifa_studio_v1': 1, 'ae_wazifa_draft_v1': 1, 'ae_wazifa_checkpoints_v1': 1, 'ae_wazifa_settings_v1': 1, 'nq_state_v1': 1 };
+        var MIRROR = { 'ae_state_v1': 1, 'ae_auth_cache_v1': 1, 'ae_recent_searches_v1': 1, 'ae_wazifa_studio_v1': 1, 'ae_wazifa_draft_v1': 1, 'ae_wazifa_checkpoints_v1': 1, 'ae_wazifa_settings_v1': 1, 'nq_state_v1': 1 };
         var origSet = Storage.prototype.setItem;
         var origRem = Storage.prototype.removeItem;
         try {
@@ -174,6 +174,7 @@
   <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167.png">
   <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152.png">
   <link rel="stylesheet" href="al_ehsan.css" fetchpriority="high">
+  <link rel="stylesheet" href="js/al_ehsan_auth.css" fetchpriority="high">
   <link rel="stylesheet" href="./ae_recitation.css" fetchpriority="high">
   <link rel="stylesheet" href="al_ehsan_search.css" fetchpriority="low">
   <link rel="stylesheet" href="js/al_ehsan_help.css" fetchpriority="low">
@@ -183,6 +184,8 @@
   <link rel="stylesheet" href="js/al_ehsan_hundi_ann.css" fetchpriority="low">
 </head>
 <body>
+  <div id="ae-auth-gate" class="ae-auth-gate" role="region" aria-label="Sign in to Al-Ehsan" hidden></div>
+  <div id="ae-onboarding-gate" class="ae-onboarding-gate" role="region" aria-label="Complete Your Al-Ehsan Profile" hidden></div>
   <div id="ae-splash-overlay" class="ae-splash-overlay" role="dialog" aria-modal="true" aria-label="Assalamu Alaikum Welcome" hidden></div>
 
   <aside id="ae-desktop-rail" class="ae-desktop-rail" aria-label="Primary Navigation"></aside>
@@ -253,6 +256,11 @@
   <script src="data/salah_geo_data.js" fetchpriority="high"></script>
   <script src="js/al_ehsan_namaz_widget.js" fetchpriority="high"></script>
   <script src="al_ehsan_app.js" fetchpriority="high"></script>
+  <script src="js/al_ehsan_auth.js" fetchpriority="high"></script>
+  <script>(function(){if(window.AE&&typeof window.AE.bootAuth==='function'){window.AE.bootAuth();}else if(window.AEAuth&&typeof window.AEAuth.init==='function'){window.AEAuth.init();}})();</script>
+  <script src="js/al_ehsan_selfie.js" defer></script>
+  <script src="js/al_ehsan_govid.js" defer></script>
+  <script src="js/al_ehsan_admin.js" defer></script>
   <script src="data/announcements_seed.js" defer></script>
   <script src="js/mod_hundi_announcements.js" defer></script>
   <script src="./js/ae_recitation_ui.js" defer></script>

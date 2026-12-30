@@ -208,30 +208,40 @@
     <div class="pledge">
       <p class="pledge-title">100% Free, Zero Ads, Zero Tracking</p>
       <p>
-        Al-Ehsan is an offline-first Islamic sanctuary built exclusively for sacred Quran recitation, daily Mamulat, Zikr, Duas, Salat guidance, and Hanafi Masaail. We do not collect, sell, rent, or transmit your personal data.
+        Al-Ehsan is a private, ad-free Islamic sanctuary built exclusively for sacred Quran recitation, daily Mamulat, Zikr, Duas, Salat guidance, and Hanafi Masaail. We never sell, rent, or share your personal information with advertisers or third-party trackers.
       </p>
     </div>
 
-    <h2>1. Zero Data Collection &amp; Zero Telemetry</h2>
+    <h2>1. Google (Gmail) Account Sign-In</h2>
     <ul>
-      <li><strong>No Accounts or Sign-In:</strong> Al-Ehsan never asks for your name, email address, phone number, or account registration.</li>
+      <li><strong>Verified Gmail Authentication:</strong> Al-Ehsan requires signing in through your verified Google (Gmail) account using OAuth 2.0 with PKCE. We store only your Google subject ID, verified email address, display name, and session security metadata inside Al-Ehsan's isolated Cloudflare D1 database.</li>
       <li><strong>No Ads or Analytics:</strong> There are no advertising networks, analytics SDKs, behavioral trackers, crash telemetry beacons, or third-party marketing scripts.</li>
-      <li><strong>Zero External Font or Icon CDNs:</strong> All Arabic, Urdu, and icon fonts are bundled locally inside the app.</li>
+      <li><strong>Zero External Font or Icon CDNs:</strong> All Arabic, Urdu, icon fonts, and on-device face-verification models are bundled locally inside the app.</li>
     </ul>
 
-    <h2>2. On-Device Local Storage Only</h2>
+    <h2>2. Live Selfie Profile Picture &amp; On-Device Face Verification</h2>
     <p>
-      Your reading progress, bookmarks, theme choice, Senior Mode setting, language preference, Mamulat &amp; Tasbeeh counts, Muraqaba timer logs, and Qaza-e-Umri totals are stored strictly on your own device in browser storage (<code>localStorage</code> key <code>ae_state_v1</code>) and offline Service Worker caches. This data never leaves your device. Clearing app data or site storage permanently removes it.
+      To verify real member profiles, Al-Ehsan accepts only a live front-camera selfie for your profile picture (gallery uploads are disabled). Face detection and 68-landmark human face verification run 100% locally on your device before capture. Camera video frames never leave your device; only your final cropped 256x256 portrait photo is stored securely in your private Al-Ehsan account and served strictly to you and explicitly authorized administrators.
     </p>
 
-    <h2>3. RAM-Only Location &amp; Compass Sensors</h2>
+    <h2>3. Clear Government ID, Address Extraction &amp; Role-Based Access Control (RBAC)</h2>
+    <p>
+      During registration, Al-Ehsan requires a clear Government ID photo (such as Aadhaar, Passport, Driving License, or National ID) to verify member identity and automatically extract your address details. On-device clarity checks verify sharpness and readability before upload, and address extraction runs via Cloudflare Workers AI or on-device QR decoding. Only the last 4 digits of your ID number are stored in your profile summary; the Government ID image is stored privately inside Al-Ehsan's isolated Cloudflare D1 database and is accessible strictly to you and administrators explicitly granted the <code>AlEhsan::users_gov_id_view</code> permission. Every administrative view or verification decision is logged in an immutable security audit trail.
+    </p>
+
+    <h2>4. On-Device Worship Data &amp; Account Deletion</h2>
+    <p>
+      Your Quran reading progress, bookmarks, theme choice, Senior Mode setting, language preference, Mamulat &amp; Tasbeeh counts, Muraqaba timer logs, Qaza-e-Umri totals, and household family sub-profiles are stored locally on your device (<code>localStorage</code> key <code>ae_state_v1</code>). You can sign out at any time or permanently delete your account, selfie photo, address, and active sessions directly inside <strong>Profile &rarr; Delete Account</strong>.
+    </p>
+
+    <h2>5. RAM-Only Location &amp; Compass Sensors</h2>
     <p>
       If you choose to use GPS for Salat timings or Qibla direction, your coordinates and compass sensor readings are processed exclusively in device memory (RAM) to calculate astronomical prayer times and Qibla bearing locally on your device. Coordinates are never uploaded to any server. You may also choose any city manually from the built-in offline city directory without enabling GPS.
     </p>
 
-    <h2>4. Optional Online Services &amp; Audio Streaming</h2>
+    <h2>6. Optional Online Services &amp; Audio Streaming</h2>
     <p>
-      Al-Ehsan works 100% offline for all reading, study, Azkar, Salat timings, Qibla, and Masaail. External network requests occur only when you explicitly invoke an optional online feature:
+      Once signed in, Al-Ehsan works offline for reading, study, Azkar, Salat timings, Qibla, and Masaail. External network requests occur only when you explicitly invoke an optional online feature:
     </p>
     <ul>
       <li><strong>Online Qur'an Audio Reciters:</strong> Only if you tap Play on a streaming reciter will the app request audio files directly from public Qur'an audio mirrors (<code>everyayah.com</code>, <code>www.everyayah.com</code>, <code>verses.quran.foundation</code>, <code>cdn.islamic.network</code>, <code>mirrors.quranicaudio.com</code>, <code>audios.quranwbw.com</code>, <code>verses.quran.com</code>, or <code>al-ehsan-live.pages.dev</code>). No personal identifiers are sent with those audio requests.</li>
@@ -239,16 +249,28 @@
       <li><strong>Optional Noorani Qaida Video Lessons:</strong> Only if you explicitly open a video lesson inside Noorani Qaida will embedded YouTube instructional videos (<code>youtube.com</code>, <code>youtube-nocookie.com</code>, and thumbnails from <code>i.ytimg.com</code>) load on demand.</li>
     </ul>
 
-    <h2>5. Contact &amp; Feedback</h2>
+    <h2>7. Contact &amp; Feedback</h2>
     <p>
       If you voluntarily send feedback or a typo report by email, your message is sent directly from your own email client to Jamia Abi Hurairah support at
       <a href="mailto:jamiasupport1@gmail.com">jamiasupport1@gmail.com</a>. We use it only to review and improve accuracy.
     </p>
 
     <footer>
-      <span>&copy; Jamia Abi Hurairah &middot; Al-Ehsan Islamic Sanctuary</span>
+      <span style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <img id="ae-priv-jamia-logo" src="icons/jamia_logo_full_dark.png" alt="Jamia Abi Hurairah" style="height:30px;width:auto;display:block;">
+        <span>&copy; Copyright Jamia Abi Hurairah &middot; Al-Ehsan Islamic Sanctuary</span>
+      </span>
       <a href="./">Return to Al-Ehsan</a>
     </footer>
+    <script>
+      (function () {
+        var img = document.getElementById('ae-priv-jamia-logo');
+        if (!img) return;
+        var th = document.documentElement.getAttribute('data-theme');
+        var isDark = th === 'dark-luxury' || (!th && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        img.src = isDark ? 'icons/jamia_logo_full_white.png' : 'icons/jamia_logo_full_dark.png';
+      })();
+    </script>
   </main>
 </body>
 </html>

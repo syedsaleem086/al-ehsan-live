@@ -225,7 +225,28 @@
 
   function isMashaikhAccess() {
     try {
-      return typeof AE.isMashaikhAccess === 'function' && Boolean(AE.isMashaikhAccess());
+      if (typeof AE.isMashaikhAccess === 'function' && Boolean(AE.isMashaikhAccess())) return true;
+      if (global.AEAuth && typeof global.AEAuth.hasPermission === 'function' && global.AEAuth.hasPermission('AlEhsan::sulooq_mashaikh')) return true;
+      if (global.AEAuth && typeof global.AEAuth.isSuperAdmin === 'function' && global.AEAuth.isSuperAdmin()) return true;
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function canPostAnnouncements() {
+    try {
+      if (isMashaikhAccess()) return true;
+      return Boolean(global.AEAuth && typeof global.AEAuth.hasPermission === 'function' && global.AEAuth.hasPermission('AlEhsan::announcements_create'));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function canViewHundiLedger() {
+    try {
+      if (isMashaikhAccess()) return true;
+      return Boolean(global.AEAuth && typeof global.AEAuth.hasPermission === 'function' && global.AEAuth.hasPermission('AlEhsan::hundi_view'));
     } catch (_) {
       return false;
     }
@@ -577,6 +598,15 @@
     try {
       var h = (global.location && global.location.hostname) || '';
       var p = (global.location && global.location.protocol) || '';
+      if (global.AEAuth) {
+        if (typeof global.AEAuth.getApiBase === 'function' && global.AEAuth.getApiBase()) {
+          return true;
+        }
+        if ((p === 'http:' || p === 'https:') && h !== 'appassets.androidplatform.net') {
+          return true;
+        }
+        return false;
+      }
       if (p !== 'http:' && p !== 'https:') return false;
       if (h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' || h === 'appassets.androidplatform.net' || /\.me$/i.test(h)) {
         return false;
@@ -585,6 +615,45 @@
     } catch (_) {
       return false;
     }
+  }
+
+  function edgeApiJson(path, opts) {
+    var o = opts && typeof opts === 'object' ? opts : {};
+    var method = String(o.method || 'GET').toUpperCase();
+    var isMutating = method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
+    if (global.AEAuth && typeof global.AEAuth.apiFetch === 'function') {
+      return global.AEAuth.apiFetch(path, {
+        method: method,
+        headers: o.headers,
+        body: o.body,
+        signal: o.signal,
+        skipLockout: true
+      }).then(function (res) {
+        return (res && res.ok && res.data && typeof res.data === 'object') ? res.data : null;
+      });
+    }
+    var headers = Object.assign({ Accept: 'application/json' }, o.headers || {});
+    if (isMutating) headers['X-AE-CSRF'] = '1';
+    var fetchOpts = {
+      method: method,
+      headers: headers,
+      credentials: 'same-origin',
+      signal: o.signal
+    };
+    if (o.body !== undefined && method !== 'GET' && method !== 'HEAD') {
+      if (typeof o.body === 'object' && o.body !== null) {
+        headers['Content-Type'] = 'application/json';
+        fetchOpts.body = JSON.stringify(o.body);
+      } else {
+        fetchOpts.body = o.body;
+      }
+    }
+    return fetch(path, fetchOpts).then(function (res) {
+      if (!res || !res.ok) return null;
+      var ct = (res.headers && res.headers.get('content-type')) || '';
+      if (ct.indexOf('json') === -1) return null;
+      return res.json();
+    });
   }
 
   function refreshLiveAnnouncements(force) {
@@ -599,15 +668,9 @@
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = controller ? setTimeout(function () { try { controller.abort(); } catch (_) {} }, 4000) : null;
 
-    return fetch('/api/announcements', {
+    return edgeApiJson('/api/announcements', {
       method: 'GET',
-      headers: { Accept: 'application/json' },
       signal: controller ? controller.signal : undefined
-    }).then(function (res) {
-      if (!res.ok) return null;
-      var ct = (res.headers && res.headers.get('content-type')) || '';
-      if (ct.indexOf('json') === -1) return null;
-      return res.json();
     }).then(function (data) {
       if (data && data.ok && Array.isArray(data.items)) {
         var now = Date.now();
@@ -1192,21 +1255,15 @@
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = controller ? setTimeout(function () { try { controller.abort(); } catch (_) {} }, 5000) : null;
 
-    return fetch('/api/payments', {
+    return edgeApiJson('/api/payments', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json'
-      },
-      body: JSON.stringify(payload),
+      body: payload,
       signal: controller ? controller.signal : undefined
-    }).then(function (res) {
-      if (!res.ok) return null;
-      var ct = (res.headers && res.headers.get('content-type')) || '';
-      if (ct.indexOf('json') === -1) return null;
-      return res.json();
     }).then(function (data) {
       if (data && data.ok && data.receipt && data.receipt.receiptId) {
+        if (data.accessToken) {
+          data.receipt.accessToken = data.accessToken;
+        }
         return data;
       }
       return fallback();
@@ -1528,6 +1585,9 @@
               entriesCount: entriesCount
             }).then(function (result) {
               var receipt = result.receipt;
+              if (result && result.accessToken && receipt && !receipt.accessToken) {
+                receipt.accessToken = result.accessToken;
+              }
               if (sourceType === 'hundi') {
                 deductHundiEntries(currency, amt, receipt);
               }
@@ -1685,12 +1745,14 @@
         AE.toast(AE.t('Receipt copy ready for ' + targetEmail, 'رسید کی کاپی ای میل کے لیے تیار ہے'));
         return;
       }
-      fetch('/api/payments', {
+      edgeApiJson('/api/payments', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ action: 'resend_email', receipt: Object.assign({}, rcpt, { donorEmail: targetEmail }) })
-      }).then(function (res) {
-        return res.ok ? res.json() : null;
+        body: {
+          action: 'resend_email',
+          receiptId: rcpt.receiptId || '',
+          receiptToken: rcpt.accessToken || rcpt.receiptToken || '',
+          receipt: Object.assign({}, rcpt, { donorEmail: targetEmail })
+        }
       }).then(function (data) {
         if (data && data.ok && data.emailStatus === 'sent') {
           AE.toast(AE.t('Receipt emailed to ' + targetEmail, targetEmail + ' پر رسید ای میل کر دی گئی۔'));
@@ -1777,15 +1839,10 @@
   }
 
   function fetchLiveLedgerIfMashaikh() {
-    if (!isMashaikhAccess() || ui.liveLedgerFetched || typeof fetch !== 'function') return;
+    if (!canViewHundiLedger() || ui.liveLedgerFetched || typeof fetch !== 'function') return;
     ui.liveLedgerFetched = true;
     if (!hasEdgeApi()) return;
-    fetch('/api/receipts?mode=ledger', { headers: { Accept: 'application/json' } })
-      .then(function (r) {
-        if (!r.ok) return null;
-        var ct = (r.headers && r.headers.get('content-type')) || '';
-        return ct.indexOf('json') !== -1 ? r.json() : null;
-      })
+    edgeApiJson('/api/receipts?mode=ledger', { method: 'GET' })
       .then(function (data) {
         if (data && data.ok && Array.isArray(data.receipts) && data.receipts.length) {
           ui.liveLedgerRows = data.receipts;
@@ -1834,7 +1891,7 @@
   }
 
   function renderMashaikhLedgerHTML() {
-    if (!isMashaikhAccess()) return '';
+    if (!canViewHundiLedger()) return '';
     var rows = getMergedLedgerReceipts();
     var activeCur = ensureHundiState().currency;
     var catTotals = { sadaqa: 0, ahdiya: 0, zakaat: 0, khankah: 0, madrasa: 0 };
@@ -1945,7 +2002,7 @@
   // =========================================================================
 
   function openPostAnnouncementModal() {
-    if (!isMashaikhAccess()) {
+    if (!canPostAnnouncements()) {
       AE.toast(AE.t('Mashaikh / RG Admin access required.', 'مشائخ / رحمت گروپ ایڈمن رسائی درکار ہے۔'));
       return;
     }
@@ -2093,14 +2150,9 @@
               saveLocal(null);
               return;
             }
-            fetch('/api/announcements', {
+            edgeApiJson('/api/announcements', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-              body: JSON.stringify(payload)
-            }).then(function (r) {
-              if (!r.ok) return null;
-              var ct = (r.headers && r.headers.get('content-type')) || '';
-              return ct.indexOf('json') !== -1 ? r.json() : null;
+              body: payload
             }).then(function (data) {
               saveLocal(data && data.ok && data.item ? data.item : null);
             }).catch(function () {
@@ -2242,7 +2294,7 @@
               '<p class="ae-ha-hero-sub' + urCls() + '">' + AE.esc(AE.t('Majalis, Khankah, Madrasa & Safar updates.', 'مجالس، خانقاہ، مدرسہ اور اسفار کے اعلانات۔')) + '</p>' +
             '</div>' +
             '<div class="ae-ha-hero-actions">' +
-              (isMashaikhAccess()
+              (canPostAnnouncements()
                 ? '<button type="button" class="ae-ha-hero-btn is-gold' + urCls() + '" data-ann-post-btn="1">' +
                     ico('plus', 16) + '<span>' + AE.esc(AE.t('Post Announcement', 'اعلان شائع کریں')) + '</span>' +
                   '</button>'
@@ -3073,6 +3125,14 @@
     }
     lastActiveRoute = nextRoute;
     updateBadges();
+  });
+
+  global.addEventListener('ae-auth-changed', function () {
+    ui.liveLedgerFetched = false;
+    ui.liveLedgerRows = [];
+    if (isCurrentRoute('hundi') || isCurrentRoute('announcements')) {
+      AE.rerender(true);
+    }
   });
 
   // Lightweight background morning reminder check every 60s

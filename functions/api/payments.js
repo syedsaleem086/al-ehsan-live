@@ -1,3 +1,21 @@
+import { hasPermission } from '../_lib/acl.js';
+import {
+  BLOCKED_KEYS,
+  getCorsHeaders,
+  isDisallowedOrigin,
+  jsonResponse,
+  readJsonBody,
+  verifyCsrf,
+  timingSafeEqualStr,
+  isValidEmail
+} from '../_lib/http.js';
+import {
+  getDb,
+  isAdminSecretMatch,
+  resolveAuthContext,
+  toSqliteUtc
+} from '../_lib/auth.js';
+
 const VALID_CURRENCIES = Object.assign(Object.create(null), {
   AUD: 'A$',
   USD: '$',
@@ -16,55 +34,7 @@ const MAX_BODY_BYTES = 32 * 1024;
 const MAX_AMOUNT = 1000000;
 const VALID_RECEIPT_ID_RE = /^RG-\d{8}-[A-HJ-NP-Z2-9]{4,12}$/;
 const STRIPE_SESSION_ID_RE = /^cs_(test|live)_[A-Za-z0-9_]{10,200}$/;
-const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const ALLOW_METHODS = 'POST, OPTIONS';
-const ALLOW_HEADERS = 'Content-Type, Authorization, X-Admin-Secret, X-RG-Admin-Key, X-Receipt-Token, X-Payment-Webhook-Secret';
-
-function getCorsHeaders(request, env) {
-  const headers = { Vary: 'Origin' };
-  if (!request) return headers;
-  const origin = request.headers.get('Origin') || '';
-  if (!origin) return headers;
-
-  const allowed = new Set();
-  try {
-    allowed.add(new URL(request.url).origin);
-  } catch {}
-
-  const extra = env && typeof env.ALLOWED_ORIGINS === 'string' ? env.ALLOWED_ORIGINS : '';
-  if (extra) {
-    const parts = extra.split(',');
-    for (let i = 0; i < parts.length; i++) {
-      const o = parts[i].trim();
-      if (o && o !== '*') allowed.add(o);
-    }
-  }
-
-  if (allowed.has(origin)) {
-    headers['Access-Control-Allow-Origin'] = origin;
-    headers['Access-Control-Allow-Methods'] = ALLOW_METHODS;
-    headers['Access-Control-Allow-Headers'] = ALLOW_HEADERS;
-  }
-  return headers;
-}
-
-function isDisallowedOrigin(request, env) {
-  const origin = request ? (request.headers.get('Origin') || '') : '';
-  if (!origin) return false;
-  return !getCorsHeaders(request, env)['Access-Control-Allow-Origin'];
-}
-
-function jsonResponse(payload, status = 200, request = null, env = null) {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      ...getCorsHeaders(request, env)
-    }
-  });
-}
 
 function escHtml(str) {
   return String(str || '')
@@ -83,74 +53,15 @@ function sanitize(val, maxLen) {
     .slice(0, maxLen);
 }
 
-function isValidEmail(email) {
-  if (typeof email !== 'string') return false;
-  if (email.length < 5 || email.length > 160) return false;
-  if (/[\s\r\n]/.test(email)) return false;
-  const at = email.indexOf('@');
-  if (at <= 0 || at !== email.lastIndexOf('@')) return false;
-  const local = email.slice(0, at);
-  const domain = email.slice(at + 1);
-  if (local.length > 64 || domain.length < 4 || domain.length > 253) return false;
-  if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
-  if (domain.startsWith('.') || domain.endsWith('.') || domain.includes('..')) return false;
-  const lastDot = domain.lastIndexOf('.');
-  if (lastDot <= 0) return false;
-  const tld = domain.slice(lastDot + 1);
-  return tld.length >= 2 && /^[a-zA-Z]+$/.test(tld);
-}
-
-async function timingSafeEqualStr(a, b) {
-  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false;
-  const enc = new TextEncoder();
-  const ha = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(a)));
-  const hb = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(b)));
-  if (crypto.subtle && typeof crypto.subtle.timingSafeEqual === 'function') {
-    return crypto.subtle.timingSafeEqual(ha, hb);
+async function resolveAdminStatus(request, env) {
+  if (await isAdminSecretMatch(request, env)) {
+    return { isAdmin: true, viaSession: false };
   }
-  let diff = 0;
-  for (let i = 0; i < ha.byteLength; i++) {
-    diff |= ha[i] ^ hb[i];
+  const authCtx = await resolveAuthContext(request, env);
+  if (authCtx.authenticated && hasPermission(authCtx, 'AlEhsan::hundi_verify')) {
+    return { isAdmin: true, viaSession: true };
   }
-  return diff === 0;
-}
-
-function getAdminSecrets(env) {
-  const out = [];
-  if (!env || typeof env !== 'object') return out;
-  const candidates = [env.ADMIN_SECRET, env.RG_ADMIN_KEY];
-  for (let i = 0; i < candidates.length; i++) {
-    const val = typeof candidates[i] === 'string' ? candidates[i].trim() : '';
-    if (val && !out.includes(val)) out.push(val);
-  }
-  return out;
-}
-
-async function isAdminRequest(request, env) {
-  const secrets = getAdminSecrets(env);
-  if (!secrets.length) return false;
-
-  const provided = [];
-  const auth = request.headers.get('Authorization') || '';
-  if (/^bearer\s+/i.test(auth)) {
-    const tok = auth.replace(/^bearer\s+/i, '').trim();
-    if (tok) provided.push(tok);
-  }
-  const xAdmin = (request.headers.get('X-Admin-Secret') || '').trim();
-  if (xAdmin) provided.push(xAdmin);
-  const xRg = (request.headers.get('X-RG-Admin-Key') || '').trim();
-  if (xRg) provided.push(xRg);
-  if (!provided.length) return false;
-
-  let matched = false;
-  for (let i = 0; i < provided.length; i++) {
-    for (let j = 0; j < secrets.length; j++) {
-      if (await timingSafeEqualStr(provided[i], secrets[j])) {
-        matched = true;
-      }
-    }
-  }
-  return matched;
+  return { isAdmin: false, viaSession: false };
 }
 
 function getHmacSecret(env) {
@@ -193,60 +104,6 @@ async function verifyReceiptToken(env, receiptId, token) {
 
 function getReceiptsKv(env) {
   return (env && (env.RECEIPTS_KV || env.AE_KV)) || null;
-}
-
-async function readJsonBody(request, maxBytes = MAX_BODY_BYTES) {
-  const cl = request.headers.get('Content-Length');
-  if (cl !== null) {
-    const n = Number(cl);
-    if (Number.isFinite(n) && n > maxBytes) {
-      return { ok: false, status: 413, error: 'payload_too_large' };
-    }
-  }
-
-  let raw = '';
-  if (request.body && typeof request.body.getReader === 'function') {
-    const reader = request.body.getReader();
-    const decoder = new TextDecoder();
-    let total = 0;
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        total += value.byteLength;
-        if (total > maxBytes) {
-          try { await reader.cancel(); } catch {}
-          return { ok: false, status: 413, error: 'payload_too_large' };
-        }
-        raw += decoder.decode(value, { stream: true });
-      }
-      raw += decoder.decode();
-    } catch {
-      return { ok: false, status: 400, error: 'invalid_body' };
-    }
-  } else {
-    try {
-      raw = await request.text();
-    } catch {
-      return { ok: false, status: 400, error: 'invalid_body' };
-    }
-    if (new TextEncoder().encode(raw).byteLength > maxBytes) {
-      return { ok: false, status: 413, error: 'payload_too_large' };
-    }
-  }
-
-  if (!raw.trim()) {
-    return { ok: false, status: 400, error: 'invalid_json' };
-  }
-  try {
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return { ok: false, status: 400, error: 'invalid_json' };
-    }
-    return { ok: true, data: parsed };
-  } catch {
-    return { ok: false, status: 400, error: 'invalid_json' };
-  }
 }
 
 function generateReceiptId(nowDate) {
@@ -473,7 +330,7 @@ export async function onRequestOptions(context) {
     headers: {
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
-      ...getCorsHeaders(req, env)
+      ...getCorsHeaders(req, env, ALLOW_METHODS)
     }
   });
 }
@@ -486,64 +343,86 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, error: 'origin_not_allowed' }, 403, req, env);
   }
 
-  const parsedBody = await readJsonBody(req);
+  const parsedBody = await readJsonBody(req, MAX_BODY_BYTES);
   if (!parsedBody.ok) {
-    return jsonResponse({ ok: false, error: parsedBody.error }, parsedBody.status, req, env);
+    return jsonResponse({ ok: false, error: parsedBody.error }, parsedBody.status, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
   const body = parsedBody.data;
 
-  // Authenticated resend email action: strictly look up canonical receipt in KV, never trust body.receipt
+  // Authenticated resend email action: strictly look up canonical receipt in D1 or KV, never trust body.receipt
   if (body.action === 'resend_email') {
     const receiptId = sanitize(body.receiptId || '', 64);
     const providedToken = sanitize(body.receiptToken || body.token || req.headers.get('X-Receipt-Token') || '', 128);
-    const isAdmin = await isAdminRequest(req, env);
+    const adminCheck = await resolveAdminStatus(req, env);
+    const isAdmin = adminCheck.isAdmin;
+
+    if (isAdmin && adminCheck.viaSession) {
+      const csrf = verifyCsrf(req, env);
+      if (!csrf.ok) {
+        return jsonResponse({ ok: false, error: csrf.error || 'csrf_invalid' }, csrf.status || 403, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+      }
+    }
 
     if (!isAdmin) {
       const validFormat = VALID_RECEIPT_ID_RE.test(receiptId);
       const tokenOk = validFormat && providedToken ? await verifyReceiptToken(env, receiptId, providedToken) : false;
       if (!tokenOk) {
-        return jsonResponse({ ok: false, error: 'unauthorized' }, 401, req, env);
+        return jsonResponse({ ok: false, error: 'unauthorized' }, 401, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
       }
     } else if (!VALID_RECEIPT_ID_RE.test(receiptId)) {
-      return jsonResponse({ ok: false, error: 'invalid_receipt_id' }, 400, req, env);
+      return jsonResponse({ ok: false, error: 'invalid_receipt_id' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
     }
 
+    const db = getDb(env);
     const kv = getReceiptsKv(env);
-    if (!kv) {
-      return jsonResponse({ ok: false, error: 'receipt_not_found' }, 404, req, env);
-    }
-    let storedReceipt;
-    try {
-      storedReceipt = await kv.get('rcpt:' + receiptId, 'json');
-    } catch {
-      return jsonResponse({ ok: false, error: 'storage_error' }, 500, req, env);
-    }
-    if (!storedReceipt || typeof storedReceipt !== 'object' || Array.isArray(storedReceipt) || storedReceipt.receiptId !== receiptId) {
-      return jsonResponse({ ok: false, error: 'receipt_not_found' }, 404, req, env);
+    if (!db && !kv) {
+      return jsonResponse({ ok: false, error: 'receipt_not_found' }, 404, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
     }
 
-    // Do not allow non-admin donors to spam arbitrary addresses with unverified submissions
+    let storedReceipt = null;
+    if (db) {
+      try {
+        const row = await db.prepare('SELECT payload_json FROM receipts_store WHERE id = ?').bind(receiptId).first();
+        if (row && row.payload_json) {
+          storedReceipt = JSON.parse(row.payload_json);
+        }
+      } catch {
+        return jsonResponse({ ok: false, error: 'storage_error' }, 500, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+      }
+    }
+    if (!storedReceipt && kv) {
+      try {
+        storedReceipt = await kv.get('rcpt:' + receiptId, 'json');
+      } catch {
+        return jsonResponse({ ok: false, error: 'storage_error' }, 500, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+      }
+    }
+
+    if (!storedReceipt || typeof storedReceipt !== 'object' || Array.isArray(storedReceipt) || storedReceipt.receiptId !== receiptId) {
+      return jsonResponse({ ok: false, error: 'receipt_not_found' }, 404, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    }
+
     if (!isAdmin && storedReceipt.verified !== true) {
-      return jsonResponse({ ok: true, receiptId, emailStatus: 'pending_verification' }, 200, req, env);
+      return jsonResponse({ ok: true, receiptId, emailStatus: 'pending_verification' }, 200, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
     }
     const emailStatus = await sendReceiptEmail(env, storedReceipt);
-    return jsonResponse({ ok: true, receiptId, emailStatus }, 200, req, env);
+    return jsonResponse({ ok: true, receiptId, emailStatus }, 200, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
 
   const rawNum = Number(body.amount);
   if (body.amount === null || body.amount === undefined || body.amount === '' || typeof body.amount === 'boolean' || !Number.isFinite(rawNum)) {
-    return jsonResponse({ ok: false, error: 'invalid_amount' }, 400, req, env);
+    return jsonResponse({ ok: false, error: 'invalid_amount' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
   const amount = Math.round(rawNum * 100) / 100;
   if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_AMOUNT) {
-    return jsonResponse({ ok: false, error: 'invalid_amount' }, 400, req, env);
+    return jsonResponse({ ok: false, error: 'invalid_amount' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
 
   const rawCurrency = body.currency !== undefined && body.currency !== null && String(body.currency).trim() !== ''
     ? String(body.currency).trim().toUpperCase()
     : 'INR';
   if (!(rawCurrency in VALID_CURRENCIES)) {
-    return jsonResponse({ ok: false, error: 'unsupported_currency', allowed: Object.keys(VALID_CURRENCIES) }, 400, req, env);
+    return jsonResponse({ ok: false, error: 'unsupported_currency', allowed: Object.keys(VALID_CURRENCIES) }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
   const currency = rawCurrency;
   const fundCategory = VALID_FUNDS.has(body.fundCategory) ? body.fundCategory : 'sadaqa';
@@ -553,12 +432,12 @@ export async function onRequestPost(context) {
   const donorEmail = sanitize(body.donorEmail || '', 160).toLowerCase();
 
   if (donorEmail && !isValidEmail(donorEmail)) {
-    return jsonResponse({ ok: false, error: 'invalid_email' }, 400, req, env);
+    return jsonResponse({ ok: false, error: 'invalid_email' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
 
   const breakdownResult = parseFundBreakdown(body.fundBreakdown, amount, fundCategory);
   if (!breakdownResult.ok) {
-    return jsonResponse({ ok: false, error: breakdownResult.error }, 400, req, env);
+    return jsonResponse({ ok: false, error: breakdownResult.error }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
   const fundBreakdown = Object.assign({}, breakdownResult.map);
   const occasionBreakdown = Object.assign({}, normalizeOccasionMap(body.occasionBreakdown));
@@ -607,8 +486,32 @@ export async function onRequestPost(context) {
 
   const accessToken = await signReceiptToken(env, receiptId);
 
+  const db = getDb(env);
   const kv = getReceiptsKv(env);
-  let persisted = false;
+  let d1Persisted = false;
+  let kvPersisted = false;
+
+  if (db) {
+    try {
+      await db.prepare(
+        `INSERT OR REPLACE INTO receipts_store (id, donor_email, currency, amount, fund_category, verified, payload_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        receiptId,
+        donorEmail,
+        currency,
+        amount,
+        fundCategory,
+        receipt.verified ? 1 : 0,
+        JSON.stringify(receipt),
+        toSqliteUtc(nowDate.getTime())
+      ).run();
+      d1Persisted = true;
+    } catch {
+      d1Persisted = false;
+    }
+  }
+
   if (kv) {
     try {
       await kv.put('rcpt:' + receiptId, JSON.stringify(receipt));
@@ -627,18 +530,21 @@ export async function onRequestPost(context) {
         const nextEm = [receiptId, ...emIds.filter((x) => x !== receiptId)].slice(0, 150);
         await kv.put(emailKey, JSON.stringify(nextEm));
       }
-      persisted = true;
+      kvPersisted = true;
     } catch {
-      persisted = false;
+      kvPersisted = false;
     }
   }
+
+  const persisted = d1Persisted || kvPersisted;
+  const storage = d1Persisted ? 'd1' : (kvPersisted ? 'kv' : 'client_local');
 
   return jsonResponse({
     ok: true,
     persisted,
-    storage: kv && persisted ? 'kv' : 'client_local',
+    storage,
     emailStatus,
     accessToken,
     receipt
-  }, 201, req, env);
+  }, 201, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
 }

@@ -1,164 +1,27 @@
+import { hasPermission } from '../_lib/acl.js';
+import {
+  getCorsHeaders,
+  isDisallowedOrigin,
+  jsonResponse,
+  readJsonBody,
+  verifyCsrf,
+  getClientIpHash
+} from '../_lib/http.js';
+import {
+  getDb,
+  isAdminSecretMatch,
+  resolveAuthContext,
+  writeAuditLog,
+  toSqliteUtc
+} from '../_lib/auth.js';
+
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const SEVEN_DAYS_SEC = 7 * 24 * 60 * 60;
 const VALID_CATEGORIES = new Set(['majlis', 'khankah', 'madrasa', 'safar']);
 const VALID_FUNDS = new Set(['sadaqa', 'ahdiya', 'atiya', 'zakaat', 'khankah', 'madrasa']);
 const VALID_CURRENCIES = new Set(['AUD', 'USD', 'GBP', 'INR', 'EUR', 'CAD', 'PKR', 'AED', 'SAR']);
 const MAX_BODY_BYTES = 32 * 1024;
-const ALLOW_METHODS = 'GET, POST, OPTIONS';
-const ALLOW_HEADERS = 'Content-Type, Authorization, X-Admin-Secret, X-RG-Admin-Key';
-
-function getCorsHeaders(request, env) {
-  const headers = { Vary: 'Origin' };
-  if (!request) return headers;
-  const origin = request.headers.get('Origin') || '';
-  if (!origin) return headers;
-
-  const allowed = new Set();
-  try {
-    allowed.add(new URL(request.url).origin);
-  } catch {}
-
-  const extra = env && typeof env.ALLOWED_ORIGINS === 'string' ? env.ALLOWED_ORIGINS : '';
-  if (extra) {
-    const parts = extra.split(',');
-    for (let i = 0; i < parts.length; i++) {
-      const o = parts[i].trim();
-      if (o && o !== '*') allowed.add(o);
-    }
-  }
-
-  if (allowed.has(origin)) {
-    headers['Access-Control-Allow-Origin'] = origin;
-    headers['Access-Control-Allow-Methods'] = ALLOW_METHODS;
-    headers['Access-Control-Allow-Headers'] = ALLOW_HEADERS;
-  }
-  return headers;
-}
-
-function isDisallowedOrigin(request, env) {
-  const origin = request ? (request.headers.get('Origin') || '') : '';
-  if (!origin) return false;
-  return !getCorsHeaders(request, env)['Access-Control-Allow-Origin'];
-}
-
-function jsonResponse(payload, status = 200, request = null, env = null) {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      ...getCorsHeaders(request, env)
-    }
-  });
-}
-
-async function timingSafeEqualStr(a, b) {
-  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false;
-  const enc = new TextEncoder();
-  const ha = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(a)));
-  const hb = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(b)));
-  if (crypto.subtle && typeof crypto.subtle.timingSafeEqual === 'function') {
-    return crypto.subtle.timingSafeEqual(ha, hb);
-  }
-  let diff = 0;
-  for (let i = 0; i < ha.byteLength; i++) {
-    diff |= ha[i] ^ hb[i];
-  }
-  return diff === 0;
-}
-
-function getAdminSecrets(env) {
-  const out = [];
-  if (!env || typeof env !== 'object') return out;
-  const candidates = [env.ADMIN_SECRET, env.RG_ADMIN_KEY];
-  for (let i = 0; i < candidates.length; i++) {
-    const val = typeof candidates[i] === 'string' ? candidates[i].trim() : '';
-    if (val && !out.includes(val)) out.push(val);
-  }
-  return out;
-}
-
-async function isAdminRequest(request, env) {
-  const secrets = getAdminSecrets(env);
-  if (!secrets.length) return false;
-
-  const provided = [];
-  const auth = request.headers.get('Authorization') || '';
-  if (/^bearer\s+/i.test(auth)) {
-    const tok = auth.replace(/^bearer\s+/i, '').trim();
-    if (tok) provided.push(tok);
-  }
-  const xAdmin = (request.headers.get('X-Admin-Secret') || '').trim();
-  if (xAdmin) provided.push(xAdmin);
-  const xRg = (request.headers.get('X-RG-Admin-Key') || '').trim();
-  if (xRg) provided.push(xRg);
-  if (!provided.length) return false;
-
-  let matched = false;
-  for (let i = 0; i < provided.length; i++) {
-    for (let j = 0; j < secrets.length; j++) {
-      if (await timingSafeEqualStr(provided[i], secrets[j])) {
-        matched = true;
-      }
-    }
-  }
-  return matched;
-}
-
-async function readJsonBody(request, maxBytes = MAX_BODY_BYTES) {
-  const cl = request.headers.get('Content-Length');
-  if (cl !== null) {
-    const n = Number(cl);
-    if (Number.isFinite(n) && n > maxBytes) {
-      return { ok: false, status: 413, error: 'payload_too_large' };
-    }
-  }
-
-  let raw = '';
-  if (request.body && typeof request.body.getReader === 'function') {
-    const reader = request.body.getReader();
-    const decoder = new TextDecoder();
-    let total = 0;
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        total += value.byteLength;
-        if (total > maxBytes) {
-          try { await reader.cancel(); } catch {}
-          return { ok: false, status: 413, error: 'payload_too_large' };
-        }
-        raw += decoder.decode(value, { stream: true });
-      }
-      raw += decoder.decode();
-    } catch {
-      return { ok: false, status: 400, error: 'invalid_body' };
-    }
-  } else {
-    try {
-      raw = await request.text();
-    } catch {
-      return { ok: false, status: 400, error: 'invalid_body' };
-    }
-    if (new TextEncoder().encode(raw).byteLength > maxBytes) {
-      return { ok: false, status: 413, error: 'payload_too_large' };
-    }
-  }
-
-  if (!raw.trim()) {
-    return { ok: false, status: 400, error: 'invalid_json' };
-  }
-  try {
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return { ok: false, status: 400, error: 'invalid_json' };
-    }
-    return { ok: true, data: parsed };
-  } catch {
-    return { ok: false, status: 400, error: 'invalid_json' };
-  }
-}
+const ALLOW_METHODS = 'GET, POST, DELETE, OPTIONS';
 
 function getSeedAnnouncements(nowMs) {
   const mk = (id, daysAgo, extra) => {
@@ -237,7 +100,7 @@ function isActiveAnnouncement(item, nowMs) {
   return effectiveExp > nowMs && (nowMs - pub) < SEVEN_DAYS_MS;
 }
 
-function sanitizeText(val, maxLen, allowNewlines = false) {
+function sanitizeField(val, maxLen, allowNewlines = false) {
   if (val === undefined || val === null) return '';
   if (typeof val !== 'string') return null;
   const ctrlRe = allowNewlines ? /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g : /[\u0000-\u001F\u007F]/g;
@@ -256,6 +119,79 @@ function generateId() {
   return 'rg-ann-' + hex;
 }
 
+async function authorizeMutation(request, env, requiredPermission) {
+  // Legacy ADMIN_SECRET / RG_ADMIN_KEY header compatibility
+  if (await isAdminSecretMatch(request, env)) {
+    return {
+      ok: true,
+      viaSecret: true,
+      actorUserId: null,
+      actorEmail: 'system@al-ehsan.local'
+    };
+  }
+
+  // RBAC session authentication + CSRF + permission check
+  const authCtx = await resolveAuthContext(request, env);
+  if (!authCtx.authenticated) {
+    if (authCtx.suspended) {
+      return {
+        ok: false,
+        response: jsonResponse(
+          { ok: false, error: 'account_suspended', suspendedReason: authCtx.suspendedReason || '' },
+          403,
+          request,
+          env,
+          getCorsHeaders(request, env, ALLOW_METHODS)
+        )
+      };
+    }
+    return {
+      ok: false,
+      response: jsonResponse(
+        { ok: false, error: 'unauthorized' },
+        401,
+        request,
+        env,
+        getCorsHeaders(request, env, ALLOW_METHODS)
+      )
+    };
+  }
+
+  const csrf = verifyCsrf(request, env);
+  if (!csrf.ok) {
+    return {
+      ok: false,
+      response: jsonResponse(
+        { ok: false, error: csrf.error || 'csrf_invalid' },
+        csrf.status || 403,
+        request,
+        env,
+        getCorsHeaders(request, env, ALLOW_METHODS)
+      )
+    };
+  }
+
+  if (!hasPermission(authCtx, requiredPermission)) {
+    return {
+      ok: false,
+      response: jsonResponse(
+        { ok: false, error: 'forbidden', requiredPermission },
+        403,
+        request,
+        env,
+        getCorsHeaders(request, env, ALLOW_METHODS)
+      )
+    };
+  }
+
+  return {
+    ok: true,
+    viaSecret: false,
+    actorUserId: authCtx.user ? authCtx.user.id : null,
+    actorEmail: authCtx.user ? authCtx.user.email : ''
+  };
+}
+
 export async function onRequestOptions(context) {
   const req = context && context.request;
   const env = context && context.env;
@@ -267,7 +203,7 @@ export async function onRequestOptions(context) {
     headers: {
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
-      ...getCorsHeaders(req, env)
+      ...getCorsHeaders(req, env, ALLOW_METHODS)
     }
   });
 }
@@ -280,8 +216,33 @@ export async function onRequestGet(context) {
   }
 
   const nowMs = Date.now();
+  const db = getDb(env);
   const kv = env && env.AE_KV;
+  const d1Items = [];
   const kvItems = [];
+  let d1Available = false;
+
+  if (db) {
+    try {
+      const res = await db
+        .prepare('SELECT id, payload_json, published_at, expires_at FROM announcements_store ORDER BY pinned DESC, published_at DESC LIMIT 80')
+        .all();
+      d1Available = true;
+      const rows = res && Array.isArray(res.results) ? res.results : [];
+      for (let i = 0; i < rows.length; i++) {
+        try {
+          const parsed = JSON.parse(rows[i].payload_json);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            d1Items.push({ ...parsed, id: parsed.id || rows[i].id, source: parsed.source || 'd1' });
+          }
+        } catch {
+          // Skip malformed stored entry
+        }
+      }
+    } catch {
+      d1Available = false;
+    }
+  }
 
   if (kv) {
     try {
@@ -298,7 +259,7 @@ export async function onRequestGet(context) {
         }
       }
     } catch {
-      // Fall back smoothly to seed list if KV read fails
+      // Fall back smoothly if KV read fails
     }
   }
 
@@ -309,6 +270,9 @@ export async function onRequestGet(context) {
   }
   for (let i = 0; i < kvItems.length; i++) {
     if (kvItems[i].id) mergedMap.set(kvItems[i].id, kvItems[i]);
+  }
+  for (let i = 0; i < d1Items.length; i++) {
+    if (d1Items[i].id) mergedMap.set(d1Items[i].id, d1Items[i]);
   }
 
   const allItems = Array.from(mergedMap.values());
@@ -337,14 +301,16 @@ export async function onRequestGet(context) {
     return b.publishedAt - a.publishedAt;
   });
 
+  const storage = d1Available ? 'd1' : (kv ? 'kv' : 'seed_only');
+
   return jsonResponse({
     ok: true,
     ttlDays: 7,
-    storage: kv ? 'kv' : 'seed_only',
+    storage,
     now: nowMs,
     expiredFilteredCount,
     items: active
-  }, 200, req, env);
+  }, 200, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
 }
 
 export async function onRequestPost(context) {
@@ -354,80 +320,78 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, error: 'origin_not_allowed' }, 403, req, env);
   }
 
-  // Always fail closed if ADMIN_SECRET / RG_ADMIN_KEY is unset, empty, or mismatched
-  if (!(await isAdminRequest(req, env))) {
-    return jsonResponse({ ok: false, error: 'unauthorized' }, 401, req, env);
-  }
+  const authz = await authorizeMutation(req, env, 'AlEhsan::announcements_create');
+  if (!authz.ok) return authz.response;
 
-  const parsedBody = await readJsonBody(req);
+  const parsedBody = await readJsonBody(req, MAX_BODY_BYTES);
   if (!parsedBody.ok) {
-    return jsonResponse({ ok: false, error: parsedBody.error }, parsedBody.status, req, env);
+    return jsonResponse({ ok: false, error: parsedBody.error }, parsedBody.status, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
   const body = parsedBody.data;
 
   const titleEnRaw = body.titleEn !== undefined && body.titleEn !== null && body.titleEn !== '' ? body.titleEn : body.titleUr;
   const bodyEnRaw = body.bodyEn !== undefined && body.bodyEn !== null && body.bodyEn !== '' ? body.bodyEn : body.bodyUr;
-  const titleEn = sanitizeText(titleEnRaw, 180);
-  const titleUr = sanitizeText(body.titleUr, 220);
-  const bodyEn = sanitizeText(bodyEnRaw, 2400, true);
-  const bodyUr = sanitizeText(body.bodyUr, 2800, true);
-  const arabicOpening = sanitizeText(body.arabicOpening, 240);
-  const senderEn = sanitizeText(body.senderEn, 90);
-  const senderUr = sanitizeText(body.senderUr, 110);
-  const sourceLabelEn = sanitizeText(body.sourceLabelEn, 90);
-  const sourceLabelUr = sanitizeText(body.sourceLabelUr, 110);
+  const titleEn = sanitizeField(titleEnRaw, 180);
+  const titleUr = sanitizeField(body.titleUr, 220);
+  const bodyEn = sanitizeField(bodyEnRaw, 2400, true);
+  const bodyUr = sanitizeField(body.bodyUr, 2800, true);
+  const arabicOpening = sanitizeField(body.arabicOpening, 240);
+  const senderEn = sanitizeField(body.senderEn, 90);
+  const senderUr = sanitizeField(body.senderUr, 110);
+  const sourceLabelEn = sanitizeField(body.sourceLabelEn, 90);
+  const sourceLabelUr = sanitizeField(body.sourceLabelUr, 110);
 
   if (
     titleEn === null || titleUr === null || bodyEn === null || bodyUr === null ||
     arabicOpening === null || senderEn === null || senderUr === null ||
     sourceLabelEn === null || sourceLabelUr === null
   ) {
-    return jsonResponse({ ok: false, error: 'invalid_field_or_length' }, 400, req, env);
+    return jsonResponse({ ok: false, error: 'invalid_field_or_length' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
 
   if (!titleEn || !bodyEn) {
-    return jsonResponse({ ok: false, error: 'missing_title_or_body' }, 400, req, env);
+    return jsonResponse({ ok: false, error: 'missing_title_or_body' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
 
   if (body.category !== undefined && body.category !== null && body.category !== '' && !VALID_CATEGORIES.has(body.category)) {
-    return jsonResponse({ ok: false, error: 'invalid_category' }, 400, req, env);
+    return jsonResponse({ ok: false, error: 'invalid_category' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
   const category = VALID_CATEGORIES.has(body.category) ? body.category : 'majlis';
 
   if (body.pinned !== undefined && typeof body.pinned !== 'boolean') {
-    return jsonResponse({ ok: false, error: 'invalid_pinned' }, 400, req, env);
+    return jsonResponse({ ok: false, error: 'invalid_pinned' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
   if (body.paymentEnabled !== undefined && typeof body.paymentEnabled !== 'boolean') {
-    return jsonResponse({ ok: false, error: 'invalid_payment_enabled' }, 400, req, env);
+    return jsonResponse({ ok: false, error: 'invalid_payment_enabled' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
   const paymentEnabled = Boolean(body.paymentEnabled);
 
   if (body.paymentFund !== undefined && body.paymentFund !== null && body.paymentFund !== '' && !VALID_FUNDS.has(body.paymentFund)) {
-    return jsonResponse({ ok: false, error: 'invalid_payment_fund' }, 400, req, env);
+    return jsonResponse({ ok: false, error: 'invalid_payment_fund' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
   const paymentFund = VALID_FUNDS.has(body.paymentFund)
     ? body.paymentFund
     : (category === 'madrasa' ? 'madrasa' : 'khankah');
 
   if (body.defaultCurrency !== undefined && body.defaultCurrency !== null && body.defaultCurrency !== '' && !VALID_CURRENCIES.has(body.defaultCurrency)) {
-    return jsonResponse({ ok: false, error: 'unsupported_currency' }, 400, req, env);
+    return jsonResponse({ ok: false, error: 'unsupported_currency' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
   const defaultCurrency = VALID_CURRENCIES.has(body.defaultCurrency) ? body.defaultCurrency : 'INR';
 
   let suggestedAmounts = [100, 500, 1000, 2500];
   if (body.suggestedAmounts !== undefined && body.suggestedAmounts !== null) {
     if (!Array.isArray(body.suggestedAmounts) || body.suggestedAmounts.length > 6) {
-      return jsonResponse({ ok: false, error: 'invalid_suggested_amounts' }, 400, req, env);
+      return jsonResponse({ ok: false, error: 'invalid_suggested_amounts' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
     }
     const clean = [];
     for (let i = 0; i < body.suggestedAmounts.length; i++) {
       const rawAmt = body.suggestedAmounts[i];
       if (typeof rawAmt === 'boolean' || rawAmt === null || rawAmt === '') {
-        return jsonResponse({ ok: false, error: 'invalid_suggested_amounts' }, 400, req, env);
+        return jsonResponse({ ok: false, error: 'invalid_suggested_amounts' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
       }
       const n = Number(rawAmt);
       if (!Number.isFinite(n) || n <= 0 || n > 1000000) {
-        return jsonResponse({ ok: false, error: 'invalid_suggested_amounts' }, 400, req, env);
+        return jsonResponse({ ok: false, error: 'invalid_suggested_amounts' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
       }
       clean.push(Math.round(n * 100) / 100);
     }
@@ -435,6 +399,8 @@ export async function onRequestPost(context) {
   }
 
   const nowMs = Date.now();
+  const db = getDb(env);
+  const kv = env && env.AE_KV;
   const item = {
     id: generateId(),
     category,
@@ -454,11 +420,32 @@ export async function onRequestPost(context) {
     suggestedAmounts: paymentEnabled ? suggestedAmounts : [],
     publishedAt: nowMs,
     expiresAt: nowMs + SEVEN_DAYS_MS,
-    source: 'kv'
+    source: db ? 'd1' : 'kv'
   };
 
-  const kv = env && env.AE_KV;
-  let persisted = false;
+  let d1Persisted = false;
+  let kvPersisted = false;
+
+  if (db) {
+    try {
+      await db.prepare(
+        `INSERT INTO announcements_store (id, category, pinned, payload_json, published_at, expires_at, created_by, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        item.id,
+        item.category,
+        item.pinned ? 1 : 0,
+        JSON.stringify(item),
+        item.publishedAt,
+        item.expiresAt,
+        authz.actorUserId || 'admin_secret',
+        toSqliteUtc(nowMs)
+      ).run();
+      d1Persisted = true;
+    } catch {
+      d1Persisted = false;
+    }
+  }
 
   if (kv) {
     try {
@@ -467,17 +454,120 @@ export async function onRequestPost(context) {
       const existingIds = Array.isArray(idxRaw) ? idxRaw.filter((id) => typeof id === 'string') : [];
       const nextIds = [item.id, ...existingIds.filter((id) => id !== item.id)].slice(0, 100);
       await kv.put('ann:index', JSON.stringify(nextIds));
-      persisted = true;
+      kvPersisted = true;
     } catch {
-      persisted = false;
+      kvPersisted = false;
+    }
+  }
+
+  if (db) {
+    try {
+      await writeAuditLog(db, {
+        actorUserId: authz.actorUserId,
+        actorEmail: authz.actorEmail,
+        action: 'announcement.create',
+        targetType: 'announcement',
+        targetId: item.id,
+        details: {
+          category: item.category,
+          pinned: item.pinned,
+          titleEn: item.titleEn,
+          viaSecret: authz.viaSecret
+        },
+        ipHash: await getClientIpHash(req, env)
+      });
+    } catch {
+      // Non-fatal audit write failure
+    }
+  }
+
+  const persisted = d1Persisted || kvPersisted;
+  const storage = d1Persisted ? 'd1' : (kvPersisted ? 'kv' : 'ephemeral');
+
+  return jsonResponse({
+    ok: true,
+    persisted,
+    storage,
+    ttlDays: 7,
+    item
+  }, 201, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+}
+
+export async function onRequestDelete(context) {
+  const req = context.request;
+  const env = context.env;
+  if (isDisallowedOrigin(req, env)) {
+    return jsonResponse({ ok: false, error: 'origin_not_allowed' }, 403, req, env);
+  }
+
+  const authz = await authorizeMutation(req, env, 'AlEhsan::announcements_delete');
+  if (!authz.ok) return authz.response;
+
+  const url = new URL(req.url);
+  let id = (url.searchParams.get('id') || '').trim();
+  if (!id) {
+    const parsed = await readJsonBody(req, 4096);
+    if (parsed.ok) {
+      id = typeof parsed.data.id === 'string' ? parsed.data.id.trim() : '';
+    }
+  }
+
+  if (!id || id.length > 120 || /[\u0000-\u001F\u007F]/.test(id)) {
+    return jsonResponse({ ok: false, error: 'missing_announcement_id' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+  }
+
+  const db = getDb(env);
+  const kv = env && env.AE_KV;
+  let deletedD1 = false;
+  let deletedKv = false;
+
+  if (db) {
+    try {
+      const res = await db.prepare('DELETE FROM announcements_store WHERE id = ?').bind(id).run();
+      deletedD1 = Boolean(res && res.meta && Number(res.meta.changes) > 0);
+    } catch {
+      deletedD1 = false;
+    }
+  }
+
+  if (kv) {
+    try {
+      const existing = await kv.get('ann:' + id);
+      if (existing !== null) deletedKv = true;
+      await kv.delete('ann:' + id);
+      const idxRaw = await kv.get('ann:index', 'json');
+      if (Array.isArray(idxRaw)) {
+        const nextIds = idxRaw.filter((x) => typeof x === 'string' && x !== id);
+        await kv.put('ann:index', JSON.stringify(nextIds));
+      }
+    } catch {
+      // Best-effort KV cleanup
+    }
+  }
+
+  if (db) {
+    try {
+      await writeAuditLog(db, {
+        actorUserId: authz.actorUserId,
+        actorEmail: authz.actorEmail,
+        action: 'announcement.delete',
+        targetType: 'announcement',
+        targetId: id,
+        details: {
+          deletedD1,
+          deletedKv,
+          viaSecret: authz.viaSecret
+        },
+        ipHash: await getClientIpHash(req, env)
+      });
+    } catch {
+      // Non-fatal audit write failure
     }
   }
 
   return jsonResponse({
     ok: true,
-    persisted,
-    storage: kv && persisted ? 'kv' : 'ephemeral',
-    ttlDays: 7,
-    item
-  }, 201, req, env);
+    deletedId: id,
+    deleted: deletedD1 || deletedKv
+  }, 200, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
 }

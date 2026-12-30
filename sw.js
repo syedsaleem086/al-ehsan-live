@@ -1,5 +1,5 @@
 /**
- * Al-Ehsan Service Worker (v4.3.4)
+ * Al-Ehsan Service Worker (v4.4.1)
  * Hardened offline-first PWA architecture for Al-Ehsan Islamic Sanctuary + Noorani Qaida.
  * - Strict atomic CORE_ASSETS install (aborts on Lie-Fi instead of activating a broken cache).
  * - Preserves user-downloaded OFFLINE_PACKS_CACHE across SW upgrades.
@@ -12,8 +12,8 @@
 
 'use strict';
 
-const SW_VERSION = '4.3.4';
-const CORE_CACHE = 'al-ehsan-core-v11-20261230175953';
+const SW_VERSION = '4.4.1';
+const CORE_CACHE = 'al-ehsan-core-v13-20261230190734';
 const FONTS_CACHE = 'al-ehsan-fonts-v4';
 const DATA_CACHE = 'al-ehsan-data-v5';
 const AUDIO_CACHE = 'al-ehsan-audio-v3';
@@ -65,6 +65,11 @@ const CORE_ASSETS = [
   './data/announcements_seed.js',
   './js/al_ehsan_help.js',
   './js/al_ehsan_help.css',
+  './js/al_ehsan_auth.css',
+  './js/al_ehsan_selfie.js',
+  './js/al_ehsan_govid.js',
+  './js/al_ehsan_auth.js',
+  './js/al_ehsan_admin.js',
   './js/al_ehsan_reporter.js',
   './data/search_worker.js',
   './data/quran_meta.js',
@@ -118,6 +123,8 @@ const OPTIONAL_CORE_ASSETS = [
   './icons/apple-touch-icon-152.png',
   './icons/jamia_logo_emblem_dark.png',
   './icons/jamia_logo_emblem_white.png',
+  './icons/jamia_logo_full_dark.png',
+  './icons/jamia_logo_full_white.png',
   './icons/help_hero_sanctuary.webp',
   './icons/help_reading_modes.webp',
   './icons/help_wazifa_worship.webp',
@@ -130,7 +137,12 @@ const OPTIONAL_CORE_ASSETS = [
   './art/mamulat_card/ur_wazaif.webp',
   './art/mamulat_card/ur_shajra.webp',
   './art/muraqaba_sanctuary_bg.webp',
-  './art/muraqaba_dashboard_banner.webp'
+  './art/muraqaba_dashboard_banner.webp',
+  './vendor/face-api/face-api.js',
+  './vendor/face-api/models/tiny_face_detector_model-weights_manifest.json',
+  './vendor/face-api/models/tiny_face_detector_model.bin',
+  './vendor/face-api/models/face_landmark_68_tiny_model-weights_manifest.json',
+  './vendor/face-api/models/face_landmark_68_tiny_model.bin'
 ];
 
 // Fast .woff2 fonts precached directly into FONTS_CACHE (5.5MB JameelNooriNastaleeq.woff2 caches lazily)

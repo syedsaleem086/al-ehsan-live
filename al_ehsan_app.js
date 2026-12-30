@@ -527,6 +527,7 @@
     help: svgWrap('<circle cx="14" cy="14" r="9.5"/><path d="M11.5 11.2C11.5 9.6 12.7 8.5 14.2 8.5C15.7 8.5 16.8 9.5 16.8 10.9C16.8 12.4 15.4 13 14.2 13.8C13.9 14 13.8 14.5 13.8 15.2"/><circle cx="14" cy="18.5" r="0.8" fill="currentColor"/>'),
     flag: svgWrap('<path d="M7.5 5V23"/><path d="M7.5 6.5H19.5L17.2 11L19.5 15.5H7.5"/>'),
     offline: svgWrap('<path d="M7.5 19H20C21.9 19 23.5 17.5 23.5 15.6C23.5 13.9 22.2 12.5 20.6 12.3C20.1 9.2 17.5 6.8 14.2 6.8C11.1 6.8 8.5 9 7.9 12C6 12.3 4.5 13.9 4.5 15.8C4.5 17.6 5.9 19 7.5 19Z"/><path d="M11.2 15L13.2 17L17.2 12.8"/>'),
+    admin: svgWrap('<path d="M14 4.2L21.5 7.4V13.8C21.5 18.6 18.2 22.1 14 23.6C9.8 22.1 6.5 18.6 6.5 13.8V7.4L14 4.2Z" fill="currentColor" fill-opacity="0.14"/><path d="M10.4 14.2L12.9 16.7L18 11.4" stroke="var(--accent)" stroke-width="1.9"/>'),
     profile: svgWrap('<circle cx="14" cy="10" r="4"/><path d="M6.5 22.5C6.5 18.5 9.8 16 14 16C18.2 16 21.5 18.5 21.5 22.5"/>'),
     info: svgWrap('<circle cx="14" cy="14" r="9.5"/><path d="M14 13V19"/><circle cx="14" cy="9.5" r="0.8" fill="currentColor"/>'),
     lock: svgWrap('<rect x="6.5" y="12.5" width="15" height="10.5" rx="2"/><path d="M9.5 12.5V9.5C9.5 7 11.5 5 14 5C16.5 5 18.5 7 18.5 9.5V12.5"/><circle cx="14" cy="17.5" r="1.2"/>'),
@@ -577,8 +578,8 @@
   var popStateBound = false;
 
   var AE = {
-    VERSION: '1.0.0',
-    BUILD: 1,
+    VERSION: '1.1.0',
+    BUILD: 2,
     STORAGE_KEY: STORAGE_KEY,
     VALID_THEMES: VALID_THEMES,
     THEME_META: THEME_META,
@@ -2224,14 +2225,21 @@
       { route: 'inbox',         icon: 'inbox',         en: 'Inbox & Receipts', ur: 'ان باکس و رسیدیں', active: curRoute === 'inbox', inboxBadge: true }
     ].filter(function (it) { return !it.hide; });
 
-    var utilLinks = [
+    var hasAdmin = Boolean(global.AEAuth && typeof global.AEAuth.hasAdminAccess === 'function' && global.AEAuth.hasAdminAccess());
+    var isSuperAdmin = Boolean(global.AEAuth && typeof global.AEAuth.isSuperAdmin === 'function' && global.AEAuth.isSuperAdmin());
+
+    var utilLinks = [];
+    if (hasAdmin) {
+      utilLinks.push({ route: 'admin', icon: 'admin', en: 'Admin & Roles', ur: 'ایڈمن اور رولز', active: curRoute === 'admin' });
+    }
+    utilLinks.push(
       { route: 'search',          icon: 'search',   en: 'Search',        ur: 'تلاش',           active: curRoute === 'search' },
       { route: 'profile',         icon: 'profile',  en: 'Profile',       ur: 'پروفائل',        active: curRoute === 'profile' },
       { route: 'offline-manager', icon: 'offline',  en: 'Offline Files', ur: 'آف لائن مواد',   active: curRoute === 'offline-manager' },
       { route: 'settings',        icon: 'settings', en: 'Settings',      ur: 'ترتیبات',        active: primaryKey === 'settings' },
       { action: '__help__',       icon: 'help',     en: 'Help',          ur: 'مدد',            helpAttr: true },
       { action: '__flag__',       icon: 'flag',     en: 'Report Issue',  ur: 'غلطی بتائیں' }
-    ];
+    );
 
     var themeBtns = [
       { id: 'golden-glint',  en: 'Gold',  ur: 'سنہری', dotBg: '#b8860b', dotRing: '#8a6206' },
@@ -2274,6 +2282,14 @@
       );
     }
 
+    var railRoleBadge = isSuperAdmin
+      ? '<span class="ae-badge ae-badge-gold' + urCls + '" style="font-size:0.62rem;padding:1px 6px;margin-top:2px;align-self:flex-start;">' + AE.esc(AE.t('Super Admin', 'سپر ایڈمن')) + '</span>'
+      : (hasAdmin
+          ? '<span class="ae-badge ae-badge-emerald' + urCls + '" style="font-size:0.62rem;padding:1px 6px;margin-top:2px;align-self:flex-start;">' + AE.esc(AE.t('Admin', 'ایڈمن')) + '</span>'
+          : (AE.isMashaikhAccess()
+              ? '<span class="ae-badge ae-badge-gold' + urCls + '" style="font-size:0.62rem;padding:1px 6px;margin-top:2px;align-self:flex-start;">' + AE.esc(AE.t('Mashaikh', 'مشائخ')) + '</span>'
+              : ''));
+
     rail.innerHTML =
       '<button type="button" class="ae-rail-brand" data-rail-action="__toggle_rail__" title="' + AE.esc(AE.t('Click logo to hide side panel', 'سائیڈ پینل چھپانے کے لیے کلک کریں')) + '" aria-label="' + AE.esc(AE.t('Hide Side Panel', 'سائیڈ پینل چھپائیں')) + '">' +
         '<span class="ae-rail-brand-emblem"><img src="icons/icon-192.png" alt="" width="34" height="34" aria-hidden="true"></span>' +
@@ -2281,7 +2297,7 @@
           (AE.isUr()
             ? '<span class="ae-ar ae-rail-brand-ar" lang="ar" dir="rtl">الْإِحْسَانُ</span>'
             : '<span class="ae-rail-brand-title">Al-Ehsan</span>') +
-          (AE.isMashaikhAccess() ? '<span class="ae-badge ae-badge-gold" style="font-size:0.62rem;padding:1px 6px;margin-top:2px;align-self:flex-start;">' + AE.esc(AE.t('Mashaikh', 'مشائخ')) + '</span>' : '') +
+          railRoleBadge +
         '</span>' +
         '<span style="margin-inline-start:auto;display:inline-flex;align-items:center;color:var(--text-muted);" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5"/><path d="M7.5 3.5V16.5"/><path d="M13 8L10.8 10L13 12"/></svg></span>' +
       '</button>' +
@@ -2797,6 +2813,9 @@
   };
 
   AE.showLaunchSplash = function (force) {
+    if (document.documentElement && document.documentElement.classList.contains('ae-auth-locked')) {
+      return false;
+    }
     var overlay = document.getElementById('ae-splash-overlay');
     if (!overlay) return false;
     try {
@@ -2908,6 +2927,12 @@
     if (!overlay || !drawer) return;
     drawer.setAttribute('aria-label', AE.t('App Menu', 'ایپ مینو'));
 
+    var authApi = global.AEAuth || null;
+    var authUser = (authApi && typeof authApi.getUser === 'function') ? authApi.getUser() : null;
+    var hasAdmin = Boolean(authApi && typeof authApi.hasAdminAccess === 'function' && authApi.hasAdminAccess());
+    var isSuperAdmin = Boolean(authApi && typeof authApi.isSuperAdmin === 'function' && authApi.isSuperAdmin());
+    var urCls = AE.isUr() ? ' ae-ur' : '';
+
     var rows = [
       { id: 'bayanaat',        icon: 'bayanaat',      en: 'Bayanaat · Peer Talha Qasmi DB', ur: 'بیانات · پیر طلحہ قاسمی دامت برکاتہم' },
       { id: 'announcements',   icon: 'announcements', en: 'Announcements',                  ur: 'اعلانات' },
@@ -2915,14 +2940,19 @@
       { id: 'inbox',           icon: 'inbox',         en: 'Inbox & Receipts',               ur: 'ان باکس اور رسیدیں' },
       { id: 'sulooq-ask',      icon: 'help',          en: 'Ask a Question (Sulooq Only)',   ur: 'سوال پوچھیں (صرف سلوک)' },
       { id: 'sulooq-faqs',     icon: 'info',          en: 'Saalik FAQs (Sulooq Guide)',     ur: 'سالکین کے عام سوالات' },
-      { id: '__qaida__',       icon: 'qaida',         en: 'Noorani Qaida (Hardoi)',         ur: 'مکمل نورانی قاعدہ (ہردوئی)' },
+      { id: '__qaida__',       icon: 'qaida',         en: 'Noorani Qaida (Hardoi)',         ur: 'مکمل نورانی قاعدہ (ہردوئی)' }
+    ];
+    if (hasAdmin) {
+      rows.push({ id: 'admin', icon: 'admin', en: 'Admin & Role Management', ur: 'ایڈمن اور رول مینجمنٹ' });
+    }
+    rows.push(
       { id: 'profile',         icon: 'profile',       en: 'Profile & Family Members',       ur: 'پروفائل اور خاندان کے افراد' },
       { id: 'settings',        icon: 'settings',      en: 'Settings',                       ur: 'ترتیبات' },
       { id: 'offline-manager', icon: 'offline',       en: 'Offline Files',                  ur: 'آف لائن مواد' },
       { id: '__help__',        icon: 'help',          en: 'Help',                           ur: 'مدد', helpAttr: true },
       { id: '__flag__',        icon: 'flag',          en: 'Report Issue',                   ur: 'غلطی بتائیں' },
       { id: 'app-info',        icon: 'info',          en: 'About',                          ur: 'ایپ کے بارے میں' }
-    ];
+    );
 
     var rowsHtml = rows.map(function (r) {
       var extraAttr = r.helpAttr ? ' data-ae-open-help="1"' : '';
@@ -2937,12 +2967,35 @@
 
     var rawProfName = AE.state.profile && typeof AE.state.profile.name === 'string' ? AE.state.profile.name.trim() : '';
     var customProfName = (rawProfName && rawProfName !== 'Seeker of Ihsan') ? rawProfName : '';
-    var drawerSub = customProfName
-      ? ('Assalamu Alaikum, ' + customProfName)
-      : '';
-
-    drawer.innerHTML =
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 12px;">' +
+    var drawerHeaderHtml = '';
+    if (authUser) {
+      var drawerAvatarSrc = (authUser.avatarVerified && authUser.avatarUrl && typeof authApi.resolveAvatarUrl === 'function')
+        ? authApi.resolveAvatarUrl(authUser.avatarUrl)
+        : '';
+      var drawerRolePill = isSuperAdmin
+        ? '<span class="ae-badge ae-badge-gold' + urCls + '" style="font-size:0.66rem;padding:2px 7px;">' + AE.esc(AE.t('Super Admin', 'سپر ایڈمن')) + '</span>'
+        : (hasAdmin
+            ? '<span class="ae-badge ae-badge-emerald' + urCls + '" style="font-size:0.66rem;padding:2px 7px;">' + AE.esc(AE.t('Admin', 'ایڈمن')) + '</span>'
+            : '');
+      var drawerDisplayName = authUser.displayName || customProfName || AE.t('Al-Ehsan', 'الاحسان');
+      drawerHeaderHtml =
+        '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+          (drawerAvatarSrc
+            ? '<img id="ae-drawer-avatar-img" src="' + AE.esc(drawerAvatarSrc) + '" alt="' + AE.esc(drawerDisplayName) + '" width="40" height="40" style="width:40px;height:40px;border-radius:999px;object-fit:cover;flex:0 0 auto;border:2px solid var(--success,#15803d);box-shadow:0 2px 6px rgba(0,0,0,0.22);">'
+            : '<img src="icons/icon-192.png" alt="" width="36" height="36" style="width:36px;height:36px;border-radius:10px;object-fit:cover;flex:0 0 auto;box-shadow:0 2px 6px rgba(0,0,0,0.28),0 0 0 1px rgba(212,169,77,0.45);" aria-hidden="true">') +
+          '<div style="min-width:0;">' +
+            '<div style="font-size:0.98rem;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+              '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:165px;">' + AE.esc(drawerDisplayName) + '</span>' +
+              drawerRolePill +
+            '</div>' +
+            (authUser.email
+              ? '<div class="ae-muted" style="font-size:0.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><bdi dir="ltr">' + AE.esc(authUser.email) + '</bdi></div>'
+              : '') +
+          '</div>' +
+        '</div>';
+    } else {
+      var drawerSub = customProfName ? ('Assalamu Alaikum, ' + customProfName) : '';
+      drawerHeaderHtml =
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
           '<img src="icons/icon-192.png" alt="" width="36" height="36" style="width:36px;height:36px;border-radius:10px;object-fit:cover;flex:0 0 auto;box-shadow:0 2px 6px rgba(0,0,0,0.28),0 0 0 1px rgba(212,169,77,0.45);" aria-hidden="true">' +
           '<div style="min-width:0;">' +
@@ -2953,7 +3006,19 @@
             '</div>' +
             (drawerSub ? '<div class="ae-muted" style="font-size:0.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + AE.esc(drawerSub) + '</div>' : '') +
           '</div>' +
-        '</div>' +
+        '</div>';
+    }
+
+    var drawerLogoutHtml = authUser
+      ? '<button type="button" id="ae-drawer-logout-btn" class="ae-btn ae-btn-outline ae-btn-sm' + urCls + '" style="width:100%;margin-top:12px;min-height:48px;justify-content:center;gap:8px;">' +
+          '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('logout', 18) + '' +
+          '<span>' + AE.esc(AE.t('Sign Out', 'سائن آؤٹ')) + '</span>' +
+        '</button>'
+      : '';
+
+    drawer.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 12px;">' +
+        drawerHeaderHtml +
         '<button type="button" class="ae-icon-btn" id="ae-drawer-close" aria-label="' + AE.esc(AE.t('Close Menu', 'مینو بند کریں')) + '">✕</button>' +
       '</div>' +
       '<div class="ae-drawer-divider"></div>' +
@@ -2966,7 +3031,11 @@
           buildThemeDot('golden-glint') +
           buildThemeDot('classic-light') +
         '</div>' +
-        '<div class="ae-muted" style="font-size:0.74rem;margin-top:14px;">v' + AE.VERSION + '</div>' +
+        drawerLogoutHtml +
+        '<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;align-items:flex-start;gap:6px;">' +
+          '<img src="' + (AE.state.theme === 'dark-luxury' ? 'icons/jamia_logo_full_white.png' : 'icons/jamia_logo_full_dark.png') + '" alt="Jamia Abi Hurairah" style="height:28px;width:auto;display:block;max-width:100%;" loading="lazy">' +
+          '<div class="ae-muted" style="font-size:0.74rem;">&copy; ' + AE.esc(AE.t('Copyright Jamia Abi Hurairah', 'جملہ حقوق محفوظ: جامعہ ابی ہریرہ')) + ' &middot; v' + AE.VERSION + '</div>' +
+        '</div>' +
       '</div>';
 
     var wasOpen = !overlay.hidden;
@@ -3050,6 +3119,21 @@
         AE.setTheme(dot.getAttribute('data-ae-theme-pick'));
       });
     });
+
+    var drawerAvImg = document.getElementById('ae-drawer-avatar-img');
+    if (drawerAvImg) {
+      drawerAvImg.addEventListener('error', function () {
+        drawerAvImg.src = 'icons/icon-192.png';
+      }, { once: true });
+    }
+
+    var drawerLogoutBtn = document.getElementById('ae-drawer-logout-btn');
+    if (drawerLogoutBtn && authApi && typeof authApi.logout === 'function') {
+      drawerLogoutBtn.addEventListener('click', function () {
+        AE.closeDrawer();
+        authApi.logout(false);
+      });
+    }
     syncOverlayThemeDots();
   };
 
@@ -3097,7 +3181,7 @@
     }
 
     var isDark = AE.state.theme === 'dark-luxury';
-    var jamiaLogo = isDark ? 'icons/jamia_logo_emblem_white.png' : 'icons/jamia_logo_emblem_dark.png';
+    var jamiaFullLogo = isDark ? 'icons/jamia_logo_full_white.png' : 'icons/jamia_logo_full_dark.png';
 
     menu.innerHTML =
       '<div style="display:flex;align-items:center;justify-content:space-between;padding:4px 8px 6px;">' +
@@ -3276,6 +3360,9 @@
   // STRICT LIFO UNIFIED BACK & HARDWARE VOLUME KEY HANDLERS
   // =========================================================================
   function handleBackStep(fromPopState) {
+    if (document.documentElement && document.documentElement.classList.contains('ae-auth-locked')) {
+      return false;
+    }
     if (global.AE_REPORTER && typeof global.AE_REPORTER.isOpen === 'function' && global.AE_REPORTER.isOpen()) {
       if (typeof global.AE_REPORTER.handleBack === 'function') global.AE_REPORTER.handleBack(fromPopState);
       else if (typeof global.AE_REPORTER.close === 'function') global.AE_REPORTER.close();
@@ -5359,6 +5446,8 @@
   // =========================================================================
   // CORE VIEW 6: PROFILE & DAILY ISTIQAMAH SUMMARY (LOCAL-ONLY)
   // =========================================================================
+  var pendingGovIdExtract = null;
+
   AE.registerView('profile', function (container) {
     AE.setTopbar({
       title: AE.t('Profile', 'پروفائل'),
@@ -5379,6 +5468,213 @@
     var profInputVal = rawProfName === 'Seeker of Ihsan' ? '' : rawProfName;
     var famMembers = (AE.Family && typeof AE.Family.listMembers === 'function') ? AE.Family.listMembers() : [];
     var activeMem = (AE.Family && typeof AE.Family.getActiveMember === 'function') ? AE.Family.getActiveMember() : { id: 'self', name: profInputVal || 'Primary Saaliq', relation: 'self' };
+
+    var authApi = global.AEAuth || null;
+    var authUser = (authApi && typeof authApi.getUser === 'function') ? authApi.getUser() : null;
+    var urCls = AE.isUr() ? ' ae-ur' : '';
+
+    var accountTopHtml = '';
+    var dangerBottomHtml = '';
+
+    if (authUser) {
+      var hasSelfie = Boolean(authUser.avatarVerified);
+      var avatarSrc = (hasSelfie && authUser.avatarUrl && typeof authApi.resolveAvatarUrl === 'function')
+        ? authApi.resolveAvatarUrl(authUser.avatarUrl)
+        : '';
+      var hasAdmin = Boolean(typeof authApi.hasAdminAccess === 'function' && authApi.hasAdminAccess());
+      var isSuper = Boolean(typeof authApi.isSuperAdmin === 'function' && authApi.isSuperAdmin());
+
+      var roleBadgesHtml = '';
+      if (Array.isArray(authUser.roles) && authUser.roles.length) {
+        roleBadgesHtml = authUser.roles.map(function (r) {
+          var slug = typeof r === 'string' ? r : String(r.slug || '');
+          var nameEn = typeof r === 'string' ? r : String(r.name || r.slug || 'Member');
+          var nameUr = typeof r === 'string' ? '' : String(r.nameUr || r.name_ur || '');
+          var isRoleSuper = slug === 'super_admin' || (typeof r === 'object' && r && r.resourceAccess === 'all');
+          var isRoleMember = slug === 'member';
+          if (isRoleSuper) {
+            return '<span class="ae-badge ae-badge-gold' + urCls + '">' + AE.esc(AE.t(nameEn, nameUr || 'سپر ایڈمن')) + '</span>';
+          }
+          if (isRoleMember) {
+            return '<span class="ae-badge' + urCls + '" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t(nameEn, nameUr || 'رکن')) + '</span>';
+          }
+          return '<span class="ae-badge ae-badge-emerald' + urCls + '">' + AE.esc(AE.t(nameEn, nameUr || nameEn)) + '</span>';
+        }).join('');
+      } else if (isSuper) {
+        roleBadgesHtml = '<span class="ae-badge ae-badge-gold' + urCls + '">' + AE.esc(AE.t('Super Admin', 'سپر ایڈمن')) + '</span>';
+      } else if (hasAdmin) {
+        roleBadgesHtml = '<span class="ae-badge ae-badge-emerald' + urCls + '">' + AE.esc(AE.t('Admin', 'ایڈمن')) + '</span>';
+      } else {
+        roleBadgesHtml = '<span class="ae-badge' + urCls + '" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t('Member', 'رکن')) + '</span>';
+      }
+
+      var selfieStatusBadge = hasSelfie
+        ? '<span class="ae-badge ae-badge-sunnah' + urCls + '">' + AE.esc(AE.t('Verified Selfie', 'تصدیق شدہ سیلفی')) + '</span>'
+        : '<span class="ae-badge ae-badge-wajib' + urCls + '">' + AE.esc(AE.t('Selfie Required', 'سیلفی درکار ہے')) + '</span>';
+
+      var avatarInnerHtml = avatarSrc
+        ? '<img id="ae-prof-avatar-img" class="ae-selfie-avatar-img" src="' + AE.esc(avatarSrc) + '" alt="' + AE.esc(AE.t('Verified selfie', 'تصدیق شدہ سیلفی')) + '" width="88" height="88">'
+        : '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('face', 40) + '';
+
+      var addrFieldsHtml = (typeof authApi.renderAddressFormFields === 'function')
+        ? authApi.renderAddressFormFields('prof', authUser)
+        : '';
+
+      var GOV_ID_LABELS = {
+        aadhaar:         ['Aadhaar Card', 'آدھار کارڈ'],
+        passport:        ['Passport', 'پاسپورٹ'],
+        driving_license: ['Driving License', 'ڈرائیونگ لائسنس'],
+        voter_id:        ['Voter ID', 'ووٹر آئی ڈی'],
+        national_id:     ['National ID', 'قومی شناختی کارڈ'],
+        other_gov_id:    ['Government ID', 'سرکاری شناختی کارڈ']
+      };
+      function formatGovIdType(typeCode) {
+        var k = String(typeCode || '').trim().toLowerCase();
+        if (!k) return '';
+        if (Object.prototype.hasOwnProperty.call(GOV_ID_LABELS, k)) {
+          return AE.t(GOV_ID_LABELS[k][0], GOV_ID_LABELS[k][1]);
+        }
+        return k.replace(/_/g, ' ');
+      }
+      function buildGovIdBadgeHtml(status) {
+        var st = String(status || 'missing').toLowerCase();
+        if (st === 'verified') {
+          return '<span class="ae-badge ae-badge-emerald' + urCls + '">' + AE.esc(AE.t('Verified', 'تصدیق شدہ')) + '</span>';
+        }
+        if (st === 'pending_review') {
+          return '<span class="ae-badge ae-badge-gold' + urCls + '">' + AE.esc(AE.t('Pending Review', 'جائزے کے تحت')) + '</span>';
+        }
+        if (st === 'rejected') {
+          return '<span class="ae-badge ae-badge-fard' + urCls + '">' + AE.esc(AE.t('Rejected', 'مسترد')) + '</span>';
+        }
+        return '<span class="ae-badge ae-badge-wajib' + urCls + '">' + AE.esc(AE.t('Required', 'درکار ہے')) + '</span>';
+      }
+      function buildGovIdMetaHtml(typeCode, last4) {
+        var parts = [];
+        var lbl = formatGovIdType(typeCode);
+        if (lbl) parts.push('<span>' + AE.esc(lbl) + '</span>');
+        if (last4) parts.push('<bdi dir="ltr">&bull;&bull;&bull;&bull; ' + AE.esc(String(last4).trim()) + '</bdi>');
+        return parts.join(' &middot; ');
+      }
+
+      var govIdUploaded = Boolean(authUser.govIdUploaded || authUser.gov_id_uploaded || authUser.govIdImageUrl || authUser.gov_id_image_url);
+      var rawGovStatus = String(authUser.govIdStatus || authUser.gov_id_status || '').trim().toLowerCase();
+      var govIdStatus = (rawGovStatus === 'verified' || rawGovStatus === 'pending_review' || rawGovStatus === 'rejected' || rawGovStatus === 'missing')
+        ? rawGovStatus
+        : (govIdUploaded ? 'pending_review' : 'missing');
+      var govIdType = String(authUser.govIdType || authUser.gov_id_type || '').trim();
+      var govIdLast4 = String(authUser.govIdLast4 || authUser.gov_id_last4 || '').trim();
+      var govIdRejectReason = String(authUser.govIdRejectReason || authUser.gov_id_reject_reason || authUser.govIdReviewReason || '').trim();
+      var govIdMetaHtml = buildGovIdMetaHtml(govIdType, govIdLast4);
+
+      accountTopHtml =
+        '<div class="ae-card ae-profile-account-card">' +
+          '<div class="ae-profile-account-head">' +
+            '<div class="ae-selfie-avatar-frame' + (hasSelfie ? ' is-verified' : '') + '" id="ae-prof-avatar-frame">' + avatarInnerHtml + '</div>' +
+            '<div class="ae-profile-identity">' +
+              '<div class="ae-profile-name">' + AE.esc(authUser.displayName || profInputVal || authUser.email) + '</div>' +
+              '<div class="ae-profile-email"><bdi dir="ltr">' + AE.esc(authUser.email || '') + '</bdi></div>' +
+              '<div class="ae-profile-badges">' + selfieStatusBadge + roleBadgesHtml + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ae-profile-account-actions">' +
+            '<button type="button" id="ae-prof-selfie-btn" class="ae-btn ' + (hasSelfie ? 'ae-btn-outline' : 'ae-btn-emerald') + ' ae-btn-sm' + urCls + '">' +
+              '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('photo_camera_front', 18) + '' +
+              '<span>' + AE.esc(AE.t(hasSelfie ? 'Retake Live Selfie' : 'Take Live Selfie', hasSelfie ? 'لائیو سیلفی دوبارہ لیں' : 'لائیو سیلفی لیں')) + '</span>' +
+            '</button>' +
+            (hasAdmin
+              ? '<button type="button" id="ae-prof-open-admin" class="ae-btn ae-btn-emerald ae-btn-sm' + urCls + '">' +
+                  '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('admin_panel_settings', 18) + '' +
+                  '<span>' + AE.esc(AE.t('Open Admin Panel', 'ایڈمن پینل کھولیں')) + '</span>' +
+                '</button>'
+              : '') +
+            '<button type="button" id="ae-prof-logout-btn" class="ae-btn ae-btn-outline ae-btn-sm' + urCls + '">' +
+              '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('logout', 18) + '' +
+              '<span>' + AE.esc(AE.t('Sign Out', 'سائن آؤٹ')) + '</span>' +
+            '</button>' +
+            '<button type="button" id="ae-prof-logout-all-btn" class="ae-btn ae-btn-outline ae-btn-sm' + urCls + '">' +
+              '<span>' + AE.esc(AE.t('Sign Out All Devices', 'تمام آلات سے سائن آؤٹ')) + '</span>' +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="ae-card" id="ae-prof-govid-card">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' +
+            '<div class="ae-section-title' + urCls + '" style="margin:0;display:inline-flex;align-items:center;gap:8px;">' +
+              '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('badge', 20) + '' +
+              '<span>' + AE.esc(AE.t('Government ID Verification', 'سرکاری شناختی کارڈ کی تصدیق')) + '</span>' +
+            '</div>' +
+            '<span id="ae-prof-govid-status">' + buildGovIdBadgeHtml(govIdStatus) + '</span>' +
+          '</div>' +
+          '<div id="ae-prof-govid-meta" style="font-size:0.88rem;font-weight:600;color:var(--text);margin-bottom:6px;"' + (govIdMetaHtml ? '' : ' hidden') + '>' +
+            govIdMetaHtml +
+          '</div>' +
+          '<div class="ae-muted' + urCls + '" style="font-size:0.84rem;line-height:1.5;margin-bottom:12px;">' +
+            AE.esc(AE.t(
+              'Clear Government ID is required for member verification and auto-fills your address.',
+              'رکن کی تصدیق کے لیے واضح سرکاری شناختی کارڈ درکار ہے اور یہ آپ کا پتہ خودکار پُر کر دیتا ہے۔'
+            )) +
+          '</div>' +
+          '<div id="ae-prof-govid-reject-box" class="ae-auth-alert is-danger' + urCls + '" style="margin-bottom:12px;"' + (govIdStatus === 'rejected' && govIdRejectReason ? '' : ' hidden') + '>' +
+            '<strong>' + AE.esc(AE.t('Review Note:', 'جائزہ نوٹ:')) + '</strong> ' + AE.esc(govIdRejectReason) +
+          '</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
+            '<button type="button" id="ae-prof-govid-btn" class="ae-btn ' + (govIdStatus === 'verified' ? 'ae-btn-outline' : 'ae-btn-emerald') + ' ae-btn-sm' + urCls + '" style="min-height:48px;">' +
+              '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('upload_file', 18) + '' +
+              '<span>' + AE.esc(AE.t('Upload / Update Clear Government ID', 'واضح سرکاری شناختی کارڈ اپ لوڈ / اپڈیٹ کریں')) + '</span>' +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="ae-card" id="ae-prof-address-card">' +
+          '<div class="ae-section-title' + urCls + '" style="margin-top:0;">' + AE.esc(AE.t('Personal Details & Address', 'ذاتی تفصیلات اور پتہ')) + '</div>' +
+          '<div class="ae-muted' + urCls + '" style="font-size:0.82rem;margin-bottom:12px;">' +
+            AE.esc(AE.t('Keep your full name and mailing address up to date for community verification.', 'کمیونٹی تصدیق کے لیے اپنا مکمل نام اور پتہ اپڈیٹ رکھیں۔')) +
+          '</div>' +
+          addrFieldsHtml +
+          '<div id="ae-prof-addr-err" class="ae-auth-alert is-danger' + urCls + '" role="alert" style="margin-top:12px;" hidden></div>' +
+          '<div style="display:flex;justify-content:flex-end;margin-top:14px;">' +
+            '<button type="button" id="ae-prof-addr-save" class="ae-btn ae-btn-emerald' + urCls + '" style="min-height:48px;">' +
+              AE.esc(AE.t('Save Address & Profile', 'پتہ اور پروفائل محفوظ کریں')) +
+            '</button>' +
+          '</div>' +
+        '</div>';
+
+      dangerBottomHtml =
+        '<div class="ae-card ae-profile-danger-card" id="ae-prof-danger-card" style="margin-top:18px;">' +
+          '<h3 class="ae-profile-danger-title' + urCls + '">' +
+            '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('delete_forever', 20) + '' +
+            '<span>' + AE.esc(AE.t('Delete Account', 'اکاؤنٹ حذف کریں')) + '</span>' +
+          '</h3>' +
+          '<p class="ae-profile-danger-body' + urCls + '">' +
+            AE.esc(AE.t(
+              'Permanently delete your Al-Ehsan account, verified selfie, address, and active sessions. This action cannot be undone.',
+              'اپنا الاحسان اکاؤنٹ، تصدیق شدہ سیلفی، پتہ اور فعال سیشنز مستقل طور پر حذف کریں۔ یہ عمل واپس نہیں ہو سکتا۔'
+            )) +
+          '</p>' +
+          '<div>' +
+            '<button type="button" id="ae-prof-del-reveal" class="ae-btn ae-btn-danger-outline ae-btn-sm' + urCls + '">' +
+              AE.esc(AE.t('Delete My Account', 'میرا اکاؤنٹ حذف کریں')) +
+            '</button>' +
+          '</div>' +
+          '<div id="ae-prof-del-box" class="ae-danger-confirm-box" hidden>' +
+            '<label for="ae-prof-del-input" class="ae-form-label' + urCls + '">' +
+              AE.esc(AE.t('Type your exact Gmail address to confirm: ', 'تصدیق کے لیے اپنا درست جی میل ایڈریس لکھیں: ')) +
+              '<bdi dir="ltr" style="font-weight:700;">' + AE.esc(authUser.email || '') + '</bdi>' +
+            '</label>' +
+            '<input id="ae-prof-del-input" class="ae-input" type="email" dir="ltr" autocomplete="off" placeholder="' + AE.esc(authUser.email || '') + '">' +
+            '<div id="ae-prof-del-err" class="ae-auth-alert is-danger' + urCls + '" role="alert" hidden></div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+              '<button type="button" id="ae-prof-del-confirm" class="ae-btn ae-btn-danger ae-btn-sm' + urCls + '">' +
+                AE.esc(AE.t('Permanently Delete Account', 'اکاؤنٹ مستقل حذف کریں')) +
+              '</button>' +
+              '<button type="button" id="ae-prof-del-cancel" class="ae-btn ae-btn-outline ae-btn-sm' + urCls + '">' +
+                AE.esc(AE.t('Cancel', 'منسوخ')) +
+              '</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
 
     var famListHtml = famMembers.map(function (fm) {
       var relTxt = AE.Family.getRelationLabel(fm.relation);
@@ -5402,6 +5698,7 @@
 
     container.innerHTML =
       '<section>' +
+        accountTopHtml +
         '<div class="ae-card" style="border:1.5px solid var(--accent);">' +
           '<div class="ae-section-title" style="margin-top:0;">' + AE.esc(AE.t('Family Members (Separate Profiles for Rabta)', 'خاندان کے افراد (ربط کے لیے الگ پروفائلز)')) + '</div>' +
           '<div class="ae-muted" style="font-size:0.82rem;margin-bottom:10px;">' + AE.esc(AE.t('Wife, daughter, or family members can keep completely separate Ma\'mulat, Muraqaba Sabaq, Reflections & send separate Rabta reports to Hazrat DB within one main profile.', 'اہلیہ، بیٹی اور گھر کے دیگر افراد ایک ہی بنیادی پروفائل کے اندر اپنے الگ معمولات، مراقبہ سبق، تاثرات اور حضرت دامت برکاتہم کو الگ ربط رپورٹ بھیج سکتے ہیں۔')) + '</div>' +
@@ -5505,7 +5802,269 @@
             '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-goal-read-btn">' + AE.esc(AE.t("Open Qur'an", 'قرآنِ کریم کھولیں')) + '</button>' +
           '</div>' +
         '</div>' +
+        dangerBottomHtml +
       '</section>';
+
+    if (authUser && authApi) {
+      var profAvImg = document.getElementById('ae-prof-avatar-img');
+      if (profAvImg) {
+        profAvImg.addEventListener('error', function () {
+          var frame = document.getElementById('ae-prof-avatar-frame');
+          if (frame) frame.innerHTML = '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('face', 40) + '';
+        }, { once: true });
+      }
+
+      var profSelfieBtn = document.getElementById('ae-prof-selfie-btn');
+      if (profSelfieBtn && typeof authApi.openSelfieCapture === 'function') {
+        profSelfieBtn.addEventListener('click', function () {
+          authApi.openSelfieCapture(function () {
+            AE.rerender(true);
+          });
+        });
+      }
+
+      var applyExtractedAddressToProfileForm = function (extracted) {
+        if (!extracted || typeof extracted !== 'object') return 0;
+        var filledCount = 0;
+        var setAddrInput = function (suffix, rawVal) {
+          var cleanVal = String(rawVal || '').trim();
+          if (!cleanVal) return;
+          var el = document.getElementById('prof-' + suffix);
+          if (!el) return;
+          el.value = cleanVal;
+          filledCount++;
+        };
+
+        setAddrInput('fullName', extracted.displayName || extracted.fullName || extracted.name);
+        setAddrInput('addressLine1', extracted.addressLine1 || extracted.address_line1 || extracted.line1 || extracted.street);
+        setAddrInput('addressLine2', extracted.addressLine2 || extracted.address_line2 || extracted.line2 || extracted.area || extracted.locality);
+        setAddrInput('city', extracted.city);
+        setAddrInput('state', extracted.state || extracted.province);
+        setAddrInput('postalCode', extracted.postalCode || extracted.postal_code || extracted.pincode || extracted.zip || extracted.zipCode);
+        setAddrInput('phone', extracted.phone);
+
+        var ccSel = document.getElementById('prof-countryCode');
+        if (ccSel) {
+          var ccVal = String(extracted.countryCode || extracted.country_code || '').trim().toUpperCase();
+          var cnVal = String(extracted.countryName || extracted.country_name || extracted.country || '').trim().toLowerCase();
+          var matchedCc = '';
+          if (ccVal) {
+            for (var ci = 0; ci < ccSel.options.length; ci++) {
+              if (String(ccSel.options[ci].value || '').toUpperCase() === ccVal) {
+                matchedCc = ccSel.options[ci].value;
+                break;
+              }
+            }
+          }
+          if (!matchedCc && cnVal) {
+            for (var cj = 0; cj < ccSel.options.length; cj++) {
+              if (String(ccSel.options[cj].textContent || '').trim().toLowerCase() === cnVal) {
+                matchedCc = ccSel.options[cj].value;
+                break;
+              }
+            }
+          }
+          if (matchedCc) {
+            ccSel.value = matchedCc;
+            filledCount++;
+          }
+        }
+        return filledCount;
+      };
+
+      var profGovIdBtn = document.getElementById('ae-prof-govid-btn');
+      if (profGovIdBtn) {
+        profGovIdBtn.addEventListener('click', function () {
+          if (typeof authApi.openGovIdUpload !== 'function') {
+            AE.toast(AE.t(
+              'Government ID verification module is still loading. Please try again in a moment.',
+              'سرکاری شناختی کارڈ ماڈیول لوڈ ہو رہا ہے۔ براہِ کرم ایک لمحے بعد دوبارہ کوشش کریں۔'
+            ));
+            return;
+          }
+          authApi.openGovIdUpload(function (res) {
+            var nextUser = (res && res.user) || (typeof authApi.getUser === 'function' ? authApi.getUser() : null) || {};
+            var govObj = (res && res.govId && typeof res.govId === 'object') ? res.govId : {};
+            var extracted = (res && res.extracted && typeof res.extracted === 'object')
+              ? res.extracted
+              : (govObj.extracted && typeof govObj.extracted === 'object' ? govObj.extracted : null);
+
+            var nextStatus = String(
+              nextUser.govIdStatus || nextUser.gov_id_status || govObj.govIdStatus || govObj.status || 'pending_review'
+            ).trim().toLowerCase();
+            var nextType = String(
+              nextUser.govIdType || nextUser.gov_id_type || govObj.govIdType || govObj.idType || ''
+            ).trim();
+            var nextLast4 = String(
+              nextUser.govIdLast4 || nextUser.gov_id_last4 || govObj.govIdLast4 || govObj.last4 || ''
+            ).trim();
+
+            var statusSlot = document.getElementById('ae-prof-govid-status');
+            if (statusSlot) statusSlot.innerHTML = buildGovIdBadgeHtml(nextStatus);
+
+            var metaSlot = document.getElementById('ae-prof-govid-meta');
+            if (metaSlot) {
+              var nextMeta = buildGovIdMetaHtml(nextType, nextLast4);
+              metaSlot.innerHTML = nextMeta;
+              metaSlot.hidden = !nextMeta;
+            }
+
+            var rejectBox = document.getElementById('ae-prof-govid-reject-box');
+            if (rejectBox && nextStatus !== 'rejected') {
+              rejectBox.hidden = true;
+            }
+
+            var filledCount = applyExtractedAddressToProfileForm(extracted);
+            if (filledCount > 0) {
+              pendingGovIdExtract = { data: extracted, expiresAt: Date.now() + 3000 };
+              var addrCardEl = document.getElementById('ae-prof-address-card');
+              if (addrCardEl && typeof addrCardEl.scrollIntoView === 'function') {
+                try { addrCardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+              }
+              AE.toast(AE.t(
+                'Government ID saved & address auto-filled! Click Save Address to confirm.',
+                'سرکاری شناختی کارڈ محفوظ ہو گیا اور پتہ خودکار پُر ہو گیا! تصدیق کے لیے پتہ محفوظ کریں پر کلک کریں۔'
+              ));
+            } else {
+              AE.toast(AE.t(
+                'Government ID saved for verification.',
+                'سرکاری شناختی کارڈ تصدیق کے لیے محفوظ ہو گیا۔'
+              ));
+            }
+          });
+        });
+      }
+
+      var profAdminBtn = document.getElementById('ae-prof-open-admin');
+      if (profAdminBtn) {
+        profAdminBtn.addEventListener('click', function () {
+          AE.navigate('admin');
+        });
+      }
+
+      var profLogoutBtn = document.getElementById('ae-prof-logout-btn');
+      if (profLogoutBtn && typeof authApi.logout === 'function') {
+        profLogoutBtn.addEventListener('click', function () {
+          authApi.logout(false);
+        });
+      }
+
+      var profLogoutAllBtn = document.getElementById('ae-prof-logout-all-btn');
+      if (profLogoutAllBtn && typeof authApi.logout === 'function') {
+        profLogoutAllBtn.addEventListener('click', function () {
+          authApi.logout(true);
+        });
+      }
+
+      var addrCard = document.getElementById('ae-prof-address-card');
+      if (addrCard && typeof authApi.bindAddressFormEnhancements === 'function') {
+        authApi.bindAddressFormEnhancements(addrCard, 'prof');
+      }
+      if (pendingGovIdExtract) {
+        if (Date.now() <= pendingGovIdExtract.expiresAt) {
+          applyExtractedAddressToProfileForm(pendingGovIdExtract.data);
+        } else {
+          pendingGovIdExtract = null;
+        }
+      }
+
+      var addrSaveBtn = document.getElementById('ae-prof-addr-save');
+      if (addrSaveBtn && typeof authApi.readAddressFormValues === 'function' && typeof authApi.saveProfileAddress === 'function') {
+        addrSaveBtn.addEventListener('click', function () {
+          var errBox = document.getElementById('ae-prof-addr-err');
+          var vals = authApi.readAddressFormValues('prof');
+          if (typeof authApi.validateAddressValues === 'function') {
+            var check = authApi.validateAddressValues(vals);
+            if (!check.ok) {
+              if (errBox) {
+                errBox.textContent = AE.t(check.messageEn, check.messageUr);
+                errBox.hidden = false;
+              }
+              var badEl = document.getElementById('prof-' + check.field);
+              if (badEl && typeof badEl.focus === 'function') {
+                try { badEl.focus(); } catch (_) {}
+              }
+              return;
+            }
+          }
+          if (errBox) errBox.hidden = true;
+          addrSaveBtn.disabled = true;
+          addrSaveBtn.textContent = AE.t('Saving...', 'محفوظ ہو رہا ہے...');
+          authApi.saveProfileAddress(vals).then(function (res) {
+            if (res && res.ok) {
+              pendingGovIdExtract = null;
+              AE.toast(AE.t('Profile & address saved.', 'پروفائل اور پتہ محفوظ ہو گیا۔'));
+              AE.rerender(true);
+            } else {
+              addrSaveBtn.disabled = false;
+              addrSaveBtn.textContent = AE.t('Save Address & Profile', 'پتہ اور پروفائل محفوظ کریں');
+              if (errBox) {
+                errBox.textContent = (res && res.message) || AE.t('Could not save address. Please try again.', 'پتہ محفوظ نہ ہو سکا۔ دوبارہ کوشش کریں۔');
+                errBox.hidden = false;
+              }
+            }
+          }).catch(function () {
+            addrSaveBtn.disabled = false;
+            addrSaveBtn.textContent = AE.t('Save Address & Profile', 'پتہ اور پروفائل محفوظ کریں');
+            if (errBox) {
+              errBox.textContent = AE.t('Network error while saving profile. Check your connection.', 'نیٹ ورک کی خرابی۔ اپنا انٹرنیٹ چیک کریں۔');
+              errBox.hidden = false;
+            }
+          });
+        });
+      }
+
+      var delRevealBtn = document.getElementById('ae-prof-del-reveal');
+      var delBox = document.getElementById('ae-prof-del-box');
+      var delInput = document.getElementById('ae-prof-del-input');
+      var delErr = document.getElementById('ae-prof-del-err');
+      var delConfirmBtn = document.getElementById('ae-prof-del-confirm');
+      var delCancelBtn = document.getElementById('ae-prof-del-cancel');
+
+      if (delRevealBtn && delBox) {
+        delRevealBtn.addEventListener('click', function () {
+          delBox.hidden = false;
+          delRevealBtn.hidden = true;
+          if (delErr) delErr.hidden = true;
+          if (delInput) {
+            delInput.value = '';
+            try { delInput.focus(); } catch (_) {}
+          }
+        });
+      }
+      if (delCancelBtn && delBox && delRevealBtn) {
+        delCancelBtn.addEventListener('click', function () {
+          delBox.hidden = true;
+          delRevealBtn.hidden = false;
+          if (delErr) delErr.hidden = true;
+        });
+      }
+      if (delConfirmBtn && typeof authApi.deleteAccount === 'function') {
+        delConfirmBtn.addEventListener('click', function () {
+          var typedEmail = delInput ? String(delInput.value || '').trim() : '';
+          if (delErr) delErr.hidden = true;
+          delConfirmBtn.disabled = true;
+          delConfirmBtn.textContent = AE.t('Deleting...', 'حذف ہو رہا ہے...');
+          authApi.deleteAccount(typedEmail).then(function (res) {
+            if (!res || !res.ok) {
+              delConfirmBtn.disabled = false;
+              delConfirmBtn.textContent = AE.t('Permanently Delete Account', 'اکاؤنٹ مستقل حذف کریں');
+              if (delErr) {
+                delErr.textContent = (res && res.message) || AE.t('Could not delete account. Please try again.', 'اکاؤنٹ حذف نہ ہو سکا۔ دوبارہ کوشش کریں۔');
+                delErr.hidden = false;
+              }
+            }
+          }).catch(function () {
+            delConfirmBtn.disabled = false;
+            delConfirmBtn.textContent = AE.t('Permanently Delete Account', 'اکاؤنٹ مستقل حذف کریں');
+            if (delErr) {
+              delErr.textContent = AE.t('Network error. Please check your connection and try again.', 'نیٹ ورک کی خرابی۔ دوبارہ کوشش کریں۔');
+              delErr.hidden = false;
+            }
+          });
+        });
+      }
+    }
 
     var saveBtn = document.getElementById('ae-prof-save');
     if (saveBtn) {
@@ -5695,7 +6254,7 @@
     });
 
     var isDark = AE.state.theme === 'dark-luxury';
-    var jamiaLogo = isDark ? 'icons/jamia_logo_emblem_white.png' : 'icons/jamia_logo_emblem_dark.png';
+    var jamiaFullLogo = isDark ? 'icons/jamia_logo_full_white.png' : 'icons/jamia_logo_full_dark.png';
 
     container.innerHTML =
       '<section>' +
@@ -5721,11 +6280,11 @@
           '<div class="ae-setting-row"><div class="ae-list-item-main"><div class="ae-list-item-title">' + AE.esc(AE.t('Prayer Times & Qibla', 'اوقاتِ نماز اور قبلہ')) + '</div><div class="ae-list-item-sub">' + AE.esc(AE.t('Offline prayer times, Qibla compass & in-flight calculator', 'آف لائن اوقاتِ نماز، قبلہ کمپاس اور دورانِ پرواز کیلکولیٹر')) + '</div></div></div>' +
         '</div>' +
 
-        '<div class="ae-card" style="display:flex;align-items:center;gap:12px;">' +
-          '<img src="' + jamiaLogo + '" alt="Jamia Abi Hurairah" width="44" height="44" loading="lazy">' +
+        '<div class="ae-card" style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;">' +
+          '<img src="' + jamiaFullLogo + '" alt="Jamia Abi Hurairah" style="height:40px;width:auto;max-width:100%;display:block;" loading="lazy">' +
           '<div>' +
-            '<div class="ae-list-item-title">' + AE.esc(AE.t('Jamia Abi Hurairah', 'جامعہ ابی ہریرہ')) + '</div>' +
-            '<div class="ae-list-item-sub">jamiasupport1@gmail.com</div>' +
+            '<div class="ae-list-item-title">&copy; ' + AE.esc(AE.t('Copyright Jamia Abi Hurairah', 'جملہ حقوق محفوظ: جامعہ ابی ہریرہ')) + '</div>' +
+            '<div class="ae-list-item-sub"><bdi dir="ltr">jamiasupport1@gmail.com</bdi></div>' +
           '</div>' +
         '</div>' +
 
@@ -5903,7 +6462,7 @@
       var tag = (activeEl && activeEl.tagName || '').toLowerCase();
       var isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || (activeEl && activeEl.isContentEditable);
 
-      var anyOpen = isOverlayOpen('ae-splash-overlay') || isOverlayOpen('ae-wudu-modal') || isOverlayOpen('ae-sheet-overlay') || isOverlayOpen('ae-drawer-overlay') || isOverlayOpen('ae-brand-menu') ||
+      var anyOpen = isOverlayOpen('ae-auth-gate') || isOverlayOpen('ae-onboarding-gate') || isOverlayOpen('ae-selfie-modal') || isOverlayOpen('ae-splash-overlay') || isOverlayOpen('ae-wudu-modal') || isOverlayOpen('ae-sheet-overlay') || isOverlayOpen('ae-drawer-overlay') || isOverlayOpen('ae-brand-menu') ||
         (global.AlEhsanHelp && global.AlEhsanHelp.isOpen && global.AlEhsanHelp.isOpen()) ||
         (global.AE_REPORTER && global.AE_REPORTER.isOpen && global.AE_REPORTER.isOpen()) ||
         Boolean(document.querySelector('#ae-wz-sheet-overlay.open, #ae-wz-sheet-overlay.is-open, #ae-wz-theater.open, #ae-wz-theater.is-open, .ae-hundi-modal-overlay:not([hidden]), .ae-ha-modal-overlay:not([hidden])'));
@@ -6019,9 +6578,40 @@
     }
   }
 
+  var aeAuthBooted = false;
+  var aeAuthListenerBound = false;
+
+  AE.bootAuth = function () {
+    if (aeAuthBooted) return;
+    if (global.AEAuth && typeof global.AEAuth.init === 'function') {
+      aeAuthBooted = true;
+      global.AEAuth.init();
+    }
+  };
+
   function boot() {
     if (AE.session.booted) return;
     AE.session.booted = true;
+
+    if (!aeAuthListenerBound) {
+      aeAuthListenerBound = true;
+      global.addEventListener('ae-auth-changed', function () {
+        AE.renderDesktopRail();
+        var currentRoute = AE.currentRoute;
+        if (currentRoute === 'profile' || currentRoute === 'admin') {
+          AE.rerender(true);
+        }
+        if (document.documentElement && document.documentElement.classList.contains('ae-auth-locked')) {
+          AE.closeSplash();
+        }
+      });
+    }
+
+    if (global.AEAuth && typeof global.AEAuth.init === 'function') {
+      AE.bootAuth();
+    } else if (document.getElementById('ae-auth-gate') && document.documentElement) {
+      document.documentElement.classList.add('ae-auth-locked');
+    }
 
     if (isWebHistoryEnabled) {
       histIdx = 0;
@@ -6059,10 +6649,12 @@
       }
     } catch (_) {}
 
-    if (AE.state.wuduGate === 'on-start' || AE.state.wuduGate === 'every-reopen') {
-      AE.openWuduGate(AE.state.wuduGate);
-    } else {
-      AE.showLaunchSplash(false);
+    if (!(document.documentElement && document.documentElement.classList.contains('ae-auth-locked'))) {
+      if (AE.state.wuduGate === 'on-start' || AE.state.wuduGate === 'every-reopen') {
+        AE.openWuduGate(AE.state.wuduGate);
+      } else {
+        AE.showLaunchSplash(false);
+      }
     }
     try { document.documentElement.removeAttribute('data-wudu-boot-gate'); } catch (_) {}
 
@@ -6072,6 +6664,7 @@
 
     // Hydrate deferred modules (Hundi morning banner, Announcements/Inbox badges) once DOMContentLoaded completes
     function syncDeferredHomeWidgets() {
+      AE.bootAuth();
       var bannerWrap = document.getElementById('ae-home-hundi-banner');
       if (bannerWrap && !bannerWrap.innerHTML && global.AEHundi && typeof global.AEHundi.renderMorningBannerHTML === 'function') {
         bannerWrap.innerHTML = global.AEHundi.renderMorningBannerHTML();
