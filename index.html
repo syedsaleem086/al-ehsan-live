@@ -203,7 +203,7 @@
       </span>
     </button>
 
-    <div id="ae-topbar-datetime" class="ae-topbar-datetime" aria-label="Today's Date"></div>
+    <div id="ae-topbar-datetime" class="ae-topbar-datetime" role="group" aria-label="Today's Date"></div>
 
     <div class="ae-topbar-actions">
       <button id="ae-btn-inbox" class="ae-icon-btn ae-inbox-topbtn" type="button" aria-label="Inbox" style="position:relative;">
@@ -225,8 +225,9 @@
 
   <main id="ae-main" class="ae-main"></main>
 
-  <aside id="ae-drawer-overlay" class="ae-drawer-overlay" hidden>
-    <div id="ae-drawer" class="ae-drawer" role="dialog" aria-modal="true" aria-label="App Menu"></div>
+  <aside id="ae-drawer-overlay" class="ae-drawer-overlay" aria-label="Navigation Drawer" hidden>
+    <div id="ae-drawer-backdrop" class="ae-drawer-backdrop" aria-hidden="true" style="position:fixed;inset:0;z-index:0;background:var(--scrim,rgba(0,0,0,0.48));"></div>
+    <div id="ae-drawer" class="ae-drawer" role="dialog" aria-modal="true" aria-label="App Menu" style="z-index:1;"></div>
   </aside>
 
   <div id="ae-brand-menu" class="ae-brand-menu" role="menu" hidden></div>

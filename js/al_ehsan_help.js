@@ -1157,23 +1157,27 @@
     }
 
     function renderSearchResultsHtml(qRaw) {
-        const q = qRaw.toLowerCase();
+        const rawQ = String(qRaw || '').trim().slice(0, 200);
+        const q = rawQ.toLowerCase();
+        const eng = global.AESearchEngine;
+        const hasSmart = !!(eng && typeof eng.matchesSmartOffline === 'function');
+        const matchHelp = (hay) => hasSmart ? !!eng.matchesSmartOffline(hay, rawQ) : String(hay || '').toLowerCase().includes(q);
         const catHits = [];
         const guideHits = [];
         HELP_CATEGORIES.forEach((cat) => {
-            const catHay = `${cat.title} ${cat.titleUr} ${cat.sub} ${cat.subUr} ${cat.desc} ${cat.descUr}`.toLowerCase();
-            if (catHay.includes(q)) catHits.push(cat);
+            const catHay = `${cat.title} ${cat.titleUr} ${cat.sub} ${cat.subUr} ${cat.desc} ${cat.descUr}`;
+            if (matchHelp(catHay)) catHits.push(cat);
             cat.guides.forEach((g) => {
                 const hay = [
                     cat.title, cat.titleUr, cat.sub, cat.subUr,
                     g.title, g.titleUr, g.hint, g.hintUr, g.desc, g.descUr,
                     ...g.steps.flat(),
                     ...(g.tip || [])
-                ].join(' ').toLowerCase();
-                if (hay.includes(q)) guideHits.push({ cat, g });
+                ].join(' ');
+                if (matchHelp(hay)) guideHits.push({ cat, g });
             });
         });
-        const faqHits = QUICK_FAQS.filter((f) => `${f.q} ${f.qUr} ${f.a} ${f.aUr}`.toLowerCase().includes(q));
+        const faqHits = QUICK_FAQS.filter((f) => matchHelp(`${f.q} ${f.qUr} ${f.a} ${f.aUr}`));
 
         if (!catHits.length && !guideHits.length && !faqHits.length) {
             return `<div class="aeh-empty-search">

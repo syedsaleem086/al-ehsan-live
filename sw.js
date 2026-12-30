@@ -1,5 +1,5 @@
 /**
- * Al-Ehsan Service Worker (v4.0.0)
+ * Al-Ehsan Service Worker (v4.3.4)
  * Hardened offline-first PWA architecture for Al-Ehsan Islamic Sanctuary + Noorani Qaida.
  * - Strict atomic CORE_ASSETS install (aborts on Lie-Fi instead of activating a broken cache).
  * - Preserves user-downloaded OFFLINE_PACKS_CACHE across SW upgrades.
@@ -12,8 +12,8 @@
 
 'use strict';
 
-const SW_VERSION = '4.3.2';
-const CORE_CACHE = 'al-ehsan-core-v9-20261230152156';
+const SW_VERSION = '4.3.4';
+const CORE_CACHE = 'al-ehsan-core-v11-20261230175953';
 const FONTS_CACHE = 'al-ehsan-fonts-v4';
 const DATA_CACHE = 'al-ehsan-data-v5';
 const AUDIO_CACHE = 'al-ehsan-audio-v3';
@@ -92,6 +92,8 @@ const CORE_ASSETS = [
   './data/bayanaat_catalog.js',
   './art/lataif_torso.webp',
   './art/qibla_kaaba.webp',
+  './art/bayanaat_avatar.jpg',
+  './art/bayanaat_banner.jpg',
   './noorani-qaida/',
   './noorani-qaida/qaida_app.css',
   './noorani-qaida/qaida_app.js'
@@ -127,8 +129,6 @@ const OPTIONAL_CORE_ASSETS = [
   './art/mamulat_card/en_shajra.webp',
   './art/mamulat_card/ur_wazaif.webp',
   './art/mamulat_card/ur_shajra.webp',
-  './art/bayanaat_avatar.jpg',
-  './art/bayanaat_banner.jpg',
   './art/muraqaba_sanctuary_bg.webp',
   './art/muraqaba_dashboard_banner.webp'
 ];

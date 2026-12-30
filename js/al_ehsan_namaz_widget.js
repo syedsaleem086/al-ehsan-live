@@ -140,10 +140,10 @@
       isha: Number.isFinite(Number(rawOffsets.isha)) ? Math.round(Number(rawOffsets.isha)) : 0
     };
 
-    var hijriOffset = (AE && typeof AE.getEffectiveHijriOffset === 'function')
-      ? AE.getEffectiveHijriOffset()
-      : -1;
-    if (!(AE && typeof AE.getEffectiveHijriOffset === 'function')) {
+    var ae = global.AE;
+    var hasEffHijri = Boolean(ae && typeof ae.getEffectiveHijriOffset === 'function');
+    var hijriOffset = hasEffHijri ? ae.getEffectiveHijriOffset() : -1;
+    if (!hasEffHijri) {
       if (st.hijri && st.hijri.userOffsetSet === true && typeof st.hijri.offset === 'number' && Number.isFinite(st.hijri.offset)) {
         hijriOffset = Math.max(-2, Math.min(2, Math.round(st.hijri.offset)));
       } else if (st.hijriUserOffsetSet === true && typeof st.hijriOffset === 'number' && Number.isFinite(st.hijriOffset)) {
@@ -597,8 +597,33 @@
     var theme = getActiveTheme();
     var isUr = isUrduLang();
     var civil = getCityCivilDate(dt, cfg.tz);
-    var bangaloreCivil = getCityCivilDate(dt, (global.AE && global.AE.BANGALORE_TZ) || 'Asia/Kolkata');
-    var hijri = computeHijri(bangaloreCivil, cfg.hijriOffset);
+    var bangaloreTz = (global.AE && global.AE.BANGALORE_TZ) || 'Asia/Kolkata';
+    var bangaloreCivil = getCityCivilDate(dt, bangaloreTz);
+    var aeHijri = null;
+    if (global.AE && typeof global.AE.getCurrentHijriDate === 'function') {
+      try { aeHijri = global.AE.getCurrentHijriDate(dt, { timeZone: bangaloreTz, offsetDays: cfg.hijriOffset }); } catch (_) {}
+    } else if (global.AE && typeof global.AE.getHijriDate === 'function') {
+      try { aeHijri = global.AE.getHijriDate(dt, { timeZone: bangaloreTz, offsetDays: cfg.hijriOffset }); } catch (_) {}
+    }
+    var hijri = (aeHijri && aeHijri.year > 1300 && aeHijri.month >= 1 && aeHijri.month <= 12 && aeHijri.day >= 1)
+      ? (function () {
+          var hIdx = Math.max(0, Math.min(11, aeHijri.month - 1));
+          var hDayUr = toUrduDigits(aeHijri.day);
+          var hYearUr = toUrduDigits(aeHijri.year);
+          return {
+            day: aeHijri.day,
+            month: aeHijri.month,
+            year: aeHijri.year,
+            en: aeHijri.en || (aeHijri.day + ' ' + HIJRI_MONTHS_EN[hIdx] + ' ' + aeHijri.year),
+            enFull: aeHijri.day + ' ' + HIJRI_MONTHS_EN[hIdx],
+            enShort: aeHijri.day + ' ' + HIJRI_MONTHS_SHORT_EN[hIdx],
+            ur: aeHijri.ur || (hDayUr + ' ' + HIJRI_MONTHS_UR[hIdx] + ' ' + hYearUr),
+            urFull: hDayUr + ' ' + HIJRI_MONTHS_UR[hIdx],
+            yearStr: String(aeHijri.year),
+            yearStrUr: hYearUr
+          };
+        })()
+      : computeHijri(bangaloreCivil, cfg.hijriOffset);
     var qibla = computeQiblaInfo(cfg.lat, cfg.lon);
     var days = getCachedPrayerDays(dt, cfg, civil);
 
@@ -727,10 +752,10 @@
         : ('Qibla ' + snap.qibla.roundedDeg + '° ' + snap.qibla.cardinal + ' - Open Qibla Compass');
       qiblaHtml =
         '<span class="aenw-meta-dot aenw-qibla-dot" aria-hidden="true">&middot;</span>' +
-        '<button type="button" class="aenw-qibla-btn" data-aenw-action="qibla" title="' + esc(qTitle) + '" aria-label="' + esc(qTitle) + '">' +
+        '<button type="button" class="aenw-qibla-btn" data-aenw-action="qibla" dir="' + (isUr ? 'rtl' : 'ltr') + '"' + (isUr ? ' lang="ur"' : '') + ' title="' + esc(qTitle) + '" aria-label="' + esc(qTitle) + '">' +
           (isUr
-            ? '<span class="aenw-qibla-lbl ae-ur" lang="ur" dir="rtl">قبلہ</span><span dir="ltr">' + snap.qibla.roundedDeg + '&deg;</span>'
-            : '<span dir="ltr">Qibla ' + snap.qibla.roundedDeg + '&deg;</span><span class="aenw-qibla-card" dir="ltr">' + esc(snap.qibla.cardinal) + '</span>') +
+            ? '<span class="aenw-qibla-lbl ae-ur" lang="ur" dir="rtl">قبلہ</span> <bdi dir="ltr">' + snap.qibla.roundedDeg + '&deg;</bdi>'
+            : '<bdi dir="ltr">Qibla ' + snap.qibla.roundedDeg + '&deg;</bdi> <span class="aenw-qibla-card" dir="ltr">' + esc(snap.qibla.cardinal) + '</span>') +
         '</button>';
     }
 
@@ -747,14 +772,14 @@
           : (nextLabelEn + ' at ' + (nextP ? nextP.timeStr : '')));
 
     var cdPillHtml =
-      '<button type="button" class="aenw-cd-pill" data-aenw-action="timings" dir="' + (isUr ? 'rtl' : 'ltr') + '" title="' + esc(cdTitle) + '">' +
+      '<button type="button" class="aenw-cd-pill" data-aenw-action="timings" dir="' + (isUr ? 'rtl' : 'ltr') + '"' + (isUr ? ' lang="ur"' : '') + ' title="' + esc(cdTitle) + '">' +
         (isUr
-          ? '<span class="aenw-cd-name ae-ur" lang="ur" dir="rtl">' + esc(nextLabel) + '</span>' +
-            '<span class="aenw-cd-val" data-aenw-cd="1" dir="ltr">' + esc(cdText) + '</span>' +
+          ? '<span class="aenw-cd-name ae-ur" lang="ur" dir="rtl">' + esc(nextLabel) + '</span> ' +
+            '<bdi class="aenw-cd-val" data-aenw-cd="1" dir="ltr">' + esc(cdText) + '</bdi> ' +
             '<span class="aenw-cd-in ae-ur" lang="ur" dir="rtl">باقی</span>'
-          : '<span class="aenw-cd-name">' + esc(nextLabel) + '</span>' +
-            '<span class="aenw-cd-in">in</span>' +
-            '<span class="aenw-cd-val" data-aenw-cd="1" dir="ltr">' + esc(cdText) + '</span>') +
+          : '<span class="aenw-cd-name">' + esc(nextLabel) + '</span> ' +
+            '<span class="aenw-cd-in">in</span> ' +
+            '<bdi class="aenw-cd-val" data-aenw-cd="1" dir="ltr">' + esc(cdText) + '</bdi>') +
       '</button>';
 
     var makruhHtml = '';
@@ -783,10 +808,11 @@
         ? (isUr ? ' (اگلی نماز)' : ' (Next)')
         : (isCur ? (isUr ? ' (موجودہ وقت)' : ' (Current)') : '');
       var btnTitle = lbl + ' ' + p.timeStr + statusNote;
+      var stateAttr = isNext ? ' data-aenw-state="next"' : (isCur ? ' data-aenw-state="current"' : '');
       fardButtons.push(
-        '<button type="button" class="' + cls + '" role="listitem" data-aenw-action="timings" data-aenw-prayer="' + esc(p.key) + '" dir="ltr" title="' + esc(btnTitle) + '" aria-label="' + esc(btnTitle) + '">' +
-          '<span class="aenw-p-name' + (isUr ? ' ae-ur' : '') + '"' + (isUr ? ' lang="ur" dir="rtl"' : '') + '>' + esc(lbl) + '</span>' +
-          '<span class="aenw-p-time" dir="ltr">' + esc(p.timeStr) + '</span>' +
+        '<button type="button" class="' + cls + '" role="listitem" data-aenw-action="timings" data-aenw-prayer="' + esc(p.key) + '"' + stateAttr + ' dir="' + (isUr ? 'rtl' : 'ltr') + '"' + (isUr ? ' lang="ur"' : '') + ' title="' + esc(btnTitle) + '" aria-label="' + esc(btnTitle) + '">' +
+          '<span class="aenw-p-name' + (isUr ? ' ae-ur' : '') + '"' + (isUr ? ' lang="ur" dir="rtl"' : '') + '>' + esc(lbl) + '</span> ' +
+          '<bdi class="aenw-p-time" dir="ltr">' + esc(p.timeStr) + '</bdi>' +
         '</button>'
       );
     }
@@ -797,6 +823,8 @@
       '<section class="aenw-card' + (isUr ? ' aenw-is-ur' : '') + '"' +
       ' data-aenw-theme="' + esc(snap.theme) + '"' +
       ' data-aenw-phase="' + esc(solar.phase) + '"' +
+      ' dir="' + (isUr ? 'rtl' : 'ltr') + '"' +
+      (isUr ? ' lang="ur"' : '') +
       ' aria-label="' + esc(cardAria) + '">' +
         '<div class="aenw-arabesque" aria-hidden="true"></div>' +
         '<div class="aenw-row1">' +

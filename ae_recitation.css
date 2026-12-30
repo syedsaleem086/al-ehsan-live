@@ -1354,6 +1354,13 @@ html[lang="ur"] .ae-rec-sheet-lbl {
   letter-spacing: 0 !important;
 }
 
+html[lang="ur"] .ae-rec-seg-3 > button,
+html[data-lang="ur"] .ae-rec-seg-3 > button {
+  line-height: 1.8;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
 html[lang="ur"] .ae-rec-masthead-title {
   font-size: clamp(1.65rem, 5vw, 2.2rem);
   line-height: 1.85;

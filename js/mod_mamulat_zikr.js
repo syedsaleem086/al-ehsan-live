@@ -122,6 +122,8 @@
   var muraqabaVoiceGen = 0;
   var muraqabaVoiceFallbackTid = null;
   var muraqabaActiveTimerRunning = false;
+  var muraqabaSessionActive = false;
+  var MURAQABA_TIMER_PERSIST_KEY = 'ae_muraqaba_active_timer_v1';
 
   function acquireWebWakeLock() {
     try {
@@ -307,10 +309,19 @@
       if (pr && typeof pr.catch === 'function') {
         pr.catch(function (err) {
           if (gen !== muraqabaVoiceGen) return;
-          if (err && err.name === 'AbortError') return;
           muraqabaVoicePlaying = false;
           muraqabaAudioSlot = '';
+          if (err && err.name === 'AbortError') {
+            clearMuraqabaVoiceFallback();
+            if (muraqabaVoiceEndCb) {
+              muraqabaVoiceFallbackTid = setTimeout(function () {
+                settleMuraqabaVoiceEnd(gen);
+              }, 350);
+            }
+            return;
+          }
           playWarmChime(key === 'end' ? 'complete' : 'start');
+          clearMuraqabaVoiceFallback();
           muraqabaVoiceFallbackTid = setTimeout(function () {
             settleMuraqabaVoiceEnd(gen);
           }, 1800);
@@ -405,7 +416,55 @@
   function saveState() {
     try {
       if (AE && typeof AE.save === 'function') AE.save();
-    } catch (_) {}
+    } catch (err) {
+      if (err && (err.name === 'QuotaExceededError' || err.code === 22 || err.code === 1014)) {
+        return false;
+      }
+      return false;
+    }
+    return true;
+  }
+
+  function persistMuraqabaTimerSnapshot(snap) {
+    try {
+      if (!global.localStorage) return false;
+      if (!snap) {
+        global.localStorage.removeItem(MURAQABA_TIMER_PERSIST_KEY);
+        return true;
+      }
+      global.localStorage.setItem(MURAQABA_TIMER_PERSIST_KEY, JSON.stringify(snap));
+      return true;
+    } catch (err) {
+      if (err && (err.name === 'QuotaExceededError' || err.code === 22 || err.code === 1014)) {
+        return false;
+      }
+      return false;
+    }
+  }
+
+  function clearPersistedMuraqabaTimer() {
+    return persistMuraqabaTimerSnapshot(null);
+  }
+
+  function readPersistedMuraqabaTimer() {
+    try {
+      if (!global.localStorage) return null;
+      var raw = global.localStorage.getItem(MURAQABA_TIMER_PERSIST_KEY);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || typeof data !== 'object') {
+        clearPersistedMuraqabaTimer();
+        return null;
+      }
+      var age = Date.now() - (Number(data.savedAt) || 0);
+      if (KNOWN_LATAIF_IDS.indexOf(data.sabaqId) === -1 || !(Number(data.totalSec) > 0) || age < 0 || age > 86400000) {
+        clearPersistedMuraqabaTimer();
+        return null;
+      }
+      return data;
+    } catch (_) {
+      return null;
+    }
   }
 
   function setBar(en, ur, productKey, opts) {
@@ -2160,7 +2219,9 @@
       /* Muraqaba Khanqah Calm Architecture + Serene Sanctuary Timer + Light Companion Cards */
       '.ae-mz-oled{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 26%,#144033 0%,#0b2820 58%,#061813 100%);color:#F5EFE2;border-radius:24px;padding:18px 16px 18px;margin-bottom:14px;border:1px solid rgba(229,184,99,0.32);text-align:center;box-shadow:0 16px 38px rgba(8,28,22,0.32);}',
       '.ae-mz-oled.mz-oled-sanctuary{background-image:radial-gradient(circle at 50% 34%,rgba(19,68,53,0.52) 0%,rgba(10,40,31,0.86) 56%,rgba(6,24,19,0.95) 100%),url("art/muraqaba_sanctuary_bg.webp");background-size:cover;background-position:center;}',
-      '.ae-mz-mq-modebar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px;border-radius:14px;background:var(--mz-card);border:1px solid var(--mz-border);box-shadow:var(--mz-shadow);max-width:560px;margin:0 auto 12px;}',
+      '.ae-mz-mq-modebar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px;border-radius:14px;background:var(--mz-card);border:1px solid var(--mz-border);box-shadow:var(--mz-shadow);max-width:560px;margin:0 auto 12px;scroll-margin-top:calc(var(--topbar-h,56px) + env(safe-area-inset-top,0px) + 16px);}',
+      '.ae-mz-mq-wrap{padding-top:8px;}',
+      'html[lang="ur"] .ae-mz-mq-wrap{padding-top:12px;}',
       '@media (max-width:520px){.ae-mz-mq-modebar{max-width:100%;}}',
       '.ae-mz-mq-modebtn{min-width:0;min-height:40px;padding:6px 12px;border-radius:10px;border:none;background:transparent;color:var(--mz-muted);font-size:0.84rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background 0.16s ease,color 0.16s ease,box-shadow 0.16s ease;}',
       '.ae-mz-mq-modebtn svg{width:17px;height:17px;flex-shrink:0;}',
@@ -2172,7 +2233,7 @@
       '[dir="rtl"] .ae-mz-chev-rtl{transform:rotate(180deg);}',
 
       /* Step 1: Full-Width Effortless Subject / Sabaq Selector Bar */
-      '.ae-mz-sabaq-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;margin-bottom:16px;border-radius:16px;background:var(--mz-card);border:1px solid var(--mz-border);box-shadow:var(--shadow-card,var(--mz-shadow));}',
+      '.ae-mz-sabaq-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;margin-bottom:16px;border-radius:16px;background:var(--mz-card);border:1px solid var(--mz-border);box-shadow:var(--shadow-card,var(--mz-shadow));scroll-margin-top:calc(var(--topbar-h,56px) + env(safe-area-inset-top,0px) + 16px);}',
       '.ae-mz-sabaq-pills{display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:1 1 auto;min-width:0;}',
       '.ae-mz-sabaq-pill{min-height:36px;padding:5px 11px;border-radius:999px;border:1px solid transparent;background:var(--mz-card-2);color:var(--mz-text);font-size:0.81rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background 0.15s ease,border-color 0.15s ease,color 0.15s ease,box-shadow 0.15s ease;white-space:nowrap;}',
       '.ae-mz-sabaq-pill:hover{border-color:var(--border-strong,var(--mz-border));}',
@@ -2194,11 +2255,11 @@
       '.ae-mz-mq-col-side{display:flex;flex-direction:column;gap:14px;}',
       '@media (min-width:900px){' +
         '.ae-mz-mq-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,0.9fr);gap:18px;align-items:start;}' +
-        '.ae-mz-mq-col-timer{position:sticky;top:calc(var(--topbar-h,56px) + 16px);}' +
+        '.ae-mz-mq-col-timer{position:sticky;top:calc(var(--topbar-h,56px) + env(safe-area-inset-top,0px) + 16px);}' +
       '}',
 
       /* Left Column: Serene Timer Focal Card (The ONLY deep sanctuary hero on screen) */
-      '.ae-mz-timer-hero{position:relative;overflow:hidden;border-radius:24px;padding:20px 20px 16px;color:#F8F3E8;text-align:center;border:1px solid rgba(229,184,99,0.3);background:radial-gradient(circle at 50% 22%,rgba(26,96,74,0.48) 0%,rgba(12,52,40,0.91) 56%,rgba(8,34,27,0.97) 100%),url("art/muraqaba_sanctuary_bg.webp");background-size:cover;background-position:center;box-shadow:0 14px 36px rgba(10,40,31,0.22),inset 0 1px 0 rgba(252,227,160,0.14);}',
+      '.ae-mz-timer-hero{position:relative;overflow:hidden;border-radius:24px;padding:20px 20px 16px;color:#F8F3E8;text-align:center;border:1px solid rgba(229,184,99,0.3);scroll-margin-top:calc(var(--topbar-h,56px) + env(safe-area-inset-top,0px) + 16px);background:radial-gradient(circle at 50% 22%,rgba(26,96,74,0.48) 0%,rgba(12,52,40,0.91) 56%,rgba(8,34,27,0.97) 100%),url("art/muraqaba_sanctuary_bg.webp");background-size:cover;background-position:center;box-shadow:0 14px 36px rgba(10,40,31,0.22),inset 0 1px 0 rgba(252,227,160,0.14);}',
       '[data-theme="classic-light"] .ae-mz-timer-hero{background:radial-gradient(circle at 50% 22%,rgba(24,104,94,0.46) 0%,rgba(13,64,57,0.92) 56%,rgba(9,43,39,0.98) 100%),url("art/muraqaba_sanctuary_bg.webp");background-size:cover;background-position:center;border-color:rgba(197,224,218,0.3);box-shadow:0 14px 34px rgba(15,62,56,0.18),inset 0 1px 0 rgba(255,255,255,0.14);}',
       '[data-theme="dark-luxury"] .ae-mz-timer-hero{background:radial-gradient(circle at 50% 22%,rgba(22,82,66,0.52) 0%,rgba(10,30,29,0.94) 58%,rgba(7,19,20,0.98) 100%),url("art/muraqaba_sanctuary_bg.webp");background-size:cover;background-position:center;border-color:rgba(229,184,99,0.36);box-shadow:0 16px 40px rgba(0,0,0,0.48),inset 0 1px 0 rgba(229,184,99,0.16);}',
       '@media (max-width:480px){.ae-mz-timer-hero{padding:16px 14px 14px;border-radius:20px;}}',
@@ -2305,8 +2366,9 @@
       '.ae-mz-banner-x{border:none;background:transparent;color:rgba(255,248,226,0.75);font-size:1rem;cursor:pointer;padding:2px 6px;line-height:1;}',
 
       /* Right Column Card 1: Light Airy Visual Location & Simple Method Guide */
-      '.ae-mz-guide-card{background:var(--mz-card);border:1px solid var(--mz-border);border-radius:20px;padding:15px 16px;box-shadow:var(--shadow-card,var(--mz-shadow));}',
+      '.ae-mz-guide-card{background:var(--mz-card);border:1px solid var(--mz-border);border-radius:20px;padding:15px 16px;box-shadow:var(--shadow-card,var(--mz-shadow));scroll-margin-top:calc(var(--topbar-h,56px) + env(safe-area-inset-top,0px) + 16px);}',
       '.ae-mz-guide-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;}',
+      '.ae-mz-guide-head [data-open-zoom]{min-height:44px;padding:6px 14px;}',
       '.ae-mz-guide-kicker{font-size:0.82rem;font-weight:700;color:var(--mz-muted);letter-spacing:0.01em;}',
       '.ae-mz-guide-kicker.ae-ur{font-size:1rem;line-height:1.45;}',
       '.ae-mz-mini-seg{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:var(--mz-card-2);border:1px solid var(--mz-border);}',
@@ -2318,13 +2380,15 @@
       '.ae-mz-torso-frame{position:relative;width:clamp(250px,78vw,330px);max-width:100%;flex:0 0 auto;aspect-ratio:3/4;border-radius:18px;overflow:hidden;background:#0b1e18;border:2px solid rgba(229,184,99,0.48);box-shadow:0 12px 30px rgba(10,28,22,0.22);direction:ltr;margin:0 auto;cursor:zoom-in;}',
       '@media (min-width:900px){.ae-mz-torso-frame{width:336px;}}',
       'html.senior-mode .ae-mz-torso-frame{width:clamp(280px,86vw,360px);}',
-      '.ae-mz-torso-zoom-tag{position:absolute;bottom:10px;right:10px;z-index:8;padding:5px 11px;border-radius:999px;background:rgba(7,24,18,0.84);color:#FCE3A0;border:1px solid rgba(229,184,99,0.55);font-size:0.74rem;font-weight:700;pointer-events:none;}',
       '.ae-mz-sabaq-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:4px;}',
-      '.ae-mz-zoom-overlay{position:fixed;inset:0;z-index:9990;background:rgba(5,16,12,0.92);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px;overflow-y:auto;}',
+      '.ae-mz-zoom-overlay{position:fixed;inset:0;z-index:9990;background:rgba(5,16,12,0.92);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));gap:12px;overflow-y:auto;}',
       '.ae-mz-zoom-stage{width:min(92vw,470px);max-width:470px;}',
       '.ae-mz-zoom-stage .ae-mz-torso-frame{width:100%;cursor:default;}',
-      '.ae-mz-zoom-stage .ae-mz-torso-zoom-tag{display:none;}',
-      '#ae-mz-zoom-close{min-height:36px;padding:6px 14px;border-radius:999px;background:rgba(229,184,99,0.22);border:1.5px solid #E5B863;color:#FCE3A0;font-weight:700;cursor:pointer;}',
+      '.ae-mz-zoom-nav{width:min(92vw,470px);display:flex;align-items:center;justify-content:space-between;gap:8px;}',
+      '.ae-mz-zoom-nav .ae-mz-btn{min-height:44px;padding:6px 14px;background:rgba(255,253,248,0.12);border:1px solid rgba(229,184,99,0.45);color:#FFFDF7;border-radius:999px;font-weight:700;}',
+      '.ae-mz-zoom-nav .ae-mz-btn:hover{background:rgba(229,184,99,0.22);border-color:#E5B863;}',
+      '.ae-mz-zoom-step{font-size:0.86rem;font-weight:800;color:#FCE3A0;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap;}',
+      '#ae-mz-zoom-close{min-height:44px;padding:6px 16px;border-radius:999px;background:rgba(229,184,99,0.22);border:1.5px solid #E5B863;color:#FCE3A0;font-weight:700;cursor:pointer;}',
       '.ae-mz-guide-copy{width:100%;min-width:0;display:flex;flex-direction:column;gap:8px;text-align:start;}',
       '.ae-mz-guide-title-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}',
       '.ae-mz-guide-name{font-size:1.02rem;font-weight:700;color:var(--mz-text);line-height:1.25;}',
@@ -2343,7 +2407,8 @@
       '.ae-mz-ash-pill.ae-ur{font-size:0.95rem;line-height:1.45;}',
 
       /* Muraqaba Reporting & Analytics Dashboard */
-      '.ae-mz-dash-hero{position:relative;overflow:hidden;border-radius:22px;padding:18px 18px 16px;margin-bottom:14px;border:1px solid rgba(229,184,99,0.38);color:#FFFDF7;background-image:linear-gradient(120deg,rgba(6,24,18,0.86) 0%,rgba(10,36,27,0.68) 58%,rgba(6,20,15,0.45) 100%),url("art/muraqaba_dashboard_banner.webp");background-size:cover;background-position:center;box-shadow:0 14px 34px rgba(8,26,20,0.28);}',
+      '.ae-mz-dash-hero{position:relative;overflow:hidden;border-radius:22px;padding:18px 18px 16px;margin:2px 0 14px;scroll-margin-top:calc(var(--topbar-h,56px) + env(safe-area-inset-top,0px) + 20px);border:1px solid rgba(229,184,99,0.38);color:#FFFDF7;background-image:linear-gradient(120deg,rgba(6,24,18,0.86) 0%,rgba(10,36,27,0.68) 58%,rgba(6,20,15,0.45) 100%),url("art/muraqaba_dashboard_banner.webp");background-size:cover;background-position:center;box-shadow:0 14px 34px rgba(8,26,20,0.28);}',
+      'html[lang="ur"] .ae-mz-dash-hero{padding-top:20px;}',
       '.ae-mz-dash-hero-top{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;}',
       '.ae-mz-dash-big{font-size:clamp(1.75rem,6vw,2.4rem);font-weight:800;color:#FCE3A0;line-height:1.1;font-variant-numeric:tabular-nums;}',
       '.ae-mz-dash-sub{font-size:0.84rem;color:rgba(247,240,224,0.88);margin-top:4px;}',
@@ -2920,16 +2985,20 @@
     var z = st.zikr;
     var checks = m.khatmChecks || {};
     var khatmCounts = m.khatmCounts || {};
-    var filter = (opts.filter || '').trim().toLowerCase();
+    var rawFilter = String(opts.filter || '').trim().slice(0, 200);
+    var filter = rawFilter.toLowerCase();
+    var eng = global.AESearchEngine;
+    var hasSmart = !!(eng && typeof eng.matchesSmartOffline === 'function');
     var activeSeqKey = (seqState.active && seqState.items[seqState.index]) ? seqState.items[seqState.index].key : '';
     var isKhatm = !!opts.inlineCounter;
 
     var indexed = [];
     for (var i = 0; i < verses.length; i++) {
       var item = verses[i];
-      if (filter) {
-        var hay = [item.title, item.surah_name, item.arabic, item.translation_en, item.english, item.translation_ur, item.urdu, item.transliteration, item.note, item.tafseer, item.virtue].join(' ').toLowerCase();
-        if (hay.indexOf(filter) === -1) continue;
+      if (rawFilter) {
+        var hayRaw = [item.title, item.surah_name, item.arabic, item.translation_en, item.english, item.translation_ur, item.urdu, item.transliteration, item.note, item.tafseer, item.virtue].join(' ');
+        var okMatch = hasSmart ? eng.matchesSmartOffline(hayRaw, rawFilter) : (hayRaw.toLowerCase().indexOf(filter) !== -1);
+        if (!okMatch) continue;
       }
       indexed.push({ v: item, arrIdx: i });
     }
@@ -3460,7 +3529,6 @@
       '<img class="ae-mz-lataif-img" src="art/lataif_torso.webp" alt="' + esc(L('Alabaster torso illustrating the highlighted Sabaq location', 'سبق کے روشن مقام کا تصویری نقشہ')) + '" width="640" height="853" loading="eager" decoding="async" draggable="false">' +
       (isAsh ? buildAshghaalOverlaySVG(ash.id) : '') +
       pts +
-      '<span class="ae-mz-torso-zoom-tag" aria-hidden="true">' + esc(L('Tap to Enlarge', 'بڑا دیکھیں')) + '</span>' +
     '</div>';
   }
 
@@ -3544,6 +3612,68 @@
     var multiQueue = [];
     var multiIdx = -1;
 
+    /* Active Fullscreen Torso Zoom Modal State */
+    var activeZoomOverlay = null;
+    var activeZoomKeyHandler = null;
+    var activeZoomBackHandler = null;
+    var activeZoomOpener = null;
+    var zoomHistPushed = false;
+
+    function isMuraqabaCycleActive() {
+      return Boolean(running || hasStartedThisCycle || transitionPendingNext);
+    }
+
+    function syncMuraqabaSessionFlag() {
+      muraqabaActiveTimerRunning = Boolean(running);
+      muraqabaSessionActive = isMuraqabaCycleActive();
+    }
+
+    function saveTimerSnapshot() {
+      if (!isMuraqabaCycleActive()) return;
+      var liveRem = (running && endAt > 0) ? Math.max(0, Math.ceil((endAt - Date.now()) / 1000)) : remaining;
+      persistMuraqabaTimerSnapshot({
+        sabaqId: m.muraqabaLatifa,
+        totalSec: totalSec,
+        startedAt: sessionStartedAt || Date.now(),
+        pausedRemaining: Math.max(0, Math.min(totalSec, liveRem)),
+        endAt: running ? endAt : 0,
+        running: Boolean(running),
+        hasStartedThisCycle: true,
+        multiQueue: multiQueue.slice(),
+        multiIdx: multiIdx,
+        customSabaqNo: getActiveCustomSabaqNo(),
+        savedAt: Date.now()
+      });
+    }
+
+    function closeActiveZoom(skipHistoryPop, skipFocusRestore) {
+      if (activeZoomKeyHandler && typeof document !== 'undefined') {
+        document.removeEventListener('keydown', activeZoomKeyHandler);
+        activeZoomKeyHandler = null;
+      }
+      if (activeZoomBackHandler && AE && typeof AE.clearBackHandler === 'function') {
+        AE.clearBackHandler(activeZoomBackHandler);
+        activeZoomBackHandler = null;
+      }
+      if (activeZoomOverlay && activeZoomOverlay.parentNode) {
+        activeZoomOverlay.parentNode.removeChild(activeZoomOverlay);
+      }
+      activeZoomOverlay = null;
+      var stray = document.getElementById('ae-mz-torso-zoom-modal');
+      if (stray && stray.parentNode) stray.parentNode.removeChild(stray);
+      if (zoomHistPushed) {
+        zoomHistPushed = false;
+        if (!skipHistoryPop && AE && typeof AE.popHistoryStep === 'function') {
+          AE.popHistoryStep(1);
+        }
+      }
+      var opener = activeZoomOpener;
+      activeZoomOpener = null;
+      if (!skipFocusRestore && opener && opener.isConnected && typeof opener.focus === 'function') {
+        try { opener.focus(); } catch (_) {}
+      }
+    }
+
     function clearTransitionTimeout() {
       transitionPendingNext = null;
       if (transitionTimeoutId) {
@@ -3552,7 +3682,8 @@
       }
     }
 
-    function stopTimer(keepProgress) {
+    function stopTimer(keepProgress, opts) {
+      var o = opts || {};
       clearTransitionTimeout();
       if (timerId) {
         clearInterval(timerId);
@@ -3563,21 +3694,106 @@
       }
       endAt = 0;
       running = false;
-      muraqabaActiveTimerRunning = false;
       if (!keepProgress) {
         hasStartedThisCycle = false;
         sessionStartedAt = 0;
         multiQueue = [];
         multiIdx = -1;
+        if (!o.keepPersisted) clearPersistedMuraqabaTimer();
+      } else {
+        saveTimerSnapshot();
       }
+      syncMuraqabaSessionFlag();
       keepScreenOn(false);
+    }
+
+    var onVisibilityPersist = function () {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        saveTimerSnapshot();
+      }
+    };
+    var onPageHidePersist = function () {
+      saveTimerSnapshot();
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibilityPersist);
+    }
+    if (typeof global.addEventListener === 'function') {
+      global.addEventListener('pagehide', onPageHidePersist);
     }
 
     activeCleanups.push(function () {
       disposed = true;
-      stopTimer(false);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibilityPersist);
+      }
+      if (typeof global.removeEventListener === 'function') {
+        global.removeEventListener('pagehide', onPageHidePersist);
+      }
+      closeActiveZoom(true, true);
+      if (isMuraqabaCycleActive()) saveTimerSnapshot();
+      stopTimer(false, { keepPersisted: true });
       stopMuraqabaVoice3x();
     });
+
+    /* Restore active/paused Muraqaba session after OS process kill or reload */
+    var savedTimer = readPersistedMuraqabaTimer();
+    if (savedTimer) {
+      var restoredLat = getLatifaById(savedTimer.sabaqId);
+      var restoredTotal = Math.max(60, Math.round(Number(savedTimer.totalSec) || (getSabaqMin(m, restoredLat.id) * 60)));
+      var restoredQueue = Array.isArray(savedTimer.multiQueue)
+        ? savedTimer.multiQueue.filter(function (id) { return KNOWN_LATAIF_IDS.indexOf(id) !== -1; })
+        : [];
+      var restoredIdx = typeof savedTimer.multiIdx === 'number' ? savedTimer.multiIdx : -1;
+      var restoredStarted = Number(savedTimer.startedAt) || Date.now();
+      var liveRemAfterKill = (savedTimer.running && Number(savedTimer.endAt) > 0)
+        ? Math.ceil((Number(savedTimer.endAt) - Date.now()) / 1000)
+        : Math.round(Number(savedTimer.pausedRemaining));
+      if (isNaN(liveRemAfterKill)) liveRemAfterKill = restoredTotal;
+
+      if (savedTimer.running && Number(savedTimer.endAt) > 0 && liveRemAfterKill <= 0) {
+        var doneRec = recordMuraqabaSession({
+          sabaqId: restoredLat.id,
+          customSabaqNo: cleanText(savedTimer.customSabaqNo || '').trim().slice(0, 60),
+          plannedSec: restoredTotal,
+          actualSec: restoredTotal,
+          startedAt: restoredStarted,
+          endedAt: Number(savedTimer.endAt),
+          status: 'completed'
+        });
+        clearPersistedMuraqabaTimer();
+        lastCompletedBanner = {
+          sabaqEn: restoredLat.shortEn,
+          sabaqUr: restoredLat.stripUr || restoredLat.shortUr,
+          durText: formatSessionDuration(doneRec.actualSec),
+          nextEn: '',
+          nextUr: ''
+        };
+        toast(
+          'Completed Muraqaba session saved (' + restoredLat.shortEn + ' · ' + formatSessionDuration(doneRec.actualSec) + ').',
+          'مکمل شدہ مراقبہ نشست محفوظ ہو گئی (' + restoredLat.shortUr + ' · ' + formatSessionDuration(doneRec.actualSec) + ')۔'
+        );
+      } else {
+        m.muraqabaLatifa = restoredLat.id;
+        activeMin = Math.max(1, Math.round(restoredTotal / 60));
+        totalSec = restoredTotal;
+        remaining = Math.max(0, Math.min(restoredTotal, liveRemAfterKill));
+        sessionStartedAt = restoredStarted;
+        hasStartedThisCycle = true;
+        running = false;
+        endAt = 0;
+        multiQueue = restoredQueue;
+        multiIdx = (restoredQueue.length > 0 && restoredIdx >= 0 && restoredIdx < restoredQueue.length) ? restoredIdx : -1;
+        if (savedTimer.customSabaqNo && !m.lastCustomSabaqNo) {
+          m.lastCustomSabaqNo = cleanText(savedTimer.customSabaqNo).slice(0, 60);
+        }
+        syncMuraqabaSessionFlag();
+        toast(
+          'In-progress Muraqaba session restored (' + restoredLat.shortEn + ' · ' + formatMMSS(remaining) + ').',
+          'جاری مراقبہ نشست بحال کر دی گئی (' + restoredLat.shortUr + ' · ' + formatMMSS(remaining) + ')۔'
+        );
+      }
+    }
 
     function currentLatifa() {
       return getLatifaById(m.muraqabaLatifa);
@@ -3615,7 +3831,8 @@
       if (timerId) clearInterval(timerId);
       endAt = Date.now() + remaining * 1000;
       running = true;
-      muraqabaActiveTimerRunning = true;
+      syncMuraqabaSessionFlag();
+      saveTimerSnapshot();
       keepScreenOn(true);
 
       timerId = setInterval(function () {
@@ -3628,6 +3845,7 @@
           }
           running = false;
           endAt = 0;
+          syncMuraqabaSessionFlag();
 
           var doneLat = currentLatifa();
           var finishedAt = Date.now();
@@ -3653,7 +3871,9 @@
             loadActiveSabaqTime();
             hasStartedThisCycle = true;
             sessionStartedAt = Date.now();
+            syncMuraqabaSessionFlag();
             saveState();
+            saveTimerSnapshot();
 
             lastCompletedBanner = {
               sabaqEn: doneLat.shortEn,
@@ -3679,6 +3899,7 @@
             if (m.muraqabaVoiceAlarm !== false) {
               voicePreviewSlot = 'end';
               transitionPendingNext = beginNext;
+              syncMuraqabaSessionFlag();
               paint();
               playMuraqabaAudio('end', {
                 onEnd: function () {
@@ -3690,6 +3911,7 @@
               });
             } else {
               transitionPendingNext = beginNext;
+              syncMuraqabaSessionFlag();
               paint();
               transitionTimeoutId = setTimeout(beginNext, 900);
             }
@@ -3820,36 +4042,141 @@
       '</div>';
     }
 
-    function openTorsoZoomModal(forMode) {
-      var old = document.getElementById('ae-mz-torso-zoom-modal');
-      if (old && old.parentNode) old.parentNode.removeChild(old);
-      var isAshModal = forMode === 'ashghaal';
-      var lat = currentLatifa();
-      var ash = getAshghaalById(activeAshghaalId);
+    function openTorsoZoomModal(forMode, openerEl) {
+      closeActiveZoom(true, true);
+      var zoomMode = forMode === 'ashghaal' ? 'ashghaal' : 'lataif';
+      var zoomLatifaId = m.muraqabaLatifa;
+      var zoomAshghaalId = activeAshghaalId;
+
       var ov = document.createElement('div');
       ov.id = 'ae-mz-torso-zoom-modal';
       ov.className = 'ae-mz-zoom-overlay';
       ov.setAttribute('role', 'dialog');
       ov.setAttribute('aria-modal', 'true');
-      ov.innerHTML =
-        '<div style="width:min(92vw,470px);display:flex;align-items:center;justify-content:space-between;gap:8px;color:#FFFDF7;">' +
-          '<strong class="' + (isUr() ? 'ae-ur' : '') + '" style="font-size:1.05rem;">' +
-            esc(isAshModal ? L(ash.titleEn, ash.titleUr) : L('Sabaq ' + lat.num + ' · ' + lat.en, 'سبق ' + lat.num + ' · ' + lat.ur)) +
-          '</strong>' +
-          '<button type="button" id="ae-mz-zoom-close" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-gold">' + esc(L('Close', 'بند کریں')) + '</button>' +
-        '</div>' +
-        '<div class="ae-mz-zoom-stage">' + buildLataifDiagramSVG(lat.id, isAshModal ? 'ashghaal' : 'lataif', ash.id) + '</div>' +
-        '<div style="width:min(92vw,470px);padding:12px 14px;border-radius:14px;background:rgba(255,253,248,0.1);border:1px solid rgba(229,184,99,0.4);color:#FFFDF7;text-align:center;">' +
-          '<div style="font-weight:700;color:#FCE3A0;margin-bottom:4px;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(isAshModal ? L(ash.locEn, ash.locUr) : L(lat.locEn, lat.locUr)) + '</div>' +
-          '<div style="font-size:0.86rem;opacity:0.92;line-height:1.55;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(isAshModal ? L(ash.simpleEn, ash.simpleUr) : L(lat.simpleEn, lat.simpleUr)) + '</div>' +
-        '</div>';
+      ov.setAttribute('aria-labelledby', 'ae-mz-zoom-title');
+
+      function paintZoomModal() {
+        var isAshModal = zoomMode === 'ashghaal';
+        var latIdx = 0;
+        for (var li = 0; li < LATAIF.length; li++) {
+          if (LATAIF[li].id === zoomLatifaId) { latIdx = li; break; }
+        }
+        var lat = LATAIF[latIdx] || LATAIF[0];
+        var ashIdx = 0;
+        for (var ai = 0; ai < ASHGHAAL_GUIDE.length; ai++) {
+          if (ASHGHAAL_GUIDE[ai].id === zoomAshghaalId) { ashIdx = ai; break; }
+        }
+        var ash = ASHGHAAL_GUIDE[ashIdx] || ASHGHAAL_GUIDE[0];
+        var stepText = isAshModal
+          ? ((ashIdx + 1) + ' / ' + ASHGHAAL_GUIDE.length)
+          : (lat.num + ' / ' + LATAIF.length);
+        var prevLabel = isAshModal ? L('← Prev', '→ پچھلا') : L('← Prev Sabaq', '→ پچھلا سبق');
+        var nextLabel = isAshModal ? L('Next →', 'اگلا ←') : L('Next Sabaq →', 'اگلا سبق ←');
+
+        ov.innerHTML =
+          '<div style="width:min(92vw,470px);display:flex;align-items:center;justify-content:space-between;gap:8px;color:#FFFDF7;">' +
+            '<strong id="ae-mz-zoom-title" class="' + (isUr() ? 'ae-ur' : '') + '" style="font-size:1.05rem;">' +
+              esc(isAshModal ? L(ash.titleEn, ash.titleUr) : L('Sabaq ' + lat.num + ' · ' + lat.en, 'سبق ' + lat.num + ' · ' + lat.ur)) +
+            '</strong>' +
+            '<button type="button" id="ae-mz-zoom-close" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-gold">' + esc(L('Close', 'بند کریں')) + '</button>' +
+          '</div>' +
+          '<div class="ae-mz-zoom-stage">' + buildLataifDiagramSVG(lat.id, isAshModal ? 'ashghaal' : 'lataif', ash.id) + '</div>' +
+          '<div class="ae-mz-zoom-nav" role="group" aria-label="' + esc(isAshModal ? L('Ashghaal navigation', 'اشغال کی تبدیلی') : L('Sabaq navigation', 'اسباق کی تبدیلی')) + '">' +
+            '<button type="button" id="ae-mz-zoom-prev" class="ae-mz-btn ae-mz-btn-sm' + (isUr() ? ' ae-ur' : '') + '" aria-label="' + esc(isAshModal ? L('Previous Ashghaal', 'پچھلا شغل') : L('Previous Sabaq', 'پچھلا سبق')) + '">' + esc(prevLabel) + '</button>' +
+            '<span id="ae-mz-zoom-step" class="ae-mz-zoom-step" role="status" aria-live="polite" aria-atomic="true">' + esc(stepText) + '</span>' +
+            '<button type="button" id="ae-mz-zoom-next" class="ae-mz-btn ae-mz-btn-sm' + (isUr() ? ' ae-ur' : '') + '" aria-label="' + esc(isAshModal ? L('Next Ashghaal', 'اگلا شغل') : L('Next Sabaq', 'اگلا سبق')) + '">' + esc(nextLabel) + '</button>' +
+          '</div>' +
+          '<div style="width:min(92vw,470px);padding:12px 14px;border-radius:14px;background:rgba(255,253,248,0.1);border:1px solid rgba(229,184,99,0.4);color:#FFFDF7;text-align:center;">' +
+            '<div style="font-weight:700;color:#FCE3A0;margin-bottom:4px;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(isAshModal ? L(ash.locEn, ash.locUr) : L(lat.locEn, lat.locUr)) + '</div>' +
+            '<div style="font-size:0.86rem;opacity:0.92;line-height:1.55;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(isAshModal ? L(ash.simpleEn, ash.simpleUr) : L(lat.simpleEn, lat.simpleUr)) + '</div>' +
+          '</div>';
+
+        var cb = ov.querySelector('#ae-mz-zoom-close');
+        if (cb) cb.addEventListener('click', function () { closeActiveZoom(false); });
+
+        var stepZoom = function (delta) {
+          haptic('light');
+          if (isAshModal) {
+            var nextAshIdx = (ashIdx + delta + ASHGHAAL_GUIDE.length) % ASHGHAAL_GUIDE.length;
+            zoomAshghaalId = ASHGHAAL_GUIDE[nextAshIdx].id;
+            activeAshghaalId = zoomAshghaalId;
+            paintZoomModal();
+            if (activeView === 'ashghaal') paint();
+          } else {
+            var nextLatIdx = (latIdx + delta + LATAIF.length) % LATAIF.length;
+            zoomLatifaId = LATAIF[nextLatIdx].id;
+            if (!isMuraqabaCycleActive()) {
+              m.muraqabaLatifa = zoomLatifaId;
+              m.muraqabaMin = getSabaqMin(m, m.muraqabaLatifa);
+              loadActiveSabaqTime();
+              saveState();
+              paint();
+            }
+            paintZoomModal();
+          }
+        };
+
+        var zp = ov.querySelector('#ae-mz-zoom-prev');
+        var zn = ov.querySelector('#ae-mz-zoom-next');
+        if (zp) zp.addEventListener('click', function () { stepZoom(-1); });
+        if (zn) zn.addEventListener('click', function () { stepZoom(1); });
+
+        ov.querySelectorAll('[data-latifa]').forEach(function (dot) {
+          dot.addEventListener('click', function () {
+            var lid = dot.getAttribute('data-latifa');
+            if (!lid) return;
+            zoomMode = 'lataif';
+            zoomLatifaId = lid;
+            if (!isMuraqabaCycleActive()) {
+              m.muraqabaLatifa = lid;
+              m.muraqabaMin = getSabaqMin(m, lid);
+              loadActiveSabaqTime();
+              saveState();
+              paint();
+            }
+            haptic('light');
+            paintZoomModal();
+          });
+        });
+      }
+
+      paintZoomModal();
+      ov.addEventListener('click', function (ev) {
+        if (ev.target === ov) closeActiveZoom(false);
+      });
+
+      activeZoomOpener = openerEl || document.activeElement || null;
+      activeZoomOverlay = ov;
       document.body.appendChild(ov);
-      var closeZoom = function () {
-        if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+
+      if (AE && typeof AE.pushHistoryStep === 'function') {
+        AE.pushHistoryStep('mz-torso-zoom');
+        zoomHistPushed = true;
+      }
+
+      activeZoomKeyHandler = function (ev) {
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          closeActiveZoom(false);
+        }
       };
-      var cb = ov.querySelector('#ae-mz-zoom-close');
-      if (cb) cb.addEventListener('click', closeZoom);
-      ov.addEventListener('click', function (ev) { if (ev.target === ov) closeZoom(); });
+      if (typeof document !== 'undefined') {
+        document.addEventListener('keydown', activeZoomKeyHandler);
+      }
+
+      activeZoomBackHandler = function (fromPopState) {
+        if (!activeZoomOverlay) return false;
+        closeActiveZoom(Boolean(fromPopState));
+        return true;
+      };
+      if (AE && typeof AE.registerBackHandler === 'function') {
+        AE.registerBackHandler(activeZoomBackHandler);
+      }
+
+      var closeFocusBtn = ov.querySelector('#ae-mz-zoom-close');
+      if (closeFocusBtn && typeof closeFocusBtn.focus === 'function') {
+        try { closeFocusBtn.focus(); } catch (_) {}
+      }
     }
 
     function buildAshghaalTabHTML() {
@@ -3975,9 +4302,9 @@
 
       var haloStatus = '';
       if (multiQueue.length > 1 && multiIdx >= 0) {
-        haloStatus = '<div class="ae-mz-timer-status">' + esc((multiIdx + 1) + ' / ' + multiQueue.length) + '</div>';
+        haloStatus = '<div class="ae-mz-timer-status" role="status" aria-live="polite" aria-atomic="true">' + esc((multiIdx + 1) + ' / ' + multiQueue.length) + '</div>';
       } else if (!running && hasStartedThisCycle) {
-        haloStatus = '<div class="ae-mz-timer-status">' + esc(L('Paused', 'وقفہ')) + '</div>';
+        haloStatus = '<div class="ae-mz-timer-status" role="status" aria-live="polite" aria-atomic="true">' + esc(L('Paused', 'وقفہ')) + '</div>';
       }
 
       var activeSeqStripHTML = (isSessionActive && multiQueue.length > 1)
@@ -4095,7 +4422,7 @@
               '<circle id="mz-mq-tip" cx="' + tipX.toFixed(1) + '" cy="' + tipY.toFixed(1) + '" r="4.5" fill="#FFF4CF"/>' +
             '</svg>' +
             '<div class="ae-mz-halo-center">' +
-              '<div class="ae-mz-timer-digits" id="mz-mq-digits">' + formatMMSS(remaining) + '</div>' +
+              '<div class="ae-mz-timer-digits" id="mz-mq-digits" role="timer" aria-live="polite" aria-atomic="true">' + formatMMSS(remaining) + '</div>' +
               haloStatus +
             '</div>' +
           '</div>' +
@@ -4195,7 +4522,7 @@
               timerBodyHTML +
 
               (lastCompletedBanner
-                ? '<div class="ae-mz-mq-complete-banner">' +
+                ? '<div class="ae-mz-mq-complete-banner" role="status" aria-live="polite" aria-atomic="true">' +
                     '<div style="min-width:0;flex:1;font-size:0.8rem;line-height:1.35;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
                       '<strong style="color:#FCE3A0;">' + esc(L('Saved', 'محفوظ')) + '</strong> · ' +
                       esc(L(lastCompletedBanner.sabaqEn, lastCompletedBanner.sabaqUr)) + ' · ' + esc(lastCompletedBanner.durText) +
@@ -4262,7 +4589,7 @@
               '<span class="ae-mz-rightnow-dot" aria-hidden="true"></span>' +
               '<div>' +
                 '<div style="font-weight:700;font-size:0.86rem;color:#FCE3A0;">' + esc(L('Muraqaba Running · ' + currentLatifa().en, 'مراقبہ جاری ہے · ' + currentLatifa().ur)) + '</div>' +
-                '<div id="mz-mq-dash-live-digits" style="font-size:1.15rem;font-weight:800;font-variant-numeric:tabular-nums;">' + formatMMSS(remaining) + '</div>' +
+                '<div id="mz-mq-dash-live-digits" role="timer" aria-live="polite" aria-atomic="true" style="font-size:1.15rem;font-weight:800;font-variant-numeric:tabular-nums;">' + formatMMSS(remaining) + '</div>' +
               '</div>' +
             '</div>' +
             '<button type="button" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-gold" data-mq-tab="practice">' + esc(L('Return to Timer', 'ٹائمر پر واپس جائیں')) + '</button>' +
@@ -4273,7 +4600,7 @@
         '<section class="ae-mz-dash-hero">' +
           '<div class="ae-mz-dash-hero-top">' +
             '<div>' +
-              '<div style="font-size:0.74rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#E5B863;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+              '<div style="font-size:0.74rem;font-weight:700;' + (isUr() ? '' : 'letter-spacing:0.06em;text-transform:uppercase;') + 'color:#E5B863;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
                 esc(L('Muraqaba Summary', 'مراقبہ خلاصہ')) +
               '</div>' +
               '<div class="ae-mz-dash-big">' + esc(formatTotalDuration(stats.totalSec)) + '</div>' +
@@ -4507,7 +4834,7 @@
         : '';
 
       root.innerHTML =
-        '<div class="ae-mz-wrap">' +
+        '<div class="ae-mz-wrap ae-mz-mq-wrap">' +
           famBarHtml +
           buildModeBarHTML(allStats.lifetimeSessions) +
           (activeView === 'practice'
@@ -4538,13 +4865,13 @@
 
       root.querySelectorAll('[data-open-zoom]').forEach(function (zb) {
         zb.addEventListener('click', function () {
-          openTorsoZoomModal(zb.getAttribute('data-open-zoom') || 'lataif');
+          openTorsoZoomModal(zb.getAttribute('data-open-zoom') || 'lataif', zb);
         });
       });
       root.querySelectorAll('[data-torso-zoom]').forEach(function (tf) {
         tf.addEventListener('click', function (ev) {
           if (ev.target && ev.target.closest('[data-latifa]')) return;
-          openTorsoZoomModal(activeView === 'ashghaal' ? 'ashghaal' : 'lataif');
+          openTorsoZoomModal(activeView === 'ashghaal' ? 'ashghaal' : 'lataif', tf);
         });
       });
 
@@ -4959,19 +5286,30 @@
         });
       }
 
-      /* Quit Session (Save Elapsed Time - NEVER Discards!) */
+      /* Quit Session (Save Elapsed Time - NEVER Discards; skips phantom log if mid-transition) */
       var quitBtn = root.querySelector('#mz-mq-quit');
       if (quitBtn) {
         quitBtn.addEventListener('click', function () {
+          var wasMidTransition = Boolean(transitionPendingNext);
           var liveRem = (running && endAt > 0) ? Math.max(0, Math.ceil((endAt - Date.now()) / 1000)) : remaining;
-          var elapsedSec = Math.max(1, Math.round(totalSec - liveRem));
-          var startedTs = sessionStartedAt || (Date.now() - elapsedSec * 1000);
+          var rawElapsed = Math.round(totalSec - liveRem);
+          var startedTs = sessionStartedAt || (Date.now() - Math.max(1, rawElapsed) * 1000);
           var lat = currentLatifa();
           var sabaqNoVal = getActiveCustomSabaqNo();
           stopTimer(false);
           stopMuraqabaVoice3x();
           voicePreviewSlot = '';
           loadActiveSabaqTime();
+          if (wasMidTransition) {
+            haptic('light');
+            toast(
+              'Multi-Sabaq sequence ended. Completed Sabaqs are saved.',
+              'مسلسل نشست ختم کر دی گئی۔ مکمل شدہ اسباق محفوظ ہیں۔'
+            );
+            paint();
+            return;
+          }
+          var elapsedSec = Math.max(1, rawElapsed);
           var rec = recordMuraqabaSession({
             sabaqId: lat.id,
             customSabaqNo: sabaqNoVal,
@@ -8803,10 +9141,14 @@
 
       function renderAsmaResults() {
         if (!resultsEl) return;
-        var q = namesQuery.trim().toLowerCase();
+        var rawQ = String(namesQuery || '').trim().slice(0, 200);
+        var q = rawQ.toLowerCase();
+        var eng = global.AESearchEngine;
+        var hasSmart = !!(eng && typeof eng.matchesSmartOffline === 'function');
         var filtered = names.filter(function (n) {
-          if (!q) return true;
-          return (String(n[0]) + ' ' + n[1] + ' ' + n[2] + ' ' + n[3] + ' ' + n[4] + ' ' + n[5]).toLowerCase().indexOf(q) !== -1;
+          if (!rawQ) return true;
+          var hayRaw = String(n[0]) + ' ' + n[1] + ' ' + n[2] + ' ' + n[3] + ' ' + n[4] + ' ' + n[5];
+          return hasSmart ? eng.matchesSmartOffline(hayRaw, rawQ) : (hayRaw.toLowerCase().indexOf(q) !== -1);
         });
         if (!filtered.length) {
           resultsEl.innerHTML = '<div class="ae-mz-card" style="grid-column:1/-1;text-align:center;"><p class="ae-mz-en" style="margin:0;color:var(--mz-muted);">' + esc(L('No matching Names found.', 'کوئی اسمِ الٰہی نہیں ملا۔')) + '</p></div>';
@@ -9284,7 +9626,7 @@
         saveState();
         haptic('light');
         if (sheetEl && sheetEl.parentNode) sheetEl.parentNode.innerHTML = buildMamulatSheetHTML();
-        if (!muraqabaActiveTimerRunning && AE && typeof AE.rerender === 'function') AE.rerender(true);
+        if (!muraqabaSessionActive && !muraqabaActiveTimerRunning && AE && typeof AE.rerender === 'function') AE.rerender(true);
         return;
       }
       if (act === 'm-voice') {
@@ -9293,7 +9635,7 @@
         saveState();
         haptic('light');
         if (sheetEl && sheetEl.parentNode) sheetEl.parentNode.innerHTML = buildMamulatSheetHTML();
-        if (!muraqabaActiveTimerRunning && AE && typeof AE.rerender === 'function') AE.rerender(true);
+        if (!muraqabaSessionActive && !muraqabaActiveTimerRunning && AE && typeof AE.rerender === 'function') AE.rerender(true);
         return;
       }
       if (act === 'm-mins') {
@@ -9301,7 +9643,7 @@
         saveState();
         haptic('light');
         if (sheetEl && sheetEl.parentNode) sheetEl.parentNode.innerHTML = buildMamulatSheetHTML();
-        if (!muraqabaActiveTimerRunning && AE && typeof AE.rerender === 'function') AE.rerender(true);
+        if (!muraqabaSessionActive && !muraqabaActiveTimerRunning && AE && typeof AE.rerender === 'function') AE.rerender(true);
         return;
       }
       if (act === 'm-wuquf') {

@@ -618,6 +618,11 @@
     restoredFromDraft: false,
     items: []
   };
+  var draftLoadToken = 0;
+
+  function makeUniqueCustomSlug() {
+    return 'custom-' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+  }
 
   var sheetState = {
     open: false,
@@ -3072,7 +3077,7 @@
           '</div>' +
           '<div class="aewz-th-ribbon" id="aewz-th-ribbon" aria-label="Wazifa Steps"></div>' +
           '<div class="aewz-th-body" id="aewz-th-body">' +
-            '<div class="aewz-th-ring-wrap" aria-live="polite">' +
+            '<div class="aewz-th-ring-wrap" aria-live="polite" aria-atomic="true">' +
               '<svg class="aewz-th-ring-svg" viewBox="0 0 214 214" aria-hidden="true">' +
                 '<circle class="aewz-th-ring-track-outer" cx="107" cy="107" r="98"></circle>' +
                 '<circle class="aewz-th-ring-fill-outer" id="aewz-ring-outer" cx="107" cy="107" r="98" stroke-dasharray="615.75" stroke-dashoffset="615.75"></circle>' +
@@ -3189,7 +3194,7 @@
         '<button type="button" class="aewz-mb-play" id="aewz-mb-play" data-aewz-th="toggle-play" aria-label="Play or Pause">' + mIcon('play_arrow') + '</button>' +
         '<div class="aewz-mb-info" data-aewz-th="expand">' +
           '<div class="aewz-mb-title" id="aewz-mb-title">Wazifa</div>' +
-          '<div class="aewz-mb-sub" id="aewz-mb-sub">Cycle 1/1</div>' +
+          '<div class="aewz-mb-sub" id="aewz-mb-sub" aria-live="polite" aria-atomic="true">Cycle 1/1</div>' +
           '<div class="aewz-mb-bar"><div class="aewz-mb-bar-fill" id="aewz-mb-bar-fill" style="width:0%;"></div></div>' +
         '</div>' +
         '<button type="button" class="aewz-th-icon-btn" data-aewz-th="expand" aria-label="Expand Theater">' + mIcon('keyboard_arrow_up') + '</button>' +
@@ -3480,7 +3485,14 @@
       : Math.round((((runtime.trackIdx - stepObj.firstTrackIdx) + (runtime.status === 'playing' || runtime.status === 'guided' ? 0.5 : 0)) / Math.max(1, stepObj.totalTracks)) * 100);
 
     var titleEl = document.getElementById('aewz-th-title');
-    if (titleEl) titleEl.textContent = isUr() && plan.titleUr ? plan.titleUr : plan.title;
+    if (titleEl) {
+      var thUr = Boolean(isUr() && plan.titleUr);
+      titleEl.textContent = thUr ? plan.titleUr : plan.title;
+      titleEl.classList.toggle('ae-ur', thUr);
+      titleEl.setAttribute('dir', 'auto');
+      if (thUr) titleEl.setAttribute('lang', 'ur');
+      else titleEl.removeAttribute('lang');
+    }
 
     var badgeEl = document.getElementById('aewz-th-step-badge');
     if (badgeEl) {
@@ -3687,7 +3699,14 @@
     var mbFill = document.getElementById('aewz-mb-bar-fill');
     var mbPlay = document.getElementById('aewz-mb-play');
 
-    if (mbTitle) mbTitle.textContent = isUr() && plan.titleUr ? plan.titleUr : plan.title;
+    if (mbTitle) {
+      var mbUr = Boolean(isUr() && plan.titleUr);
+      mbTitle.textContent = mbUr ? plan.titleUr : plan.title;
+      mbTitle.classList.toggle('ae-ur', mbUr);
+      mbTitle.setAttribute('dir', 'auto');
+      if (mbUr) mbTitle.setAttribute('lang', 'ur');
+      else mbTitle.removeAttribute('lang');
+    }
     if (mbSub && tr) mbSub.textContent = t('Step ' + (tr.stepIdx + 1) + '/' + plan.totalSteps + ' · Cycle ' + tr.cycleNum + '/' + tr.totalCycles, 'مرحلہ ' + (tr.stepIdx + 1) + '/' + plan.totalSteps + ' · چکر ' + tr.cycleNum + '/' + tr.totalCycles);
     if (mbFill) mbFill.style.width = pct + '%';
     if (mbPlay) mbPlay.innerHTML = mIcon(isPlaying() ? 'pause' : 'play_arrow');
@@ -3697,65 +3716,74 @@
      PRINT / PDF / SHARE / EXPORT / IMPORT
      ========================================================================== */
   function buildWazifaPrintableHtml(lit) {
-    var todayLabel = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    var urPrint = isUr();
+    var todayLabel = new Date().toLocaleDateString(urPrint ? 'ur-PK' : undefined, { year: 'numeric', month: 'short', day: 'numeric' });
     var schedObj = SCHEDULE_TAGS.filter(function (s) { return s.id === lit.schedule; })[0];
-    var schedBadge = schedObj && schedObj.id !== 'anytime' ? (' · ' + schedObj.label) : '';
+    var schedBadge = schedObj && schedObj.id !== 'anytime' ? (' · ' + (urPrint && schedObj.label_ur ? schedObj.label_ur : schedObj.label)) : '';
     var stats = computeQueueStats(lit.verses);
     var baseHref = (global.location && global.location.href) ? global.location.href : '';
 
     var cardsHtml = (lit.verses || []).map(function (v, idx) {
       var refLabel = v.surah && v.stepKind !== 'tasmiyah'
         ? ((v.surah_name || ('Surah ' + v.surah)) + ' (' + v.surah + ':' + (v.ayah_display || v.ayah_start || '') + ')')
-        : (stripRepeatSuffix(v.title) || ('Step ' + (idx + 1)));
+        : ((urPrint && v.title_ur) ? v.title_ur : (stripRepeatSuffix(v.title) || (urPrint ? ('مرحلہ ' + (idx + 1)) : ('Step ' + (idx + 1)))));
       var rep = parseInt(v.repeat, 10) || 1;
       var showBism = Boolean(v.bismillah || v.bismillahMode === 'each_cycle' || v.bismillahMode === 'once');
       return '<section class="wz-card">' +
         '<div class="wz-card-head">' +
-          '<span class="wz-num">' + (idx + 1) + '. ' + esc(refLabel) + '</span>' +
-          (rep > 1 ? '<span class="wz-rep">' + rep + 'x</span>' : '') +
+          '<span class="wz-num' + (urPrint ? ' wz-ur-ui' : '') + '">' + (idx + 1) + '. ' + esc(refLabel) + '</span>' +
+          (rep > 1 ? '<span class="wz-rep" dir="ltr">' + rep + 'x</span>' : '') +
         '</div>' +
         (v.note ? '<div class="wz-note">' + esc(v.note) + '</div>' : '') +
         (showBism ? '<div class="wz-card-bism" lang="ar" dir="rtl">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>' : '') +
         '<div class="wz-ar" lang="ar" dir="rtl">' + esc(v.arabic || '') + '</div>' +
-        (v.transliteration ? '<div class="wz-tr">' + esc(v.transliteration) + '</div>' : '') +
+        (v.transliteration ? '<div class="wz-tr" dir="ltr">' + esc(v.transliteration) + '</div>' : '') +
         (v.translation_ur ? '<div class="wz-ur" lang="ur" dir="rtl">' + esc(v.translation_ur) + '</div>' : '') +
-        (v.translation_en ? '<div class="wz-en">' + esc(v.translation_en) + '</div>' : '') +
+        (v.translation_en ? '<div class="wz-en" dir="ltr">' + esc(v.translation_en) + '</div>' : '') +
       '</section>';
     }).join('\n');
 
-    return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=794,initial-scale=1">' +
+    var docTitle = (urPrint && lit.title_ur) ? lit.title_ur : lit.title;
+    var metaText = urPrint
+      ? (stats.count + ' مراحل · ' + stats.totalCycles + ' چکر' + schedBadge + ' · ' + todayLabel)
+      : (stats.count + ' Steps · ' + stats.totalCycles + ' Cycles' + schedBadge + ' · ' + todayLabel);
+    var footerText = urPrint
+      ? 'الاحسان اسلامی ایپ کے ذریعے آف لائن تیار کیا گیا'
+      : 'Prepared Offline via Al-Ehsan Islamic Sanctuary';
+
+    return '<!DOCTYPE html><html lang="' + (urPrint ? 'ur" dir="rtl' : 'en" dir="ltr') + '"><head><meta charset="utf-8"><meta name="viewport" content="width=794,initial-scale=1">' +
       (baseHref ? '<base href="' + esc(baseHref) + '">' : '') +
-      '<title>' + esc(lit.title) + ' - Al-Ehsan Printable Wazifa</title>' +
+      '<title>' + esc(docTitle) + (urPrint ? ' - الاحسان وظیفہ' : ' - Al-Ehsan Printable Wazifa') + '</title>' +
       '<style>' +
       "@font-face{font-family:'AlQuran Neo v5x1';src:url('fonts/AlQuranNeo5x3.woff2') format('woff2');font-display:block;}" +
       "@font-face{font-family:'Jameel Noori Nastaleeq';src:url('fonts/JameelNooriNastaleeq.woff2') format('woff2');font-display:block;}" +
       '@page{size:A4 portrait;margin:14mm 12mm;}*{box-sizing:border-box;}' +
-      'html,body{margin:0;padding:0;background:#fff;color:#14181f;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+      'html,body{margin:0;padding:0;background:#fff;color:#14181f;font-family:' + (urPrint ? "'Jameel Noori Nastaleeq',serif" : '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif') + ';-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
       '.wz-sheet{width:100%;max-width:740px;margin:0 auto;padding:18px 20px 26px;}' +
       '.wz-header{text-align:center;padding:16px 18px 14px;margin-bottom:16px;border:2px solid #9a741c;outline:1px solid #d4af37;outline-offset:-5px;border-radius:10px;background:linear-gradient(180deg,#fffdf6 0%,#faf4e1 100%);}' +
       ".wz-bismillah{font-family:'AlQuran Neo v5x1',serif;font-size:22px;line-height:1.9;color:#7c5a0e;margin-bottom:4px;direction:rtl;}" +
-      '.wz-title{margin:2px 0 4px;font-size:20px;font-weight:800;color:#111827;}' +
-      ".wz-title-ur{font-family:'Jameel Noori Nastaleeq',serif;font-size:20px;line-height:1.95;color:#5b430a;direction:rtl;margin:2px 0 4px;}" +
-      '.wz-intro{font-size:11.5px;color:#4b5563;margin:4px 0 6px;}' +
-      '.wz-meta{display:inline-block;font-size:10.5px;font-weight:700;color:#7c5a0e;background:#f5e9c6;border:1px solid #d4af37;border-radius:99px;padding:2px 11px;}' +
+      '.wz-title{margin:2px 0 4px;font-size:' + (urPrint ? '24px;line-height:1.85;font-weight:400' : '20px;font-weight:800') + ';color:#111827;}' +
+      ".wz-title-ur{font-family:'Jameel Noori Nastaleeq',serif;font-size:20px;line-height:1.95;font-weight:400;color:#5b430a;direction:rtl;margin:2px 0 4px;}" +
+      '.wz-intro{font-size:' + (urPrint ? '15px;line-height:1.85' : '11.5px') + ';color:#4b5563;margin:4px 0 6px;}' +
+      '.wz-meta{display:inline-block;font-size:' + (urPrint ? '14px;line-height:1.7;font-weight:400' : '10.5px;font-weight:700') + ';color:#7c5a0e;background:#f5e9c6;border:1px solid #d4af37;border-radius:99px;padding:2px 11px;}' +
       '.wz-card{border:1px solid #d6c596;border-radius:10px;padding:12px 15px;margin-bottom:12px;background:#fff;break-inside:avoid;page-break-inside:avoid;}' +
       '.wz-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:6px;margin-bottom:8px;border-bottom:1px dashed #e5d8b0;}' +
-      '.wz-num{font-size:11.5px;font-weight:800;color:#7c5a0e;}' +
+      '.wz-num{font-size:' + (urPrint ? '16px;line-height:1.8;font-weight:400' : '11.5px;font-weight:800') + ';color:#7c5a0e;}' +
       '.wz-rep{font-size:11px;font-weight:800;color:#fff;background:#8a6412;border-radius:99px;padding:2px 9px;}' +
-      '.wz-note{font-size:11px;font-weight:600;color:#475569;background:#f8fafc;border-left:3px solid #c59b27;padding:4px 8px;border-radius:4px;margin-bottom:8px;}' +
+      '.wz-note{font-size:' + (urPrint ? '14px;line-height:1.8;font-weight:400' : '11px;font-weight:600') + ';color:#475569;background:#f8fafc;border-inline-start:3px solid #c59b27;padding:4px 8px;border-radius:4px;margin-bottom:8px;}' +
       ".wz-card-bism{font-family:'AlQuran Neo v5x1',serif;font-size:20px;line-height:1.95;color:#7c5a0e;text-align:center;direction:rtl;margin:2px 0 6px;}" +
       ".wz-ar{font-family:'AlQuran Neo v5x1',serif;font-size:25px;line-height:2.25;color:#0b0f17;text-align:right;direction:rtl;word-spacing:2px;padding:4px 0;}" +
-      '.wz-tr{font-size:11px;font-style:italic;line-height:1.5;color:#6b5314;margin-top:6px;}' +
-      ".wz-ur{font-family:'Jameel Noori Nastaleeq',serif;font-size:16px;line-height:1.95;color:#1f2937;text-align:right;direction:rtl;margin-top:8px;padding-top:7px;border-top:1px solid #f1ece0;}" +
-      '.wz-en{font-size:11.5px;line-height:1.55;color:#374151;margin-top:6px;}' +
-      '.wz-footer{margin-top:16px;padding-top:8px;border-top:1px solid #e5d8b0;text-align:center;font-size:10px;color:#6b7280;}' +
+      '.wz-tr{font-size:11px;font-style:italic;line-height:1.5;color:#6b5314;margin-top:6px;text-align:left;}' +
+      ".wz-ur{font-family:'Jameel Noori Nastaleeq',serif;font-size:16px;line-height:1.95;font-weight:400;color:#1f2937;text-align:right;direction:rtl;margin-top:8px;padding-top:7px;border-top:1px solid #f1ece0;}" +
+      '.wz-en{font-size:11.5px;line-height:1.55;color:#374151;margin-top:6px;text-align:left;}' +
+      '.wz-footer{margin-top:16px;padding-top:8px;border-top:1px solid #e5d8b0;text-align:center;font-size:' + (urPrint ? '13px;line-height:1.8' : '10px') + ';color:#6b7280;}' +
       '</style></head><body><main class="wz-sheet"><header class="wz-header">' +
       '<div class="wz-bismillah" lang="ar" dir="rtl">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>' +
       '<h1 class="wz-title">' + esc(lit.title) + '</h1>' +
       (lit.title_ur ? '<div class="wz-title-ur" lang="ur" dir="rtl">' + esc(lit.title_ur) + '</div>' : '') +
       (lit.intro ? '<div class="wz-intro">' + esc(lit.intro) + '</div>' : '') +
-      '<div class="wz-meta">' + stats.count + ' Steps · ' + stats.totalCycles + ' Cycles' + esc(schedBadge) + ' · ' + esc(todayLabel) + '</div>' +
-      '</header>' + cardsHtml + '<footer class="wz-footer">Prepared Offline via Al-Ehsan Islamic Sanctuary</footer></main></body></html>';
+      '<div class="wz-meta">' + esc(metaText) + '</div>' +
+      '</header>' + cardsHtml + '<footer class="wz-footer">' + esc(footerText) + '</footer></main></body></html>';
   }
 
   function printWazifaPdf(slug) {
@@ -3926,7 +3954,7 @@
         return { ok: false };
       }
       var now = Date.now();
-      var slug = 'custom-' + now;
+      var slug = makeUniqueCustomSlug();
       var validSched = SCHEDULE_TAGS.some(function (s) { return s.id === lit.schedule; }) ? lit.schedule : 'anytime';
       var safeVerses = lit.verses.slice(0, MAX_IMPORT_STEPS).map(function (v, i) {
         return normalizeStepItem({
@@ -4004,6 +4032,7 @@
      DRAFT & TEMPLATE OPERATIONS
      ========================================================================== */
   function resetDraft(existingLitany, opts) {
+    draftLoadToken++;
     var skipSaved = Boolean(opts && opts.skipSavedDraft);
     closeStepSheet();
     if (existingLitany) {
@@ -4046,7 +4075,9 @@
 
   function addSurahSelectionToDraft(sId, a1, a2, opts) {
     syncDraftHeaderInputs();
+    var myTok = draftLoadToken;
     return fetchSurahVerses(sId, a1, a2).then(function (res) {
+      if (myTok !== draftLoadToken) return false;
       if (!res.ok || !res.verses || !res.verses.length) {
         toast(res.error || t('Unable to load selected ayah.', 'منتخب آیت لوڈ نہیں ہو سکی۔'));
         return false;
@@ -4071,6 +4102,7 @@
       if (WAZIFA_TEMPLATES[i].id === tplId) { tpl = WAZIFA_TEMPLATES[i]; break; }
     }
     if (!tpl) return Promise.resolve(false);
+    var myTok = ++draftLoadToken;
     var append = Boolean(opts && opts.append);
     if (!append) {
       draft.editSlug = null;
@@ -4088,12 +4120,14 @@
     tpl.steps.forEach(function (st) {
       chain = chain.then(function () {
         if (st.type === 'preset') {
+          if (myTok !== draftLoadToken) return;
           var p = findDuaPreset(st.id);
           if (p) draft.items.push(presetToVerseObj(p, { rep: st.rep, title: st.title, note: st.note }));
           return;
         }
         if (st.type === 'ayah') {
           return fetchSurahVerses(st.s, st.a1, st.a2).then(function (res) {
+            if (myTok !== draftLoadToken) return;
             if (res.ok && res.verses && res.verses.length) {
               draft.items.push(buildRangeItem(res.verses, {
                 repeat: st.rep || 1,
@@ -4108,6 +4142,7 @@
     });
 
     return chain.then(function () {
+      if (myTok !== draftLoadToken) return false;
       closeStepSheet();
       setStudioTab('builder');
       persistDraftSnapshot();
@@ -4161,7 +4196,7 @@
     }
 
     var now = Date.now();
-    var slug = draft.editSlug || ('custom-' + now);
+    var slug = draft.editSlug || makeUniqueCustomSlug();
     var normalizedVerses = draft.items.map(function (v, idx) {
       return Object.assign({}, normalizeStepItem(v), { index: idx });
     });
@@ -4210,7 +4245,7 @@
     if (!orig) return null;
     var now = Date.now();
     var copy = JSON.parse(JSON.stringify(orig));
-    copy.slug = 'custom-' + now;
+    copy.slug = makeUniqueCustomSlug();
     copy.title = orig.title + ' (Copy)';
     copy.createdAt = now;
     copy.updatedAt = now;
@@ -4238,6 +4273,18 @@
     }
     pendingDeleteSlug = null;
     if (pendingDeleteTimer) { clearTimeout(pendingDeleteTimer); pendingDeleteTimer = null; }
+    if (runtime.active && runtime.plan && runtime.plan.slug === slug) {
+      stopPlayback();
+    }
+    if (draft.editSlug === slug) {
+      draft.editSlug = null;
+      draftLoadToken++;
+    }
+    if (studioView.readSlug === slug) {
+      studioView.readSlug = null;
+      studioView.readCounts = {};
+      if (studioView.tab === 'read') setStudioTab('manager');
+    }
     store.litanies = store.litanies.filter(function (x) { return x.slug !== slug; });
     delete store.tracking[slug];
     deleteAllReadCountsForSlug(slug);
@@ -4542,14 +4589,14 @@
 
     var progressUnit = t('steps completed', 'مراحل مکمل');
     var progressHtml = totalSteps > 0
-      ? '<div class="ae-rec-progress aewz-read-progress" data-rec-progress="1">' +
+      ? '<div class="ae-rec-progress aewz-read-progress" data-rec-progress="1" aria-live="polite" aria-atomic="true">' +
           '<div class="ae-rec-progress-track"><div class="ae-rec-progress-fill" style="width:' + progressPct + '%;"></div></div>' +
           '<div class="ae-rec-progress-label">' + doneSteps + ' / ' + totalSteps + ' ' + esc(progressUnit) + '</div>' +
         '</div>'
       : '';
 
     var allDoneBannerHtml =
-      '<div class="aewz-read-all-done" id="aewz-read-all-done"' + (allDone ? '' : ' hidden') + ' role="status" aria-live="polite">' +
+      '<div class="aewz-read-all-done" id="aewz-read-all-done"' + (allDone ? '' : ' hidden') + ' role="status" aria-live="polite" aria-atomic="true">' +
         '<div class="aewz-read-all-done-copy">' +
           '<div class="aewz-read-all-done-title">' + esc(t('Alhamdulillah · All Steps Completed', 'الحمد للہ · تمام مراحل مکمل ہو گئے')) + '</div>' +
           '<div class="aewz-read-all-done-sub">' + esc(tr.doneToday
@@ -4807,6 +4854,13 @@
   function openStepSheet(mode, opts) {
     syncDraftHeaderInputs();
     var o = opts || {};
+    var editIdx = -1;
+    var editItem = null;
+    if (mode === 'edit') {
+      editIdx = Number(o.editIdx);
+      if (!Number.isInteger(editIdx) || editIdx < 0 || !draft.items[editIdx]) return;
+      editItem = draft.items[editIdx];
+    }
     var wasOpen = sheetState.open;
     sheetState.open = true;
     sheetState.mode = mode;
@@ -4852,9 +4906,8 @@
       sheetState.customUr = '';
       sheetState.customEn = '';
     } else if (mode === 'edit') {
-      var idx = Number(o.editIdx);
-      var it = draft.items[idx];
-      if (!it) return;
+      var idx = editIdx;
+      var it = editItem;
       sheetState.editIdx = idx;
       sheetState.surah = Number(it.surah) || 0;
       sheetState.ayahFrom = Number(it.ayah_start) || 1;
@@ -6581,20 +6634,41 @@
     initOnce();
     if (!containerEl) return;
     var o = opts || {};
+    var isSameMount = studioView.container === containerEl;
     studioView.container = containerEl;
-    studioView.subTabHistPushed = false;
+    if (!isSameMount) studioView.subTabHistPushed = false;
     if (o.editSlug) {
       var ex = getLitanyBySlug(o.editSlug);
       resetDraft(ex);
       studioView.tab = 'builder';
+      if (!studioView.subTabHistPushed && global.AE && typeof global.AE.pushHistoryStep === 'function') {
+        studioView.subTabHistPushed = true;
+        global.AE.pushHistoryStep('wz-builder');
+      }
     } else if (o.readSlug && getLitanyBySlug(o.readSlug)) {
       studioView.readSlug = o.readSlug;
       studioView.readCounts = getReadCountsMap(o.readSlug);
       studioView.tab = 'read';
-    } else if (o.tab === 'builder' || o.tab === 'manager') {
-      studioView.tab = o.tab;
-      if (o.tab === 'builder' && !draft.editSlug && !draft.items.length && !draft.title) {
+      if (!studioView.subTabHistPushed && global.AE && typeof global.AE.pushHistoryStep === 'function') {
+        studioView.subTabHistPushed = true;
+        global.AE.pushHistoryStep('wz-read');
+      }
+    } else if (o.tab === 'builder') {
+      studioView.tab = 'builder';
+      if (!draft.editSlug && !draft.items.length && !draft.title) {
         resetDraft(null);
+      }
+      if (!studioView.subTabHistPushed && global.AE && typeof global.AE.pushHistoryStep === 'function') {
+        studioView.subTabHistPushed = true;
+        global.AE.pushHistoryStep('wz-builder');
+      }
+    } else {
+      studioView.tab = 'manager';
+      if (studioView.subTabHistPushed) {
+        studioView.subTabHistPushed = false;
+        if (global.AE && typeof global.AE.popHistoryStep === 'function') {
+          global.AE.popHistoryStep(1);
+        }
       }
     }
     renderStudio();

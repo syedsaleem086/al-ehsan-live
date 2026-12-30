@@ -860,19 +860,76 @@ html[lang="ur"] .ae-s-sec-title {
   background: var(--accent-soft);
 }
 
-/* Did You Mean Banner */
-.ae-did-you-mean {
+/* Did You Mean Banner (Top-Level Cross-Domain & Legacy) */
+.ae-did-you-mean,
+.ae-did-you-mean-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px 12px;
   padding: 10px 14px;
   border-radius: 12px;
   background: var(--accent-soft);
   border: 1px solid var(--border-strong, var(--border));
+  border-inline-start: 3px solid var(--accent);
   font-size: 0.84rem;
   color: var(--text);
+}
+
+.ae-did-you-mean-top[hidden] {
+  display: none !important;
+}
+
+[data-theme="dark-luxury"] .ae-did-you-mean-top {
+  background: rgba(229, 184, 99, 0.12);
+  border-color: rgba(229, 184, 99, 0.38);
+  border-inline-start-color: var(--accent);
+}
+
+.ae-dym-text {
+  line-height: 1.5;
+  min-width: 0;
+}
+
+.ae-dym-text strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.ae-dym-text.ae-ur,
+.ae-dym-btn.ae-ur {
+  font-family: 'Jameel Noori Nastaleeq', serif;
+  font-weight: 400;
+  line-height: 1.85;
+}
+
+.ae-dym-text.ae-ur {
+  font-size: 1.04rem;
+}
+
+.ae-dym-text.ae-ur strong {
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.ae-dym-btn {
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--border-strong, var(--accent));
+  flex-shrink: 0;
+}
+
+.ae-dym-btn:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.ae-dym-btn.ae-ur {
+  font-size: 0.96rem;
+  padding: 2px 13px;
 }
 
 /* Empty State, Recent Searches & Popular Queries */
@@ -1099,6 +1156,18 @@ html[lang="ur"] .ae-s-sec-title {
   border-radius: 999px;
   font-size: 0.70rem;
   font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+}
+
+.ae-match-badge.is-ur,
+html[lang="ur"] .ae-match-badge {
+  font-family: 'Jameel Noori Nastaleeq', serif;
+  font-weight: 400;
+  font-size: 0.92rem;
+  line-height: 1.85;
+  letter-spacing: 0;
+  padding: 1px 10px;
 }
 
 .ae-match-badge.tone-ar,
@@ -1124,33 +1193,43 @@ html[lang="ur"] .ae-s-sec-title {
 .ae-match-badge.tone-ur,
 .ae-match-badge.tone-en,
 .ae-match-badge.tone-ar-soft {
-  background: rgba(3, 105, 161, 0.10);
-  color: #0369a1;
-  border: 1px solid rgba(3, 105, 161, 0.24);
+  background: rgba(7, 89, 133, 0.10);
+  color: #075985;
+  border: 1px solid rgba(7, 89, 133, 0.26);
 }
 
 [data-theme="dark-luxury"] .ae-match-badge.tone-ur,
 [data-theme="dark-luxury"] .ae-match-badge.tone-en,
 [data-theme="dark-luxury"] .ae-match-badge.tone-ar-soft {
-  background: rgba(56, 189, 248, 0.14);
+  background: rgba(56, 189, 248, 0.16);
   color: #7dd3fc;
-  border-color: rgba(56, 189, 248, 0.30);
+  border-color: rgba(56, 189, 248, 0.32);
 }
 
 .ae-match-badge.tone-syn,
-.ae-match-badge.tone-typo,
 .ae-match-badge.tone-preview {
-  background: rgba(109, 40, 217, 0.10);
-  color: #6d28d9;
-  border: 1px solid rgba(109, 40, 217, 0.24);
+  background: rgba(91, 33, 182, 0.10);
+  color: #5b21b6;
+  border: 1px solid rgba(91, 33, 182, 0.26);
 }
 
 [data-theme="dark-luxury"] .ae-match-badge.tone-syn,
-[data-theme="dark-luxury"] .ae-match-badge.tone-typo,
 [data-theme="dark-luxury"] .ae-match-badge.tone-preview {
-  background: rgba(167, 139, 250, 0.15);
+  background: rgba(167, 139, 250, 0.16);
   color: #c4b5fd;
-  border-color: rgba(167, 139, 250, 0.30);
+  border-color: rgba(167, 139, 250, 0.32);
+}
+
+.ae-match-badge.tone-typo {
+  background: rgba(124, 63, 0, 0.12);
+  color: #7c3f00;
+  border: 1px solid rgba(124, 63, 0, 0.32);
+}
+
+[data-theme="dark-luxury"] .ae-match-badge.tone-typo {
+  background: rgba(245, 185, 66, 0.16);
+  color: #fcd34d;
+  border-color: rgba(245, 185, 66, 0.36);
 }
 
 .ae-ayah-card-actions {

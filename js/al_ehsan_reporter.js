@@ -835,7 +835,8 @@
 
   async function getInlinedStylesheetText() {
     const hEl = document.documentElement;
-    const useJameel = hEl.getAttribute('data-ur-font') === 'jameel' || hEl.getAttribute('data-lang') === 'ur' || hEl.dir === 'rtl';
+    const hasUrNodes = Boolean(document.querySelector && document.querySelector('.ae-ur, [lang="ur"]'));
+    const useJameel = hasUrNodes || hEl.getAttribute('data-ur-font') === 'jameel' || hEl.getAttribute('data-lang') === 'ur' || hEl.dir === 'rtl';
     const sheetSig = (document.styleSheets ? document.styleSheets.length : 0) + ':' +
       (document.getElementById('ae-dsm-styles') ? 'd' : '') +
       (document.getElementById('ae-mz-styles') ? 'm' : '') +
@@ -888,12 +889,9 @@
       if (replacements.length) {
         const uniqueAbs = Array.from(new Set(replacements.map((x) => x.abs)));
         await Promise.all(uniqueAbs.map(async (absUrl) => {
-          if (_fontDataCache.has(absUrl)) return;
           const lower = absUrl.toLowerCase();
-          if (lower.includes('jameelnoori') && !useJameel) {
-            _fontDataCache.set(absUrl, '');
-            return;
-          }
+          if (lower.includes('jameelnoori') && !useJameel) return;
+          if (_fontDataCache.has(absUrl) && !(lower.includes('jameelnoori') && useJameel && !_fontDataCache.get(absUrl))) return;
           if (/\.(woff2?|ttf|otf|png|jpe?g|webp|svg)(\?|$)/i.test(lower)) {
             const du = await fetchAsDataUrl(absUrl, 2500);
             if (!du && /\.(woff2?|ttf|otf)(\?|$)/i.test(lower)) hadBlockedFonts = true;

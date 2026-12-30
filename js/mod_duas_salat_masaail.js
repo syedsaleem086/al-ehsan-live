@@ -251,7 +251,39 @@
     return ensureDataScript('data/salah_flight_map.js', function () { return global.MyQuranFlightMap; });
   }
 
+  var STATIC_TOPIC_ALLOWLIST = {
+    'ayat-e-hifazat': 1, 'ayat-e-sakina': 1, 'ayat-e-shifa': 1,
+    'complete-salah-namaz-duas': 1, 'dua-e-saifi': 1, 'dua-ganjul-arsh': 1,
+    'durood-sharif-collection': 1, 'five-verses-protection': 1, 'forty-rabbana-duas': 1,
+    'hajj-guide': 1, 'hisn-and-protection-duas': 1, 'hizbul-bahr': 1,
+    'jawami-azkar-and-istighfar': 1, 'jumuah-friday-sunnahs-and-virtues': 1,
+    'khatm-khwajagan': 1, 'khatmat-sharifah': 1, 'manzil-sharif': 1,
+    'masnoon-daily-duas': 1, 'morning-evening-masnoon-duas': 1,
+    'namaz-e-janazah-and-funeral': 1, 'ramadan-fasting-and-laylatul-qadr': 1,
+    'ruqyah-shariah': 1, 'salat-ul-hajat-and-isme-azam': 1, 'salat-ul-tasbih': 1,
+    'seven-munjiyat': 1, 'shajrah-tayyibah': 1, 'six-kalimas-and-iman': 1,
+    'umrah-guide': 1, 'wudu-adhan-and-masjid-duas': 1
+  };
+
+  function isAllowedTopicSlug(slug) {
+    if (!slug || !/^[a-z0-9-]+$/.test(slug)) return false;
+    if (Object.prototype.hasOwnProperty.call(STATIC_TOPIC_ALLOWLIST, slug)) return true;
+    if (typeof ALL_DUA_TOPIC_MAP !== 'undefined' && Array.isArray(ALL_DUA_TOPIC_MAP)) {
+      for (var i = 0; i < ALL_DUA_TOPIC_MAP.length; i++) {
+        if (ALL_DUA_TOPIC_MAP[i] && ALL_DUA_TOPIC_MAP[i].slug === slug) return true;
+      }
+    }
+    var cur = AE && Array.isArray(AE.CURATED_TOPICS) ? AE.CURATED_TOPICS : [];
+    for (var j = 0; j < cur.length; j++) {
+      if (cur[j] && cur[j].slug === slug) return true;
+    }
+    return false;
+  }
+
   function loadTopic(slug) {
+    var cleanSlug = String(slug || '').trim();
+    if (!isAllowedTopicSlug(cleanSlug)) return Promise.resolve(null);
+    slug = cleanSlug;
     if (_loadedTopicCache[slug]) return Promise.resolve(_loadedTopicCache[slug]);
     if (global.TOPIC_DATA && global.TOPIC_DATA[slug]) {
       _loadedTopicCache[slug] = global.TOPIC_DATA[slug];
@@ -472,12 +504,16 @@
         utt.lang = 'ar-SA';
         utt.rate = 0.84;
         utt.onend = function () {
-          _audioPlayingId = null;
-          if (onDone) onDone(false);
+          if (_audioPlayingId === id) {
+            _audioPlayingId = null;
+            if (onDone) onDone(false);
+          }
         };
         utt.onerror = function () {
-          _audioPlayingId = null;
-          if (onDone) onDone(false);
+          if (_audioPlayingId === id) {
+            _audioPlayingId = null;
+            if (onDone) onDone(false);
+          }
         };
         global.speechSynthesis.speak(utt);
         if (onDone) onDone(true);
@@ -713,7 +749,9 @@
       bells: st.prayerBells,
       offsets: st.prayerOffsets || {},
       inflight: st.inflight,
-      hijriOffset: st.hijriOffset || 0
+      hijriOffset: (AE && typeof AE.getEffectiveHijriOffset === 'function')
+        ? AE.getEffectiveHijriOffset()
+        : (typeof st.hijriOffset === 'number' ? st.hijriOffset : -1)
     };
   }
 
@@ -1926,27 +1964,70 @@
     return all.filter(function (d) { return d.cat === catId; });
   }
 
+  function smartScore(hay, q) {
+    var qq = String(q || '').trim().slice(0, 200);
+    if (!qq) return 1;
+    var h = String(hay || '');
+    if (!h) return 0;
+    var eng = global.AESearchEngine;
+    if (eng && typeof eng.scoreSmartOffline === 'function') {
+      return eng.scoreSmartOffline(h, qq);
+    }
+    if (h.toLowerCase().indexOf(qq.toLowerCase()) !== -1) return 100;
+    if (eng && typeof eng.matchesSmartOffline === 'function') {
+      return eng.matchesSmartOffline(h, qq) ? 60 : 0;
+    }
+    return 0;
+  }
+
+  function smartMatch(hay, q) {
+    var qq = String(q || '').trim().slice(0, 200);
+    if (!qq) return true;
+    var h = String(hay || '');
+    if (!h) return false;
+    var eng = global.AESearchEngine;
+    if (eng && typeof eng.matchesSmartOffline === 'function') {
+      return !!eng.matchesSmartOffline(h, qq);
+    }
+    return h.toLowerCase().indexOf(qq.toLowerCase()) !== -1;
+  }
+
   function filterDuas(query, chipKey) {
     var all = buildAllDuas();
-    var q = (query || '').trim().toLowerCase();
+    var qRaw = String(query || '').trim().slice(0, 200);
     var chipObj = null;
     if (chipKey) {
       for (var i = 0; i < DUA_NEED_CHIPS.length; i++) {
         if (DUA_NEED_CHIPS[i].key === chipKey) { chipObj = DUA_NEED_CHIPS[i]; break; }
       }
     }
-    return all.filter(function (d) {
-      var hay = (d.titleEn + ' ' + d.titleUr + ' ' + d.tags + ' ' + d.en + ' ' + d.ur + ' ' + d.tr + ' ' + d.source).toLowerCase();
-      var okQ = !q || hay.indexOf(q) !== -1;
-      var okC = true;
-      if (chipObj) {
-        okC = false;
+    if (!qRaw) {
+      if (!chipObj) return all;
+      return all.filter(function (d) {
+        var hayLow = (d.titleEn + ' ' + d.titleUr + ' ' + d.tags + ' ' + d.en + ' ' + d.ur + ' ' + d.tr + ' ' + d.source).toLowerCase();
         for (var j = 0; j < chipObj.terms.length; j++) {
-          if (hay.indexOf(chipObj.terms[j]) !== -1) { okC = true; break; }
+          if (hayLow.indexOf(chipObj.terms[j]) !== -1) return true;
         }
+        return false;
+      });
+    }
+    var scored = [];
+    for (var k = 0; k < all.length; k++) {
+      var d = all[k];
+      var hay = d.titleEn + ' ' + d.titleUr + ' ' + d.tags + ' ' + d.en + ' ' + d.ur + ' ' + d.tr + ' ' + d.source;
+      if (chipObj) {
+        var hayLow2 = hay.toLowerCase();
+        var okC = false;
+        for (var j2 = 0; j2 < chipObj.terms.length; j2++) {
+          if (hayLow2.indexOf(chipObj.terms[j2]) !== -1) { okC = true; break; }
+        }
+        if (!okC) continue;
       }
-      return okQ && okC;
-    });
+      var sc = smartScore(hay, qRaw);
+      if (sc > 0) scored.push({ d: d, s: sc });
+    }
+    scored.sort(function (a, b) { return b.s - a.s; });
+    return scored.map(function (x) { return x.d; });
   }
 
   // --- View: 'duas' (Product 4 Hub) ---
@@ -2144,7 +2225,8 @@
 
     var rawCat = (ctx.params && ctx.params.cat) || 'protection';
     var jumpId = (ctx.params && (ctx.params.id || ctx.params.duaId)) || '';
-    var activeTopicSlug = (ctx.params && ctx.params.slug) ? String(ctx.params.slug).trim() : '';
+    var rawTopicSlug = (ctx.params && ctx.params.slug) ? String(ctx.params.slug).trim() : '';
+    var activeTopicSlug = isAllowedTopicSlug(rawTopicSlug) ? rawTopicSlug : '';
     var catId = rawCat;
     var validDuaCats = ['daily', 'worship', 'travel', 'social', 'protection', 'misc', 'saved'];
     if (jumpId) {
@@ -2177,8 +2259,9 @@
       }
     }
 
-    function setListOpen(next) {
+    function setListOpen(next, opts) {
       var target = Boolean(next);
+      var silent = Boolean(opts && opts.silentHistory);
       if (listOpen === target) return;
       listOpen = target;
       if (target) {
@@ -2188,7 +2271,7 @@
         }
       } else if (listHistPushed) {
         listHistPushed = false;
-        if (AE && typeof AE.popHistoryStep === 'function') AE.popHistoryStep(1);
+        if (!silent && AE && typeof AE.popHistoryStep === 'function') AE.popHistoryStep(1);
       }
     }
 
@@ -2208,7 +2291,7 @@
       AE.registerBackHandler(function (fromPopState) {
         if (listOpen) {
           if (fromPopState && !listHistPushed) return false;
-          setListOpen(false);
+          setListOpen(false, { silentHistory: Boolean(fromPopState) });
           draw();
           return true;
         }
@@ -2737,15 +2820,7 @@
 
   function gregorianToHijri(year, month, day, offsetDays) {
     var off = offsetDays || 0;
-    // Prefer MQSalahAstro astronomical Hijri if available, then Umm al-Qura ICU (matching MQSalahAstro.isRamadanDate & AE.getHijriDate)
-    if (Astro && typeof Astro.gregorianToHijri === 'function') {
-      try {
-        var ah = Astro.gregorianToHijri(year, month, day, off);
-        if (ah && ah.year > 1300 && ah.month >= 1 && ah.month <= 12 && ah.day >= 1 && ah.day <= 30) {
-          return { year: ah.year, month: ah.month, day: ah.day };
-        }
-      } catch (_) {}
-    }
+    // Prefer Umm al-Qura ICU first so grid/timings match AE.getHijriDate & top subheader (no +1 day mismatch)
     var uqFmt = getHijriUmmAlQuraFmt();
     if (uqFmt) {
       try {
@@ -2759,6 +2834,14 @@
         }
         if (hY > 1300 && hY < 1600 && hM >= 1 && hM <= 12 && hD >= 1 && hD <= 30) {
           return { year: hY, month: hM, day: hD };
+        }
+      } catch (_) {}
+    }
+    if (Astro && typeof Astro.gregorianToHijri === 'function') {
+      try {
+        var ah = Astro.gregorianToHijri(year, month, day, off);
+        if (ah && ah.year > 1300 && ah.month >= 1 && ah.month <= 12 && ah.day >= 1 && ah.day <= 30) {
+          return { year: ah.year, month: ah.month, day: ah.day };
         }
       } catch (_) {}
     }
@@ -2806,10 +2889,22 @@
   }
 
   function formatHijriStr(dateObj, offsetDays) {
-    var d = dateObj || getBangaloreTodayDate();
     var off = (typeof offsetDays === 'number' && Number.isFinite(offsetDays))
       ? offsetDays
       : ((AE && typeof AE.getEffectiveHijriOffset === 'function') ? AE.getEffectiveHijriOffset() : -1);
+    var tz = (AE && AE.BANGALORE_TZ) || 'Asia/Kolkata';
+    var refDate = dateObj || new Date();
+    var sharedH = null;
+    if (AE && typeof AE.getCurrentHijriDate === 'function') {
+      try { sharedH = AE.getCurrentHijriDate(refDate, { timeZone: tz, offsetDays: off }); } catch (_) {}
+    } else if (AE && typeof AE.getHijriDate === 'function') {
+      try { sharedH = AE.getHijriDate(refDate, { timeZone: tz, offsetDays: off }); } catch (_) {}
+    }
+    if (sharedH && sharedH.year > 1300 && sharedH.month >= 1 && sharedH.month <= 12 && sharedH.day >= 1) {
+      if (isUr()) return sharedH.ur || (sharedH.day + ' ' + (HIJRI_MONTHS_UR[sharedH.month] || '') + ' ' + sharedH.year);
+      return sharedH.en || (sharedH.day + ' ' + (HIJRI_MONTHS_EN[sharedH.month] || '') + ' ' + sharedH.year);
+    }
+    var d = dateObj || getBangaloreTodayDate();
     var h = gregorianToHijri(d.getFullYear(), d.getMonth() + 1, d.getDate(), off);
     var mName = isUr() ? (HIJRI_MONTHS_UR[h.month] || '') : (HIJRI_MONTHS_EN[h.month] || '');
     return h.day + ' ' + mName + ' ' + h.year;
@@ -3275,7 +3370,7 @@
       var nextTime = info && info.live ? formatMsInTz(info.live.nextMs, sl.city.tz, sl.format24) : '--:--';
       var remStr = info && info.live ? formatDurationHM(info.live.remainingMs) : '--';
       var madhabLbl = sl.madhab === 'hanafi' ? tr('Hanafi', 'حنفی') : tr('Shafi', 'شافعی');
-      var hijriStr = formatHijriStr(new Date(), sl.hijriOffset);
+      var hijriStr = formatHijriStr(new Date(), (AE && typeof AE.getEffectiveHijriOffset === 'function') ? AE.getEffectiveHijriOffset() : sl.hijriOffset);
 
       var html = '<div class="dsm-wrap">';
 
@@ -3489,7 +3584,7 @@
       var live = info.live;
       var nowMs = Date.now();
       var fmt = function (ms) { return formatMsInTz(ms, sl.city.tz, sl.format24); };
-      var hijriStr = formatHijriStr(new Date(), sl.hijriOffset);
+      var hijriStr = formatHijriStr(new Date(), (AE && typeof AE.getEffectiveHijriOffset === 'function') ? AE.getEffectiveHijriOffset() : sl.hijriOffset);
 
       var html = '<div class="dsm-wrap dsm-timings-wrap">';
 
@@ -5388,7 +5483,7 @@
       // Current Date Hero Card
       html += '<div class="dsm-banner-emerald">';
       html += '<div class="dsm-row-between">';
-      html += '<div><div style="font-size:1.12rem;font-weight:800;color:#f2d282;">' + esc(formatHijriStr(today, off)) + '</div>';
+      html += '<div><div style="font-size:1.12rem;font-weight:800;color:#f2d282;">' + esc(formatHijriStr(new Date(), off)) + '</div>';
       html += '<div class="dsm-banner-sub">' + esc(today.toLocaleDateString(isUr() ? 'ur-PK' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</div></div>';
       html += '<span class="dsm-source-pill" style="background:rgba(255,255,255,0.14);color:#f6f3ea;">' + esc(tr('Fasted: ', 'روزے: ')) + fastedTotal + '</span>';
       html += '</div>';
@@ -6256,9 +6351,8 @@
         }).join('');
       } else if (refTab === 'glossary') {
         var gl = Array.isArray(guides.glossary) ? guides.glossary : [];
-        var qg = glossQ.trim().toLowerCase();
         var shown = gl.filter(function (g) {
-          return !qg || (g.term + ' ' + g.ur + ' ' + g.en).toLowerCase().indexOf(qg) !== -1;
+          return smartMatch(g.term + ' ' + g.ur + ' ' + g.en, glossQ);
         });
         var gHtml = '<input type="search" id="dsm-gloss-q" class="dsm-input" style="min-height:42px;margin-bottom:8px;" value="' + esc(glossQ) + '" placeholder="' + esc(tr('Search Fiqh terms...', 'اصطلاح تلاش کریں...')) + '">';
         gHtml += '<div id="dsm-gloss-list">' + shown.map(function (g, idx) {
@@ -6272,8 +6366,7 @@
           gInp.addEventListener('input', function () {
             glossQ = gInp.value;
             var listEl = refPanel.querySelector('#dsm-gloss-list');
-            var q2 = glossQ.trim().toLowerCase();
-            var flt = gl.filter(function (g) { return !q2 || (g.term + ' ' + g.ur + ' ' + g.en).toLowerCase().indexOf(q2) !== -1; });
+            var flt = gl.filter(function (g) { return smartMatch(g.term + ' ' + g.ur + ' ' + g.en, glossQ); });
             if (listEl) {
               listEl.innerHTML = flt.map(function (g, idx) {
                 return '<div style="padding:8px 0;' + (idx > 0 ? 'border-top:1px solid var(--dsm-border);' : '') + '">' +
@@ -6302,11 +6395,17 @@
     function updateMsResults() {
       if (clr) clr.hidden = !query;
       if (!resBox) return;
-      var q = query.trim().toLowerCase();
-      if (!q) { resBox.innerHTML = ''; return; }
-      var matches = allItems.filter(function (it) {
-        return (it.qEn + ' ' + it.qUr + ' ' + it.aEn + ' ' + it.aUr + ' ' + it.chapterEn + ' ' + it.chapterUr + ' ' + it.source).toLowerCase().indexOf(q) !== -1;
-      });
+      var qRaw = String(query || '').trim().slice(0, 200);
+      if (!qRaw) { resBox.innerHTML = ''; return; }
+      var scoredMs = [];
+      for (var mi = 0; mi < allItems.length; mi++) {
+        var mit = allItems[mi];
+        var mHay = mit.qEn + ' ' + mit.qUr + ' ' + mit.aEn + ' ' + mit.aUr + ' ' + mit.chapterEn + ' ' + mit.chapterUr + ' ' + mit.source;
+        var mSc = smartScore(mHay, qRaw);
+        if (mSc > 0) scoredMs.push({ it: mit, s: mSc });
+      }
+      scoredMs.sort(function (a, b) { return b.s - a.s; });
+      var matches = scoredMs.map(function (x) { return x.it; });
       var rHtml = '<div class="dsm-card" style="padding:12px;">';
       rHtml += '<div class="dsm-row-between" style="margin-bottom:8px;"><strong>' + esc(tr('Matching Rulings', 'متعلقہ مسائل')) + ' (' + matches.length + ')</strong></div>';
       if (!matches.length) {
@@ -6626,12 +6725,11 @@
           '<button type="button" class="dsm-btn dsm-btn-primary" id="dsm-ms-go-hub">' + esc(tr('Browse Hanafi Masaail', 'مسائلِ شریعت دیکھیں')) + '</button>' +
           '</div>';
       }
-      var q = innerQ.trim().toLowerCase();
       var filtered = allCatItems.filter(function (it) {
         var okF = activeFilter === 'all' || it.hukm === activeFilter;
         var okP = !partFilter || it.part === partFilter;
         var okCh = !chapterFilter || it.chapterEn === chapterFilter;
-        var okQ = !q || (it.qEn + ' ' + it.qUr + ' ' + it.aEn + ' ' + it.aUr + ' ' + it.chapterEn + ' ' + it.chapterUr).toLowerCase().indexOf(q) !== -1;
+        var okQ = smartMatch(it.qEn + ' ' + it.qUr + ' ' + it.aEn + ' ' + it.aUr + ' ' + it.chapterEn + ' ' + it.chapterUr, innerQ);
         return okF && okP && okCh && okQ;
       });
       if (!filtered.length) {
@@ -6853,7 +6951,7 @@
               visPlay.getAttribute('data-vis-ar'),
               visPlay.getAttribute('data-vis-lbl'),
               '',
-              function () { if (document.body.contains(root)) updateCatResults(); }
+              function () { if (!disposed && document.body.contains(root)) updateCatResults(); }
             );
             return;
           }
@@ -6928,7 +7026,7 @@
             b.getAttribute('data-vis-ar'),
             b.getAttribute('data-vis-lbl'),
             '',
-            function () { if (document.body.contains(root)) draw(); }
+            function () { if (!disposed && document.body.contains(root)) draw(); }
           );
         });
       });

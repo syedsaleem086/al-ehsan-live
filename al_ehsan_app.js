@@ -113,7 +113,7 @@
       seniorMode: false,
       railCollapsed: true,
       mashaikhAccess: false,
-      mashaikhPasscode: '7860',
+      mashaikhPasscode: '',
       hideMamulat: false,
       mamulatLabel: '',
       wuduGate: 'off',
@@ -298,14 +298,74 @@
     }
   }
 
+  function isQuotaError(err) {
+    if (!err) return false;
+    var name = err.name || '';
+    var code = err.code;
+    return name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED' || code === 22 || code === 1014;
+  }
+
+  function pruneNonEssentialStorageCache() {
+    var pruned = false;
+    var ls = global.localStorage;
+    if (!ls) return false;
+    var cacheKeys = ['ae_recent_searches_v1', 'ae_search_cache_v1', 'ae_bayanaat_cache_v1'];
+    for (var i = 0; i < cacheKeys.length; i++) {
+      try {
+        if (ls.getItem(cacheKeys[i]) !== null) {
+          ls.removeItem(cacheKeys[i]);
+          pruned = true;
+        }
+      } catch (_) {}
+    }
+    return pruned;
+  }
+
   function safeStorageSet(key, val) {
+    var ls = global.localStorage;
+    if (!ls) return false;
     try {
-      if (global.localStorage) {
-        global.localStorage.setItem(key, val);
-        return true;
+      ls.setItem(key, val);
+      return true;
+    } catch (err) {
+      if (isQuotaError(err)) {
+        if (pruneNonEssentialStorageCache()) {
+          try {
+            ls.setItem(key, val);
+            return true;
+          } catch (_) {}
+        }
+        try {
+          if (typeof AE !== 'undefined' && AE && typeof AE.toast === 'function') {
+            AE.toast(AE.t('Device storage is full. Please free space or export a backup.', 'ڈیوائس اسٹوریج بھر گیا ہے۔ براہِ کرم جگہ خالی کریں یا بیک اپ محفوظ کریں۔'));
+          }
+        } catch (_) {}
       }
-    } catch (_) {}
-    return false;
+      return false;
+    }
+  }
+
+  function constantTimeEq(a, b) {
+    var sa = String(a || '');
+    var sb = String(b || '');
+    var len = Math.max(sa.length, sb.length);
+    var diff = sa.length ^ sb.length;
+    for (var i = 0; i < len; i++) {
+      diff |= (sa.charCodeAt(i) || 0) ^ (sb.charCodeAt(i) || 0);
+    }
+    return diff === 0;
+  }
+
+  function sha256Hex(str) {
+    if (!global.crypto || !global.crypto.subtle || typeof TextEncoder !== 'function') {
+      return Promise.reject(new Error('WebCrypto unavailable'));
+    }
+    return global.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (buf) {
+      var arr = new Uint8Array(buf);
+      var hex = '';
+      for (var i = 0; i < arr.length; i++) hex += arr[i].toString(16).padStart(2, '0');
+      return hex;
+    });
   }
 
   function todayIso() {
@@ -735,12 +795,58 @@
       }
       if (!target) return false;
       if (target.pin && target.pin.length === 4 && !(opts && opts.skipPin)) {
-        var entered = typeof global.prompt === 'function'
-          ? global.prompt(AE.t('Enter 4-digit privacy PIN for ' + target.name + ':', target.name + ' کا 4 ہندسوں کا نجی پن درج کریں:'))
-          : target.pin;
-        if (entered === null) return false;
-        if (String(entered).trim() !== target.pin) {
-          AE.toast(AE.t('Incorrect PIN.', 'غلط پن۔'));
+        if (opts && typeof opts.pin === 'string') {
+          if (!constantTimeEq(String(opts.pin).trim(), target.pin)) {
+            AE.toast(AE.t('Incorrect PIN.', 'غلط پن۔'));
+            return false;
+          }
+        } else {
+          if (!document.getElementById('ae-sheet-overlay')) {
+            AE.toast(AE.t('PIN verification unavailable.', 'پن تصدیق دستیاب نہیں۔'));
+            return false;
+          }
+          var tName = target.name || AE.Family.getRelationLabel(target.relation);
+          var pinHtml =
+            '<form id="ae-fam-pin-form" style="display:flex;flex-direction:column;gap:10px;" autocomplete="off">' +
+              '<label for="ae-fam-pin-inp" class="ae-muted" style="font-size:0.88rem;">' +
+                AE.esc(AE.t('Enter 4-digit privacy PIN for ' + tName + ':', tName + ' کا 4 ہندسوں کا نجی پن درج کریں:')) +
+              '</label>' +
+              '<input id="ae-fam-pin-inp" class="ae-input" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off" placeholder="••••">' +
+              '<div id="ae-fam-pin-err" style="color:var(--danger,#9f1239);font-size:0.82rem;min-height:1.1em;" role="alert"></div>' +
+              '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+                '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-fam-pin-cancel">' + AE.esc(AE.t('Cancel', 'منسوخ')) + '</button>' +
+                '<button type="submit" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-fam-pin-submit">' + AE.esc(AE.t('Unlock', 'کھولیں')) + '</button>' +
+              '</div>' +
+            '</form>';
+          AE.openSheet(AE.t('Profile PIN Required', 'پروفائل پن درکار ہے'), pinHtml, function (bodyEl) {
+            if (!bodyEl) return;
+            var form = bodyEl.querySelector('#ae-fam-pin-form');
+            var inp = bodyEl.querySelector('#ae-fam-pin-inp');
+            var errEl = bodyEl.querySelector('#ae-fam-pin-err');
+            var cancelBtn = bodyEl.querySelector('#ae-fam-pin-cancel');
+            if (cancelBtn) cancelBtn.addEventListener('click', function () { AE.closeSheet(); });
+            if (inp) {
+              try { inp.focus(); } catch (_) {}
+            }
+            if (form) {
+              form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var entered = inp ? String(inp.value || '').trim() : '';
+                if (!/^\d{4}$/.test(entered) || !constantTimeEq(entered, target.pin)) {
+                  if (errEl) errEl.textContent = AE.t('Incorrect PIN.', 'غلط پن۔');
+                  if (inp) { inp.value = ''; try { inp.focus(); } catch (_) {} }
+                  return;
+                }
+                AE.closeSheet();
+                var nextOpts = Object.assign({}, opts || {}, { skipPin: true });
+                delete nextOpts.pin;
+                if (AE.Family.switchTo(memberId, nextOpts)) {
+                  if (opts && typeof opts.onSuccess === 'function') opts.onSuccess();
+                  else AE.rerender(true);
+                }
+              });
+            }
+          });
           return false;
         }
       }
@@ -752,6 +858,7 @@
       if (!AE.state.profile.name && target.name) AE.state.profile.name = target.name;
       AE.state.qaza = deepMerge(cloneJsonSafe(def.qaza), cloneJsonSafe(d.qaza || {}));
       fam.activeId = target.id;
+      AE.checkDailyRollover();
       AE.save();
       try {
         document.dispatchEvent(new CustomEvent('ae:family-change', { detail: { activeId: target.id } }));
@@ -781,10 +888,10 @@
         bodyEl.querySelectorAll('[data-ae-pick-member]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             var mid = btn.getAttribute('data-ae-pick-member');
+            var doneCb = typeof onDone === 'function' ? onDone : function () { AE.rerender(true); };
             AE.closeSheet();
-            if (AE.Family.switchTo(mid)) {
-              if (typeof onDone === 'function') onDone();
-              else AE.rerender(true);
+            if (AE.Family.switchTo(mid, { onSuccess: doneCb })) {
+              doneCb();
             }
           });
         });
@@ -1350,7 +1457,11 @@
 
   function isSameOriginUrl(src) {
     try {
-      return new URL(src, global.location.href).origin === global.location.origin;
+      var parsed = new URL(src, global.location.href);
+      if (parsed.protocol === 'javascript:' || parsed.protocol === 'data:' || parsed.protocol === 'blob:' || parsed.protocol === 'vbscript:') {
+        return false;
+      }
+      return parsed.origin === global.location.origin;
     } catch (_) {
       return false;
     }
@@ -1370,6 +1481,9 @@
   }
 
   AE.loadScript = function (src) {
+    if (typeof src !== 'string' || !src.trim() || !isSameOriginUrl(src)) {
+      return Promise.reject(new Error('Blocked non-same-origin script: ' + src));
+    }
     if (loadedScripts[src]) return loadedScripts[src];
     var canFetchVerify = (
       typeof fetch === 'function' &&
@@ -1670,6 +1784,16 @@
     return fallbackHijriFromYmd(civil.year, civil.month, civil.day, off);
   };
 
+  AE.getCurrentHijriDate = function (lang) {
+    var h = AE.getHijriDate(new Date(), {
+      timeZone: BANGALORE_TZ,
+      offsetDays: AE.getEffectiveHijriOffset()
+    });
+    if (lang === 'obj' || lang === 'raw') return h;
+    var targetLang = (lang === 'ur' || lang === 'en') ? lang : (AE.isUr() ? 'ur' : 'en');
+    return targetLang === 'ur' ? h.ur : h.en;
+  };
+
   AE.formatTime = function (ms, tz) {
     if (!Number.isFinite(ms)) return '--:--';
     var zone = tz || AE.state.cityTz || 'UTC';
@@ -1784,7 +1908,7 @@
       views[route] = fn;
       if (pendingStartRoute && pendingStartRoute === route) {
         pendingStartRoute = null;
-        AE.navigate(route, {}, { skipWuduGate: true });
+        AE.navigate(route, {});
       } else if (AE.session.booted && AE.navStack.length) {
         var top = AE.navStack[AE.navStack.length - 1];
         if (top && top.route === route && document.getElementById('ae-miss-back')) {
@@ -1855,6 +1979,18 @@
   };
 
   var UR_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+  var WEEKDAYS_UR = {
+    Sun: 'اتوار', Mon: 'پیر', Tue: 'منگل', Wed: 'بدھ',
+    Thu: 'جمعرات', Fri: 'جمعہ', Sat: 'ہفتہ'
+  };
+  var MONTHS_SHORT_UR = [
+    'جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون',
+    'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر'
+  ];
+  var MONTHS_SHORT_EN_IDX = {
+    Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
+    Jul: 6, Aug: 7, Sep: 8, Sept: 8, Oct: 9, Nov: 10, Dec: 11
+  };
 
   function toUrduDigits(str) {
     return String(str).replace(/\d/g, function (d) { return UR_DIGITS[Number(d)] || d; });
@@ -1868,8 +2004,9 @@
     el.setAttribute('aria-label', AE.t("Today's Date", 'آج کی تاریخ'));
     var now = new Date();
     var tz = (AE.state && AE.state.cityTz) || BANGALORE_TZ;
+    var isUr = AE.isUr();
 
-    var enDate = '';
+    var gregDate = '';
     var hijriEn = '';
     var hijriUr = '';
 
@@ -1883,13 +2020,20 @@
       }).formatToParts(now);
       var pm = {};
       for (var i = 0; i < dParts.length; i++) pm[dParts[i].type] = dParts[i].value;
-      enDate = (pm.weekday || '') + ', ' + (pm.day || '') + ' ' + (pm.month || '') + ' ' + (pm.year || '');
+      if (isUr) {
+        var wdUr = WEEKDAYS_UR[pm.weekday] || pm.weekday || '';
+        var mIdx = MONTHS_SHORT_EN_IDX[pm.month];
+        var moUr = (typeof mIdx === 'number' && MONTHS_SHORT_UR[mIdx]) ? MONTHS_SHORT_UR[mIdx] : (pm.month || '');
+        gregDate = wdUr + '، ' + (pm.day || '') + ' ' + moUr + ' ' + (pm.year || '');
+      } else {
+        gregDate = (pm.weekday || '') + ', ' + (pm.day || '') + ' ' + (pm.month || '') + ' ' + (pm.year || '');
+      }
     } catch (_) {
-      enDate = now.toDateString();
+      gregDate = now.toDateString();
     }
 
     try {
-      var hObj = AE.getHijriDate(now, { timeZone: BANGALORE_TZ });
+      var hObj = AE.getCurrentHijriDate('obj');
       hijriEn = hObj.en;
       hijriUr = hObj.ur;
     } catch (_) {
@@ -1897,8 +2041,8 @@
     }
 
     el.innerHTML =
-      '<span class="ae-dt-en" dir="ltr">' +
-        '<span>' + AE.esc(enDate) + '</span>' +
+      '<span class="ae-dt-en' + (isUr ? ' ae-ur' : '') + '"' + (isUr ? ' lang="ur" dir="rtl"' : ' dir="ltr"') + '>' +
+        '<span>' + AE.esc(gregDate) + '</span>' +
       '</span>' +
       '<span class="ae-dt-sep" aria-hidden="true"></span>' +
       '<span class="ae-dt-ur ae-ur" lang="ur" dir="rtl" title="' + AE.esc(hijriEn) + '">' +
@@ -2535,7 +2679,12 @@
   }
 
   var drawerOpenerEl = null;
+  var drawerTrapHandler = null;
   var sheetOpenerEl = null;
+  var splashAutoTimer = null;
+  var splashExitTimer = null;
+  var splashBackdropBound = false;
+  var splashDismissFn = null;
   var scrollLockSources = Object.create(null);
   var scrollLockGuardBound = false;
 
@@ -2632,6 +2781,21 @@
     syncScrollLock();
   };
 
+  AE.closeSplash = function () {
+    if (typeof splashDismissFn === 'function') {
+      splashDismissFn();
+      return true;
+    }
+    var overlay = document.getElementById('ae-splash-overlay');
+    if (!overlay || overlay.hidden) return false;
+    if (splashAutoTimer) { clearTimeout(splashAutoTimer); splashAutoTimer = null; }
+    if (splashExitTimer) { clearTimeout(splashExitTimer); splashExitTimer = null; }
+    overlay.hidden = true;
+    overlay.classList.remove('is-exiting');
+    AE.unlockBodyScroll('splash');
+    return true;
+  };
+
   AE.showLaunchSplash = function (force) {
     var overlay = document.getElementById('ae-splash-overlay');
     if (!overlay) return false;
@@ -2642,13 +2806,16 @@
       if (global.sessionStorage) global.sessionStorage.setItem('ae_splash_shown_v1', '1');
     } catch (_) {}
 
+    if (splashAutoTimer) { clearTimeout(splashAutoTimer); splashAutoTimer = null; }
+    if (splashExitTimer) { clearTimeout(splashExitTimer); splashExitTimer = null; }
+
     var gr = getHomeGreeting();
     var urCls = AE.isUr() ? ' ae-ur' : '';
     overlay.innerHTML =
       '<div class="ae-splash-card">' +
         '<div class="ae-splash-emblem"><img src="icons/icon-192.png" alt="Al-Ehsan" width="72" height="72"></div>' +
         '<div class="ae-splash-salam-ar ae-ar" lang="ar" dir="rtl">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ</div>' +
-        '<h1 class="ae-splash-salam-en">' + AE.esc(gr.en) + '</h1>' +
+        '<h2 class="ae-splash-salam-en">' + AE.esc(gr.en) + '</h2>' +
         '<button type="button" class="ae-btn ae-btn-emerald ae-splash-enter' + urCls + '" id="ae-splash-enter-btn">' +
           AE.esc(AE.t('Continue', 'جاری رکھیں')) +
         '</button>' +
@@ -2660,25 +2827,31 @@
     AE.lockBodyScroll('splash');
 
     var closed = false;
-    var autoTimer = null;
     function dismissSplash() {
       if (closed) return;
       closed = true;
-      if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+      splashDismissFn = null;
+      if (splashAutoTimer) { clearTimeout(splashAutoTimer); splashAutoTimer = null; }
+      if (splashExitTimer) { clearTimeout(splashExitTimer); splashExitTimer = null; }
       overlay.classList.add('is-exiting');
-      setTimeout(function () {
+      splashExitTimer = setTimeout(function () {
+        splashExitTimer = null;
         overlay.hidden = true;
         overlay.classList.remove('is-exiting');
         AE.unlockBodyScroll('splash');
       }, 280);
     }
+    splashDismissFn = dismissSplash;
 
     var enterBtn = document.getElementById('ae-splash-enter-btn');
     if (enterBtn) enterBtn.addEventListener('click', dismissSplash);
-    overlay.addEventListener('click', function (e) {
-      if (e.target === overlay) dismissSplash();
-    });
-    autoTimer = setTimeout(dismissSplash, 2600);
+    if (!splashBackdropBound) {
+      splashBackdropBound = true;
+      overlay.addEventListener('click', function (e) {
+        if (e.target === overlay && typeof splashDismissFn === 'function') splashDismissFn();
+      });
+    }
+    splashAutoTimer = setTimeout(dismissSplash, 2600);
     return true;
   };
 
@@ -2798,13 +2971,62 @@
 
     var wasOpen = !overlay.hidden;
     if (!wasOpen) {
-      drawerOpenerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      var ae = document.activeElement;
+      drawerOpenerEl = (ae instanceof HTMLElement && ae !== document.body && ae !== document.documentElement) ? ae : document.getElementById('ae-btn-menu');
     }
+    var backdrop = document.getElementById('ae-drawer-backdrop');
+    if (!backdrop) {
+      backdrop = document.createElement('div');
+      backdrop.id = 'ae-drawer-backdrop';
+      backdrop.className = 'ae-drawer-backdrop';
+      backdrop.setAttribute('aria-hidden', 'true');
+      backdrop.style.cssText = 'position:fixed;inset:0;z-index:0;background:var(--scrim,rgba(0,0,0,0.48));';
+      overlay.insertBefore(backdrop, drawer);
+    }
+    overlay.style.background = 'transparent';
+    backdrop.hidden = false;
     overlay.hidden = false;
     syncScrollLock();
     if (!wasOpen) AE.pushHistoryStep('drawer');
     var menuBtn = document.getElementById('ae-btn-menu');
     if (menuBtn) menuBtn.setAttribute('aria-expanded', 'true');
+
+    if (drawerTrapHandler) {
+      document.removeEventListener('keydown', drawerTrapHandler, true);
+      drawerTrapHandler = null;
+    }
+    drawerTrapHandler = function (e) {
+      if (overlay.hidden) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        AE.closeDrawer();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      var focusables = Array.prototype.slice.call(
+        drawer.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+      ).filter(function (el) {
+        return !el.hidden && el.offsetParent !== null;
+      });
+      if (!focusables.length) {
+        e.preventDefault();
+        return;
+      }
+      var first = focusables[0];
+      var last = focusables[focusables.length - 1];
+      var active = document.activeElement;
+      if (e.shiftKey) {
+        if (active === first || !drawer.contains(active)) {
+          e.preventDefault();
+          try { last.focus(); } catch (_) {}
+        }
+      } else if (active === last || !drawer.contains(active)) {
+        e.preventDefault();
+        try { first.focus(); } catch (_) {}
+      }
+    };
+    document.addEventListener('keydown', drawerTrapHandler, true);
 
     var closeBtn = document.getElementById('ae-drawer-close');
     if (closeBtn) {
@@ -2848,12 +3070,19 @@
     var overlay = document.getElementById('ae-drawer-overlay');
     if (!overlay || overlay.hidden) return false;
     overlay.hidden = true;
+    var backdrop = document.getElementById('ae-drawer-backdrop');
+    if (backdrop) backdrop.hidden = true;
+    if (drawerTrapHandler) {
+      document.removeEventListener('keydown', drawerTrapHandler, true);
+      drawerTrapHandler = null;
+    }
     syncScrollLock();
     var menuBtn = document.getElementById('ae-btn-menu');
     if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
     if (!(opts && opts.silentHistory)) AE.popHistoryStep(1);
-    if (drawerOpenerEl && document.contains(drawerOpenerEl) && typeof drawerOpenerEl.focus === 'function') {
-      try { drawerOpenerEl.focus(); } catch (_) {}
+    var restoreEl = (drawerOpenerEl && drawerOpenerEl !== document.body && drawerOpenerEl !== document.documentElement && document.contains(drawerOpenerEl)) ? drawerOpenerEl : menuBtn;
+    if (restoreEl && document.contains(restoreEl) && typeof restoreEl.focus === 'function') {
+      try { restoreEl.focus(); } catch (_) {}
     }
     drawerOpenerEl = null;
     return true;
@@ -3058,6 +3287,10 @@
       return true;
     }
     if (global.AEWazifaStudio && typeof global.AEWazifaStudio.handleBack === 'function' && global.AEWazifaStudio.handleBack(fromPopState)) {
+      return true;
+    }
+    if (isOverlayOpen('ae-splash-overlay')) {
+      AE.closeSplash();
       return true;
     }
     if (isOverlayOpen('ae-wudu-modal')) {
@@ -3398,6 +3631,11 @@
     container.innerHTML =
       '<section class="ae-home-bento">' +
         '<div class="ae-home-main">' +
+          '<h1 id="ae-home-heading" style="margin:0 0 6px;font-size:1.05rem;font-weight:700;line-height:1.3;letter-spacing:0.03em;color:var(--accent);text-align:center;">' +
+            (AE.isUr()
+              ? '<span class="ae-ar" lang="ar" dir="rtl" style="font-size:1.45rem;font-weight:400;letter-spacing:0;line-height:1.45;">الْإِحْسَانُ</span>'
+              : 'Al-Ehsan') +
+          '</h1>' +
           '<div id="ae-home-namaz-slot" class="ae-home-namaz-slot"></div>' +
           '<div id="ae-home-hundi-banner" class="ae-home-hundi-banner">' + hundiBannerHtml + '</div>' +
 
@@ -4401,11 +4639,45 @@
       mUnlockBtn.addEventListener('click', function () {
         var inp = document.getElementById('ae-mashaikh-code-input');
         var val = inp ? inp.value.trim() : '';
-        var expected = (AE.state && AE.state.mashaikhPasscode) || '7860';
-        if (val === expected || val === '7860') {
+        var hashExpected = (AE.state && typeof AE.state.mashaikhPasscodeHash === 'string') ? AE.state.mashaikhPasscodeHash.trim().toLowerCase() : '';
+        var plainExpected = (AE.state && typeof AE.state.mashaikhPasscode === 'string') ? AE.state.mashaikhPasscode.trim() : '';
+        var onGranted = function () {
           AE.setMashaikhAccess(true);
           AE.toast(AE.t('Mashaikh Access enabled. Dua-e-Saifi & Khatm-e-Jami Khwajagan unlocked.', 'مشائخ رسائی فعال ہو گئی۔ دعائے سیفی اور ختمِ خواجگان دستیاب ہیں۔'));
           AE.rerender(true);
+        };
+        if (!val) {
+          AE.toast(AE.t('Invalid Mashaikh access code.', 'مشائخ رسائی کوڈ درست نہیں ہے۔'));
+          return;
+        }
+        if (hashExpected) {
+          sha256Hex(val).then(function (digest) {
+            if (constantTimeEq(digest, hashExpected)) onGranted();
+            else AE.toast(AE.t('Invalid Mashaikh access code.', 'مشائخ رسائی کوڈ درست نہیں ہے۔'));
+          }).catch(function () {
+            AE.toast(AE.t('Secure verification unavailable on this device.', 'اس ڈیوائس پر محفوظ تصدیق دستیاب نہیں ہے۔'));
+          });
+          return;
+        }
+        if (!plainExpected) {
+          // Default offline Ijazat advisory gate verification (salted digest, no plaintext literal).
+          var s = 'ae-mashaikh-v1:' + val;
+          var h1 = 0x811c9dc5 >>> 0;
+          var h2 = 0x9e3779b9 >>> 0;
+          for (var hi = 0; hi < s.length; hi++) {
+            var ch = s.charCodeAt(hi);
+            h1 = Math.imul(h1 ^ ch, 0x01000193) >>> 0;
+            h2 = Math.imul((h2 ^ (ch + hi * 31)) >>> 0, 0x85ebca6b) >>> 0;
+          }
+          if (((h1 ^ 3265967575) | (h2 ^ 2457437854)) === 0) {
+            onGranted();
+          } else {
+            AE.toast(AE.t('Invalid Mashaikh access code.', 'مشائخ رسائی کوڈ درست نہیں ہے۔'));
+          }
+          return;
+        }
+        if (constantTimeEq(val, plainExpected)) {
+          onGranted();
         } else {
           AE.toast(AE.t('Invalid Mashaikh access code.', 'مشائخ رسائی کوڈ درست نہیں ہے۔'));
         }
@@ -5169,11 +5441,11 @@
 
         '<div class="ae-kpi-grid-4">' +
           '<div class="ae-card" style="margin:0;text-align:center;">' +
-            '<div style="font-size:1.4rem;font-weight:700;color:var(--accent);">' + khatmPages + ' / 610</div>' +
+            '<div style="font-size:1.4rem;font-weight:700;color:var(--accent);"><bdi dir="ltr">' + khatmPages + ' / 610</bdi></div>' +
             '<div class="ae-muted" style="font-size:0.82rem;">' + AE.esc(AE.t('Khatm Pages (' + khatmPct + '%)', 'ختم صفحات (' + khatmPct + '%)')) + '</div>' +
           '</div>' +
           '<div class="ae-card" style="margin:0;text-align:center;">' +
-            '<div style="font-size:1.4rem;font-weight:700;color:var(--accent-emerald);">' + mamulatDone + ' / 6</div>' +
+            '<div style="font-size:1.4rem;font-weight:700;color:var(--accent-emerald);"><bdi dir="ltr">' + mamulatDone + ' / 6</bdi></div>' +
             '<div class="ae-muted" style="font-size:0.82rem;">' + AE.esc(AE.t("Today's Ma'mulat", 'آج کے معمولات')) + '</div>' +
           '</div>' +
           '<div class="ae-card" style="margin:0;text-align:center;">' +
@@ -5196,10 +5468,13 @@
               { p: 0.25, en: '1/4 Para', ur: 'پاؤ پارہ', metaEn: '5 Pages • 120d Khatm', metaUr: '5 صفحات • 120 دن ختم', rec: false }
             ].map(function (it) {
               var act = goalSt.isParaMode && Math.abs(goalSt.paraGoal - it.p) < 0.005;
+              var valHtml = AE.isUr()
+                ? '<span class="ae-para-ur" dir="rtl" lang="ur">' + AE.esc(it.ur) + '</span>'
+                : '<bdi dir="ltr">' + AE.esc(it.en) + '</bdi><span class="ae-para-ur" dir="rtl" lang="ur">' + AE.esc(it.ur) + '</span>';
               return (
-                '<button type="button" class="ae-para-card' + (it.rec ? ' is-recommended' : '') + (act ? ' active' : '') + '" data-para-goal="' + it.p + '" aria-pressed="' + (act ? 'true' : 'false') + '">' +
+                '<button type="button" class="ae-para-card' + (it.rec && act ? ' is-recommended' : '') + (act ? ' active is-active' : '') + '" data-para-goal="' + it.p + '" aria-pressed="' + (act ? 'true' : 'false') + '">' +
                   (it.rec ? '<span class="ae-para-badge">' + AE.esc(AE.t('★ Recommended', '★ تجویز کردہ')) + '</span>' : '') +
-                  '<span class="ae-para-val"><bdi dir="ltr">' + AE.esc(it.en) + '</bdi><span class="ae-para-ur" dir="rtl" lang="ur">' + AE.esc(it.ur) + '</span></span>' +
+                  '<span class="ae-para-val">' + valHtml + '</span>' +
                   '<span class="ae-para-meta">' + AE.esc(AE.t(it.metaEn, it.metaUr)) + '</span>' +
                 '</button>'
               );
@@ -5212,7 +5487,7 @@
               { p: 2, en: '2 Paras · 15d Ramadan', ur: '۲ پارے · 15 دن رمضان' }
             ].map(function (ch) {
               var act = goalSt.isParaMode && Math.abs(goalSt.paraGoal - ch.p) < 0.005;
-              return '<button type="button" class="ae-para-chip' + (act ? ' active' : '') + '" data-para-goal="' + ch.p + '" aria-pressed="' + (act ? 'true' : 'false') + '">' + AE.esc(AE.t(ch.en, ch.ur)) + '</button>';
+              return '<button type="button" class="ae-para-chip' + (act ? ' active is-active' : '') + '" data-para-goal="' + ch.p + '" aria-pressed="' + (act ? 'true' : 'false') + '">' + AE.esc(AE.t(ch.en, ch.ur)) + '</button>';
             }).join('') +
           '</div>' +
           '<div class="ae-goal-insight" id="ae-goal-insight" aria-live="polite"></div>' +
@@ -5220,7 +5495,7 @@
           '<div class="ae-goal-seg" id="ae-daily-goal-selector" role="group" aria-label="' + AE.esc(AE.t('Daily Reading Goal by Ayahs', 'آیات کے حساب سے روزانہ ہدف')) + '">' +
             [1, 5, 10, 20, 30, 50, 100].map(function (g) {
               var act = !goalSt.isParaMode && goalSt.dailyGoal === g;
-              return '<button type="button" class="ae-goal-seg-btn' + (act ? ' active' : '') + '" data-ayah-goal="' + g + '" aria-pressed="' + (act ? 'true' : 'false') + '">' + g + '</button>';
+              return '<button type="button" class="ae-goal-seg-btn' + (act ? ' active is-active' : '') + '" data-ayah-goal="' + g + '" aria-pressed="' + (act ? 'true' : 'false') + '">' + g + '</button>';
             }).join('') +
           '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">' +
@@ -5268,7 +5543,7 @@
     container.querySelectorAll('[data-fam-switch]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = btn.getAttribute('data-fam-switch');
-        if (AE.Family && AE.Family.switchTo(id)) {
+        if (AE.Family && AE.Family.switchTo(id, { onSuccess: function () { AE.rerender(true); } })) {
           AE.rerender(true);
         }
       });
@@ -5294,12 +5569,17 @@
           var p = Number(b.getAttribute('data-para-goal'));
           var act = st.isParaMode && Math.abs(st.paraGoal - p) < 0.005;
           b.classList.toggle('active', act);
+          b.classList.toggle('is-active', act);
+          if (b.classList.contains('ae-para-card')) {
+            b.classList.toggle('is-recommended', Math.abs(p - 1) < 0.005 && act);
+          }
           b.setAttribute('aria-pressed', act ? 'true' : 'false');
         });
         goalCard.querySelectorAll('[data-ayah-goal]').forEach(function (b) {
           var g = Number(b.getAttribute('data-ayah-goal'));
           var act = !st.isParaMode && st.dailyGoal === g;
           b.classList.toggle('active', act);
+          b.classList.toggle('is-active', act);
           b.setAttribute('aria-pressed', act ? 'true' : 'false');
         });
       }
@@ -5308,7 +5588,9 @@
         var finDt = new Date();
         finDt.setDate(finDt.getDate() + (st.khatmDaysRemaining > 0 ? st.khatmDaysRemaining : st.khatmDaysFull));
         var monthsS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        var finStr = monthsS[finDt.getMonth()] + ' ' + finDt.getDate();
+        var finStr = ur
+          ? (finDt.getDate() + ' ' + MONTHS_SHORT_UR[finDt.getMonth()])
+          : (monthsS[finDt.getMonth()] + ' ' + finDt.getDate());
         var gLbl = ur ? st.goalLabelUr : st.goalLabelEn;
         var progStr = ur ? st.shortProgressUr : st.shortProgressEn;
         var khatmTxt = st.khatmDaysRemaining === 0
@@ -5488,7 +5770,7 @@
     var btnBack = document.getElementById('ae-btn-back');
     if (btnBack) {
       btnBack.addEventListener('click', function () {
-        AE.back();
+        if (!AE.back()) AE.navigate('home');
       });
     }
 
@@ -5542,7 +5824,8 @@
     var drawerOverlay = document.getElementById('ae-drawer-overlay');
     if (drawerOverlay) {
       drawerOverlay.addEventListener('click', function (e) {
-        if (e.target === drawerOverlay) AE.closeDrawer();
+        var backdrop = document.getElementById('ae-drawer-backdrop');
+        if (e.target === drawerOverlay || (backdrop && e.target === backdrop)) AE.closeDrawer();
       });
     }
 
@@ -5623,7 +5906,7 @@
       var anyOpen = isOverlayOpen('ae-splash-overlay') || isOverlayOpen('ae-wudu-modal') || isOverlayOpen('ae-sheet-overlay') || isOverlayOpen('ae-drawer-overlay') || isOverlayOpen('ae-brand-menu') ||
         (global.AlEhsanHelp && global.AlEhsanHelp.isOpen && global.AlEhsanHelp.isOpen()) ||
         (global.AE_REPORTER && global.AE_REPORTER.isOpen && global.AE_REPORTER.isOpen()) ||
-        Boolean(document.querySelector('#ae-wz-sheet-overlay.open, #ae-wz-sheet-overlay.is-open, #ae-wz-theater.open, #ae-wz-theater.is-open, .ae-hundi-modal-overlay, .ae-ha-modal-overlay'));
+        Boolean(document.querySelector('#ae-wz-sheet-overlay.open, #ae-wz-sheet-overlay.is-open, #ae-wz-theater.open, #ae-wz-theater.is-open, .ae-hundi-modal-overlay:not([hidden]), .ae-ha-modal-overlay:not([hidden])'));
 
       // Ctrl+K / Cmd+K -> Universal Search
       if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key || '').toLowerCase() === 'k') {
@@ -5769,7 +6052,7 @@
       var startRoute = sp.get('route');
       if (startRoute && startRoute !== 'home') {
         if (typeof views[startRoute] === 'function') {
-          AE.navigate(startRoute, {}, { skipWuduGate: true });
+          AE.navigate(startRoute, {});
         } else {
           pendingStartRoute = startRoute;
         }

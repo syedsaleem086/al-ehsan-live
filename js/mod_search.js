@@ -11,7 +11,21 @@
   'use strict';
 
   var PAGE_SIZE = 30;
+  var MAX_QUERY_LEN = 240;
   var RECENT_KEY = 'ae_recent_searches_v1';
+  var DOMAIN_VOCAB = [
+    'muraqabah', 'muraqaba', 'hundi', 'bayanaat', 'bayan', 'announcements', 'announcement',
+    'sulooq', 'saalik', 'salik', 'mamulat', 'masaail', 'masail', 'wudu', 'wuzu',
+    'ghusl', 'tayammum', 'namaz', 'salah', 'salat', 'qibla', 'qaza', 'istikhara',
+    'durood', 'darood', 'tasbeeh', 'tasbih', 'manzil', 'noorani qaida', 'qaida',
+    'makharij', 'takhti', 'tajweed', 'wazifa', 'wazaif', 'sadaqah', 'sadaqa',
+    'zakaat', 'zakat', 'ahdiya', 'hadiya', 'janazah', 'nikah', 'talaq', 'umrah',
+    'hajj', 'ramadan', 'ramzan', 'roza', 'fitrana', 'istighfar', 'tawbah',
+    'shifa', 'rizq', 'sabr', 'patience', 'anxiety', 'travel', 'safar', 'sleep',
+    'forgiveness', 'asma ul husna', 'inbox', 'receipt', 'report',
+    'ayatul kursi', 'fatiha', 'fatihah', 'baqarah', 'yaseen', 'yasin', 'rahman',
+    'mulk', 'kahf', 'waqiah', 'ikhlas', 'falaq', 'naas', 'nas'
+  ];
   var PURE_ORN_RE = /^[\uE000-\uF8FF\u06DD\u06DE\u06E9\u06D6-\u06DC\u0615•۝۞۩﴿﴾()\[\]]+$/;
   var SEARCH_EN_STOP = new Set([
     'a', 'an', 'the', 'of', 'in', 'on', 'to', 'for', 'with', 'by', 'at', 'from', 'and', 'or',
@@ -179,7 +193,7 @@
   }
 
   function saveRecentSearch(q) {
-    var clean = String(q || '').trim();
+    var clean = String(q || '').trim().slice(0, MAX_QUERY_LEN);
     if (clean.length < 2) return;
     try {
       var list = getRecentSearches().filter(function (x) { return x.toLowerCase() !== clean.toLowerCase(); });
@@ -512,7 +526,7 @@
   }
 
   function scoreDomainText(title, extra, rawQuery, preppedSyns) {
-    var q = String(rawQuery || '').trim();
+    var q = String(rawQuery || '').trim().slice(0, MAX_QUERY_LEN);
     if (!q) return 0;
     var eng = global.AESearchEngine;
     var titleStr = String(title || '');
@@ -525,7 +539,17 @@
     if (tLow.indexOf(qLow) !== -1) return 90;
     if (fLow.indexOf(qLow) !== -1) return 76;
 
-    if (eng && typeof eng.matchesSmartOffline === 'function') {
+    var smartBest = 0;
+    if (eng && typeof eng.scoreSmartOffline === 'function') {
+      var tSmart = titleStr ? (Number(eng.scoreSmartOffline(titleStr, q)) || 0) : 0;
+      if (tSmart > 0) smartBest = Math.min(99, tSmart + 6);
+      if (smartBest < 85 && extra) {
+        var extraSlice = String(extra).slice(0, 320);
+        var fSmart = Number(eng.scoreSmartOffline(extraSlice, q)) || 0;
+        if (fSmart > smartBest) smartBest = fSmart;
+      }
+      if (smartBest >= 68) return smartBest;
+    } else if (eng && typeof eng.matchesSmartOffline === 'function') {
       if (eng.matchesSmartOffline(titleStr, q)) return 86;
       if (eng.matchesSmartOffline(fullStr, q)) return 70;
     }
@@ -596,10 +620,10 @@
           }
         }
       }
-      if (bestSyn > 0) return bestSyn;
+      if (bestSyn > smartBest) return bestSyn;
     }
 
-    return 0;
+    return smartBest;
   }
 
   var NEED_DUAS = [
@@ -663,6 +687,115 @@
     var ae = (typeof window !== 'undefined' && window.AE) || global.AE;
     return !!(ae && typeof ae.isAdvancedZikrSlug === 'function' && ae.isAdvancedZikrSlug(slug) && !(typeof ae.isMashaikhAccess === 'function' && ae.isMashaikhAccess()));
   };
+
+  function isBlockedQueryTerm(AE, term) {
+    var raw = String(term || '').trim();
+    if (!raw) return false;
+    var slug = raw.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (isBlockedAdvancedTopic(raw) || (slug && isBlockedAdvancedTopic(slug))) return true;
+    var topics = (AE && Array.isArray(AE.CURATED_TOPICS)) ? AE.CURATED_TOPICS : [];
+    var low = raw.toLowerCase();
+    for (var i = 0; i < topics.length; i++) {
+      var tp = topics[i];
+      if (!tp) continue;
+      var blocked = isBlockedAdvancedTopic(tp.slug) || (tp.params && (isBlockedAdvancedTopic(tp.params.slug) || isBlockedAdvancedTopic(tp.params.tab)));
+      if (!blocked) continue;
+      if ((tp.title && String(tp.title).toLowerCase() === low) ||
+          (tp.titleUr && String(tp.titleUr).trim() === raw) ||
+          (tp.slug && String(tp.slug).toLowerCase() === slug)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function getDomainSuggestionVocab(AE, surahsAll) {
+    var seen = new Set();
+    var out = [];
+    var push = function (v) {
+      var s = String(v || '').trim();
+      if (!s || s.length < 3 || isBlockedQueryTerm(AE, s)) return;
+      var k = s.toLowerCase();
+      if (!seen.has(k)) {
+        seen.add(k);
+        out.push(s);
+      }
+    };
+    for (var i = 0; i < DOMAIN_VOCAB.length; i++) push(DOMAIN_VOCAB[i]);
+    for (var qri = 0; qri < QUICK_DOMAIN_ROUTES.length; qri++) {
+      push(QUICK_DOMAIN_ROUTES[qri].title);
+    }
+    var topics = (AE && Array.isArray(AE.CURATED_TOPICS)) ? AE.CURATED_TOPICS : [];
+    for (var ti = 0; ti < topics.length; ti++) {
+      var tp = topics[ti];
+      if (!tp || isBlockedAdvancedTopic(tp.slug) || (tp.params && (isBlockedAdvancedTopic(tp.params.slug) || isBlockedAdvancedTopic(tp.params.tab)))) {
+        continue;
+      }
+      if (tp.title) push(tp.title);
+      if (tp.slug) push(String(tp.slug).replace(/-/g, ' '));
+    }
+    if (Array.isArray(surahsAll)) {
+      for (var si = 0; si < surahsAll.length; si++) {
+        if (surahsAll[si] && surahsAll[si].name_en) push(surahsAll[si].name_en);
+      }
+    }
+    return out;
+  }
+
+  function countDomainHits(d) {
+    if (!d) return 0;
+    return (d.topics ? d.topics.length : 0) +
+      (d.duas ? d.duas.length : 0) +
+      (d.masaail ? d.masaail.length : 0) +
+      (d.zikr ? d.zikr.length : 0) +
+      (d.qaida ? d.qaida.length : 0) +
+      (d.bayanaat ? d.bayanaat.length : 0);
+  }
+
+  function mergeDomainHits(primary, extra) {
+    var caps = { topics: 100, duas: 40, zikr: 40, masaail: 50, qaida: 18, bayanaat: 18 };
+    var merged = { topics: [], duas: [], masaail: [], zikr: [], qaida: [], bayanaat: [] };
+    var keys = Object.keys(merged);
+    for (var ki = 0; ki < keys.length; ki++) {
+      var k = keys[ki];
+      var seen = new Set();
+      var list = [];
+      var addList = function (arr) {
+        if (!Array.isArray(arr)) return;
+        for (var i = 0; i < arr.length; i++) {
+          var it = arr[i];
+          if (!it) continue;
+          var key = (it.href || '') + '|' + (it.route || '') + '|' + (it.title || '') + '|' + (it.badge || '') + '|' + (it.params ? JSON.stringify(it.params) : '');
+          if (seen.has(key)) continue;
+          seen.add(key);
+          list.push(it);
+        }
+      };
+      addList(primary && primary[k]);
+      addList(extra && extra[k]);
+      list.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+      merged[k] = list.slice(0, caps[k] || 40);
+    }
+    return merged;
+  }
+
+  function getMatchBadgeMeta(matchType, isUrdu) {
+    var map = {
+      ref: { lbl: isUrdu ? 'براہِ راست حوالہ' : 'Direct Ref', cls: 'tone-ref' },
+      famous: { lbl: isUrdu ? 'معروف آیت' : 'Featured Ayah', cls: 'tone-famous' },
+      'ar-exact': { lbl: isUrdu ? 'عین عربی مطابقت' : 'Exact Arabic', cls: 'tone-ar' },
+      'ar-imlaei': { lbl: isUrdu ? 'عربی مطابقت' : 'Arabic Match', cls: 'tone-ar' },
+      'ar-fuzzy': { lbl: isUrdu ? 'قریبی عربی' : 'Arabic Phrase', cls: 'tone-ar-soft' },
+      'ur-exact': { lbl: isUrdu ? 'اردو ترجمہ' : 'Urdu Match', cls: 'tone-ur' },
+      'ur-match': { lbl: isUrdu ? 'اردو ترجمہ' : 'Urdu Match', cls: 'tone-ur' },
+      'en-exact': { lbl: isUrdu ? 'عین انگریزی' : 'Exact English', cls: 'tone-en' },
+      'en-match': { lbl: isUrdu ? 'انگریزی ترجمہ' : 'English Match', cls: 'tone-en' },
+      synonym: { lbl: isUrdu ? 'متعلقہ مفہوم' : 'Related Concept', cls: 'tone-syn' },
+      typo: { lbl: isUrdu ? 'قریبی مطابقت' : 'Closest Match', cls: 'tone-typo' },
+      preview: { lbl: isUrdu ? 'سورت کی آیت' : 'Surah Verse', cls: 'tone-preview' }
+    };
+    return map[matchType] || null;
+  }
 
   var QUICK_DOMAIN_ROUTES = [
     {
@@ -735,7 +868,7 @@
 
   function searchAlEhsanDomains(AE, rawQuery) {
     var out = { topics: [], duas: [], masaail: [], zikr: [], qaida: [], bayanaat: [] };
-    var q = String(rawQuery || '').trim();
+    var q = String(rawQuery || '').trim().slice(0, MAX_QUERY_LEN);
     if (!q || q.length < 2) return out;
     var stripEm = function (s) { return String(s || '').replace(/\u2014/g, ' - '); };
     var preppedSyns = prepDomainSynonyms(global.AESearchEngine, q);
@@ -1100,7 +1233,7 @@
             '<div class="ae-search-input-row">' +
               '<div class="ae-search-field has-inline-voice' + (initialQuery.trim() ? ' has-query' : '') + '" id="ae-search-field">' +
                 '<span class="material-symbols-rounded ae-search-ico" aria-hidden="true">search</span>' +
-                '<input id="ae-search-input" class="ae-search-input" type="search" dir="auto" autocomplete="off" ' +
+                '<input id="ae-search-input" class="ae-search-input" type="search" dir="auto" autocomplete="off" maxlength="' + MAX_QUERY_LEN + '" ' +
                   'aria-label="' + AE.esc(AE.t('Search Quran, Surahs, Duas, Masaail, Zikr, or Qaida', 'قرآن، سورتیں، دعائیں، مسائل، ذکر یا قاعدہ تلاش کریں')) + '" ' +
                   'placeholder="' + AE.esc(AE.t('Surah, 2:255, word...', 'سورت، 2:255 یا لفظ...')) + '" ' +
                   'value="' + AE.esc(initialQuery) + '">' +
@@ -1147,6 +1280,7 @@
 
           '<div id="ae-search-results" class="ae-search-results-root">' +
           '<div id="ae-quick-jump" class="ae-quick-jump-stack" hidden></div>' +
+          '<div id="ae-did-you-mean-top" class="ae-did-you-mean-top" hidden></div>' +
           '<div id="ae-results-tabbar" class="ae-results-tabbar" hidden>' +
             '<div id="ae-cat-tabs" class="ae-cat-tabs" role="group" aria-label="' + AE.esc(AE.t('Filter results by category', 'زمرہ منتخب کریں')) + '"></div>' +
             '<div id="ae-results-summary" class="ae-results-summary" role="status" aria-live="polite"></div>' +
@@ -1192,6 +1326,7 @@
       var surahFilterEl = document.getElementById('ae-surah-filter');
       var countPillEl = document.getElementById('ae-count-pill');
       var quickJumpEl = document.getElementById('ae-quick-jump');
+      var didYouMeanTopEl = document.getElementById('ae-did-you-mean-top');
       var tabbarEl = document.getElementById('ae-results-tabbar');
       var catTabsEl = document.getElementById('ae-cat-tabs');
       var summaryEl = document.getElementById('ae-results-summary');
@@ -1368,6 +1503,10 @@
         var expTerms = state.expandedTerms || [];
         var enHtml = highlightSnippet(AE, v.en || '', hlQ, { lang: 'en', expandedTerms: expTerms, matchType: matchType });
         var urHtml = highlightSnippet(AE, v.ur || '', hlQ, { lang: 'ur', expandedTerms: expTerms, matchType: matchType });
+        var badge = getMatchBadgeMeta(matchType, isUr);
+        var badgeHtml = badge
+          ? '<span class="ae-match-badge ' + badge.cls + (isUr ? ' is-ur' : '') + '">' + AE.esc(badge.lbl) + '</span>'
+          : '';
         var isPlayingThis = Boolean(AE.audioState && AE.audioState.playing && activePlayVk === vk);
 
         return (
@@ -1376,6 +1515,7 @@
               '<div class="ae-ayah-card-meta">' +
                 '<span class="ae-ayah-ref-badge">' + AE.esc(isUr ? ('سورۃ ' + sNum + ' · آیت ' + aNum) : ('Surah ' + sNum + '. ' + (v.sn || '') + ' : ' + aNum)) + '</span>' +
                 '<span class="ae-ayah-loc-pill">' + AE.esc(isUr ? ('پارہ ' + juzNum + ' · صفحہ ' + m15p) : ('Juz ' + juzNum + ' · Page ' + m15p)) + '</span>' +
+                badgeHtml +
               '</div>' +
               '<div class="ae-ayah-card-actions">' +
                 '<button type="button" class="ae-s-act-btn is-play" data-play-vk="' + AE.esc(vk) + '" data-play-s="' + sNum + '" data-play-a="' + aNum + '" ' +
@@ -1566,13 +1706,6 @@
 
         if (!appendMore) {
           var html = '';
-          if (state.didYouMean && state.didYouMean.toLowerCase() !== state.rawQuery.toLowerCase()) {
-            html +=
-              '<div class="ae-did-you-mean">' +
-                '<span>' + AE.esc(AE.t('Showing closest match for ', 'قریبی مطابقت: ')) + '<strong>' + AE.esc(state.didYouMean) + '</strong></span>' +
-                '<button type="button" class="ds-mini-btn" data-search-q="' + AE.esc(state.didYouMean) + '">' + AE.esc(AE.t('Search "' + state.didYouMean + '"', '"' + state.didYouMean + '" تلاش کریں')) + '</button>' +
-              '</div>';
-          }
           var secHdr = usePreview && state.singleMatchedSurah
             ? AE.t('Verses in Surah ' + state.singleMatchedSurah.name_en + ' (1-' + nextCount + ' of ' + state.singleMatchedSurah.verses + ')', 'سورۃ ' + (state.singleMatchedSurah.name_ur || state.singleMatchedSurah.name_en) + ' کی آیات')
             : (state.sort === 'mushaf'
@@ -1609,13 +1742,209 @@
         }
       }
 
+      function renderQuickJump(refMatchObj, domObj) {
+        if (!quickJumpEl) return;
+        var jumpHtml = '';
+        if (refMatchObj && refMatchObj.surah) {
+          var rS = refMatchObj.surah;
+          var rA = refMatchObj.ayah;
+          var rEnd = refMatchObj.endAyah && refMatchObj.endAyah > rA ? ('-' + refMatchObj.endAyah) : '';
+          var rPage = lookupMushaf15Page(rS.id, rA, 1);
+          jumpHtml +=
+            '<div class="ae-quick-jump-card">' +
+              '<div class="ae-quick-jump-main">' +
+                '<span class="ae-quick-jump-ico"><span class="material-symbols-rounded" aria-hidden="true">directions_run</span></span>' +
+                '<div style="min-width:0;">' +
+                  '<div class="ae-quick-jump-title' + urCls + '">' +
+                    AE.esc(isUr
+                      ? ('سورۃ ' + (rS.name_ur || rS.name_en) + ' · آیت ' + rA + rEnd)
+                      : ('Surah ' + rS.id + '. ' + rS.name_en + ' · ' + rA + rEnd)) +
+                  '</div>' +
+                  '<div class="ae-quick-jump-sub">' + AE.esc(AE.t('Mushaf Page ' + rPage, 'مصحف صفحہ ' + rPage)) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ae-quick-jump-actions">' +
+                '<button type="button" class="ae-btn ae-btn-primary ae-btn-sm" data-open-surah="' + rS.id + '" data-open-ayah="' + rA + '">' + AE.esc(AE.t('Read', 'پڑھیں')) + '</button>' +
+                '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" data-open-mushaf-s="' + rS.id + '" data-open-mushaf-a="' + rA + '" data-open-mushaf-p="' + rPage + '">' + AE.esc(AE.t('Mushaf', 'مصحف')) + '</button>' +
+              '</div>' +
+            '</div>';
+        }
+        if (domObj && domObj.qaida && domObj.qaida.length && domObj.qaida[0].isHero) {
+          jumpHtml +=
+            '<div class="ae-quick-jump-card">' +
+              '<div class="ae-quick-jump-main">' +
+                '<span class="ae-quick-jump-ico"><span class="material-symbols-rounded" aria-hidden="true">school</span></span>' +
+                '<div style="min-width:0;">' +
+                  '<div class="ae-quick-jump-title' + urCls + '">' + AE.esc(AE.t('Noorani Qaida (Hardoi Edition)', 'مکمل نورانی قاعدہ (ہردوئی ایڈیشن)')) + '</div>' +
+                  '<div class="ae-quick-jump-sub' + urCls + '">' + AE.esc(AE.t('29 Takhtis with audio & quizzes', '29 تختیاں مع آڈیو اور کوئز')) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ae-quick-jump-actions">' +
+                '<a class="ae-btn ae-btn-emerald ae-btn-sm" href="./noorani-qaida/" style="text-decoration:none;">' + AE.esc(AE.t('Open Noorani Qaida', 'نورانی قاعدہ کھولیں')) + '</a>' +
+              '</div>' +
+            '</div>';
+        }
+        quickJumpEl.innerHTML = jumpHtml;
+        quickJumpEl.hidden = !jumpHtml;
+      }
+
+      function renderSurahsSection(list) {
+        if (!surahsEl) return;
+        if (list.length === 1) {
+          surahsEl.innerHTML =
+            '<div class="ae-s-sec-hdr"><span class="ae-s-sec-title' + urCls + '"><span class="material-symbols-rounded" aria-hidden="true">menu_book</span><span>' + AE.esc(AE.t('Matching Surah', 'مطلوبہ سورت')) + '</span></span></div>' +
+            buildSurahSpotlightHtml(list[0]);
+          surahsEl.hidden = false;
+        } else if (list.length > 1) {
+          var capS = 4;
+          var moreS = list.length > capS;
+          surahsEl.innerHTML =
+            '<div class="ae-s-sec-hdr">' +
+              '<span class="ae-s-sec-title' + urCls + '"><span class="material-symbols-rounded" aria-hidden="true">menu_book</span><span>' + AE.esc(AE.t('Matching Surahs (' + list.length + ')', 'مطلوبہ سورتیں (' + list.length + ')')) + '</span></span>' +
+              (moreS ? '<button type="button" class="ae-s-more-link" data-expand-sec="surahs" aria-expanded="false">' + AE.esc(AE.t('Show all ' + list.length, 'تمام ' + list.length + ' دکھائیں')) + '</button>' : '') +
+            '</div>' +
+            '<div class="ae-surahs-grid">' + list.slice(0, capS).map(buildSurahMiniHtml).join('') + '</div>' +
+            (moreS ? '<div class="ae-surahs-grid" id="ae-extra-surahs" style="margin-top:8px;" hidden>' + list.slice(capS).map(buildSurahMiniHtml).join('') + '</div>' : '');
+          surahsEl.hidden = false;
+        } else {
+          surahsEl.hidden = true;
+          surahsEl.innerHTML = '';
+        }
+      }
+
+      function renderAllDomainSections(domObj) {
+        renderDomainSection(topicsEl, 'topics', 'auto_awesome', 'Topics & Litanies', 'موضوعات اور وظائف', domObj.topics, 4);
+        renderDomainSection(qaidaEl, 'qaida', 'school', 'Noorani Qaida', 'نورانی قاعدہ', domObj.qaida, 4);
+        renderDomainSection(duasEl, 'duas', 'volunteer_activism', 'Masnoon Duas', 'مسنون دعائیں', domObj.duas, 4);
+        renderDomainSection(masaailEl, 'masaail', 'balance', 'Hanafi Masaail', 'حنفی مسائل', domObj.masaail, 4);
+        renderDomainSection(zikrEl, 'zikr', 'stars', 'Zikr & 99 Names', 'ذکر اور اسماء الحسنیٰ', domObj.zikr, 4);
+        renderDomainSection(bayanaatEl, 'bayanaat', 'play_circle', 'Bayanaat · Peer Talha Qasmi DB', 'بیانات · پیر طلحہ قاسمی دامت برکاتہم', domObj.bayanaat || [], 4);
+      }
+
+      async function runQuranAyahLookup(queryStr, candsArr, refM, isExplRef, skipScan, isExplSurah, singleS, scope, reqSeq) {
+        var out = {
+          allItems: [],
+          surahPreviewItems: [],
+          winningQuery: '',
+          expandedTerms: [],
+          didYouMean: null,
+          stale: false
+        };
+        var seenVks = new Set();
+        var workerOk = false;
+
+        if (canUseWorker()) {
+          try {
+            if (isExplRef && refM && refM.surah) {
+              var stA = refM.ayah;
+              var enA = Math.max(stA, Math.min(refM.surah.verses || stA, refM.endAyah || stA));
+              var rRes = await runWorkerMsg({ type: 'getRange', surah: refM.surah.id, startAyah: stA, endAyah: enA, limit: Math.min(100, enA - stA + 1), matchType: 'ref' });
+              if (!mounted || reqSeq !== searchReqSeq) { out.stale = true; return out; }
+              if (rRes && rRes.ok && Array.isArray(rRes.results)) {
+                rRes.results.forEach(function (v, idx) {
+                  out.allItems.push({ v: v, score: 130 - idx * 0.01, matchType: 'ref' });
+                  seenVks.add(v.vk);
+                });
+                workerOk = true;
+              }
+            } else if (!skipScan) {
+              var wRes = await runWorkerMsg({ type: 'search', query: queryStr, candidates: candsArr, scope: scope, limit: 250 });
+              if (!mounted || reqSeq !== searchReqSeq) { out.stale = true; return out; }
+              if (wRes && wRes.ok && Array.isArray(wRes.results)) {
+                if (wRes.winningQuery && wRes.winningQuery !== queryStr) out.winningQuery = wRes.winningQuery;
+                out.expandedTerms = Array.isArray(wRes.expandedTerms) ? wRes.expandedTerms : [];
+                out.didYouMean = wRes.didYouMean || null;
+                for (var wi = 0; wi < wRes.results.length; wi++) {
+                  var hit = wRes.results[wi];
+                  if (!seenVks.has(hit.vk)) {
+                    seenVks.add(hit.vk);
+                    out.allItems.push({ v: hit, score: hit.score, matchType: hit.matchType || '' });
+                  }
+                }
+                workerOk = true;
+              }
+            } else if (isExplSurah && singleS) {
+              var pRes = await runWorkerMsg({ type: 'getRange', surah: singleS.id, startAyah: 1, endAyah: 20, limit: 20, matchType: 'preview' });
+              if (!mounted || reqSeq !== searchReqSeq) { out.stale = true; return out; }
+              if (pRes && pRes.ok && Array.isArray(pRes.results)) {
+                pRes.results.forEach(function (v) { out.surahPreviewItems.push({ v: v, score: 100 - v.a * 0.01, matchType: 'preview' }); });
+                workerOk = true;
+              }
+            }
+            if (workerOk && isExplSurah && singleS && out.allItems.length === 0 && out.surahPreviewItems.length === 0) {
+              var pRes2 = await runWorkerMsg({ type: 'getRange', surah: singleS.id, startAyah: 1, endAyah: 20, limit: 20, matchType: 'preview' });
+              if (!mounted || reqSeq !== searchReqSeq) { out.stale = true; return out; }
+              if (pRes2 && pRes2.ok && Array.isArray(pRes2.results)) {
+                pRes2.results.forEach(function (v) { out.surahPreviewItems.push({ v: v, score: 100 - v.a * 0.01, matchType: 'preview' }); });
+              }
+            }
+          } catch (_) {
+            workerOk = false;
+          }
+        }
+
+        if (!workerOk) {
+          var index = [];
+          try {
+            index = await AE.loadSearchIndex();
+          } catch (_) {
+            index = [];
+          }
+          if (!mounted || reqSeq !== searchReqSeq) { out.stale = true; return out; }
+          if (Array.isArray(index) && index.length) {
+            if (isExplRef && refM && refM.surah) {
+              var sa = refM.ayah;
+              var ea = Math.max(sa, Math.min(refM.surah.verses || sa, refM.endAyah || sa));
+              for (var ii = 0; ii < index.length; ii++) {
+                var iv = index[ii];
+                if (iv.s === refM.surah.id && iv.a >= sa && iv.a <= ea) {
+                  out.allItems.push({ v: iv, score: 130 - (iv.a - sa) * 0.01, matchType: 'ref' });
+                  seenVks.add(iv.vk);
+                  if (iv.a === ea) break;
+                }
+              }
+            }
+            if (!skipScan && eng && typeof eng.scoreAyahIndex === 'function') {
+              var scored = eng.scoreAyahIndex(index, candsArr, scope);
+              if (scored.winningQuery && scored.winningQuery !== queryStr) out.winningQuery = scored.winningQuery;
+              out.expandedTerms = scored.expandedTerms || [];
+              out.didYouMean = scored.didYouMean || null;
+              var src = Array.isArray(scored.allMatches) ? scored.allMatches : [];
+              for (var si2 = 0; si2 < src.length; si2++) {
+                var it = src[si2];
+                if (it && it.v && !seenVks.has(it.v.vk)) {
+                  seenVks.add(it.v.vk);
+                  out.allItems.push(it);
+                }
+              }
+            }
+            if (isExplSurah && singleS && out.allItems.length === 0) {
+              for (var pi = 0; pi < index.length; pi++) {
+                var pv = index[pi];
+                if (pv.s === singleS.id) {
+                  out.surahPreviewItems.push({ v: pv, score: 100 - pv.a * 0.01, matchType: 'preview' });
+                  if (out.surahPreviewItems.length >= 20) break;
+                }
+              }
+            }
+          }
+        }
+        return out;
+      }
+
       async function performSearch(optionalQuery, optionalCandidates) {
         if (!mounted || !inputEl) return;
         if (typeof optionalQuery === 'string') {
-          inputEl.value = optionalQuery;
+          inputEl.value = optionalQuery.slice(0, MAX_QUERY_LEN);
         }
-        var rawQuery = inputEl.value.trim();
-        var voiceCands = (Array.isArray(optionalCandidates) && optionalCandidates.length) ? optionalCandidates : [rawQuery];
+        if (inputEl.value.length > MAX_QUERY_LEN) {
+          inputEl.value = inputEl.value.slice(0, MAX_QUERY_LEN);
+        }
+        var rawQuery = inputEl.value.trim().slice(0, MAX_QUERY_LEN);
+        var voiceCands = (Array.isArray(optionalCandidates) && optionalCandidates.length)
+          ? optionalCandidates.map(function (c) { return String(c || '').trim().slice(0, MAX_QUERY_LEN); }).filter(Boolean)
+          : [rawQuery];
+        if (!voiceCands.length && rawQuery) voiceCands = [rawQuery];
         var reqSeq = ++searchReqSeq;
 
         if (fieldEl) fieldEl.classList.toggle('has-query', Boolean(rawQuery));
@@ -1628,6 +1957,7 @@
             saveRecentSearch(state.rawQuery);
           }
           state.rawQuery = '';
+          state.didYouMean = null;
           state.lastGrandTotal = 0;
           state.allItems = [];
           state.surahPreviewItems = [];
@@ -1637,6 +1967,7 @@
           if (surahFilterEl) surahFilterEl.hidden = true;
           if (countPillEl) countPillEl.textContent = '';
           if (quickJumpEl) { quickJumpEl.hidden = true; quickJumpEl.innerHTML = ''; }
+          if (didYouMeanTopEl) { didYouMeanTopEl.hidden = true; didYouMeanTopEl.innerHTML = ''; }
           if (tabbarEl) tabbarEl.hidden = true;
           if (synonymBannerEl) { synonymBannerEl.hidden = true; synonymBannerEl.innerHTML = ''; }
           if (navPillsEl) { navPillsEl.hidden = true; navPillsEl.innerHTML = ''; }
@@ -1664,56 +1995,13 @@
         var isExplicitVerseRef = !!(refMatch && !refMatch.isFamousAlias);
         var partialSurahColon = normDigitsQ.match(/^(\d{1,3})\s*[:：;؛,،\/.\-–]\s*$/);
 
-        // 1. Al-Ehsan Domains (Topics, Duas, Masaail, Zikr, Qaida) - skip only on explicit Surah:Ayah or narrow non-all scope
+        // 1. Al-Ehsan Domains (Topics, Duas, Masaail, Zikr, Qaida, Bayanaat) - skip only on explicit Surah:Ayah or narrow non-all scope
         var domains = (!isExplicitVerseRef && !partialSurahColon && scope === 'all')
           ? searchAlEhsanDomains(AE, rawQuery)
           : { topics: [], duas: [], masaail: [], zikr: [], qaida: [], bayanaat: [] };
 
         // 2. Direct Jump Banner (Reader + 15-Line Mushaf) + Qaida Hero Jump
-        var jumpHtml = '';
-        if (refMatch && refMatch.surah) {
-          var rS = refMatch.surah;
-          var rA = refMatch.ayah;
-          var rEnd = refMatch.endAyah && refMatch.endAyah > rA ? ('-' + refMatch.endAyah) : '';
-          var rPage = lookupMushaf15Page(rS.id, rA, 1);
-          jumpHtml +=
-            '<div class="ae-quick-jump-card">' +
-              '<div class="ae-quick-jump-main">' +
-                '<span class="ae-quick-jump-ico"><span class="material-symbols-rounded" aria-hidden="true">directions_run</span></span>' +
-                '<div style="min-width:0;">' +
-                  '<div class="ae-quick-jump-title' + urCls + '">' +
-                    AE.esc(isUr
-                      ? ('سورۃ ' + (rS.name_ur || rS.name_en) + ' · آیت ' + rA + rEnd)
-                      : ('Surah ' + rS.id + '. ' + rS.name_en + ' · ' + rA + rEnd)) +
-                  '</div>' +
-                  '<div class="ae-quick-jump-sub">' + AE.esc(AE.t('Mushaf Page ' + rPage, 'مصحف صفحہ ' + rPage)) + '</div>' +
-                '</div>' +
-              '</div>' +
-              '<div class="ae-quick-jump-actions">' +
-                '<button type="button" class="ae-btn ae-btn-primary ae-btn-sm" data-open-surah="' + rS.id + '" data-open-ayah="' + rA + '">' + AE.esc(AE.t('Read', 'پڑھیں')) + '</button>' +
-                '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" data-open-mushaf-s="' + rS.id + '" data-open-mushaf-a="' + rA + '" data-open-mushaf-p="' + rPage + '">' + AE.esc(AE.t('Mushaf', 'مصحف')) + '</button>' +
-              '</div>' +
-            '</div>';
-        }
-        if (domains.qaida.length && domains.qaida[0].isHero) {
-          jumpHtml +=
-            '<div class="ae-quick-jump-card">' +
-              '<div class="ae-quick-jump-main">' +
-                '<span class="ae-quick-jump-ico"><span class="material-symbols-rounded" aria-hidden="true">school</span></span>' +
-                '<div style="min-width:0;">' +
-                  '<div class="ae-quick-jump-title' + urCls + '">' + AE.esc(AE.t('Noorani Qaida (Hardoi Edition)', 'مکمل نورانی قاعدہ (ہردوئی ایڈیشن)')) + '</div>' +
-                  '<div class="ae-quick-jump-sub' + urCls + '">' + AE.esc(AE.t('29 Takhtis with audio & quizzes', '29 تختیاں مع آڈیو اور کوئز')) + '</div>' +
-                '</div>' +
-              '</div>' +
-              '<div class="ae-quick-jump-actions">' +
-                '<a class="ae-btn ae-btn-emerald ae-btn-sm" href="./noorani-qaida/" style="text-decoration:none;">' + AE.esc(AE.t('Open Noorani Qaida', 'نورانی قاعدہ کھولیں')) + '</a>' +
-              '</div>' +
-            '</div>';
-        }
-        if (quickJumpEl) {
-          quickJumpEl.innerHTML = jumpHtml;
-          quickJumpEl.hidden = !jumpHtml;
-        }
+        renderQuickJump(refMatch, domains);
 
         // 3. Matching Surahs (Spotlight or Grid)
         var matchedSurahs = [];
@@ -1737,29 +2025,7 @@
               : 0;
           }
         }
-
-        if (surahsEl) {
-          if (matchedSurahs.length === 1) {
-            surahsEl.innerHTML =
-              '<div class="ae-s-sec-hdr"><span class="ae-s-sec-title' + urCls + '"><span class="material-symbols-rounded" aria-hidden="true">menu_book</span><span>' + AE.esc(AE.t('Matching Surah', 'مطلوبہ سورت')) + '</span></span></div>' +
-              buildSurahSpotlightHtml(matchedSurahs[0]);
-            surahsEl.hidden = false;
-          } else if (matchedSurahs.length > 1) {
-            var capS = 4;
-            var moreS = matchedSurahs.length > capS;
-            surahsEl.innerHTML =
-              '<div class="ae-s-sec-hdr">' +
-                '<span class="ae-s-sec-title' + urCls + '"><span class="material-symbols-rounded" aria-hidden="true">menu_book</span><span>' + AE.esc(AE.t('Matching Surahs (' + matchedSurahs.length + ')', 'مطلوبہ سورتیں (' + matchedSurahs.length + ')')) + '</span></span>' +
-                (moreS ? '<button type="button" class="ae-s-more-link" data-expand-sec="surahs" aria-expanded="false">' + AE.esc(AE.t('Show all ' + matchedSurahs.length, 'تمام ' + matchedSurahs.length + ' دکھائیں')) + '</button>' : '') +
-              '</div>' +
-              '<div class="ae-surahs-grid">' + matchedSurahs.slice(0, capS).map(buildSurahMiniHtml).join('') + '</div>' +
-              (moreS ? '<div class="ae-surahs-grid" id="ae-extra-surahs" style="margin-top:8px;" hidden>' + matchedSurahs.slice(capS).map(buildSurahMiniHtml).join('') + '</div>' : '');
-            surahsEl.hidden = false;
-          } else {
-            surahsEl.hidden = true;
-            surahsEl.innerHTML = '';
-          }
-        }
+        renderSurahsSection(matchedSurahs);
 
         // 4. Juz & 15-Line Mushaf Page Quick Nav Pills
         var navPills = [];
@@ -1790,12 +2056,7 @@
         }
 
         // 5. Render Al-Ehsan Domain Sections
-        renderDomainSection(topicsEl, 'topics', 'auto_awesome', 'Topics & Litanies', 'موضوعات اور وظائف', domains.topics, 4);
-        renderDomainSection(qaidaEl, 'qaida', 'school', 'Noorani Qaida', 'نورانی قاعدہ', domains.qaida, 4);
-        renderDomainSection(duasEl, 'duas', 'volunteer_activism', 'Masnoon Duas', 'مسنون دعائیں', domains.duas, 4);
-        renderDomainSection(masaailEl, 'masaail', 'balance', 'Hanafi Masaail', 'حنفی مسائل', domains.masaail, 4);
-        renderDomainSection(zikrEl, 'zikr', 'stars', 'Zikr & 99 Names', 'ذکر اور اسماء الحسنیٰ', domains.zikr, 4);
-        renderDomainSection(bayanaatEl, 'bayanaat', 'play_circle', 'Bayanaat · Peer Talha Qasmi DB', 'بیانات · پیر طلحہ قاسمی دامت برکاتہم', domains.bayanaat || [], 4);
+        renderAllDomainSections(domains);
 
         // 6. Search All 6,236 Ayahs (Off-Main-Thread Web Worker -> Main-Thread Fallback)
         var allItems = [];
@@ -1803,14 +2064,12 @@
         var activeHighlightQuery = rawQuery;
         var expandedTerms = [];
         var didYouMean = null;
-        var seenVks = new Set();
 
         var hadSurahPrefix = !!(eng && eng.stripSurahPrefix && eng.stripSurahPrefix(rawQuery).hadPrefix);
         var isExplicitSurahQuery = !!(singleMatchedSurah && !isExplicitVerseRef && scope === 'all' &&
           (hadSurahPrefix || partialSurahColon || singleSurahScore >= 820) && !(refMatch && refMatch.isFamousAlias));
         var skipTextScan = (hadSurahPrefix && matchedSurahs.length > 0 && !isExplicitVerseRef) || isExplicitVerseRef || !!partialSurahColon;
 
-        var workerOk = false;
         clearTimeout(coldLoadTimer);
         coldLoadTimer = setTimeout(function () {
           if (!mounted || reqSeq !== searchReqSeq) return;
@@ -1821,106 +2080,129 @@
               '</div>';
           }
         }, 150);
-        if (canUseWorker()) {
-          try {
-            if (isExplicitVerseRef && refMatch && refMatch.surah) {
-              var stA = refMatch.ayah;
-              var enA = Math.max(stA, Math.min(refMatch.surah.verses || stA, refMatch.endAyah || stA));
-              var rRes = await runWorkerMsg({ type: 'getRange', surah: refMatch.surah.id, startAyah: stA, endAyah: enA, limit: Math.min(100, enA - stA + 1), matchType: 'ref' });
-              if (!mounted || reqSeq !== searchReqSeq) return;
-              if (rRes && rRes.ok && Array.isArray(rRes.results)) {
-                rRes.results.forEach(function (v, idx) {
-                  allItems.push({ v: v, score: 130 - idx * 0.01, matchType: 'ref' });
-                  seenVks.add(v.vk);
-                });
-                workerOk = true;
-              }
-            } else if (!skipTextScan) {
-              var wRes = await runWorkerMsg({ type: 'search', query: rawQuery, candidates: voiceCands, scope: scope, limit: 250 });
-              if (!mounted || reqSeq !== searchReqSeq) return;
-              if (wRes && wRes.ok && Array.isArray(wRes.results)) {
-                if (wRes.winningQuery && wRes.winningQuery !== rawQuery && voiceCands.length > 1) {
-                  activeHighlightQuery = wRes.winningQuery;
-                  inputEl.value = wRes.winningQuery;
-                }
-                expandedTerms = Array.isArray(wRes.expandedTerms) ? wRes.expandedTerms : [];
-                didYouMean = wRes.didYouMean || null;
-                for (var wi = 0; wi < wRes.results.length; wi++) {
-                  var hit = wRes.results[wi];
-                  if (!seenVks.has(hit.vk)) {
-                    seenVks.add(hit.vk);
-                    allItems.push({ v: hit, score: hit.score, matchType: hit.matchType || '' });
-                  }
-                }
-                workerOk = true;
-              }
-            } else if (isExplicitSurahQuery) {
-              var pRes = await runWorkerMsg({ type: 'getRange', surah: singleMatchedSurah.id, startAyah: 1, endAyah: 20, limit: 20, matchType: 'preview' });
-              if (!mounted || reqSeq !== searchReqSeq) return;
-              if (pRes && pRes.ok && Array.isArray(pRes.results)) {
-                pRes.results.forEach(function (v) { surahPreviewItems.push({ v: v, score: 100 - v.a * 0.01, matchType: 'preview' }); });
-                workerOk = true;
-              }
-            }
-            if (workerOk && isExplicitSurahQuery && allItems.length === 0 && surahPreviewItems.length === 0) {
-              var pRes2 = await runWorkerMsg({ type: 'getRange', surah: singleMatchedSurah.id, startAyah: 1, endAyah: 20, limit: 20, matchType: 'preview' });
-              if (!mounted || reqSeq !== searchReqSeq) return;
-              if (pRes2 && pRes2.ok && Array.isArray(pRes2.results)) {
-                pRes2.results.forEach(function (v) { surahPreviewItems.push({ v: v, score: 100 - v.a * 0.01, matchType: 'preview' }); });
-              }
-            }
-          } catch (_) {
-            workerOk = false;
+
+        var lookupRes = await runQuranAyahLookup(
+          rawQuery, voiceCands, refMatch, isExplicitVerseRef, skipTextScan,
+          isExplicitSurahQuery, singleMatchedSurah, scope, reqSeq
+        );
+        if (lookupRes.stale || !mounted || reqSeq !== searchReqSeq) return;
+
+        allItems = lookupRes.allItems;
+        surahPreviewItems = lookupRes.surahPreviewItems;
+        expandedTerms = lookupRes.expandedTerms;
+        didYouMean = (lookupRes.didYouMean && !isBlockedQueryTerm(AE, lookupRes.didYouMean)) ? lookupRes.didYouMean : null;
+        if (lookupRes.winningQuery && voiceCands.length > 1) {
+          activeHighlightQuery = lookupRes.winningQuery;
+          inputEl.value = lookupRes.winningQuery.slice(0, MAX_QUERY_LEN);
+        }
+
+        // Guard against unrelated English typo guesses (e.g. "falak" -> "flock", "kauser" -> "caused", "mluk" -> "milk")
+        // when rawQuery directly matches a Surah's NAME (not merely its English meaning like "forgivenss" -> Al-Ghaafir).
+        if (didYouMean && matchedSurahs.length > 0 && !isExplicitVerseRef && scope === 'all' && !(refMatch && refMatch.isFamousAlias)) {
+          var topSurah = singleMatchedSurah || matchedSurahs[0];
+          var topSurahSc = singleMatchedSurah ? singleSurahScore : ((eng && eng.scoreSurahMatch)
+            ? eng.scoreSurahMatch(topSurah, rawQuery, { strictNumeric: true, allowBarePrefix: false })
+            : 0);
+          var rawNameHit = !!(topSurah && eng && typeof eng.scoreSmartOffline === 'function' &&
+            eng.scoreSmartOffline(topSurah.name_en || '', rawQuery) >= 68);
+          var isMeaningMatch = !!(topSurah && topSurah.translation_en &&
+            eng && typeof eng.scoreSmartOffline === 'function' &&
+            eng.scoreSmartOffline(topSurah.translation_en, didYouMean) >= 68);
+          if (topSurah && (rawNameHit || topSurahSc >= 800) && !isMeaningMatch) {
+            allItems = [];
+            expandedTerms = [];
+            didYouMean = topSurah.name_en || null;
+            if (!singleMatchedSurah) singleMatchedSurah = topSurah;
+            var surahPrevRes = await runQuranAyahLookup(
+              rawQuery, voiceCands, refMatch, false, true, true, topSurah, scope, reqSeq
+            );
+            if (surahPrevRes.stale || !mounted || reqSeq !== searchReqSeq) return;
+            surahPreviewItems = surahPrevRes.surahPreviewItems || [];
           }
         }
 
-        if (!workerOk) {
-          var index = [];
-          try {
-            index = await AE.loadSearchIndex();
-          } catch (_) {
-            index = [];
+        // 7. Cross-Domain Did-You-Mean Auto-Recovery (single guarded retry when still 0 results)
+        var initialDomainCount = countDomainHits(domains);
+        var initialTotal = (allItems.length || surahPreviewItems.length) + matchedSurahs.length + initialDomainCount;
+        var dymRetried = false;
+
+        if (!didYouMean && initialTotal === 0 && !isExplicitVerseRef && !partialSurahColon &&
+            eng && typeof eng.suggestCorrection === 'function') {
+          var domainVocab = getDomainSuggestionVocab(AE, surahsAll);
+          var sug = eng.suggestCorrection(rawQuery, domainVocab);
+          if (sug && String(sug).trim().toLowerCase() !== rawQuery.toLowerCase() && !isBlockedQueryTerm(AE, sug)) {
+            dymRetried = true;
+            didYouMean = String(sug).trim().slice(0, MAX_QUERY_LEN);
+            var sugRef = resolveDirectRefOrFamous(didYouMean, surahsAll);
+            var sugIsExplRef = !!(sugRef && !sugRef.isFamousAlias);
+            if (!refMatch && sugRef) {
+              refMatch = sugRef;
+            }
+            if (scope === 'all' && !sugIsExplRef) {
+              domains = mergeDomainHits(domains, searchAlEhsanDomains(AE, didYouMean));
+              if (surahsAll.length && eng && typeof eng.rankSurahsOffline === 'function') {
+                matchedSurahs = eng.rankSurahsOffline(surahsAll, didYouMean, { strictNumeric: true, allowBarePrefix: false });
+                if (matchedSurahs.length === 1) {
+                  singleMatchedSurah = matchedSurahs[0];
+                  singleSurahScore = (eng && eng.scoreSurahMatch)
+                    ? eng.scoreSurahMatch(singleMatchedSurah, didYouMean, { strictNumeric: true, allowBarePrefix: false })
+                    : 0;
+                }
+              }
+            }
+            var sugHadPrefix = !!(eng && eng.stripSurahPrefix && eng.stripSurahPrefix(didYouMean).hadPrefix);
+            var sugExplSurah = !!(singleMatchedSurah && !sugIsExplRef && scope === 'all' &&
+              (sugHadPrefix || singleSurahScore >= 820) && !(sugRef && sugRef.isFamousAlias));
+            var sugSkipScan = (sugHadPrefix && matchedSurahs.length > 0 && !sugIsExplRef) || sugIsExplRef;
+            var retryRes = await runQuranAyahLookup(
+              didYouMean, [didYouMean], sugRef || refMatch, sugIsExplRef, sugSkipScan,
+              sugExplSurah, singleMatchedSurah, scope, reqSeq
+            );
+            if (retryRes.stale || !mounted || reqSeq !== searchReqSeq) return;
+            allItems = retryRes.allItems;
+            surahPreviewItems = retryRes.surahPreviewItems;
+            if (retryRes.expandedTerms && retryRes.expandedTerms.length) {
+              expandedTerms = retryRes.expandedTerms;
+            }
+            activeHighlightQuery = didYouMean;
+            renderSurahsSection(matchedSurahs);
+            renderAllDomainSections(domains);
+            renderQuickJump(refMatch, domains);
           }
-          if (!mounted || reqSeq !== searchReqSeq) return;
-          if (Array.isArray(index) && index.length) {
-            if (isExplicitVerseRef && refMatch && refMatch.surah) {
-              var sa = refMatch.ayah;
-              var ea = Math.max(sa, Math.min(refMatch.surah.verses || sa, refMatch.endAyah || sa));
-              for (var ii = 0; ii < index.length; ii++) {
-                var iv = index[ii];
-                if (iv.s === refMatch.surah.id && iv.a >= sa && iv.a <= ea) {
-                  allItems.push({ v: iv, score: 130 - (iv.a - sa) * 0.01, matchType: 'ref' });
-                  seenVks.add(iv.vk);
-                  if (iv.a === ea) break;
-                }
-              }
+        }
+
+        if (didYouMean && !dymRetried && didYouMean.toLowerCase() !== rawQuery.toLowerCase()) {
+          if (allItems.length > 0 && activeHighlightQuery.toLowerCase() === rawQuery.toLowerCase()) {
+            activeHighlightQuery = didYouMean;
+          }
+          var dymChangedUi = false;
+          if (matchedSurahs.length === 0 && !isExplicitVerseRef && !partialSurahColon && scope === 'all' &&
+              surahsAll.length && eng && typeof eng.rankSurahsOffline === 'function') {
+            var dymSurahs = eng.rankSurahsOffline(surahsAll, didYouMean, { strictNumeric: true, allowBarePrefix: false });
+            if (dymSurahs.length) {
+              matchedSurahs = dymSurahs;
+              if (dymSurahs.length === 1) singleMatchedSurah = dymSurahs[0];
+              renderSurahsSection(matchedSurahs);
+              dymChangedUi = true;
             }
-            if (!skipTextScan && eng && typeof eng.scoreAyahIndex === 'function') {
-              var scored = eng.scoreAyahIndex(index, voiceCands, scope);
-              if (scored.winningQuery && scored.winningQuery !== rawQuery && voiceCands.length > 1) {
-                activeHighlightQuery = scored.winningQuery;
-                inputEl.value = scored.winningQuery;
-              }
-              expandedTerms = scored.expandedTerms || [];
-              didYouMean = scored.didYouMean || null;
-              var src = Array.isArray(scored.allMatches) ? scored.allMatches : [];
-              for (var si2 = 0; si2 < src.length; si2++) {
-                var it = src[si2];
-                if (it && it.v && !seenVks.has(it.v.vk)) {
-                  seenVks.add(it.v.vk);
-                  allItems.push(it);
-                }
-              }
+          }
+          if (!refMatch) {
+            var dymRef = resolveDirectRefOrFamous(didYouMean, surahsAll);
+            if (dymRef) {
+              refMatch = dymRef;
+              dymChangedUi = true;
             }
-            if (isExplicitSurahQuery && allItems.length === 0) {
-              for (var pi = 0; pi < index.length; pi++) {
-                var pv = index[pi];
-                if (pv.s === singleMatchedSurah.id) {
-                  surahPreviewItems.push({ v: pv, score: 100 - pv.a * 0.01, matchType: 'preview' });
-                  if (surahPreviewItems.length >= 20) break;
-                }
-              }
+          }
+          if (scope === 'all' && !isExplicitVerseRef && !partialSurahColon && countDomainHits(domains) < 2) {
+            var dymDomains = searchAlEhsanDomains(AE, didYouMean);
+            if (countDomainHits(dymDomains) > 0) {
+              domains = mergeDomainHits(domains, dymDomains);
+              renderAllDomainSections(domains);
+              dymChangedUi = true;
             }
+          }
+          if (dymChangedUi) {
+            renderQuickJump(refMatch, domains);
           }
         }
 
@@ -1943,7 +2225,7 @@
 
         // Debounced Recent Search save (and immediate flush on clear/navigation)
         clearTimeout(recentSaveTimer);
-        var grandTotal = totalVerses + matchedSurahs.length + domains.topics.length + domains.duas.length + domains.masaail.length + domains.zikr.length + domains.qaida.length + (domains.bayanaat ? domains.bayanaat.length : 0);
+        var grandTotal = totalVerses + matchedSurahs.length + countDomainHits(domains);
         state.lastGrandTotal = grandTotal;
         if (grandTotal > 0) {
           recentSaveTimer = setTimeout(function () {
@@ -1951,6 +2233,24 @@
               saveRecentSearch(rawQuery);
             }
           }, 350);
+        }
+
+        // Top-level Did-You-Mean Banner (works for Surahs, Domains, AND Ayahs)
+        if (didYouMeanTopEl) {
+          if (didYouMean && didYouMean.toLowerCase() !== rawQuery.toLowerCase() && grandTotal > 0) {
+            didYouMeanTopEl.innerHTML =
+              '<span class="ae-dym-text' + urCls + '">' +
+                AE.esc(AE.t('Showing closest match for ', 'قریبی مطابقت: ')) +
+                '<strong>' + AE.esc(didYouMean) + '</strong>' +
+              '</span>' +
+              '<button type="button" class="ae-dym-btn ds-mini-btn' + urCls + '" data-search-q="' + AE.esc(didYouMean) + '">' +
+                AE.esc(AE.t('Search "' + didYouMean + '"', '"' + didYouMean + '" تلاش کریں')) +
+              '</button>';
+            didYouMeanTopEl.hidden = false;
+          } else {
+            didYouMeanTopEl.hidden = true;
+            didYouMeanTopEl.innerHTML = '';
+          }
         }
 
         // Category Tabs
@@ -2039,7 +2339,10 @@
       // --- Event Wiring ---
       if (inputEl) {
         inputEl.addEventListener('input', function () {
-          var liveQ = inputEl.value.trim();
+          if (inputEl.value.length > MAX_QUERY_LEN) {
+            inputEl.value = inputEl.value.slice(0, MAX_QUERY_LEN);
+          }
+          var liveQ = inputEl.value.trim().slice(0, MAX_QUERY_LEN);
           if (fieldEl) fieldEl.classList.toggle('has-query', Boolean(liveQ));
           if (clearBtn) clearBtn.hidden = !liveQ;
           persistNavQuery(liveQ);

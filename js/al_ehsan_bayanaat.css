@@ -37,7 +37,7 @@
   --bay-pill-bg: var(--surface-alt);
   --bay-pill-active-bg: var(--text);
   --bay-pill-active-fg: var(--surface);
-  --bay-thumb-bg: #0c1012;
+  --bay-thumb-bg: linear-gradient(145deg, #0b3c2f 0%, #0d5c48 48%, #7a5814 100%);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -706,11 +706,32 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
   display: block;
   transition: transform 0.24s ease;
 }
+.ae-bay-thumb.is-local-art img,
+.ae-bay-pl-thumb.is-local-art img,
+.ae-bay-track-thumb.is-local-art img,
+.ae-bay-upnext-thumb.is-local-art img,
+.ae-bay-short-thumb.is-local-art img {
+  object-fit: cover;
+  object-position: 55% 18%;
+}
+.ae-bay-thumb.is-local-art::after,
+.ae-bay-pl-thumb.is-local-art::after,
+.ae-bay-track-thumb.is-local-art::after,
+.ae-bay-upnext-thumb.is-local-art::after,
+.ae-bay-short-thumb.is-local-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(7, 36, 28, 0.08) 0%, rgba(7, 36, 28, 0.22) 55%, rgba(6, 24, 19, 0.56) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
 .ae-bay-card:hover .ae-bay-thumb img { transform: scale(1.025); }
 .ae-bay-dur {
   position: absolute;
   right: 7px;
   bottom: 7px;
+  z-index: 3;
   padding: 2px 6px;
   border-radius: 5px;
   background: rgba(8, 10, 12, 0.86);
@@ -726,6 +747,7 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
   position: absolute;
   left: 7px;
   top: 7px;
+  z-index: 3;
   padding: 2px 7px;
   border-radius: 5px;
   background: var(--accent);
@@ -740,6 +762,7 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
   left: 0;
   right: 0;
   bottom: 0;
+  z-index: 3;
   height: 3.5px;
   background: rgba(255, 255, 255, 0.28);
 }
@@ -753,6 +776,7 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
   position: absolute;
   top: 7px;
   right: 7px;
+  z-index: 3;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -784,19 +808,29 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
 .ae-bay-card-hover-play {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
   background: rgba(0, 0, 0, 0.14);
   opacity: 0;
-  transition: opacity 0.16s ease;
+  transition: opacity 0.16s ease, transform 0.16s ease;
   pointer-events: none;
 }
+.ae-bay-thumb.is-local-art .ae-bay-card-hover-play,
+.ae-bay-short-thumb.is-local-art .ae-bay-card-hover-play {
+  background: transparent;
+  opacity: 0.92;
+}
 .ae-bay-card:hover .ae-bay-card-hover-play,
-.ae-bay-featured:hover .ae-bay-card-hover-play { opacity: 1; }
+.ae-bay-featured:hover .ae-bay-card-hover-play,
+.ae-bay-short-card:hover .ae-bay-card-hover-play {
+  opacity: 1;
+  transform: scale(1.06);
+}
 .ae-bay-card-hover-play .ae-bay-svg {
   color: #fff;
-  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
 }
 
 .ae-bay-card-body {
@@ -878,7 +912,7 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
   aspect-ratio: 9 / 16;
   border-radius: 12px;
   overflow: hidden;
-  background: #0b0e10;
+  background: var(--bay-thumb-bg);
 }
 .ae-bay-short-thumb img {
   width: 100%;
@@ -958,6 +992,7 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
   position: absolute;
   right: 7px;
   bottom: 7px;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -971,6 +1006,7 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
 .ae-bay-pl-playall {
   position: absolute;
   inset: 0;
+  z-index: 2;
   background: rgba(8, 10, 12, 0.56);
   color: #fff;
   display: flex;
@@ -1147,7 +1183,7 @@ html[dir="rtl"] .ae-bay-tabs-scroller::after {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  background: #000;
+  background: linear-gradient(155deg, #071914 0%, #0d3a2d 55%, #1d2a24 100%);
   overflow: hidden;
 }
 .ae-bay-stage iframe {
@@ -1598,6 +1634,7 @@ body.ae-bay-fs-lock {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 55% 18%;
   display: block;
 }
 .ae-bay-reel-iframe-host {
@@ -2146,4 +2183,51 @@ html[data-lang="ur"] .ae-bay-pill-btn {
 html[lang="ur"] .ae-bay-yt-verified-note,
 html[data-lang="ur"] .ae-bay-yt-verified-note {
   font-size: 0.9rem;
+}
+
+/* Per-item RTL Arabic/Urdu Bayan titles (VIS52-06) */
+.ae-bay-card-title.ae-ur,
+.ae-bay-featured-title.ae-ur,
+.ae-bay-short-title.ae-ur,
+.ae-bay-track-title.ae-ur,
+.ae-bay-upnext-title.ae-ur,
+.ae-bay-watch-title.ae-ur,
+.ae-bay-reel-title.ae-ur,
+.ae-bay-live-title.ae-ur,
+.ae-yt-mini-title.ae-ur,
+.ae-bay-pl-hero h2.ae-ur,
+.ae-bay-card-ch.ae-ur,
+.ae-bay-card-meta.ae-ur,
+.ae-bay-featured-meta.ae-ur,
+.ae-bay-upnext-ch.ae-ur,
+.ae-yt-mini-ch.ae-ur {
+  font-family: 'Jameel Noori Nastaleeq', serif;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  line-height: 1.78;
+  text-align: start;
+}
+.ae-bay-card-title.ae-ur,
+.ae-bay-short-title.ae-ur,
+.ae-bay-track-title.ae-ur,
+.ae-bay-upnext-title.ae-ur {
+  font-size: 1.06rem;
+}
+.ae-bay-featured-title.ae-ur {
+  font-size: 1.32rem;
+}
+.ae-bay-watch-title.ae-ur {
+  font-size: 1.44rem;
+}
+.ae-bay-reel-title.ae-ur {
+  font-size: 1.08rem;
+}
+.ae-bay-card-ch.ae-ur,
+.ae-bay-card-meta.ae-ur,
+.ae-bay-featured-meta.ae-ur,
+.ae-bay-upnext-ch.ae-ur,
+.ae-yt-mini-ch.ae-ur {
+  font-size: 0.9rem;
+  line-height: 1.55;
 }

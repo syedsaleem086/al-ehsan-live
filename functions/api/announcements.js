@@ -2,20 +2,162 @@ const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const SEVEN_DAYS_SEC = 7 * 24 * 60 * 60;
 const VALID_CATEGORIES = new Set(['majlis', 'khankah', 'madrasa', 'safar']);
 const VALID_FUNDS = new Set(['sadaqa', 'ahdiya', 'atiya', 'zakaat', 'khankah', 'madrasa']);
-const VALID_CURRENCIES = new Set(['INR', 'USD', 'SAR']);
+const VALID_CURRENCIES = new Set(['AUD', 'USD', 'GBP', 'INR', 'EUR', 'CAD', 'PKR', 'AED', 'SAR']);
+const MAX_BODY_BYTES = 32 * 1024;
+const ALLOW_METHODS = 'GET, POST, OPTIONS';
+const ALLOW_HEADERS = 'Content-Type, Authorization, X-Admin-Secret, X-RG-Admin-Key';
 
-function jsonResponse(payload, status = 200) {
+function getCorsHeaders(request, env) {
+  const headers = { Vary: 'Origin' };
+  if (!request) return headers;
+  const origin = request.headers.get('Origin') || '';
+  if (!origin) return headers;
+
+  const allowed = new Set();
+  try {
+    allowed.add(new URL(request.url).origin);
+  } catch {}
+
+  const extra = env && typeof env.ALLOWED_ORIGINS === 'string' ? env.ALLOWED_ORIGINS : '';
+  if (extra) {
+    const parts = extra.split(',');
+    for (let i = 0; i < parts.length; i++) {
+      const o = parts[i].trim();
+      if (o && o !== '*') allowed.add(o);
+    }
+  }
+
+  if (allowed.has(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
+    headers['Access-Control-Allow-Methods'] = ALLOW_METHODS;
+    headers['Access-Control-Allow-Headers'] = ALLOW_HEADERS;
+  }
+  return headers;
+}
+
+function isDisallowedOrigin(request, env) {
+  const origin = request ? (request.headers.get('Origin') || '') : '';
+  if (!origin) return false;
+  return !getCorsHeaders(request, env)['Access-Control-Allow-Origin'];
+}
+
+function jsonResponse(payload, status = 200, request = null, env = null) {
   return new Response(JSON.stringify(payload), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, X-RG-Admin-Key'
+      ...getCorsHeaders(request, env)
     }
   });
+}
+
+async function timingSafeEqualStr(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false;
+  const enc = new TextEncoder();
+  const ha = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(a)));
+  const hb = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(b)));
+  if (crypto.subtle && typeof crypto.subtle.timingSafeEqual === 'function') {
+    return crypto.subtle.timingSafeEqual(ha, hb);
+  }
+  let diff = 0;
+  for (let i = 0; i < ha.byteLength; i++) {
+    diff |= ha[i] ^ hb[i];
+  }
+  return diff === 0;
+}
+
+function getAdminSecrets(env) {
+  const out = [];
+  if (!env || typeof env !== 'object') return out;
+  const candidates = [env.ADMIN_SECRET, env.RG_ADMIN_KEY];
+  for (let i = 0; i < candidates.length; i++) {
+    const val = typeof candidates[i] === 'string' ? candidates[i].trim() : '';
+    if (val && !out.includes(val)) out.push(val);
+  }
+  return out;
+}
+
+async function isAdminRequest(request, env) {
+  const secrets = getAdminSecrets(env);
+  if (!secrets.length) return false;
+
+  const provided = [];
+  const auth = request.headers.get('Authorization') || '';
+  if (/^bearer\s+/i.test(auth)) {
+    const tok = auth.replace(/^bearer\s+/i, '').trim();
+    if (tok) provided.push(tok);
+  }
+  const xAdmin = (request.headers.get('X-Admin-Secret') || '').trim();
+  if (xAdmin) provided.push(xAdmin);
+  const xRg = (request.headers.get('X-RG-Admin-Key') || '').trim();
+  if (xRg) provided.push(xRg);
+  if (!provided.length) return false;
+
+  let matched = false;
+  for (let i = 0; i < provided.length; i++) {
+    for (let j = 0; j < secrets.length; j++) {
+      if (await timingSafeEqualStr(provided[i], secrets[j])) {
+        matched = true;
+      }
+    }
+  }
+  return matched;
+}
+
+async function readJsonBody(request, maxBytes = MAX_BODY_BYTES) {
+  const cl = request.headers.get('Content-Length');
+  if (cl !== null) {
+    const n = Number(cl);
+    if (Number.isFinite(n) && n > maxBytes) {
+      return { ok: false, status: 413, error: 'payload_too_large' };
+    }
+  }
+
+  let raw = '';
+  if (request.body && typeof request.body.getReader === 'function') {
+    const reader = request.body.getReader();
+    const decoder = new TextDecoder();
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          try { await reader.cancel(); } catch {}
+          return { ok: false, status: 413, error: 'payload_too_large' };
+        }
+        raw += decoder.decode(value, { stream: true });
+      }
+      raw += decoder.decode();
+    } catch {
+      return { ok: false, status: 400, error: 'invalid_body' };
+    }
+  } else {
+    try {
+      raw = await request.text();
+    } catch {
+      return { ok: false, status: 400, error: 'invalid_body' };
+    }
+    if (new TextEncoder().encode(raw).byteLength > maxBytes) {
+      return { ok: false, status: 413, error: 'payload_too_large' };
+    }
+  }
+
+  if (!raw.trim()) {
+    return { ok: false, status: 400, error: 'invalid_json' };
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, status: 400, error: 'invalid_json' };
+    }
+    return { ok: true, data: parsed };
+  } catch {
+    return { ok: false, status: 400, error: 'invalid_json' };
+  }
 }
 
 function getSeedAnnouncements(nowMs) {
@@ -95,8 +237,13 @@ function isActiveAnnouncement(item, nowMs) {
   return effectiveExp > nowMs && (nowMs - pub) < SEVEN_DAYS_MS;
 }
 
-function sanitizeText(val, maxLen) {
-  return String(val || '').replace(/\u2014/g, '-').trim().slice(0, maxLen);
+function sanitizeText(val, maxLen, allowNewlines = false) {
+  if (val === undefined || val === null) return '';
+  if (typeof val !== 'string') return null;
+  const ctrlRe = allowNewlines ? /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g : /[\u0000-\u001F\u007F]/g;
+  const cleaned = val.replace(/\r\n?/g, allowNewlines ? '\n' : ' ').replace(ctrlRe, ' ').replace(/\u2014/g, '-').trim();
+  if (cleaned.length > maxLen) return null;
+  return cleaned;
 }
 
 function generateId() {
@@ -109,13 +256,31 @@ function generateId() {
   return 'rg-ann-' + hex;
 }
 
-export async function onRequestOptions() {
-  return jsonResponse({ ok: true }, 200);
+export async function onRequestOptions(context) {
+  const req = context && context.request;
+  const env = context && context.env;
+  if (isDisallowedOrigin(req, env)) {
+    return jsonResponse({ ok: false, error: 'origin_not_allowed' }, 403, req, env);
+  }
+  return new Response(null, {
+    status: 204,
+    headers: {
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      ...getCorsHeaders(req, env)
+    }
+  });
 }
 
 export async function onRequestGet(context) {
+  const req = context.request;
+  const env = context.env;
+  if (isDisallowedOrigin(req, env)) {
+    return jsonResponse({ ok: false, error: 'origin_not_allowed' }, 403, req, env);
+  }
+
   const nowMs = Date.now();
-  const kv = context.env && context.env.AE_KV;
+  const kv = env && env.AE_KV;
   const kvItems = [];
 
   if (kv) {
@@ -132,7 +297,7 @@ export async function onRequestGet(context) {
           }
         }
       }
-    } catch (_) {
+    } catch {
       // Fall back smoothly to seed list if KV read fails
     }
   }
@@ -179,47 +344,93 @@ export async function onRequestGet(context) {
     now: nowMs,
     expiredFilteredCount,
     items: active
-  }, 200);
+  }, 200, req, env);
 }
 
 export async function onRequestPost(context) {
-  const requiredKey = context.env && context.env.RG_ADMIN_KEY;
-  if (requiredKey) {
-    const providedKey = context.request.headers.get('X-RG-Admin-Key') || '';
-    if (providedKey !== requiredKey) {
-      return jsonResponse({ ok: false, error: 'unauthorized' }, 401);
-    }
+  const req = context.request;
+  const env = context.env;
+  if (isDisallowedOrigin(req, env)) {
+    return jsonResponse({ ok: false, error: 'origin_not_allowed' }, 403, req, env);
   }
 
-  let body;
-  try {
-    body = await context.request.json();
-  } catch (_) {
-    return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
+  // Always fail closed if ADMIN_SECRET / RG_ADMIN_KEY is unset, empty, or mismatched
+  if (!(await isAdminRequest(req, env))) {
+    return jsonResponse({ ok: false, error: 'unauthorized' }, 401, req, env);
   }
 
-  const titleEn = sanitizeText(body.titleEn || body.titleUr, 180);
-  const titleUr = sanitizeText(body.titleUr || '', 220);
-  const bodyEn = sanitizeText(body.bodyEn || body.bodyUr, 2400);
-  const bodyUr = sanitizeText(body.bodyUr || '', 2800);
+  const parsedBody = await readJsonBody(req);
+  if (!parsedBody.ok) {
+    return jsonResponse({ ok: false, error: parsedBody.error }, parsedBody.status, req, env);
+  }
+  const body = parsedBody.data;
+
+  const titleEnRaw = body.titleEn !== undefined && body.titleEn !== null && body.titleEn !== '' ? body.titleEn : body.titleUr;
+  const bodyEnRaw = body.bodyEn !== undefined && body.bodyEn !== null && body.bodyEn !== '' ? body.bodyEn : body.bodyUr;
+  const titleEn = sanitizeText(titleEnRaw, 180);
+  const titleUr = sanitizeText(body.titleUr, 220);
+  const bodyEn = sanitizeText(bodyEnRaw, 2400, true);
+  const bodyUr = sanitizeText(body.bodyUr, 2800, true);
+  const arabicOpening = sanitizeText(body.arabicOpening, 240);
+  const senderEn = sanitizeText(body.senderEn, 90);
+  const senderUr = sanitizeText(body.senderUr, 110);
+  const sourceLabelEn = sanitizeText(body.sourceLabelEn, 90);
+  const sourceLabelUr = sanitizeText(body.sourceLabelUr, 110);
+
+  if (
+    titleEn === null || titleUr === null || bodyEn === null || bodyUr === null ||
+    arabicOpening === null || senderEn === null || senderUr === null ||
+    sourceLabelEn === null || sourceLabelUr === null
+  ) {
+    return jsonResponse({ ok: false, error: 'invalid_field_or_length' }, 400, req, env);
+  }
 
   if (!titleEn || !bodyEn) {
-    return jsonResponse({ ok: false, error: 'missing_title_or_body' }, 400);
+    return jsonResponse({ ok: false, error: 'missing_title_or_body' }, 400, req, env);
   }
 
+  if (body.category !== undefined && body.category !== null && body.category !== '' && !VALID_CATEGORIES.has(body.category)) {
+    return jsonResponse({ ok: false, error: 'invalid_category' }, 400, req, env);
+  }
   const category = VALID_CATEGORIES.has(body.category) ? body.category : 'majlis';
+
+  if (body.pinned !== undefined && typeof body.pinned !== 'boolean') {
+    return jsonResponse({ ok: false, error: 'invalid_pinned' }, 400, req, env);
+  }
+  if (body.paymentEnabled !== undefined && typeof body.paymentEnabled !== 'boolean') {
+    return jsonResponse({ ok: false, error: 'invalid_payment_enabled' }, 400, req, env);
+  }
   const paymentEnabled = Boolean(body.paymentEnabled);
+
+  if (body.paymentFund !== undefined && body.paymentFund !== null && body.paymentFund !== '' && !VALID_FUNDS.has(body.paymentFund)) {
+    return jsonResponse({ ok: false, error: 'invalid_payment_fund' }, 400, req, env);
+  }
   const paymentFund = VALID_FUNDS.has(body.paymentFund)
     ? body.paymentFund
     : (category === 'madrasa' ? 'madrasa' : 'khankah');
+
+  if (body.defaultCurrency !== undefined && body.defaultCurrency !== null && body.defaultCurrency !== '' && !VALID_CURRENCIES.has(body.defaultCurrency)) {
+    return jsonResponse({ ok: false, error: 'unsupported_currency' }, 400, req, env);
+  }
   const defaultCurrency = VALID_CURRENCIES.has(body.defaultCurrency) ? body.defaultCurrency : 'INR';
 
   let suggestedAmounts = [100, 500, 1000, 2500];
-  if (Array.isArray(body.suggestedAmounts)) {
-    const clean = body.suggestedAmounts
-      .map((n) => Number(n))
-      .filter((n) => Number.isFinite(n) && n > 0 && n <= 1000000)
-      .slice(0, 6);
+  if (body.suggestedAmounts !== undefined && body.suggestedAmounts !== null) {
+    if (!Array.isArray(body.suggestedAmounts) || body.suggestedAmounts.length > 6) {
+      return jsonResponse({ ok: false, error: 'invalid_suggested_amounts' }, 400, req, env);
+    }
+    const clean = [];
+    for (let i = 0; i < body.suggestedAmounts.length; i++) {
+      const rawAmt = body.suggestedAmounts[i];
+      if (typeof rawAmt === 'boolean' || rawAmt === null || rawAmt === '') {
+        return jsonResponse({ ok: false, error: 'invalid_suggested_amounts' }, 400, req, env);
+      }
+      const n = Number(rawAmt);
+      if (!Number.isFinite(n) || n <= 0 || n > 1000000) {
+        return jsonResponse({ ok: false, error: 'invalid_suggested_amounts' }, 400, req, env);
+      }
+      clean.push(Math.round(n * 100) / 100);
+    }
     if (clean.length) suggestedAmounts = clean;
   }
 
@@ -228,15 +439,15 @@ export async function onRequestPost(context) {
     id: generateId(),
     category,
     pinned: Boolean(body.pinned),
-    arabicOpening: sanitizeText(body.arabicOpening || '', 240),
+    arabicOpening,
     titleEn,
     titleUr,
     bodyEn,
     bodyUr,
-    senderEn: sanitizeText(body.senderEn || 'Khankah Admin', 90),
-    senderUr: sanitizeText(body.senderUr || 'انتظامیہ خانقاہ', 110),
-    sourceLabelEn: sanitizeText(body.sourceLabelEn || 'Official Notice · Admin', 90),
-    sourceLabelUr: sanitizeText(body.sourceLabelUr || 'دفتری اعلان · انتظامیہ', 110),
+    senderEn: senderEn || 'Khankah Admin',
+    senderUr: senderUr || 'انتظامیہ خانقاہ',
+    sourceLabelEn: sourceLabelEn || 'Official Notice · Admin',
+    sourceLabelUr: sourceLabelUr || 'دفتری اعلان · انتظامیہ',
     paymentEnabled,
     paymentFund: paymentEnabled ? paymentFund : '',
     defaultCurrency: paymentEnabled ? defaultCurrency : '',
@@ -246,7 +457,7 @@ export async function onRequestPost(context) {
     source: 'kv'
   };
 
-  const kv = context.env && context.env.AE_KV;
+  const kv = env && env.AE_KV;
   let persisted = false;
 
   if (kv) {
@@ -257,7 +468,7 @@ export async function onRequestPost(context) {
       const nextIds = [item.id, ...existingIds.filter((id) => id !== item.id)].slice(0, 100);
       await kv.put('ann:index', JSON.stringify(nextIds));
       persisted = true;
-    } catch (_) {
+    } catch {
       persisted = false;
     }
   }
@@ -268,5 +479,5 @@ export async function onRequestPost(context) {
     storage: kv && persisted ? 'kv' : 'ephemeral',
     ttlDays: 7,
     item
-  }, 201);
+  }, 201, req, env);
 }

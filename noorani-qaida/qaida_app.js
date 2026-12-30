@@ -5359,10 +5359,21 @@
       }
     }
 
+    ensureMainH1(main, shortLabel);
     syncRouteHash();
     if (!o.keepScroll) {
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
+  }
+
+  function ensureMainH1(main, label) {
+    if (!main || main.querySelector('h1')) return;
+    const h = document.createElement('h1');
+    h.className = 'sr-only ' + langCls();
+    h.setAttribute('lang', state.lang === 'ur' ? 'ur' : (state.lang === 'ro' ? 'ur-Latn' : 'en'));
+    h.setAttribute('dir', state.lang === 'ur' ? 'rtl' : 'ltr');
+    h.textContent = label || tr('مکمل نورانی قاعدہ', 'Noorani Qaida', 'Noorani Qaida');
+    main.insertBefore(h, main.firstChild);
   }
 
   function renderHandbookView(pageNum, opts) {
@@ -5412,6 +5423,7 @@
         '</div>' +
       '</div>';
 
+    ensureMainH1(main, tr('ہدایاتِ معلم - صفحہ ' + toUrDigits(targetPg), 'Hidayat-e-Muallim - Safha ' + targetPg, 'Teacher Handbook - Page ' + targetPg));
     syncRouteHash();
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
@@ -5622,6 +5634,7 @@
         '</div>' +
       '</div>';
 
+    ensureMainH1(main, tr('نورانی قاعدہ کتاب - صفحہ ' + toUrDigits(pg), 'Noorani Qaida Kitab - Safha ' + pg, 'Noorani Qaida Book - Page ' + pg));
     bindBookSwipe();
     prefetchAdjacentBookPages(pg);
     syncRouteHash();
@@ -5808,6 +5821,7 @@
     const mod = window.QAIDA_LAB || window.QAIDA_MAKHARIJ;
     if (mod && typeof mod.render === 'function') {
       mod.render(main, runtime.labSub, o);
+      ensureMainH1(main, tr('مخارجِ حروف و تجوید', 'Makharij-e-Huroof o Tajweed', 'Makharij & Tajweed Lab'));
       commitNavTransition(beforeSnap, 'lab:' + (runtime.labSub || 'makharij'));
       syncRouteHash();
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -5830,6 +5844,7 @@
         }).join('') +
       '</div>' +
     '</div>';
+    ensureMainH1(main, tr('مخارجِ حروف و تجوید', 'Makharij-e-Huroof o Tajweed', 'Makharij & Tajweed Lab'));
     commitNavTransition(beforeSnap, 'lab:' + (runtime.labSub || 'makharij'));
     syncRouteHash();
   }
@@ -5853,6 +5868,7 @@
     const mod = window.QAIDA_PRACTICE;
     if (mod && typeof mod.render === 'function') {
       mod.render(main, runtime.practiceSub);
+      ensureMainH1(main, tr('مشق اور امتحان', 'Mashq aur Imtihan', 'Practice & Quiz'));
       syncRouteHash();
       window.scrollTo({ top: 0, behavior: 'instant' });
       return;
@@ -5860,6 +5876,7 @@
 
     main.innerHTML = '<div class="nq-card" style="text-align:center">' +
       trHtml('مشق و امتحان کا حصہ لوڈ ہو رہا ہے...', 'Mashq o Imtihan load ho raha hai...', 'Practice & Quiz module loading...') + '</div>';
+    ensureMainH1(main, tr('مشق اور امتحان', 'Mashq aur Imtihan', 'Practice & Quiz'));
     syncRouteHash();
   }
 
@@ -9157,7 +9174,7 @@
   window.handleAndroidBack = function (opts) {
     const fromPopState = !!(opts && opts.fromPopState) || NqHistory.isInPopState();
 
-    // 1. NQ_REPORTER (direct check — immune to script load order; un-expand first if expanded)
+    // 1. NQ_REPORTER (direct check - immune to script load order; un-expand first if expanded)
     if (window.NQ_REPORTER && typeof window.NQ_REPORTER.isOpen === 'function' && window.NQ_REPORTER.isOpen()) {
       if (typeof window.NQ_REPORTER.isExpanded === 'function' && window.NQ_REPORTER.isExpanded() &&
           typeof window.NQ_REPORTER.collapse === 'function') {
@@ -9168,7 +9185,7 @@
       return true;
     }
 
-    // 2. QAIDA_PRACTICE modal (direct check — immune to script load order)
+    // 2. QAIDA_PRACTICE modal (direct check - immune to script load order)
     if (window.QAIDA_PRACTICE && typeof window.QAIDA_PRACTICE.isModalOpen === 'function' && window.QAIDA_PRACTICE.isModalOpen()) {
       window.QAIDA_PRACTICE.closeModal();
       return true;

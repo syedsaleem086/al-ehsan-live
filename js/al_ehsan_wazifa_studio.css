@@ -2999,6 +2999,11 @@ html[data-theme="dark-luxury"] .aewz-tpl-orb.tone-indigo {
   text-overflow: ellipsis;
 }
 
+.aewz-th-title.ae-ur {
+  line-height: 1.85;
+  font-weight: 400;
+}
+
 .aewz-th-step-badge {
   margin-top: 3px;
   font-size: 0.74rem;
@@ -3789,6 +3794,11 @@ button.aewz-th-q-item {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.aewz-mb-title.ae-ur {
+  line-height: 1.85;
+  font-weight: 400;
 }
 
 .aewz-mb-sub {

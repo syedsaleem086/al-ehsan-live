@@ -9,6 +9,22 @@
 
     let onVoiceApplyCallback = null;
 
+    const hasOwn = (obj, key) => Boolean(obj && Object.prototype.hasOwnProperty.call(obj, key));
+
+    function isUiUr() {
+        if (global.AE && typeof global.AE.isUr === 'function') return Boolean(global.AE.isUr());
+        if (global.AE && global.AE.state && global.AE.state.lang === 'ur') return true;
+        if (typeof document !== 'undefined' && document.documentElement) {
+            const dl = document.documentElement.getAttribute('data-lang') || document.documentElement.lang;
+            if (dl === 'ur') return true;
+        }
+        return false;
+    }
+
+    function trUi(en, ur) {
+        return isUiUr() ? ur : en;
+    }
+
     function toast(msg) {
         if (!msg) return;
         if (global.AE && typeof global.AE.toast === 'function') {
@@ -19,6 +35,10 @@
     let voiceLang = 'ar-SA'; // 'ar-SA' (Arabic Recite) | 'en-US' | 'ur-PK'
     let activeWebRec = null;
     let activeNativeVoice = false;
+
+    function capQuery(raw) {
+        return String(raw || '').trim().slice(0, 240);
+    }
 
     function normalizeDigits(str) {
         return String(str || '')
@@ -190,36 +210,267 @@
         return 0;
     }
 
+    // Arabic & Urdu keyboard/phonetic typo folding (FALLBACK ONLY - never degrades exact matches!)
+    function normArPhonetic(s) {
+        if (!s) return '';
+        const base = normArExact(s);
+        if (!base) return '';
+        return base
+            .replace(/[سصث]/g, 'س')
+            .replace(/[زذضظ]/g, 'ز')
+            .replace(/[تط]/g, 'ت')
+            .replace(/[قکك]/g, 'ك')
+            .replace(/[حہھه]/g, 'ه')
+            .replace(/[عءا]/g, 'ا')
+            .replace(/[ىيیئ]/g, 'ي');
+    }
+
+    // Reusable typed buffers for bounded OSA Damerau-Levenshtein (zero hot-loop allocations)
+    const _dlPrevPrev = new Int32Array(256);
+    const _dlPrev = new Int32Array(256);
+    const _dlCurr = new Int32Array(256);
+
+    function damerauDist(a, b, maxDist) {
+        let sa = String(a || '');
+        let sb = String(b || '');
+        const limit = (typeof maxDist === 'number' && maxDist >= 0) ? (maxDist | 0) : 2;
+        if (sa === sb) return 0;
+        let la = sa.length;
+        let lb = sb.length;
+        const diff = la > lb ? (la - lb) : (lb - la);
+        const cap = limit + 1;
+        if (diff > limit) return cap;
+        if (la === 0) return lb <= limit ? lb : cap;
+        if (lb === 0) return la <= limit ? la : cap;
+        if (la > lb) {
+            const tmp = sa; sa = sb; sb = tmp;
+            la = sa.length; lb = sb.length;
+        }
+        if (limit === 1) {
+            let i1 = 0, j1 = 0, edits = 0;
+            while (i1 < la && j1 < lb) {
+                if (sa.charCodeAt(i1) === sb.charCodeAt(j1)) {
+                    i1++; j1++;
+                } else {
+                    if (++edits > 1) return 2;
+                    if (la === lb && i1 + 1 < la && sa.charCodeAt(i1) === sb.charCodeAt(j1 + 1) && sa.charCodeAt(i1 + 1) === sb.charCodeAt(j1)) {
+                        i1 += 2; j1 += 2;
+                    } else if (lb > la) {
+                        j1++;
+                    } else {
+                        i1++; j1++;
+                    }
+                }
+            }
+            if (i1 < la || j1 < lb) edits++;
+            return edits <= 1 ? edits : 2;
+        }
+        let prevPrev = lb + 1 < _dlPrevPrev.length ? _dlPrevPrev : new Int32Array(lb + 2);
+        let prev = lb + 1 < _dlPrev.length ? _dlPrev : new Int32Array(lb + 2);
+        let curr = lb + 1 < _dlCurr.length ? _dlCurr : new Int32Array(lb + 2);
+        for (let j = 0; j <= lb; j++) prev[j] = j;
+        for (let i = 1; i <= la; i++) {
+            curr[0] = i;
+            let rowMin = curr[0];
+            const ca = sa.charCodeAt(i - 1);
+            let from = i - limit;
+            if (from < 1) from = 1;
+            let to = i + limit;
+            if (to > lb) to = lb;
+            if (from > 1) curr[from - 1] = cap;
+            if (to < lb) curr[to + 1] = cap;
+            for (let k = from; k <= to; k++) {
+                const cb = sb.charCodeAt(k - 1);
+                const cost = (ca === cb) ? 0 : 1;
+                const dDel = prev[k] + 1;
+                const dIns = curr[k - 1] + 1;
+                const dSub = prev[k - 1] + cost;
+                let best = dDel < dIns ? dDel : dIns;
+                if (dSub < best) best = dSub;
+                if (i > 1 && k > 1 && ca === sb.charCodeAt(k - 2) && sa.charCodeAt(i - 2) === cb) {
+                    const dTr = prevPrev[k - 2] + 1;
+                    if (dTr < best) best = dTr;
+                }
+                curr[k] = best;
+                if (best < rowMin) rowMin = best;
+            }
+            if (rowMin > limit) return cap;
+            const tArr = prevPrev; prevPrev = prev; prev = curr; curr = tArr;
+        }
+        const res = prev[lb];
+        return res <= limit ? res : cap;
+    }
+
+    function firstCharPhonetic(ch) {
+        if (ch === 'q' || ch === 'c') return 'k';
+        if (ch === 'z') return 's';
+        if (ch === 'p') return 'f';
+        if (ch === 'v') return 'w';
+        return ch;
+    }
+
+    function sameOrTransposedStart(a, b) {
+        if (!a || !b) return false;
+        const a0 = a.charAt(0);
+        const b0 = b.charAt(0);
+        if (a0 === b0) return true;
+        if (firstCharPhonetic(a0) === firstCharPhonetic(b0)) return true;
+        return a.length >= 2 && b.length >= 2 && a0 === b.charAt(1) && a.charAt(1) === b0;
+    }
+
+    // Bounded memo caches for hot-loop phonetic encoders (O(1) lookup after first pass)
+    let _phonWordKeyCache = Object.create(null);
+    let _phonWordKeySize = 0;
+    let _phonSoundCache = Object.create(null);
+    let _phonSoundSize = 0;
+
+    // Latin phonetic key for transliteration & typo recovery
+    function phoneticWordKey(w) {
+        const raw = String(w || '');
+        if (!raw) return '';
+        const cached = _phonWordKeyCache[raw];
+        if (cached !== undefined) return cached;
+        let s = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!s) {
+            if (_phonWordKeySize < 12000) { _phonWordKeyCache[raw] = ''; _phonWordKeySize++; }
+            return '';
+        }
+        s = s
+            .replace(/ph/g, 'f')
+            .replace(/gh/g, 'g')
+            .replace(/kh/g, 'k')
+            .replace(/dh/g, 'z')
+            .replace(/th/g, 's')
+            .replace(/sh/g, 's')
+            .replace(/[qc]/g, 'k')
+            .replace(/v/g, 'w')
+            .replace(/[ye]/g, 'i')
+            .replace(/o/g, 'u')
+            .replace(/([a-z])\1+/g, '$1');
+        if (s.length >= 4 && s.charAt(s.length - 1) === 'h') {
+            s = s.slice(0, -1);
+        }
+        if (_phonWordKeySize < 12000) { _phonWordKeyCache[raw] = s; _phonWordKeySize++; }
+        return s;
+    }
+
+    // English + Islamic Metaphone-Lite / South-Asian Phonetic Sound-Alike Encoder
+    function phoneticSoundCode(word) {
+        const raw = String(word || '');
+        if (!raw) return '';
+        const cached = _phonSoundCache[raw];
+        if (cached !== undefined) return cached;
+        let s = raw.toLowerCase().replace(/[^a-z]/g, '');
+        if (!s) {
+            if (_phonSoundSize < 12000) { _phonSoundCache[raw] = ''; _phonSoundSize++; }
+            return '';
+        }
+        s = s
+            .replace(/^kn/, 'n')
+            .replace(/^wr/, 'r')
+            .replace(/^ps/, 's')
+            .replace(/^wh/, 'w')
+            .replace(/^gh/, 'g')
+            .replace(/(?:tions|sions|cions|tience|cience|shuns|shans|tion|sion|cion|shun|shan|shon|tiens|ciens)/g, 'sn')
+            .replace(/dge/g, 'j')
+            .replace(/g(?=[eiy])/g, 'j')
+            .replace(/ight/g, 'it')
+            .replace(/ought/g, 'ot')
+            .replace(/[ao]w/g, 'o')
+            .replace(/ph/g, 'f')
+            .replace(/kh/g, 'k')
+            .replace(/gh/g, 'g')
+            .replace(/dh|dz|zh/g, 'z')
+            .replace(/th|sh/g, 's')
+            .replace(/ck/g, 'k')
+            .replace(/ch(?=[aou]|$)/g, 'k')
+            .replace(/c(?=[eiy])/g, 's')
+            .replace(/[cq]/g, 'k')
+            .replace(/v/g, 'w')
+            .replace(/x/g, 'ks')
+            .replace(/[eh]+$/g, '');
+        if (!s) {
+            if (_phonSoundSize < 12000) { _phonSoundCache[raw] = ''; _phonSoundSize++; }
+            return '';
+        }
+        let lead = '';
+        const c0 = s.charAt(0);
+        if (c0 === 'a' || c0 === 'e' || c0 === 'i') { lead = 'a'; s = s.slice(1); }
+        else if (c0 === 'o' || c0 === 'u') { lead = 'o'; s = s.slice(1); }
+        else if (c0 === 'y') { lead = 'y'; s = s.slice(1); }
+        s = s.replace(/[aeiouy]+/g, '');
+        const res = (lead + s).replace(/([a-z])\1+/g, '$1');
+        if (_phonSoundSize < 12000) { _phonSoundCache[raw] = res; _phonSoundSize++; }
+        return res;
+    }
+
+    // Adaptive fuzzy token matcher returning tier score (0 = no match, 70..74 = fuzzy/phonetic, 86 = exact/prefix)
+    function fuzzyWordMatchScore(qTok, targetWord) {
+        if (!qTok || !targetWord) return 0;
+        const q = String(qTok);
+        const t = String(targetWord);
+        if (q === t) return 86;
+        const ql = q.length;
+        const tl = t.length;
+        if (ql >= 4 && t.indexOf(q) === 0) return 86;
+
+        // Arabic / Urdu branch
+        if (/[\u0600-\u06FF]/.test(q)) {
+            if (!/[\u0600-\u06FF]/.test(t)) return 0;
+            const qp = normArPhonetic(q);
+            const tp = normArPhonetic(t);
+            if (!qp || !tp) return 0;
+            if (qp.length >= 2 && qp === tp) return 74;
+            if (qp.length >= 3 && tp.length >= 3 && damerauDist(qp, tp, 1) <= 1) return 70;
+            return 0;
+        }
+
+        const qLow = q.toLowerCase();
+        const tLow = t.toLowerCase();
+        if (qLow === tLow) return 86;
+        if (ql >= 4 && tLow.indexOf(qLow) === 0) return 86;
+        const minLen = ql < tl ? ql : tl;
+
+        // Direct Damerau-Levenshtein tiers
+        if (ql >= 4 && minLen >= 3) {
+            if (ql <= 5) {
+                if (sameOrTransposedStart(qLow, tLow) && damerauDist(qLow, tLow, 1) <= 1) return 72;
+            } else {
+                const d2 = damerauDist(qLow, tLow, 2);
+                if (d2 <= 1) return 72;
+                if (d2 === 2 && sameOrTransposedStart(qLow, tLow)) return 70;
+            }
+        }
+
+        // Latin phonetic key & Metaphone-Lite sound-alike fallback (fast length guard prevents wasted work)
+        if (ql >= 4 && tl >= 4 && Math.abs(ql - tl) <= 3) {
+            const qk = phoneticWordKey(qLow);
+            const tk = phoneticWordKey(tLow);
+            if (qk.length >= 4 && qk === tk) return 74;
+            const qsc = phoneticSoundCode(qLow);
+            const tsc = phoneticSoundCode(tLow);
+            if (qsc.length >= 3 && qsc === tsc) return 74;
+            if (qk.length >= 5 && tk.length >= 4 && sameOrTransposedStart(qk, tk) && damerauDist(qk, tk, 1) <= 1) return 71;
+        }
+        return 0;
+    }
+
+    function fuzzyWordMatch(qTok, targetWord) {
+        return fuzzyWordMatchScore(qTok, targetWord) > 0;
+    }
+
     function editDistLeq1(a, b) {
         if (a === b) return true;
         const la = a.length, lb = b.length;
         if (Math.abs(la - lb) > 1 || Math.min(la, lb) < 3) return false;
-        let i = 0, j = 0, diffs = 0;
-        while (i < la && j < lb) {
-            if (a[i] === b[j]) { i++; j++; }
-            else {
-                if (++diffs > 1) return false;
-                if (la > lb) i++;
-                else if (lb > la) j++;
-                else { i++; j++; }
-            }
-        }
-        return true;
+        return damerauDist(a, b, 1) <= 1;
     }
 
     function editDistOrTransposeLeq1(a, b) {
-        if (editDistLeq1(a, b)) return true;
-        const la = a.length;
-        if (la !== b.length || la < 4) return false;
-        let first = -1, second = -1;
-        for (let i = 0; i < la; i++) {
-            if (a[i] !== b[i]) {
-                if (first < 0) first = i;
-                else if (second < 0) second = i;
-                else return false;
-            }
-        }
-        return second === first + 1 && a[first] === b[second] && a[second] === b[first];
+        if (a === b) return true;
+        const la = a.length, lb = b.length;
+        if (Math.abs(la - lb) > 1 || Math.min(la, lb) < 3) return false;
+        return damerauDist(a, b, 1) <= 1;
     }
 
     function normUrduSearch(s) {
@@ -291,7 +542,7 @@
 
     function stemEnWord(w) {
         if (!w || w.length < 3) return w || '';
-        if (EN_STEM_MAP[w]) return EN_STEM_MAP[w];
+        if (hasOwn(EN_STEM_MAP, w)) return EN_STEM_MAP[w];
         let s = w;
         if (s.length > 5 && s.endsWith('ies')) s = s.slice(0, -3) + 'y';
         else if (s.length > 5 && s.endsWith('ing')) s = s.slice(0, -3);
@@ -300,7 +551,7 @@
         else if (s.length > 4 && s.endsWith('es') && /(?:ch|sh|x|z|s|o)es$/.test(s)) s = s.slice(0, -2);
         else if (s.length > 4 && s.endsWith('ed')) s = s.slice(0, -2);
         else if (s.length > 3 && s.endsWith('s') && !s.endsWith('ss') && !s.endsWith('us') && !s.endsWith('is')) s = s.slice(0, -1);
-        return EN_STEM_MAP[s] || s;
+        return hasOwn(EN_STEM_MAP, s) ? EN_STEM_MAP[s] : s;
     }
 
     function ensureNormalizedIndex(index) {
@@ -466,7 +717,7 @@
                     enScore = 84; enType = 'en-match';
                 } else if (tok.length >= 4 && v._enPadded.includes(' ' + tok)) {
                     enScore = 78; enType = 'en-match';
-                } else if (EN_PHRASE_ALTS[tok] && EN_PHRASE_ALTS[tok].some(p => v._enPadded.includes(' ' + p + ' '))) {
+                } else if (hasOwn(EN_PHRASE_ALTS, tok) && EN_PHRASE_ALTS[tok].some(p => v._enPadded.includes(' ' + p + ' '))) {
                     enScore = 80; enType = 'en-match';
                 }
             } else if (qObj.enToks.length >= 2) {
@@ -483,7 +734,7 @@
                             cHits += 1;
                         } else if ((cst.length >= 3 && v._enStemsPadded.includes(' ' + cst + ' ')) || (ct.length >= 4 && v._enPadded.includes(' ' + ct))) {
                             cHits += 0.92;
-                        } else if (EN_PHRASE_ALTS[ct] && EN_PHRASE_ALTS[ct].some(p => v._enPadded.includes(' ' + p + ' ') || v._enNoGlossPadded.includes(' ' + p + ' '))) {
+                        } else if (hasOwn(EN_PHRASE_ALTS, ct) && EN_PHRASE_ALTS[ct].some(p => v._enPadded.includes(' ' + p + ' ') || v._enNoGlossPadded.includes(' ' + p + ' '))) {
                             cHits += 0.9;
                         }
                     }
@@ -527,7 +778,7 @@
     }
 
     function prepareCandidateQuery(raw) {
-        const clean = expandAlQuranNeoLigatures(normalizeDigits(String(raw || '').trim()));
+        const clean = expandAlQuranNeoLigatures(normalizeDigits(capQuery(raw)));
         const isAr = /[\u0600-\u06FF]/.test(clean);
         const isUrduScript = /[پٹچڈڑژگںےھۃ]/.test(clean);
         const hasExplicitHamza = /[أإآ]/.test(clean);
@@ -555,7 +806,7 @@
        FAMOUS ROMANIZED QUR'ANIC AYAH ALIASES (Direct Bullseye Verse Resolution!)
        ====================================================================== */
     const FAMOUS_AYAH_ALIASES = [
-        { keys: ['ayatul kursi', 'ayat ul kursi', 'ayat al kursi', 'aytul kursi', 'kursi', 'throne verse', 'آیت الکرسی', 'آیة الکرسی'], vks: ['2:255'] },
+        { keys: ['ayatul kursi', 'ayat ul kursi', 'ayat al kursi', 'aytul kursi', 'kursi', 'throne verse', 'آیت الکرسی', 'آیة الکرسی', 'آیۃ الکرسی', 'آیت کرسی'], vks: ['2:255'] },
         { keys: ['amanar rasool', 'aamanar rasul', 'amanar rasul', 'last two ayat of baqarah', 'last 2 ayat of baqarah'], vks: ['2:285', '2:286'] },
         { keys: ['la yukallifullahu', 'la yukallifullah'], vks: ['2:286'] },
         { keys: ['rabbana atina', 'rabbana aatina'], vks: ['2:201'] },
@@ -569,7 +820,7 @@
         { keys: ['rabbirhamhuma', 'rabbi irhamhuma'], vks: ['17:24'] },
         { keys: ['rabbi ishrah', 'rabbi ishrah li sadri', 'rabbishrahli', 'ishrah li sadri'], vks: ['20:25', '20:26', '20:27', '20:28'] },
         { keys: ['rabbi zidni', 'rabbi zidni ilma', 'rabbi zidni ilman'], vks: ['20:114'] },
-        { keys: ['la ilaha illa anta', 'ayat e karimah', 'ayate karima', 'ayat karima', 'dua yunus', 'dua e yunus', 'آیت کریمہ'], vks: ['21:87'] },
+        { keys: ['la ilaha illa anta', 'ayat e karimah', 'ayate karima', 'ayat karima', 'dua yunus', 'dua e yunus', 'آیت کریمہ', 'آیۃ کریمہ'], vks: ['21:87'] },
         { keys: ['allahu noor', 'allahu nur', 'ayat al noor', 'ayat e noor', 'light verse'], vks: ['24:35'] },
         { keys: ['rabbana hablana', 'rabbana hab lana'], vks: ['25:74'] },
         { keys: ['salamun qawlan', 'salamun qaulam', 'salamun qawlam'], vks: ['36:58'] },
@@ -600,10 +851,28 @@
         { keys: ['dua', 'duaa'], vks: ['2:186', '40:60', '2:201'], topicBoostOnly: true }
     ];
 
+    let _famousAliasesPrepped = null;
+    function getPreppedFamousAliases() {
+        if (_famousAliasesPrepped) return _famousAliasesPrepped;
+        _famousAliasesPrepped = FAMOUS_AYAH_ALIASES.map(entry => {
+            const pKeys = [];
+            for (let k = 0; k < entry.keys.length; k++) {
+                const key = entry.keys[k];
+                const kIsAr = /[\u0600-\u06FF]/.test(key);
+                const kNorm = kIsAr ? normArExact(key) : normLatinOffline(key);
+                const kCompact = kNorm.replace(/\s+/g, '');
+                const kPhon = kIsAr ? normArPhonetic(key).replace(/\s+/g, '') : phoneticWordKey(kCompact);
+                pKeys.push({ raw: key, isAr: kIsAr, norm: kNorm, compact: kCompact, phon: kPhon });
+            }
+            return { vks: entry.vks, topicBoostOnly: !!entry.topicBoostOnly, keys: pKeys };
+        });
+        return _famousAliasesPrepped;
+    }
+
     function resolveFamousAyahKeys(queryRaw, opts) {
         const directOnly = !!(opts && opts.directOnly);
         const scope = (opts && opts.scope) || 'all';
-        const raw = normalizeDigits(String(queryRaw || '').trim());
+        const raw = normalizeDigits(capQuery(queryRaw));
         if (!raw || raw.length < 3) return [];
         const isAr = /[\u0600-\u06FF]/.test(raw);
         // Strictly enforce chosen scope (e.g., Latin query with scope='ar' or 'ur' must NOT fire English famous aliases!)
@@ -613,20 +882,56 @@
         const qNorm = isAr ? normArExact(raw) : normLatinOffline(raw);
         const qCompact = qNorm.replace(/\s+/g, '');
         if (!qNorm) return [];
+        const list = getPreppedFamousAliases();
         const out = [];
-        for (let i = 0; i < FAMOUS_AYAH_ALIASES.length; i++) {
-            const entry = FAMOUS_AYAH_ALIASES[i];
+
+        // Pass 1: exact / compact / prefix / whole-phrase matches
+        for (let i = 0; i < list.length; i++) {
+            const entry = list[i];
             if (directOnly && entry.topicBoostOnly) continue;
             for (let k = 0; k < entry.keys.length; k++) {
-                const key = entry.keys[k];
-                const kIsAr = /[\u0600-\u06FF]/.test(key);
-                if (isAr !== kIsAr) continue;
-                const kNorm = kIsAr ? normArExact(key) : normLatinOffline(key);
-                const kCompact = kNorm.replace(/\s+/g, '');
-                const exactOrPrefix = qNorm === kNorm || qCompact === kCompact ||
-                    (!entry.topicBoostOnly && qNorm.length >= 6 && kNorm.startsWith(qNorm)) ||
-                    (!entry.topicBoostOnly && kNorm.length >= 7 && (' ' + qNorm + ' ').includes(' ' + kNorm + ' '));
+                const pk = entry.keys[k];
+                if (isAr !== pk.isAr) continue;
+                const exactOrPrefix = qNorm === pk.norm || qCompact === pk.compact ||
+                    (!entry.topicBoostOnly && qNorm.length >= 6 && pk.norm.startsWith(qNorm)) ||
+                    (!entry.topicBoostOnly && pk.norm.length >= 7 && (' ' + qNorm + ' ').includes(' ' + pk.norm + ' '));
                 if (exactOrPrefix) {
+                    entry.vks.forEach(vk => { if (!out.includes(vk)) out.push(vk); });
+                    break;
+                }
+            }
+        }
+        if (out.length) return out;
+
+        // Pass 2: fuzzy Damerau-Levenshtein & phonetic fallback (handles "aytul krusi", "ayatal kursee", "ayatul qursi", "astagfirulah", "rabbana atna", "آیتلکرسی")
+        const qPhon = isAr ? normArPhonetic(raw).replace(/\s+/g, '') : phoneticWordKey(qCompact);
+        if (qCompact.length < 4 && qPhon.length < 4) return [];
+        for (let i = 0; i < list.length; i++) {
+            const entry = list[i];
+            if (entry.topicBoostOnly) continue;
+            for (let k = 0; k < entry.keys.length; k++) {
+                const pk = entry.keys[k];
+                if (isAr !== pk.isAr) continue;
+                let hit = false;
+                if (isAr) {
+                    if (qPhon.length >= 4 && qPhon === pk.phon) hit = true;
+                    else if (qPhon.length >= 5 && pk.phon.length >= 5) {
+                        const maxArE = pk.phon.length >= 7 ? 2 : 1;
+                        if (damerauDist(qPhon, pk.phon, maxArE) <= maxArE) hit = true;
+                    }
+                } else {
+                    if (qPhon.length >= 5 && pk.phon.length >= 5 && qPhon === pk.phon) hit = true;
+                    else if (qCompact.length >= 5 && pk.compact.length >= 5) {
+                        if (pk.compact.length <= 9) {
+                            if (sameOrTransposedStart(qCompact, pk.compact) && damerauDist(qCompact, pk.compact, 1) <= 1) hit = true;
+                        } else {
+                            const d = damerauDist(qCompact, pk.compact, 2);
+                            if (d <= 1 || (d === 2 && sameOrTransposedStart(qCompact, pk.compact))) hit = true;
+                            else if (qPhon.length >= 8 && pk.phon.length >= 8 && damerauDist(qPhon, pk.phon, 1) <= 1) hit = true;
+                        }
+                    }
+                }
+                if (hit) {
                     entry.vks.forEach(vk => { if (!out.includes(vk)) out.push(vk); });
                     break;
                 }
@@ -803,18 +1108,48 @@
         { keys: ['la taqnatu', 'la taqnatu min rahmatillah'], ar: 'لا تقنطوا من رحمه الله' }
     ];
 
+    let _romanPhrasesPrepped = null;
+    function getPreppedRomanPhrases() {
+        if (_romanPhrasesPrepped) return _romanPhrasesPrepped;
+        _romanPhrasesPrepped = ROMANIZED_QURAN_PHRASES_OFFLINE.map(entry => {
+            const keys = entry.keys.map(k => {
+                const norm = normLatinOffline(k);
+                const compact = norm.replace(/\s+/g, '');
+                return { norm, compact, phon: phoneticWordKey(compact) };
+            });
+            return { ar: entry.ar, en: entry.en, keys };
+        });
+        return _romanPhrasesPrepped;
+    }
+
     function resolveRomanizedQuranPhraseOffline(queryRaw) {
-        const qNorm = normLatinOffline(queryRaw);
+        const qNorm = normLatinOffline(capQuery(queryRaw));
         const qCompact = qNorm.replace(/\s+/g, '');
         if (qCompact.length < 6) return null;
-        for (let i = 0; i < ROMANIZED_QURAN_PHRASES_OFFLINE.length; i++) {
-            const entry = ROMANIZED_QURAN_PHRASES_OFFLINE[i];
+        const list = getPreppedRomanPhrases();
+        // Pass 1: exact / compact / long containment
+        for (let i = 0; i < list.length; i++) {
+            const entry = list[i];
             for (let k = 0; k < entry.keys.length; k++) {
-                const kNorm = normLatinOffline(entry.keys[k]);
-                const kCompact = kNorm.replace(/\s+/g, '');
-                if (qNorm === kNorm || qCompact === kCompact ||
-                    (qCompact.length >= 10 && (kCompact.includes(qCompact) || qCompact.includes(kCompact)))) {
+                const pk = entry.keys[k];
+                if (qNorm === pk.norm || qCompact === pk.compact ||
+                    (qCompact.length >= 10 && (pk.compact.includes(qCompact) || qCompact.includes(pk.compact)))) {
                     return entry;
+                }
+            }
+        }
+        // Pass 2: fuzzy Damerau-Levenshtein & phonetic fallback
+        const qPhon = phoneticWordKey(qCompact);
+        for (let i = 0; i < list.length; i++) {
+            const entry = list[i];
+            for (let k = 0; k < entry.keys.length; k++) {
+                const pk = entry.keys[k];
+                if (qPhon.length >= 6 && qPhon === pk.phon) return entry;
+                if (pk.compact.length >= 10) {
+                    const d = damerauDist(qCompact, pk.compact, 2);
+                    if (d <= 1 || (d === 2 && sameOrTransposedStart(qCompact, pk.compact))) return entry;
+                } else if (pk.compact.length >= 5) {
+                    if (sameOrTransposedStart(qCompact, pk.compact) && damerauDist(qCompact, pk.compact, 1) <= 1) return entry;
                 }
             }
         }
@@ -1007,7 +1342,117 @@
         sakoon: ['tranquility', 'peace', 'سکون'],
         sukoon: ['tranquility', 'peace', 'سکون'],
         itminan: ['reassurance', 'peace', 'اطمینان'],
-        wirasat: ['inheritance', 'وراثت']
+        wirasat: ['inheritance', 'وراثت'],
+        muraqaba: ['remembrance', 'heart', 'reflect', 'ذکر', 'مراقبہ'],
+        muraqabah: ['remembrance', 'heart', 'reflect', 'ذکر', 'مراقبہ'],
+        muraqba: ['remembrance', 'heart', 'reflect', 'ذکر', 'مراقبہ'],
+        meditation: ['remembrance', 'heart', 'reflect', 'مراقبہ', 'ذکر'],
+        lataif: ['heart', 'remembrance', 'purify', 'لطائف', 'ذکر'],
+        hundi: ['charity', 'alms', 'spend', 'صدقہ', 'خیرات'],
+        donation: ['charity', 'alms', 'spend', 'صدقہ', 'خیرات'],
+        donate: ['charity', 'alms', 'spend', 'صدقہ', 'خیرات'],
+        ahdiya: ['charity', 'alms', 'spend', 'ہدیہ', 'صدقہ'],
+        hadiya: ['charity', 'alms', 'spend', 'ہدیہ', 'صدقہ'],
+        fitrana: ['charity', 'alms', 'صدقہ', 'فطرانہ'],
+        bayan: ['reminder', 'wisdom', 'counsel', 'بیان', 'نصیحت'],
+        bayanaat: ['reminder', 'wisdom', 'counsel', 'بیان', 'نصیحت'],
+        bayanat: ['reminder', 'wisdom', 'counsel', 'بیان', 'نصیحت'],
+        lecture: ['reminder', 'wisdom', 'counsel', 'بیان', 'نصیحت'],
+        speech: ['reminder', 'wisdom', 'counsel', 'بیان', 'نصیحت'],
+        majlis: ['reminder', 'gathering', 'wisdom', 'مجلس', 'ذکر'],
+        qaida: ['recite', 'recitation', 'read', 'quran', 'قاعدہ', 'تجوید'],
+        qaidah: ['recite', 'recitation', 'read', 'quran', 'قاعدہ', 'تجوید'],
+        qaeda: ['recite', 'recitation', 'read', 'quran', 'قاعدہ', 'تجوید'],
+        noorani: ['recite', 'recitation', 'read', 'light', 'نورانی', 'قاعدہ'],
+        nurani: ['recite', 'recitation', 'read', 'light', 'نورانی', 'قاعدہ'],
+        makharij: ['recite', 'recitation', 'quran', 'مخارج', 'تجوید'],
+        tajweed: ['recite', 'recitation', 'quran', 'تجوید', 'تلاوت'],
+        masaail: ['ruling', 'law', 'decree', 'guidance', 'مسائل', 'احکام'],
+        masail: ['ruling', 'law', 'decree', 'guidance', 'مسائل', 'احکام'],
+        masael: ['ruling', 'law', 'decree', 'guidance', 'مسائل', 'احکام'],
+        fiqh: ['ruling', 'law', 'decree', 'understanding', 'فقہ', 'احکام'],
+        fatwa: ['ruling', 'law', 'decree', 'فتوی', 'احکام'],
+        ruling: ['law', 'decree', 'command', 'احکام', 'فیصلہ'],
+        sulooq: ['purify', 'heart', 'remembrance', 'righteous', 'سلوک', 'تصوف'],
+        suluk: ['purify', 'heart', 'remembrance', 'righteous', 'سلوک', 'تصوف'],
+        tasawwuf: ['purify', 'heart', 'remembrance', 'righteous', 'تصوف', 'سلوک'],
+        saalik: ['purify', 'heart', 'remembrance', 'سالک', 'سلوک'],
+        salik: ['purify', 'heart', 'remembrance', 'سالک', 'سلوک'],
+        qaza: ['prayer', 'fasting', 'make up', 'قضا', 'نماز'],
+        qada: ['prayer', 'fasting', 'make up', 'قضا', 'نماز'],
+        missed: ['prayer', 'fasting', 'make up', 'قضا', 'نماز'],
+        qibla: ['qiblah', 'sacred mosque', 'direction', 'قبلہ'],
+        qiblah: ['sacred mosque', 'direction', 'face', 'قبلہ'],
+        kibla: ['qiblah', 'sacred mosque', 'direction', 'قبلہ'],
+        compass: ['qiblah', 'direction', 'قبلہ', 'سمت'],
+        wazifa: ['remembrance', 'supplication', 'glorify', 'وظیفہ', 'ذکر'],
+        wazaif: ['remembrance', 'supplication', 'glorify', 'وظائف', 'ذکر'],
+        litany: ['remembrance', 'supplication', 'glorify', 'وظیفہ', 'اذکار'],
+        awrad: ['remembrance', 'supplication', 'glorify', 'اوراد', 'ذکر'],
+        khwajagan: ['remembrance', 'supplication', 'glorify', 'خواجگان', 'ذکر'],
+        istikhara: ['guidance', 'consult', 'trust', 'supplication', 'استخارہ', 'ہدایت'],
+        istekhara: ['guidance', 'consult', 'trust', 'supplication', 'استخارہ', 'ہدایت'],
+        tahajjud: ['night', 'prayer', 'vigil', 'تہجد', 'رات'],
+        tahajud: ['night', 'prayer', 'vigil', 'تہجد', 'رات'],
+        ishraq: ['morning', 'dawn', 'prayer', 'اشراق', 'صبح'],
+        chasht: ['morning', 'dawn', 'prayer', 'چاشت', 'صبح'],
+        awwabin: ['prayer', 'repent', 'evening', 'اوابین', 'نماز'],
+        tarawih: ['ramadan', 'night', 'prayer', 'تراویح', 'رمضان'],
+        taraweeh: ['ramadan', 'night', 'prayer', 'تراویح', 'رمضان'],
+        witr: ['prayer', 'night', 'وتر', 'نماز'],
+        fajr: ['dawn', 'morning', 'prayer', 'فجر', 'صبح'],
+        fajar: ['dawn', 'morning', 'prayer', 'فجر', 'صبح'],
+        zuhr: ['noon', 'midday', 'prayer', 'ظہر', 'نماز'],
+        dhuhr: ['noon', 'midday', 'prayer', 'ظہر', 'نماز'],
+        zohar: ['noon', 'midday', 'prayer', 'ظہر', 'نماز'],
+        asr: ['afternoon', 'time', 'prayer', 'عصر', 'نماز'],
+        asar: ['afternoon', 'time', 'prayer', 'عصر', 'نماز'],
+        maghrib: ['sunset', 'evening', 'prayer', 'مغرب', 'شام'],
+        magrib: ['sunset', 'evening', 'prayer', 'مغرب', 'شام'],
+        isha: ['night', 'prayer', 'عشاء', 'رات'],
+        esha: ['night', 'prayer', 'عشاء', 'رات'],
+        // South-Asian z<->j, v<->w, k<->q, and English homophone sound-alike aliases
+        jakat: ['alms', 'charity', 'zakat', 'زكوه'],
+        roja: ['fasting', 'fast', 'sawm', 'ramadan', 'روزہ'],
+        ramjan: ['ramadan', 'fasting', 'رمضان'],
+        namas: ['prayer', 'prayers', 'namaz', 'نماز', 'صلاه'],
+        fazr: ['dawn', 'morning', 'prayer', 'فجر'],
+        vuzu: ['ablution', 'wash your faces', 'purify', 'wudu', 'وضو'],
+        vozu: ['ablution', 'wash your faces', 'purify', 'wudu', 'وضو'],
+        vudu: ['ablution', 'wash your faces', 'purify', 'wudu', 'وضو'],
+        fikh: ['ruling', 'law', 'decree', 'understanding', 'فقہ'],
+        fikah: ['ruling', 'law', 'decree', 'understanding', 'فقہ'],
+        kaida: ['recite', 'recitation', 'read', 'quran', 'قاعدہ'],
+        solook: ['purify', 'heart', 'remembrance', 'righteous', 'سلوک'],
+        salook: ['purify', 'heart', 'remembrance', 'righteous', 'سلوک'],
+        murakaba: ['remembrance', 'heart', 'reflect', 'ذکر', 'مراقبہ'],
+        moraqaba: ['remembrance', 'heart', 'reflect', 'ذکر', 'مراقبہ'],
+        tajwid: ['recite', 'recitation', 'quran', 'تجوید'],
+        tajveed: ['recite', 'recitation', 'quran', 'تجوید'],
+        vajifa: ['remembrance', 'supplication', 'glorify', 'وظیفہ'],
+        taraveeh: ['ramadan', 'night', 'prayer', 'تراویح'],
+        kaza: ['prayer', 'fasting', 'make up', 'قضا'],
+        kuran: ['quran', 'recite', 'book', 'قرآن'],
+        koran: ['quran', 'recite', 'book', 'قرآن'],
+        mohammed: ['muhammad', 'messenger', 'prophet', 'محمد'],
+        mohamad: ['muhammad', 'messenger', 'prophet', 'محمد'],
+        ibraheem: ['ibrahim', 'abraham', 'ابراہیم'],
+        ebrahim: ['ibrahim', 'abraham', 'ابراہیم'],
+        moosa: ['moses', 'musa', 'موسی'],
+        eesa: ['jesus', 'isa', 'عیسی'],
+        yousuf: ['joseph', 'yusuf', 'یوسف'],
+        yoosuf: ['joseph', 'yusuf', 'یوسف'],
+        dawood: ['david', 'dawud', 'داود'],
+        daud: ['david', 'dawud', 'داود'],
+        jibreel: ['gabriel', 'jibril', 'جبریل'],
+        jibrael: ['gabriel', 'jibril', 'جبریل'],
+        suleman: ['solomon', 'sulaiman', 'سلیمان'],
+        suleiman: ['solomon', 'sulaiman', 'سلیمان'],
+        lite: ['light', 'نور'],
+        nite: ['night', 'رات'],
+        peese: ['peace', 'سلام'],
+        peshans: ['patience', 'patient', 'صبر'],
+        pashuns: ['patience', 'patient', 'صبر']
     };
 
     const ROMAN_URDU_FILLERS = new Set([
@@ -1022,12 +1467,20 @@
 
     let _synNormIndex = null;
     let _synPhonIndex = null;
+    let _synPhonKeyIndex = null;
+    let _synByPhon = null;
+    let _synKeysList = null;
+    let _synArPreferred = null;
 
     function ensureSynonymIndexes() {
         if (_synNormIndex) return;
         _synNormIndex = Object.create(null);
         _synPhonIndex = Object.create(null);
+        _synPhonKeyIndex = Object.create(null);
+        _synByPhon = Object.create(null);
+        _synArPreferred = Object.create(null);
         const keys = Object.keys(OFFLINE_SYNONYM_MAP);
+        _synKeysList = keys;
         for (let i = 0; i < keys.length; i++) {
             const k = keys[i];
             const val = OFFLINE_SYNONYM_MAP[k];
@@ -1035,6 +1488,25 @@
             if (nk && !_synNormIndex[nk]) _synNormIndex[nk] = val;
             const pk = phoneticSurahKey(nk);
             if (pk && pk.length >= 4 && !_synPhonIndex[pk]) _synPhonIndex[pk] = val;
+            const pwk = phoneticWordKey(k);
+            if (pwk && pwk.length >= 4 && !_synPhonKeyIndex[pwk]) _synPhonKeyIndex[pwk] = val;
+            const sc = phoneticSoundCode(k);
+            if (sc && sc.length >= 3) {
+                if (!_synByPhon[sc]) _synByPhon[sc] = [];
+                _synByPhon[sc].push({ w: k, f: 120 });
+            }
+            if (Array.isArray(val)) {
+                for (let j = 0; j < val.length; j++) {
+                    if (/[\u0600-\u06FF]/.test(val[j])) {
+                        val[j].split(/\s+/).forEach(tok => {
+                            const n = normArExact(tok);
+                            if (n && n.length >= 2) _synArPreferred[n] = 1;
+                            const nu = normUrduSearch(tok);
+                            if (nu && nu.length >= 2) _synArPreferred[nu] = 1;
+                        });
+                    }
+                }
+            }
         }
     }
 
@@ -1042,17 +1514,43 @@
         if (!term) return null;
         const rawKey = String(term).toLowerCase().replace(/[^a-z0-9]/g, '');
         if (!rawKey) return null;
-        if (OFFLINE_SYNONYM_MAP[rawKey]) return OFFLINE_SYNONYM_MAP[rawKey];
+        if (hasOwn(OFFLINE_SYNONYM_MAP, rawKey)) return OFFLINE_SYNONYM_MAP[rawKey];
         ensureSynonymIndexes();
         const nk = normLatinOffline(term).replace(/\s+/g, '');
         if (nk && _synNormIndex[nk]) return _synNormIndex[nk];
         const pk = phoneticSurahKey(nk);
         if (pk && pk.length >= 4 && _synPhonIndex[pk]) return _synPhonIndex[pk];
+        const pwk = phoneticWordKey(rawKey);
+        if (pwk && pwk.length >= 4 && _synPhonKeyIndex[pwk]) return _synPhonKeyIndex[pwk];
         return null;
     }
 
+    let _famousWordsList = null;
+    function getFamousAliasWords() {
+        if (_famousWordsList) return _famousWordsList;
+        const seen = Object.create(null);
+        const out = [];
+        for (let i = 0; i < FAMOUS_AYAH_ALIASES.length; i++) {
+            const entry = FAMOUS_AYAH_ALIASES[i];
+            for (let k = 0; k < entry.keys.length; k++) {
+                const key = entry.keys[k];
+                if (/[\u0600-\u06FF]/.test(key)) continue;
+                const words = key.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
+                for (let w = 0; w < words.length; w++) {
+                    const wd = words[w];
+                    if (wd.length >= 4 && !EN_STOP_WORDS.has(wd) && !seen[wd]) {
+                        seen[wd] = 1;
+                        out.push(wd);
+                    }
+                }
+            }
+        }
+        _famousWordsList = out;
+        return out;
+    }
+
     function ensureEnVocabIndex(index) {
-        if (index._enVocabByLen) return index._enVocabByLen;
+        if (index._enVocabByLen && index._enVocabByPhon && index._enVocabBySound) return index._enVocabByLen;
         const freq = Object.create(null);
         for (let i = 0; i < index.length; i++) {
             const pad = index[i]._enPadded;
@@ -1066,37 +1564,599 @@
             }
         }
         const byLen = Object.create(null);
+        const byPhon = Object.create(null);
+        const bySound = Object.create(null);
         const allWords = Object.keys(freq);
         for (let i = 0; i < allWords.length; i++) {
             const w = allWords[i];
+            const f = freq[w];
             const l = w.length;
             if (!byLen[l]) byLen[l] = [];
-            byLen[l].push({ w, f: freq[w] });
+            byLen[l].push({ w, f });
+            const pk = phoneticWordKey(w);
+            if (pk.length >= 4) {
+                if (!byPhon[pk] || f > byPhon[pk].f) byPhon[pk] = { w, f };
+            }
+            const sc = phoneticSoundCode(w);
+            if (sc.length >= 3) {
+                if (!bySound[sc]) bySound[sc] = [];
+                bySound[sc].push({ w, f });
+            }
         }
+        // Merge synonym keys & famous alias keywords into phonetic maps
+        ensureSynonymIndexes();
+        const synKeys = _synKeysList;
+        for (let i = 0; i < synKeys.length; i++) {
+            const sk = synKeys[i];
+            if (sk.length >= 4) {
+                const pk = phoneticWordKey(sk);
+                if (pk.length >= 4 && !byPhon[pk]) byPhon[pk] = { w: sk, f: 40 };
+                const sc = phoneticSoundCode(sk);
+                if (sc.length >= 3) {
+                    if (!bySound[sc]) bySound[sc] = [];
+                    bySound[sc].push({ w: sk, f: 80 });
+                }
+            }
+        }
+        const fWords = getFamousAliasWords();
+        for (let i = 0; i < fWords.length; i++) {
+            const fw = fWords[i];
+            const pk = phoneticWordKey(fw);
+            if (pk.length >= 4 && !byPhon[pk]) byPhon[pk] = { w: fw, f: 30 };
+            const sc = phoneticSoundCode(fw);
+            if (sc.length >= 3) {
+                if (!bySound[sc]) bySound[sc] = [];
+                bySound[sc].push({ w: fw, f: 50 });
+            }
+        }
+        index._enVocabFreq = freq;
         index._enVocabByLen = byLen;
+        index._enVocabByPhon = byPhon;
+        index._enVocabBySound = bySound;
         return byLen;
     }
 
-    function findTypoCorrections(index, tok) {
-        if (!tok || tok.length < 4 || !/^[a-z]+$/.test(tok)) return [];
-        const byLen = ensureEnVocabIndex(index);
-        const len = tok.length;
-        const hits = [];
+    function ensureArUrVocabIndex(index) {
+        if (index._arUrVocabReady) return;
+        const arFreq = Object.create(null);
+        const arDisp = Object.create(null);
+        const urFreq = Object.create(null);
+        const urDisp = Object.create(null);
+        for (let i = 0; i < index.length; i++) {
+            const v = index[i];
+            const rmToks = v._rmToks;
+            if (rmToks) {
+                for (let k = 0; k < rmToks.length; k++) {
+                    const w = rmToks[k];
+                    if (w.length >= 2) {
+                        arFreq[w] = (arFreq[w] || 0) + 1;
+                        if (!arDisp[w]) arDisp[w] = w;
+                    }
+                }
+            }
+            const rawUr = v.ur || '';
+            if (rawUr) {
+                const urParts = rawUr.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u06DD\u06DE\u06E9]/g, '')
+                    .replace(/[^\u0621-\u064A\u0679\u067E\u0686\u0688\u0691\u0698\u06AF\u06BA\u06BE\u06CC\u06D2\s]/g, ' ')
+                    .split(/\s+/);
+                for (let k = 0; k < urParts.length; k++) {
+                    const d = urParts[k];
+                    if (!d || d.length < 2) continue;
+                    const nw = normUrduSearch(d);
+                    if (nw && nw.length >= 2 && nw.indexOf(' ') === -1) {
+                        urFreq[nw] = (urFreq[nw] || 0) + 1;
+                        if (!urDisp[nw]) urDisp[nw] = d;
+                    }
+                }
+            }
+        }
+        ensureSynonymIndexes();
+        const buildBuckets = (freqMap, dispMap) => {
+            const byLen = Object.create(null);
+            const byPhon = Object.create(null);
+            const keys = Object.keys(freqMap);
+            for (let i = 0; i < keys.length; i++) {
+                const w = keys[i];
+                const f = freqMap[w];
+                const d = dispMap[w] || w;
+                const pref = _synArPreferred[w] ? 100000 : 0;
+                const l = w.length;
+                if (l >= 3) {
+                    if (!byLen[l]) byLen[l] = [];
+                    byLen[l].push({ w, d, f, p: normArPhonetic(w), pref });
+                }
+                const pk = normArPhonetic(w);
+                if (pk.length >= 2) {
+                    const prev = byPhon[pk];
+                    if (!prev || (f + pref) > (prev.f + prev.pref)) byPhon[pk] = { w, d, f, pref };
+                }
+            }
+            return { byLen, byPhon, freq: freqMap };
+        };
+        const arBuilt = buildBuckets(arFreq, arDisp);
+        const urBuilt = buildBuckets(urFreq, urDisp);
+        index._arVocabByLen = arBuilt.byLen;
+        index._arVocabByPhon = arBuilt.byPhon;
+        index._arVocabFreq = arBuilt.freq;
+        index._urVocabByLen = urBuilt.byLen;
+        index._urVocabByPhon = urBuilt.byPhon;
+        index._urVocabFreq = urBuilt.freq;
+        index._arUrVocabReady = true;
+    }
+
+    function isSameLetterMultiset(a, b) {
+        if (!a || !b || a.length !== b.length) return false;
+        return a.split('').sort().join('') === b.split('').sort().join('');
+    }
+
+    function findBestArUrWordInBuckets(tok, byLen, byPhon) {
+        if (!tok || tok.length < 2) return null;
+        ensureSynonymIndexes();
+        const norm = normArExact(tok);
+        const phon = normArPhonetic(tok);
+        if (!phon) return null;
+        // Fast O(1) phonetic confusion lookup (handles سبر->صبر, رمزان->رمضان, وزو->وضو, رہمت->رحمت, کران->قران, ہج->حج, زکر->ذکر!)
+        const pHit = byPhon[phon];
+        if (pHit && pHit.w !== norm) {
+            return pHit.d || pHit.w;
+        }
+        if (norm.length < 3) return null;
+        const len = norm.length;
+        const firstCh = norm.charCodeAt(0);
+        let bestWord = null;
+        let bestRank = -1;
         for (let d = -1; d <= 1; d++) {
             const bucket = byLen[len + d];
             if (!bucket) continue;
             for (let i = 0; i < bucket.length; i++) {
                 const entry = bucket[i];
-                if (entry.w[0] !== tok[0] && len < 6) continue;
-                if (editDistOrTransposeLeq1(tok, entry.w)) {
-                    const sameFirst = entry.w[0] === tok[0] ? 1000 : 0;
-                    const sameLen = entry.w.length === len ? 200 : 0;
-                    hits.push({ w: entry.w, rank: sameFirst + sameLen + Math.min(500, entry.f) });
+                const rawDist = damerauDist(norm, entry.w, 1);
+                const phonDist = rawDist <= 1 ? rawDist : damerauDist(phon, entry.p, 1);
+                if (rawDist <= 1 || phonDist <= 1) {
+                    const transBonus = (rawDist === 1 && isSameLetterMultiset(norm, entry.w)) ? 8000 : 0;
+                    const prefBonus = entry.pref ? 6000 : (_synArPreferred[entry.w] ? 6000 : 0);
+                    const rank = (rawDist === 0 ? 50000 : 0) +
+                        (phon === entry.p ? 40000 : 0) +
+                        (rawDist === 1 ? 10000 : 0) +
+                        transBonus +
+                        prefBonus +
+                        (entry.w.charCodeAt(0) === firstCh ? 5000 : 0) +
+                        Math.min(2000, entry.f);
+                    if (rank > bestRank) {
+                        bestRank = rank;
+                        bestWord = entry.d || entry.w;
+                    }
                 }
             }
         }
+        return bestWord;
+    }
+
+    function findArUrTypoCorrections(index, tok, isUrduOnly, scope) {
+        ensureArUrVocabIndex(index);
+        if (isUrduOnly || scope === 'ur') {
+            return findBestArUrWordInBuckets(tok, index._urVocabByLen, index._urVocabByPhon);
+        }
+        if (scope === 'ar') {
+            return findBestArUrWordInBuckets(tok, index._arVocabByLen, index._arVocabByPhon);
+        }
+        // scope === 'all': try Urdu and Arabic buckets, pick best phonetic/frequency hit
+        const urHit = findBestArUrWordInBuckets(tok, index._urVocabByLen, index._urVocabByPhon);
+        const arHit = findBestArUrWordInBuckets(tok, index._arVocabByLen, index._arVocabByPhon);
+        if (urHit && !arHit) return urHit;
+        if (arHit && !urHit) return arHit;
+        if (!urHit && !arHit) return null;
+        const norm = normArExact(tok);
+        const phon = normArPhonetic(tok);
+        const urN = normUrduSearch(urHit);
+        const arN = normArExact(arHit);
+        if (normArPhonetic(arN) === phon && normArPhonetic(urN) !== phon) return arHit;
+        if (normArPhonetic(urN) === phon && normArPhonetic(arN) !== phon) return urHit;
+        const urF = index._urVocabFreq[urN] || 0;
+        const arF = index._arVocabFreq[arN] || 0;
+        return urF >= arF ? urHit : arHit;
+    }
+
+    function findTypoCorrections(index, tok) {
+        if (!tok || tok.length < 4 || !/^[a-z]+$/.test(tok)) return [];
+        const byLen = ensureEnVocabIndex(index);
+        const byPhon = index._enVocabByPhon;
+        const bySound = index._enVocabBySound;
+        ensureSynonymIndexes();
+        const synKeys = _synKeysList;
+        const fWords = getFamousAliasWords();
+        const len = tok.length;
+        const qPhon = phoneticWordKey(tok);
+        const qSound = phoneticSoundCode(tok);
+        const qFirstPhon = firstCharPhonetic(tok.charAt(0));
+        const hits = [];
+        const seen = Object.create(null);
+
+        const pushHit = (w, rank) => {
+            if (!w || w === tok) return;
+            if (seen[w] === undefined || rank > seen[w]) {
+                seen[w] = rank;
+            }
+        };
+
+        // Stage 0: Exact phonetic sound-code bucket (same-sounding words across English corpus + synonyms!)
+        const rankSoundBucket = (bucket, bonus) => {
+            if (!bucket) return;
+            for (let i = 0; i < bucket.length; i++) {
+                const entry = bucket[i];
+                const d = damerauDist(tok, entry.w, 3);
+                if (d > 3) continue;
+                const sameStart = firstCharPhonetic(entry.w.charAt(0)) === qFirstPhon ? 6000 : 0;
+                const distBonus = d <= 1 ? 3000 : (d === 2 ? 1500 : 500);
+                const freqBonus = Math.round(Math.log(entry.f + 1) * 1000);
+                pushHit(entry.w, 12000 + bonus + sameStart + distBonus + freqBonus);
+            }
+        };
+        if (qSound.length >= 3) {
+            rankSoundBucket(bySound[qSound], 0);
+            rankSoundBucket(_synByPhon[qSound], 1500);
+        }
+
+        // Stage A: 1-edit Damerau-Levenshtein across English vocab + synonym keys + famous alias keywords
+        for (let d = -1; d <= 1; d++) {
+            const bucket = byLen[len + d];
+            if (!bucket) continue;
+            for (let i = 0; i < bucket.length; i++) {
+                const entry = bucket[i];
+                const dist = damerauDist(tok, entry.w, 1);
+                if (dist <= 1) {
+                    const sameFirst = entry.w.charAt(0) === tok.charAt(0) ? 10000 : (sameOrTransposedStart(tok, entry.w) ? 3000 : 0);
+                    const sameLen = entry.w.length === len ? 500 : 0;
+                    const phonBonus = (qPhon.length >= 4 && phoneticWordKey(entry.w) === qPhon) ? 4000 : 0;
+                    const soundBonus = (qSound.length >= 3 && phoneticSoundCode(entry.w) === qSound) ? 6000 : 0;
+                    pushHit(entry.w, sameFirst + phonBonus + soundBonus + sameLen + Math.min(2000, entry.f));
+                }
+            }
+        }
+        for (let i = 0; i < synKeys.length; i++) {
+            const sk = synKeys[i];
+            if (sk.length < 4 || Math.abs(sk.length - len) > 1) continue;
+            if (damerauDist(tok, sk, 1) <= 1) {
+                const sameFirst = sk.charAt(0) === tok.charAt(0) ? 10000 : (sameOrTransposedStart(tok, sk) ? 3000 : 0);
+                pushHit(sk, sameFirst + (sk.length === len ? 500 : 0) + 120);
+            }
+        }
+        for (let i = 0; i < fWords.length; i++) {
+            const fw = fWords[i];
+            if (Math.abs(fw.length - len) > 1) continue;
+            if (damerauDist(tok, fw, 1) <= 1) {
+                const sameFirst = fw.charAt(0) === tok.charAt(0) ? 10000 : (sameOrTransposedStart(tok, fw) ? 3000 : 0);
+                pushHit(fw, sameFirst + (fw.length === len ? 500 : 0) + 80);
+            }
+        }
+
+        // Stage B: phonetic-key match, 1-edit phonetic neighbor, & 2-edit Damerau-Levenshtein (for len >= 6 when Stage A finds nothing)
+        let keysOut = Object.keys(seen);
+        if (!keysOut.length) {
+            if (qPhon.length >= 4 && byPhon[qPhon]) {
+                pushHit(byPhon[qPhon].w, 8000 + Math.min(2000, byPhon[qPhon].f));
+            }
+            if (qSound.length >= 4) {
+                const sKeys = Object.keys(bySound);
+                for (let i = 0; i < sKeys.length; i++) {
+                    const sk = sKeys[i];
+                    if (Math.abs(sk.length - qSound.length) <= 1 && sk.charAt(0) === qSound.charAt(0) && damerauDist(qSound, sk, 1) <= 1) {
+                        const b = bySound[sk];
+                        for (let j = 0; j < b.length; j++) {
+                            const d = damerauDist(tok, b[j].w, 3);
+                            if (d <= 3) pushHit(b[j].w, 4000 + (3 - d) * 1500 + Math.min(2000, b[j].f));
+                        }
+                    }
+                }
+            }
+            if (len >= 6) {
+                for (let d = -2; d <= 2; d++) {
+                    const bucket = byLen[len + d];
+                    if (!bucket) continue;
+                    for (let i = 0; i < bucket.length; i++) {
+                        const entry = bucket[i];
+                        if (!sameOrTransposedStart(tok, entry.w)) continue;
+                        if (damerauDist(tok, entry.w, 2) <= 2) {
+                            const sameFirst = entry.w.charAt(0) === tok.charAt(0) ? 5000 : 2000;
+                            pushHit(entry.w, sameFirst + (entry.w.length === len ? 300 : 0) + Math.min(2000, entry.f));
+                        }
+                    }
+                }
+                for (let i = 0; i < synKeys.length; i++) {
+                    const sk = synKeys[i];
+                    if (sk.length < 5 || Math.abs(sk.length - len) > 2 || !sameOrTransposedStart(tok, sk)) continue;
+                    if (damerauDist(tok, sk, 2) <= 2) {
+                        pushHit(sk, (sk.charAt(0) === tok.charAt(0) ? 5000 : 2000) + 120);
+                    }
+                }
+                for (let i = 0; i < fWords.length; i++) {
+                    const fw = fWords[i];
+                    if (fw.length < 5 || Math.abs(fw.length - len) > 2 || !sameOrTransposedStart(tok, fw)) continue;
+                    if (damerauDist(tok, fw, 2) <= 2) {
+                        pushHit(fw, (fw.charAt(0) === tok.charAt(0) ? 5000 : 2000) + 80);
+                    }
+                }
+            }
+            keysOut = Object.keys(seen);
+        }
+
+        for (let i = 0; i < keysOut.length; i++) {
+            const w = keysOut[i];
+            hits.push({ w, rank: seen[w] });
+        }
         hits.sort((a, b) => b.rank - a.rank);
         return hits.slice(0, 2).map(h => h.w);
+    }
+
+    let _staticSuggestDict = null;
+    function getStaticSuggestDict() {
+        const surahCount = (global.QURAN_META && Array.isArray(global.QURAN_META.surahs)) ? global.QURAN_META.surahs.length : 0;
+        if (_staticSuggestDict && _staticSuggestDict._surahCount === surahCount) return _staticSuggestDict;
+        const latFreq = Object.create(null);
+        const arFreq = Object.create(null);
+        const arDisp = Object.create(null);
+        const addLat = (w, weight) => {
+            const clean = String(w || '').toLowerCase().replace(/[^a-z]/g, '');
+            if (clean.length >= 4 && !EN_STOP_WORDS.has(clean)) {
+                latFreq[clean] = Math.max(latFreq[clean] || 0, weight);
+            }
+        };
+        const addAr = (w, weight) => {
+            const d = String(w || '').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u06DD\u06DE\u06E9]/g, '').trim();
+            if (!d || d.length < 2) return;
+            const n = normArExact(d);
+            if (!n || n.length < 2 || n.indexOf(' ') !== -1) return;
+            if (!arFreq[n] || weight > arFreq[n]) {
+                arFreq[n] = weight;
+                arDisp[n] = d;
+            }
+        };
+        ensureSynonymIndexes();
+        for (let i = 0; i < _synKeysList.length; i++) {
+            const sk = _synKeysList[i];
+            addLat(sk, 100);
+            const vals = OFFLINE_SYNONYM_MAP[sk];
+            for (let j = 0; j < vals.length; j++) {
+                const v = vals[j];
+                if (/[\u0600-\u06FF]/.test(v)) v.split(/\s+/).forEach(tok => addAr(tok, 80));
+                else v.split(/\s+/).forEach(tok => addLat(tok, 90));
+            }
+        }
+        const sKeys = Object.keys(SURAH_SYNONYMS_OFFLINE);
+        for (let i = 0; i < sKeys.length; i++) {
+            const txt = SURAH_SYNONYMS_OFFLINE[sKeys[i]];
+            txt.split(/\s+/).forEach(tok => {
+                if (/[\u0600-\u06FF]/.test(tok)) addAr(tok, 90);
+                else addLat(tok, 95);
+            });
+        }
+        if (surahCount > 0) {
+            const surahs = global.QURAN_META.surahs;
+            for (let i = 0; i < surahs.length; i++) {
+                const s = surahs[i];
+                if (s.name_en) s.name_en.split(/[\s\-']+/).forEach(tok => addLat(tok, 120));
+                if (s.translation_en) s.translation_en.split(/[\s\-']+/).forEach(tok => addLat(tok, 70));
+                if (s.name_ar) s.name_ar.split(/\s+/).forEach(tok => addAr(tok, 120));
+                if (s.name_ur) s.name_ur.split(/\s+/).forEach(tok => addAr(tok, 120));
+            }
+        }
+        for (let i = 0; i < FAMOUS_AYAH_ALIASES.length; i++) {
+            const entry = FAMOUS_AYAH_ALIASES[i];
+            for (let k = 0; k < entry.keys.length; k++) {
+                const key = entry.keys[k];
+                if (/[\u0600-\u06FF]/.test(key)) key.split(/\s+/).forEach(tok => addAr(tok, 110));
+                else key.split(/\s+/).forEach(tok => addLat(tok, 105));
+            }
+        }
+        _staticSuggestDict = { _surahCount: surahCount, latFreq, arFreq, arDisp };
+        return _staticSuggestDict;
+    }
+
+    // Shared correction API across extraVocabArr + synonym keys + Surah names + famous aliases
+    function suggestCorrection(rawQuery, extraVocabArr) {
+        const raw = normalizeDigits(capQuery(rawQuery));
+        if (!raw || raw.length < 2) return null;
+        const base = getStaticSuggestDict();
+        const isAr = /[\u0600-\u06FF]/.test(raw);
+
+        if (isAr) {
+            const arFreq = Object.assign(Object.create(null), base.arFreq);
+            const arDisp = Object.assign(Object.create(null), base.arDisp);
+            if (Array.isArray(extraVocabArr)) {
+                for (let i = 0; i < extraVocabArr.length; i++) {
+                    const item = String(extraVocabArr[i] || '');
+                    if (!/[\u0600-\u06FF]/.test(item)) continue;
+                    const parts = item.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u06DD\u06DE\u06E9]/g, '').split(/\s+/);
+                    for (let p = 0; p < parts.length; p++) {
+                        const d = parts[p].trim();
+                        const n = normArExact(d);
+                        if (n && n.length >= 2) {
+                            if (!arFreq[n]) { arFreq[n] = 150; arDisp[n] = d; }
+                            else arFreq[n] = Math.max(arFreq[n], 150);
+                        }
+                    }
+                }
+            }
+            const byLen = Object.create(null);
+            const byPhon = Object.create(null);
+            const arKeys = Object.keys(arFreq);
+            for (let i = 0; i < arKeys.length; i++) {
+                const w = arKeys[i];
+                const f = arFreq[w];
+                const d = arDisp[w] || w;
+                const p = normArPhonetic(w);
+                if (w.length >= 3) {
+                    if (!byLen[w.length]) byLen[w.length] = [];
+                    byLen[w.length].push({ w, d, f, p });
+                }
+                if (p.length >= 2 && (!byPhon[p] || f > byPhon[p].f)) {
+                    byPhon[p] = { w, d, f };
+                }
+            }
+            // Check famous Arabic phrase aliases first (e.g. آیتلکرسی -> آیت الکرسی)
+            const qNormCompact = normArPhonetic(raw).replace(/\s+/g, '');
+            const fList = getPreppedFamousAliases();
+            for (let i = 0; i < fList.length; i++) {
+                const entry = fList[i];
+                if (entry.topicBoostOnly) continue;
+                for (let k = 0; k < entry.keys.length; k++) {
+                    const pk = entry.keys[k];
+                    if (!pk.isAr) continue;
+                    if (normArExact(raw) === pk.norm) return null;
+                    if (qNormCompact.length >= 5 && (qNormCompact === pk.phon || damerauDist(qNormCompact, pk.phon, 1) <= 1)) {
+                        return pk.raw;
+                    }
+                }
+            }
+            const toks = raw.split(/\s+/).filter(Boolean);
+            let changed = false;
+            const fixed = toks.map(tk => {
+                const nw = normArExact(tk);
+                if (!nw || arFreq[nw]) return tk;
+                const hit = findBestArUrWordInBuckets(tk, byLen, byPhon);
+                if (hit && normArExact(hit) !== nw) { changed = true; return hit; }
+                return tk;
+            });
+            return changed ? fixed.join(' ') : null;
+        }
+
+        // Latin / English branch
+        const qLat = normLatinOffline(raw);
+        if (!qLat) return null;
+        const qCompact = qLat.replace(/\s+/g, '');
+
+        // 1. Check full-phrase famous alias correction (e.g. "aytul krusi" -> "ayatul kursi", "subhanalah" -> "subhanallah")
+        const fList = getPreppedFamousAliases();
+        let bestAlias = null;
+        let bestAliasDist = 99;
+        for (let i = 0; i < fList.length; i++) {
+            const entry = fList[i];
+            if (entry.topicBoostOnly) continue;
+            for (let k = 0; k < entry.keys.length; k++) {
+                const pk = entry.keys[k];
+                if (pk.isAr) continue;
+                if (qLat === pk.norm || qCompact === pk.compact) return null;
+                if (qCompact.length >= 5 && pk.compact.length >= 5) {
+                    const qPhon = phoneticWordKey(qCompact);
+                    if (qPhon.length >= 5 && qPhon === pk.phon && bestAliasDist > 0) {
+                        bestAlias = entry.keys[0].raw;
+                        bestAliasDist = 0;
+                    } else {
+                        const maxE = pk.compact.length >= 10 ? 2 : 1;
+                        const d = damerauDist(qCompact, pk.compact, maxE);
+                        if (d <= maxE && (d <= 1 || sameOrTransposedStart(qCompact, pk.compact)) && d < bestAliasDist) {
+                            bestAliasDist = d;
+                            bestAlias = entry.keys[0].raw;
+                        }
+                    }
+                }
+            }
+        }
+        if (bestAlias) return bestAlias;
+
+        // 2. Per-word correction against combined dictionary
+        const latFreq = Object.assign(Object.create(null), base.latFreq);
+        if (Array.isArray(extraVocabArr)) {
+            for (let i = 0; i < extraVocabArr.length; i++) {
+                const item = String(extraVocabArr[i] || '');
+                if (/[\u0600-\u06FF]/.test(item)) continue;
+                const words = item.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
+                for (let w = 0; w < words.length; w++) {
+                    const wd = words[w];
+                    if (wd.length >= 4 && !EN_STOP_WORDS.has(wd) && /^[a-z]+$/.test(wd)) {
+                        latFreq[wd] = Math.max(latFreq[wd] || 0, 140);
+                    }
+                }
+            }
+        }
+        const byLen = Object.create(null);
+        const byPhon = Object.create(null);
+        const bySound = Object.create(null);
+        const lKeys = Object.keys(latFreq);
+        for (let i = 0; i < lKeys.length; i++) {
+            const w = lKeys[i];
+            const f = latFreq[w];
+            if (!byLen[w.length]) byLen[w.length] = [];
+            byLen[w.length].push({ w, f });
+            const pk = phoneticWordKey(w);
+            if (pk.length >= 4 && (!byPhon[pk] || f > byPhon[pk].f)) {
+                byPhon[pk] = { w, f };
+            }
+            const sc = phoneticSoundCode(w);
+            if (sc.length >= 3) {
+                if (!bySound[sc]) bySound[sc] = [];
+                bySound[sc].push({ w, f });
+            }
+        }
+        const toks = raw.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
+        let changed = false;
+        const out = [];
+        for (let i = 0; i < toks.length; i++) {
+            const tk = toks[i];
+            if (tk.length < 4 || EN_STOP_WORDS.has(tk) || latFreq[tk] || lookupOfflineSynonyms(tk)) {
+                out.push(tk);
+                continue;
+            }
+            const len = tk.length;
+            const qPhon = phoneticWordKey(tk);
+            const qSound = phoneticSoundCode(tk);
+            const qFirstPhon = firstCharPhonetic(tk.charAt(0));
+            let bestW = null;
+            let bestR = -1;
+            // Stage 0: exact phonetic sound-code bucket
+            if (qSound.length >= 3 && bySound[qSound]) {
+                const sb = bySound[qSound];
+                for (let j = 0; j < sb.length; j++) {
+                    const entry = sb[j];
+                    const d = damerauDist(tk, entry.w, 3);
+                    if (d > 3) continue;
+                    const sameStart = firstCharPhonetic(entry.w.charAt(0)) === qFirstPhon ? 6000 : 0;
+                    const distBonus = d <= 1 ? 3000 : (d === 2 ? 1500 : 500);
+                    const r = 12000 + sameStart + distBonus + Math.round(Math.log(entry.f + 1) * 1000);
+                    if (r > bestR) { bestR = r; bestW = entry.w; }
+                }
+            }
+            // Stage A: 1-edit
+            for (let d = -1; d <= 1; d++) {
+                const b = byLen[len + d];
+                if (!b) continue;
+                for (let j = 0; j < b.length; j++) {
+                    const entry = b[j];
+                    if (damerauDist(tk, entry.w, 1) <= 1) {
+                        const r = (entry.w.charAt(0) === tk.charAt(0) ? 10000 : (sameOrTransposedStart(tk, entry.w) ? 3000 : 0)) +
+                            (phoneticWordKey(entry.w) === qPhon ? 4000 : 0) +
+                            (qSound.length >= 3 && phoneticSoundCode(entry.w) === qSound ? 6000 : 0) +
+                            (entry.w.length === len ? 500 : 0) + entry.f;
+                        if (r > bestR) { bestR = r; bestW = entry.w; }
+                    }
+                }
+            }
+            // Stage B: phonetic key or 2-edit (len >= 6)
+            if (!bestW && qPhon.length >= 4 && byPhon[qPhon]) {
+                bestW = byPhon[qPhon].w;
+            }
+            if (!bestW && len >= 6) {
+                for (let d = -2; d <= 2; d++) {
+                    const b = byLen[len + d];
+                    if (!b) continue;
+                    for (let j = 0; j < b.length; j++) {
+                        const entry = b[j];
+                        if (!sameOrTransposedStart(tk, entry.w)) continue;
+                        if (damerauDist(tk, entry.w, 2) <= 2) {
+                            const r = (entry.w.charAt(0) === tk.charAt(0) ? 5000 : 2000) + (entry.w.length === len ? 300 : 0) + entry.f;
+                            if (r > bestR) { bestR = r; bestW = entry.w; }
+                        }
+                    }
+                }
+            }
+            if (bestW && bestW !== tk) {
+                out.push(bestW);
+                changed = true;
+            } else {
+                out.push(tk);
+            }
+        }
+        return changed ? out.join(' ') : null;
     }
 
     function stripSurahPrefix(raw) {
@@ -1124,7 +2184,11 @@
     }
 
     function normLatinOffline(str) {
-        return normalizeDigits(String(str || ''))
+        let s = normalizeDigits(String(str || ''));
+        if (/[^\x00-\x7F]/.test(s) && typeof s.normalize === 'function') {
+            s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+        return s
             .toLowerCase()
             .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\uE000-\uF8FF]/g, '')
             .replace(/['’`\-_.,:;()!?/•]+/g, ' ')
@@ -1150,55 +2214,149 @@
             .trim();
     }
 
-    function matchesSmartOffline(haystackRaw, queryRaw) {
-        const q = String(queryRaw || '').trim();
-        if (!q) return true;
+    function scoreSmartOffline(haystackRaw, queryRaw) {
+        const q = capQuery(queryRaw);
+        if (!q) return 100;
         const hay = String(haystackRaw || '');
-        if (!hay) return false;
+        if (!hay) return 0;
         // 1. Direct case-insensitive substring fast path
-        if (hay.toLowerCase().includes(q.toLowerCase())) return true;
-        // 2. Arabic / Urdu diacritic-free & unified-letter match (supports multi-word AND)
+        if (hay.toLowerCase().includes(q.toLowerCase())) return 100;
+
+        // 2. Arabic / Urdu diacritic-free, space-collapsed, phonetic & 1-edit Damerau-Levenshtein fallback
         if (/[\u0600-\u06FF]/.test(q)) {
             const hAr = normArExact(hay);
             const qAr = normArExact(q);
-            if (!qAr) return true;
-            if (hAr.includes(qAr)) return true;
+            if (!qAr) return 100;
+            if (hAr.includes(qAr)) return 86;
             const toks = qAr.split(/\s+/).filter(t => t.length >= 2);
-            return toks.length > 0 && toks.every(t => hAr.includes(t));
+            if (toks.length > 0 && toks.every(t => hAr.includes(t))) return 86;
+            const hArCompact = hAr.replace(/\s+/g, '');
+            const qArCompact = qAr.replace(/\s+/g, '');
+            if (qArCompact.length >= 4 && hArCompact.includes(qArCompact)) return 76;
+            const hArPhon = normArPhonetic(hAr);
+            const qArPhon = normArPhonetic(qAr);
+            const hArPhonCompact = hArPhon.replace(/\s+/g, '');
+            const qArPhonCompact = qArPhon.replace(/\s+/g, '');
+            if (qArPhonCompact.length >= 4 && hArPhonCompact.includes(qArPhonCompact)) return 76;
+            if (qArPhonCompact.length >= 6 && hArPhonCompact.replace(/ال/g, 'ل').includes(qArPhonCompact.replace(/ال/g, 'ل'))) return 76;
+            if (qArPhon.length >= 2 && hArPhon.includes(qArPhon)) return 74;
+            const hArWords = hAr ? hAr.split(/\s+/).filter(Boolean) : [];
+            const hArPhonWords = hArWords.map(normArPhonetic);
+            const qArToks = qAr.split(/\s+/).filter(t => t.length >= 2);
+            if (qArToks.length > 0) {
+                let minTier = 100;
+                let allOk = true;
+                for (let i = 0; i < qArToks.length; i++) {
+                    const qt = qArToks[i];
+                    const qp = normArPhonetic(qt);
+                    if (hAr.includes(qt)) {
+                        if (86 < minTier) minTier = 86;
+                        continue;
+                    }
+                    let bestT = 0;
+                    for (let j = 0; j < hArWords.length; j++) {
+                        const hp = hArPhonWords[j];
+                        if (!hp) continue;
+                        if (qp.length >= 2 && hp === qp) { bestT = 74; break; }
+                        if (qp.length >= 3 && hp.length >= 3 && damerauDist(qp, hp, 1) <= 1) {
+                            if (70 > bestT) bestT = 70;
+                        }
+                    }
+                    if (!bestT) { allOk = false; break; }
+                    if (bestT < minTier) minTier = bestT;
+                }
+                if (allOk) return minTier;
+            }
+            return 0;
         }
+
         // 3. Phonetic / transliteration-normalized Latin match (supports hyphens, double vowels, dh/z, th/s, multi-word AND)
         const hLat = normLatinOffline(hay);
         const qLat = normLatinOffline(q);
-        if (!qLat) return true;
-        const hWords = hLat.split(' ');
-        const matchTok = (tok) => {
-            if (tok.length <= 3) {
-                if (hWords.some(w => w === tok || (tok.length >= 2 && w.startsWith(tok)))) return true;
-            } else {
-                if (hLat.includes(tok) || (tok.length >= 5 && hCompact.includes(tok))) return true;
-            }
-            const tSyns = lookupOfflineSynonyms(tok);
-            return !!(tSyns && tSyns.some(syn => {
-                const sNorm = normLatinOffline(syn);
-                return sNorm.length <= 3 ? hWords.some(w => w.startsWith(sNorm)) : hLat.includes(sNorm);
-            }));
-        };
+        if (!qLat) return 100;
+        const hWords = hLat ? hLat.split(' ') : [];
         const hCompact = hLat.replace(/\s+/g, '');
         const qCompact = qLat.replace(/\s+/g, '');
-        if (qLat.length >= 4 && hLat.includes(qLat)) return true;
-        if (qLat.length <= 3 && hWords.some(w => w === qLat || (qLat.length >= 2 && w.startsWith(qLat)))) return true;
-        if (qCompact.length >= 5 && hCompact.includes(qCompact)) return true;
-        // 4. Semantic synonym fallback (e.g. qarz -> debt, bimari -> health/shifa, qabristan -> qabar/grave)
+        if (qLat.length >= 4 && hLat.includes(qLat)) return 86;
+        if (qLat.length <= 3 && hWords.some(w => w === qLat || (qLat.length >= 2 && w.startsWith(qLat)))) return 86;
+        if (qCompact.length >= 5 && hCompact.includes(qCompact)) return 86;
+
+        // 4. Semantic synonym fallback (whole query)
+        const hArPhonLazy = /[\u0600-\u06FF]/.test(hay) ? normArPhonetic(hay) : '';
+        const synMatchesHay = (synList) => {
+            if (!Array.isArray(synList)) return false;
+            return synList.some(syn => {
+                if (/[\u0600-\u06FF]/.test(syn)) {
+                    if (!hArPhonLazy) return false;
+                    const sPhon = normArPhonetic(syn);
+                    return sPhon && hArPhonLazy.includes(sPhon);
+                }
+                const sNorm = normLatinOffline(syn);
+                if (!sNorm) return false;
+                return sNorm.length <= 3 ? hWords.some(w => w.startsWith(sNorm)) : hLat.includes(sNorm);
+            });
+        };
         const syns = lookupOfflineSynonyms(q);
-        if (syns && syns.some(syn => hLat.includes(normLatinOffline(syn)))) return true;
-        const toks = qLat.split(/\s+/).filter(t => t.length >= 2 || /^\d+$/.test(t));
+        if (synMatchesHay(syns)) return 80;
+
+        // 5. Per-token normalized + synonym + fuzzy Damerau-Levenshtein/phonetic match (handles typos in Latin!)
         const rawToks = q.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2 || /^\d+$/.test(t));
-        return toks.length > 0 && toks.every((t, idx) => {
-            if (matchTok(t)) return true;
-            const rt = rawToks[idx];
-            const rSyns = rt && lookupOfflineSynonyms(rt);
-            return !!(rSyns && rSyns.some(syn => hLat.includes(normLatinOffline(syn))));
-        });
+        const toks = qLat.split(/\s+/).filter(t => t.length >= 2 || /^\d+$/.test(t));
+        if (!toks.length) return 0;
+        // Skip expensive fuzzy word-by-word scanning on adversarial/code/symbol payloads or overly long queries
+        const allowFuzzyScan = toks.length <= 4 && q.length <= 48 && !/[<>{}\[\]\\;*$^+=]/.test(q);
+        let hRawWords = null;
+        let minTier = 100;
+        for (let idx = 0; idx < toks.length; idx++) {
+            const tok = toks[idx];
+            const rt = rawToks[idx] || tok;
+            let bestT = 0;
+            if (tok.length <= 3) {
+                if (hWords.some(w => w === tok || (tok.length >= 2 && w.startsWith(tok)))) bestT = 86;
+            } else {
+                if (hLat.includes(tok) || (tok.length >= 5 && hCompact.includes(tok))) bestT = 86;
+            }
+            if (!bestT) {
+                const tSyns = lookupOfflineSynonyms(tok) || (rt !== tok ? lookupOfflineSynonyms(rt) : null);
+                if (synMatchesHay(tSyns)) bestT = 80;
+            }
+            if (!bestT && allowFuzzyScan && (tok.length >= 4 || rt.length >= 4)) {
+                const maxWords = hWords.length < 48 ? hWords.length : 48;
+                if (tok.length >= 4) {
+                    for (let j = 0; j < maxWords; j++) {
+                        const hw = hWords[j];
+                        if (!hw || Math.abs(hw.length - tok.length) > 3) continue;
+                        const fs = fuzzyWordMatchScore(tok, hw);
+                        if (fs > bestT) {
+                            bestT = fs;
+                            if (bestT >= 74) break;
+                        }
+                    }
+                }
+                if (!bestT && rt.length >= 4 && rt !== tok) {
+                    if (hRawWords === null) {
+                        hRawWords = hay.slice(0, 360).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3);
+                    }
+                    const maxRaw = hRawWords.length < 48 ? hRawWords.length : 48;
+                    for (let j = 0; j < maxRaw; j++) {
+                        const rw = hRawWords[j];
+                        if (!rw || Math.abs(rw.length - rt.length) > 3) continue;
+                        const fs = fuzzyWordMatchScore(rt, rw);
+                        if (fs > bestT) {
+                            bestT = fs;
+                            if (bestT >= 74) break;
+                        }
+                    }
+                }
+            }
+            if (!bestT) return 0;
+            if (bestT < minTier) minTier = bestT;
+        }
+        return minTier;
+    }
+
+    function matchesSmartOffline(haystackRaw, queryRaw) {
+        return scoreSmartOffline(haystackRaw, queryRaw) > 0;
     }
 
     const _surahIndexCache = (typeof WeakMap === 'function') ? new WeakMap() : null;
@@ -1208,7 +2366,7 @@
             const cached = _surahIndexCache.get(s);
             if (cached) return cached;
         }
-        const syn = SURAH_SYNONYMS_OFFLINE[Number(s.id)] || '';
+        const syn = hasOwn(SURAH_SYNONYMS_OFFLINE, Number(s.id)) ? SURAH_SYNONYMS_OFFLINE[Number(s.id)] : '';
         const nameLat = normLatinOffline(s.name_en || '');
         const nameCore = nameLat.replace(/^(?:al|ar|as|ash|an|at|az|ad|adh|aj)\s+/, '').trim();
         const nameCompact = nameLat.replace(/\s+/g, '');
@@ -1216,6 +2374,10 @@
         const nameCoreCompact = nameCore.replace(/\s+/g, '');
         const nameWords = nameLat ? nameLat.split(' ').filter(Boolean) : [];
         const coreWords = nameCore ? nameCore.split(' ').filter(Boolean) : [];
+        const rawNameLow = String(s.name_en || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+        const rawCoreLow = rawNameLow.replace(/^(?:al|ar|as|ash|an|at|az|ad|adh|aj)\s+/, '').trim();
+        const rawCoreWords = rawCoreLow ? rawCoreLow.split(' ').filter(Boolean) : [];
+        const rawSynWords = syn ? syn.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 4) : [];
         const namePhon = phoneticSurahKey(nameCoreCompact);
         const transLat = normLatinOffline(s.translation_en || '');
         const transWords = transLat ? transLat.split(' ').filter(Boolean) : [];
@@ -1228,17 +2390,24 @@
         const urName = normArExact(s.name_ur || '');
         const arCore = arName.replace(/^ال/, '').trim();
         const urCore = urName.replace(/^ال/, '').trim();
+        const arCorePhon = normArPhonetic(arCore);
+        const urCorePhon = normArPhonetic(urCore);
+        const arCoreCompactPhon = arCorePhon.replace(/\s+/g, '');
+        const urCoreCompactPhon = urCorePhon.replace(/\s+/g, '');
         const synAr = normArExact(syn);
         const synArWords = synAr ? synAr.split(' ').filter(Boolean) : [];
+        const synArPhonWords = synArWords.map(normArPhonetic);
         const allAr = `${arName} ${urName} ${synAr}`.trim();
         const rec = {
             idStr: String(s.id),
             nameLat, nameCore, nameCompact, nameCompactDedup, nameCoreCompact,
-            nameWords, coreWords, namePhon,
+            nameWords, coreWords, rawCoreWords, rawSynWords, namePhon,
             transLat, transWords,
             synLat, synWords, synCompact,
             allLat, allWords,
-            arName, urName, arCore, urCore, synAr, synArWords, allAr
+            arName, urName, arCore, urCore,
+            arCorePhon, urCorePhon, arCoreCompactPhon, urCoreCompactPhon,
+            synAr, synArWords, synArPhonWords, allAr
         };
         if (_surahIndexCache && s && typeof s === 'object') _surahIndexCache.set(s, rec);
         return rec;
@@ -1246,7 +2415,7 @@
 
     function scoreSurahMatch(s, queryRaw, opts) {
         if (!s) return 0;
-        const raw = normalizeDigits(String(queryRaw || '').trim());
+        const raw = normalizeDigits(capQuery(queryRaw));
         if (!raw) return 1;
         const strictNumeric = !!(opts && opts.strictNumeric);
         const allowBarePrefix = !!(opts && opts.allowBarePrefix);
@@ -1280,6 +2449,19 @@
             const toks = qAr.split(/\s+/).filter(t => t.length >= 2);
             if (toks.length >= 2 && toks.every(t => rec.allAr.includes(t))) return 720;
             if (qArCore.length >= 3 && rec.synArWords.some(w => w.startsWith(qArCore))) return 680;
+            // Arabic / Urdu keyboard phonetic & 1-edit Damerau-Levenshtein fallback (e.g. بکرہ -> البقرہ, یاسن -> یس, فاحتہ -> الفاتحہ, رہمان -> الرحمن)
+            const qArPhon = normArPhonetic(qArCore);
+            const qArCompactPhon = qArPhon.replace(/\s+/g, '');
+            if (qArPhon.length >= 2) {
+                if (rec.arCorePhon === qArPhon || rec.urCorePhon === qArPhon) return 710;
+                if (rec.synArPhonWords.includes(qArPhon)) return 700;
+            }
+            if (qArCompactPhon.length >= 4 && (rec.arCoreCompactPhon === qArCompactPhon || rec.urCoreCompactPhon === qArCompactPhon)) return 695;
+            if (qArPhon.length >= 3) {
+                if ((rec.arCorePhon.length >= 3 && damerauDist(qArPhon, rec.arCorePhon, 1) <= 1) ||
+                    (rec.urCorePhon.length >= 3 && damerauDist(qArPhon, rec.urCorePhon, 1) <= 1)) return 670;
+                if (rec.synArPhonWords.some(w => w.length >= 3 && damerauDist(qArPhon, w, 1) <= 1)) return 650;
+            }
             return 0;
         }
 
@@ -1316,10 +2498,15 @@
         // 3f. Prefix on curated synonym words (require >= 5 chars so "sala" doesn't hit "salamun"!)
         if (qCore.length >= 5 && rec.synWords.some(w => w.startsWith(qCore))) return 750;
 
-        // 3g. Safe 1-edit typo tolerance on Surah name (>= 5 chars & same first letter: Yasen -> Yaseen, Baqra -> Baqara, Fatih -> Fatiha)
-        if (qCoreCompact.length >= 5) {
-            if (qCoreCompact[0] === rec.nameCoreCompact[0] && (editDistLeq1(qCoreCompact, rec.nameCoreCompact) || editDistLeq1(qPhon, rec.namePhon))) return 730;
-            if (rec.coreWords.some(w => w.length >= 5 && qCoreCompact[0] === w[0] && (editDistLeq1(qCoreCompact, w) || editDistLeq1(qPhon, phoneticSurahKey(w))))) return 720;
+        // 3g. Adaptive fuzzy typo tolerance (4-char transpositions like khaf->kahf, mluk->mulk, noro->noor AND long typos like baqarahh, fathiah, mzzamil, aqarah, ikhlash, waaqiah, yaseeen, rahmaan, kafirun)
+        const rawCoreLow = q.toLowerCase().replace(/^(?:al|ar|as|ash|an|at|az|ad|adh|aj)[\s\-]+/, '').replace(/[^a-z0-9]/g, '');
+        if (qCoreCompact.length >= 4 || rawCoreLow.length >= 4) {
+            if (qCoreCompact.length >= 4 && fuzzyWordMatch(qCoreCompact, rec.nameCoreCompact)) return 730;
+            if (rawCoreLow.length >= 4 && rec.rawCoreWords.some(w => w.length >= 4 && fuzzyWordMatch(rawCoreLow, w))) return 730;
+            if (rec.coreWords.some(w => w.length >= 4 && fuzzyWordMatch(qCoreCompact, w))) return 720;
+            if (rawCoreLow.length >= 4 && rec.rawSynWords.some(w => w.length >= 4 && fuzzyWordMatch(rawCoreLow, w))) return 715;
+            if (rec.namePhon.length >= 4 && qPhon.length >= 4 && (phoneticWordKey(qCoreCompact) === phoneticWordKey(rec.nameCoreCompact))) return 725;
+            if (qCoreCompact.length >= 5 && rec.synWords.some(w => w.length >= 5 && fuzzyWordMatch(qCoreCompact, w))) return 705;
         }
 
         // 3h. English translation / meaning match (e.g. "cow", "cave", "opening", "women", "spider", "pilgrimage")
@@ -1342,7 +2529,7 @@
 
     function rankSurahsOffline(surahs, queryRaw, opts) {
         if (!Array.isArray(surahs)) return [];
-        const raw = normalizeDigits(String(queryRaw || '').trim());
+        const raw = normalizeDigits(capQuery(queryRaw));
         if (!raw) return surahs.slice();
         const scored = [];
         for (let i = 0; i < surahs.length; i++) {
@@ -1381,7 +2568,7 @@
     function parseQuranReference(queryRaw, surahs) {
         const list = Array.isArray(surahs) ? surahs : (global.QURAN_META && global.QURAN_META.surahs) || [];
         if (!list.length) return null;
-        const raw = normalizeDigits(String(queryRaw || '').trim());
+        const raw = normalizeDigits(capQuery(queryRaw));
         if (!raw || parsePageJump(raw) !== null) return null;
 
         // 1. Pure numeric Surah + Ayah (with optional labels & ranges like "Surah 2 Ayah 255", "18 65", "18.65", "18;65", "18,65", "18،65", "18:60-65")
@@ -1426,7 +2613,7 @@
             const cached = _topicIndexCache.get(t);
             if (cached) return cached;
         }
-        const syn = TOPIC_SYNONYMS_OFFLINE[t.slug || ''] || '';
+        const syn = hasOwn(TOPIC_SYNONYMS_OFFLINE, t.slug || '') ? TOPIC_SYNONYMS_OFFLINE[t.slug || ''] : '';
         const titleLat = normLatinOffline(t.title || '');
         const slugLat = normLatinOffline(String(t.slug || '').replace(/-/g, ' '));
         const catLat = normLatinOffline(t.category || '');
@@ -1469,7 +2656,7 @@
 
     function scoreTopicMatch(t, queryRaw) {
         if (!t) return 0;
-        const raw = normalizeDigits(String(queryRaw || '').trim());
+        const raw = normalizeDigits(capQuery(queryRaw));
         if (!raw) return 1;
         const rec = getPrecomputedTopicRec(t);
 
@@ -1488,6 +2675,16 @@
             if (rec.bodyArPadded.includes(' ' + qAr + ' ')) return 660;
             if (qToks.length >= 2 && qToks.every(tk => rec.urTitle.includes(tk) || rec.synAr.includes(tk) || rec.bodyAr.includes(tk))) return 640;
             if (qAr.length >= 3 && rec.bodyArWords.some(w => w.startsWith(qAr))) return 580;
+            // Arabic / Urdu phonetic & 1-edit typo fallback
+            const qArPhon = normArPhonetic(qAr);
+            if (qArPhon.length >= 2) {
+                const matchArPhon = (w) => {
+                    const wp = normArPhonetic(w);
+                    if (!wp) return false;
+                    return wp === qArPhon || (qArPhon.length >= 3 && wp.length >= 3 && damerauDist(qArPhon, wp, 1) <= 1);
+                };
+                if (rec.urTitleWords.some(matchArPhon) || rec.synArWords.some(matchArPhon)) return 720;
+            }
             return 0;
         }
 
@@ -1514,8 +2711,9 @@
         if (qToks.length >= 2 && qToks.every(tk => rec.primaryWords.some(w => w === tk || (tk.length >= 3 && w.startsWith(tk))))) return 840;
         // Prefix on synonym word (>= 4 chars)
         if (qLat.length >= 4 && rec.synWords.some(w => w.startsWith(qLat))) return 790;
-        // Safe 1-edit typo on title/slug word (>= 5 chars, same first letter: "manzl", "darod", "istekhara")
-        if (qCompact.length >= 5 && rec.titleWords.some(w => w.length >= 5 && w[0] === qCompact[0] && editDistLeq1(qCompact, w))) return 770;
+        // Adaptive fuzzy typo/phonetic match on title/slug/synonym word (e.g. "muraqba", "masael", "qaeda", "baynaat", "manzl", "darod", "istekhara")
+        if (qCompact.length >= 4 && (rec.titleWords.some(w => w.length >= 4 && fuzzyWordMatch(qCompact, w)) || rec.slugWords.some(w => w.length >= 4 && fuzzyWordMatch(qCompact, w)))) return 770;
+        if (qCompact.length >= 4 && rec.synWords.some(w => w.length >= 4 && fuzzyWordMatch(qCompact, w))) return 735;
         // Category whole-word match
         if (rec.catPadded.includes(' ' + qLat + ' ') || rec.catWords.includes(qLat)) return 680;
         // Keywords whole-word match (citation-stripped!)
@@ -1539,7 +2737,7 @@
 
     function rankTopicsOffline(topics, queryRaw, opts) {
         if (!Array.isArray(topics)) return [];
-        const raw = normalizeDigits(String(queryRaw || '').trim());
+        const raw = normalizeDigits(capQuery(queryRaw));
         if (!raw) return topics.slice();
         const scored = [];
         for (let i = 0; i < topics.length; i++) {
@@ -1566,7 +2764,7 @@
     // AND optionally matches which Juz a matched Surah starts in (e.g. "Yaseen" -> Juz 22)!
     function rankJuzOffline(juzList, queryRaw, surahs) {
         if (!Array.isArray(juzList)) return [];
-        const raw = normalizeDigits(String(queryRaw || '').trim());
+        const raw = normalizeDigits(capQuery(queryRaw));
         if (!raw) return juzList.slice();
         const stripped = raw.replace(/^(?:juz|juzz|para|parah|paara|j|پارہ|پاره|جزء)(?:\s+|[-:]+|$)/iu, '').trim();
         const hadJuzPrefix = stripped !== raw;
@@ -1633,7 +2831,7 @@
 
     function scoreAyahIndex(index, queryOrCandidates, scope) {
         ensureNormalizedIndex(index);
-        const rawList = Array.isArray(queryOrCandidates) ? queryOrCandidates : [queryOrCandidates];
+        const rawList = Array.isArray(queryOrCandidates) ? queryOrCandidates.slice(0, 12) : [queryOrCandidates];
         const cands = rawList.map(prepareCandidateQuery).filter(c => c.raw.length > 0);
         if (!cands.length) {
             return { bestMatches: [], translationMatches: [], allMatches: [], totalMatches: 0, winningQuery: '', expandedTerms: [] };
@@ -1793,7 +2991,10 @@
                         for (let si = 0; si < synCands.length; si++) {
                             const res = scoreSingleQueryOnVerse(v, synCands[si], sc);
                             const scVal = res.score - (si * 0.75);
-                            if (scVal > bestSyn) bestSyn = scVal;
+                            if (scVal > bestSyn) {
+                                bestSyn = scVal;
+                                if (bestSyn >= 94) break;
+                            }
                         }
                         if (bestSyn >= 74) {
                             seenVks.add(v.vk);
@@ -1804,32 +3005,41 @@
             }
         }
 
-        // 2b. Fast 1-edit / transposition Levenshtein typo fallback when English/Latin query returns 0 hits (e.g. "patiance" -> "patience")
+        // 2b. 2-stage Damerau-Levenshtein & phonetic typo fallback when English/Latin query returns 0 hits (e.g. "patiance", "forgivness of sins", "allah patiance", "atience")
         if (arHits.length === 0 && trHits.length === 0 && cands.length === 1 && !cands[0].isAr && (sc === 'all' || sc === 'en')) {
             const toks = cands[0].enContentToks.length ? cands[0].enContentToks : cands[0].enToks;
             const typoQueries = [];
+            let suggestedLabel = null;
             if (toks.length === 1 && toks[0].length >= 4) {
                 const corrs = findTypoCorrections(index, toks[0]);
-                corrs.forEach(w => { if (!typoQueries.includes(w)) typoQueries.push(w); });
-                if (!typoQueries.length) {
-                    // Check 1-edit against OFFLINE_SYNONYM_MAP keys (e.g. "ramdan" -> "ramadan", "istigfar" -> "istighfar")
-                    const synKeys = Object.keys(OFFLINE_SYNONYM_MAP);
-                    for (let k = 0; k < synKeys.length; k++) {
-                        const sk = synKeys[k];
-                        if (sk.length >= 4 && sk[0] === toks[0][0] && editDistOrTransposeLeq1(toks[0], sk)) {
-                            OFFLINE_SYNONYM_MAP[sk].forEach(s => { if (!typoQueries.includes(s)) typoQueries.push(s); });
-                            break;
+                if (corrs.length) {
+                    suggestedLabel = corrs[0];
+                    corrs.forEach(w => {
+                        const syns = lookupOfflineSynonyms(w);
+                        if (Array.isArray(syns)) {
+                            syns.forEach(s => { if (!typoQueries.includes(s)) typoQueries.push(s); });
                         }
-                    }
+                        if (!typoQueries.includes(w)) typoQueries.push(w);
+                    });
                 }
-            } else if (toks.length >= 2 && toks.length <= 4) {
+            } else if (toks.length >= 2 && toks.length <= 6) {
+                let anyFixed = false;
                 const fixedParts = toks.map(tk => {
-                    if (tk.length < 4) return tk;
+                    if (tk.length < 4 || EN_STOP_WORDS.has(tk) || lookupOfflineSynonyms(tk) || (index._enVocabFreq && index._enVocabFreq[tk])) {
+                        return tk;
+                    }
                     const corrs = findTypoCorrections(index, tk);
-                    return corrs.length ? corrs[0] : tk;
+                    if (corrs.length && corrs[0] !== tk) {
+                        anyFixed = true;
+                        return corrs[0];
+                    }
+                    return tk;
                 });
-                const joined = fixedParts.join(' ');
-                if (joined !== toks.join(' ')) typoQueries.push(joined);
+                if (anyFixed) {
+                    const joined = fixedParts.join(' ');
+                    suggestedLabel = joined;
+                    typoQueries.push(joined);
+                }
             }
             if (typoQueries.length) {
                 const typoCands = typoQueries.map(prepareCandidateQuery).filter(c => {
@@ -1838,7 +3048,7 @@
                     return true;
                 });
                 typoCands.forEach(c => { if (!expandedTerms.includes(c.raw)) expandedTerms.push(c.raw); });
-                if (!didYouMean && typoQueries[0]) didYouMean = typoQueries[0];
+                if (!didYouMean && (suggestedLabel || typoQueries[0])) didYouMean = suggestedLabel || typoQueries[0];
                 for (let i = 0; i < index.length; i++) {
                     const v = index[i];
                     if (seenVks.has(v.vk)) continue;
@@ -1853,6 +3063,68 @@
                         trHits.push({ v, score: bestTypo, matchType: 'typo' });
                     }
                 }
+            }
+        }
+
+        // 2c. Arabic & Urdu Fiqh synonym fallback (e.g. وزو/وضو -> 5:6) + phonetic / 1-edit Damerau-Levenshtein fallback (ONLY when direct scan returned 0 hits!)
+        if (arHits.length === 0 && trHits.length === 0 && cands.length === 1 && cands[0].isAr) {
+            const qArPh = normArPhonetic(cands[0].raw).replace(/\s+/g, '');
+            const AR_FIQH_FALLBACK = {
+                'وزو': { label: 'وضو', terms: ['wash your faces', 'purify'] },
+                'تيمم': { label: 'تیمم', terms: ['clean earth', 'sand'] },
+                'تهجد': { label: 'تہجد', terms: ['night', 'vigil'] }
+            };
+            const fiqh = hasOwn(AR_FIQH_FALLBACK, qArPh) ? AR_FIQH_FALLBACK[qArPh] : null;
+            if (fiqh) {
+                didYouMean = fiqh.label;
+                for (let fi = 0; fi < fiqh.terms.length; fi++) {
+                    const fc = prepareCandidateQuery(fiqh.terms[fi]);
+                    if (!expandedTerms.includes(fc.raw)) expandedTerms.push(fc.raw);
+                    for (let i = 0; i < index.length; i++) {
+                        const v = index[i];
+                        if (seenVks.has(v.vk)) continue;
+                        const res = scoreSingleQueryOnVerse(v, fc, sc === 'ar' || sc === 'ur' ? 'all' : sc);
+                        if (res.score >= 80) {
+                            seenVks.add(v.vk);
+                            trHits.push({ v, score: res.score - fi, matchType: 'synonym' });
+                        }
+                    }
+                    if (trHits.length > 0) break;
+                }
+            }
+            if (arHits.length === 0 && trHits.length === 0) {
+            ensureArUrVocabIndex(index);
+            const arToks = cands[0].raw.split(/\s+/).filter(Boolean);
+            let changed = false;
+            const fixedAr = arToks.map(tk => {
+                const nw = normArExact(tk);
+                if (!nw || nw.length < 2) return tk;
+                if (!cands[0].isUrduScript && index._arVocabFreq[nw]) return tk;
+                if ((cands[0].isUrduScript || sc === 'ur' || sc === 'all') && index._urVocabFreq[normUrduSearch(tk)]) return tk;
+                const corr = findArUrTypoCorrections(index, tk, cands[0].isUrduScript, sc);
+                if (corr && normArExact(corr) !== nw) {
+                    changed = true;
+                    return corr;
+                }
+                return tk;
+            });
+            if (changed) {
+                const arSug = fixedAr.join(' ');
+                const arCand = prepareCandidateQuery(arSug);
+                if (arCand.raw) {
+                    didYouMean = arSug;
+                    if (!expandedTerms.includes(arSug)) expandedTerms.push(arSug);
+                    for (let i = 0; i < index.length; i++) {
+                        const v = index[i];
+                        if (seenVks.has(v.vk)) continue;
+                        const res = scoreSingleQueryOnVerse(v, arCand, sc);
+                        if (res.score >= 70) {
+                            seenVks.add(v.vk);
+                            trHits.push({ v, score: res.score, matchType: 'typo' });
+                        }
+                    }
+                }
+            }
             }
         }
 
@@ -1877,7 +3149,7 @@
         // Collect English phrase-alt highlight terms for natural phrases (e.g. "despair" -> "lose hope")
         if (!cands[0].isAr) {
             cands[0].enContentToks.forEach(ct => {
-                if (EN_PHRASE_ALTS[ct]) {
+                if (hasOwn(EN_PHRASE_ALTS, ct)) {
                     EN_PHRASE_ALTS[ct].forEach(p => { if (!expandedTerms.includes(p)) expandedTerms.push(p); });
                 }
             });
@@ -1972,9 +3244,9 @@
     }
 
     function getNativeListeningPrompt(lang) {
-        if (lang === 'en-US') return 'Listening (English)...';
-        if (lang === 'ur-PK') return 'Listening (Urdu)...';
-        return 'Listening - Recite any part of an Ayah...';
+        if (lang === 'en-US') return trUi('Listening (English)...', 'سن رہا ہے (انگریزی)...');
+        if (lang === 'ur-PK') return trUi('Listening (Urdu)...', 'سن رہا ہے (اردو)...');
+        return trUi('Listening - Recite any part of an Ayah...', 'سن رہا ہے - کسی بھی آیت کا حصہ تلاوت کریں...');
     }
 
     function setVoiceLang(lang) {
@@ -1996,8 +3268,10 @@
                 p.textContent = shortMap[voiceLang] || 'عربي';
                 p.classList.toggle('is-ur', voiceLang === 'ur-PK');
             });
-            const lbl = { 'ar-SA': 'Arabic (Recite Ayah)', 'en-US': 'English', 'ur-PK': 'Urdu (اردو)' };
-            toast(`Voice Search Language: ${lbl[voiceLang]}`);
+            const lbl = isUiUr()
+                ? { 'ar-SA': 'عربی (تلاوتِ آیت)', 'en-US': 'انگریزی', 'ur-PK': 'اردو' }
+                : { 'ar-SA': 'Arabic (Recite Ayah)', 'en-US': 'English', 'ur-PK': 'Urdu (اردو)' };
+            toast(trUi(`Voice Search Language: ${lbl[voiceLang]}`, `صوتی تلاش کی زبان: ${lbl[voiceLang]}`));
             if (changed && activeNativeVoice && global.AndroidBridge && typeof global.AndroidBridge.startVoiceSearch === 'function') {
                 clearLiveVoiceTimers();
                 liveVoiceState = {
@@ -2059,17 +3333,17 @@
         bar.setAttribute('aria-live', 'polite');
         bar.innerHTML = `
             <div class="ds-vlb-top">
-                <span class="ds-vlb-status" style="display:inline-flex; align-items:center; gap:8px; min-width:0;"><span class="ds-vlb-dot" aria-hidden="true" style="position:static; flex-shrink:0; margin-inline-end:8px; display:inline-block;"></span><span id="ds-vlb-status-txt" style="min-width:0;">Listening…</span></span>
+                <span class="ds-vlb-status" style="display:inline-flex; align-items:center; gap:8px; min-width:0;"><span class="ds-vlb-dot" aria-hidden="true" style="position:static; flex-shrink:0; margin-inline-end:8px; display:inline-block;"></span><span id="ds-vlb-status-txt" style="min-width:0;">${trUi('Listening...', 'سن رہا ہے...')}</span></span>
                 <div style="display:inline-flex; align-items:center; gap:4px; flex-shrink:0;">
                     <button type="button" class="ds-mini-btn" data-ds-voice-lang="ar-SA" style="margin-inline-start:4px;">عربي</button>
                     <button type="button" class="ds-mini-btn" data-ds-voice-lang="en-US" style="margin-inline-start:4px;">EN</button>
                     <button type="button" class="ds-mini-btn" data-ds-voice-lang="ur-PK" style="margin-inline-start:4px;">اردو</button>
                 </div>
             </div>
-            <div id="ds-vlb-transcript" class="ds-vlb-transcript is-ar">Recite any part of an Ayah…</div>
+            <div id="ds-vlb-transcript" class="ds-vlb-transcript is-ar">${trUi('Recite any part of an Ayah...', 'کسی بھی آیت کا حصہ تلاوت کریں...')}</div>
             <div class="ds-vlb-actions">
-                <button type="button" class="ds-mini-btn" id="ds-vlb-cancel">Cancel</button>
-                <button type="button" class="ds-mini-btn active" id="ds-vlb-search-now">Search Now ✓</button>
+                <button type="button" class="ds-mini-btn" id="ds-vlb-cancel">${trUi('Cancel', 'منسوخ')}</button>
+                <button type="button" class="ds-mini-btn active" id="ds-vlb-search-now">${trUi('Search Now ✓', 'اب تلاش کریں ✓')}</button>
             </div>`;
         document.body.appendChild(bar);
         bar.querySelector('#ds-vlb-cancel').addEventListener('click', () => stopActiveVoiceRecognition(false));
@@ -2087,6 +3361,11 @@
         const bar = ensureVoiceLiveBar();
         bar.classList.toggle('open', !!open);
         if (!open) return;
+        const cancelBtn = document.getElementById('ds-vlb-cancel');
+        const searchNowBtn = document.getElementById('ds-vlb-search-now');
+        if (cancelBtn) cancelBtn.textContent = trUi('Cancel', 'منسوخ');
+        if (searchNowBtn) searchNowBtn.textContent = trUi('Search Now ✓', 'اب تلاش کریں ✓');
+        bar.setAttribute('dir', isUiUr() ? 'rtl' : 'ltr');
         const st = document.getElementById('ds-vlb-status-txt');
         const tr = document.getElementById('ds-vlb-transcript');
         if (st && statusTxt) {
@@ -2101,13 +3380,17 @@
                 tr.textContent = transcriptTxt;
             } else if (voiceLang.startsWith('ar')) {
                 tr.setAttribute('dir', 'rtl');
-                tr.innerHTML = '<bdi dir="rtl" lang="ar">اِقْرَأْ أَيَّ جُزْءٍ مِنْ آيَةٍ…</bdi> <bdi dir="ltr" lang="en" style="font-family:var(--font-ui,system-ui,sans-serif); font-size:0.82rem; opacity:0.86;">(Recite any Ayah)</bdi>';
+                tr.innerHTML = isUiUr()
+                    ? '<bdi dir="rtl" lang="ar">اِقْرَأْ أَيَّ جُزْءٍ مِنْ آيَةٍ...</bdi> <bdi dir="rtl" lang="ur" style="font-size:0.88rem; opacity:0.88;">(کوئی بھی آیت تلاوت کریں)</bdi>'
+                    : '<bdi dir="rtl" lang="ar">اِقْرَأْ أَيَّ جُزْءٍ مِنْ آيَةٍ…</bdi> <bdi dir="ltr" lang="en" style="font-family:var(--font-ui,system-ui,sans-serif); font-size:0.82rem; opacity:0.86;">(Recite any Ayah)</bdi>';
             } else if (voiceLang.startsWith('ur')) {
                 tr.setAttribute('dir', 'rtl');
-                tr.innerHTML = '<bdi dir="rtl" lang="ur">کوئی بھی آیت یا لفظ بولیں…</bdi> <bdi dir="ltr" lang="en" style="font-family:var(--font-ui,system-ui,sans-serif); font-size:0.82rem; opacity:0.86;">(Speak Urdu or Ayah)</bdi>';
+                tr.innerHTML = isUiUr()
+                    ? '<bdi dir="rtl" lang="ur">کوئی بھی آیت یا لفظ بولیں...</bdi>'
+                    : '<bdi dir="rtl" lang="ur">کوئی بھی آیت یا لفظ بولیں…</bdi> <bdi dir="ltr" lang="en" style="font-family:var(--font-ui,system-ui,sans-serif); font-size:0.82rem; opacity:0.86;">(Speak Urdu or Ayah)</bdi>';
             } else {
-                tr.setAttribute('dir', 'ltr');
-                tr.textContent = 'Speak Ayah keywords…';
+                tr.setAttribute('dir', isUiUr() ? 'rtl' : 'ltr');
+                tr.textContent = trUi('Speak Ayah keywords…', 'آیت یا موضوع کے الفاظ بولیں...');
             }
         }
         bar.querySelectorAll('[data-ds-voice-lang]').forEach((b) => {
@@ -2139,7 +3422,7 @@
         if (commitIfHeard && !alreadyDone && !heard && activeNativeVoice && global.AndroidBridge && typeof global.AndroidBridge.finishVoiceSearch === 'function') {
             if (liveVoiceState.finishTimer) return;
             clearLiveVoiceTimers();
-            updateVoiceLiveBar(true, 'Finishing recognition…', '');
+            updateVoiceLiveBar(true, trUi('Finishing recognition...', 'آواز مکمل کی جا رہی ہے...'), '');
             try {
                 global.AndroidBridge.finishVoiceSearch();
             } catch (_) {
@@ -2312,7 +3595,13 @@
         rec.start();
         activeWebRec = rec;
         if (btnEl) btnEl.classList.add('listening');
-        updateVoiceLiveBar(true, voiceLang.startsWith('ar') ? 'Listening (Arabic) - Recite Ayah…' : `Listening (${voiceLang})…`, '');
+        updateVoiceLiveBar(
+            true,
+            voiceLang.startsWith('ar')
+                ? trUi('Listening (Arabic) - Recite Ayah...', 'سن رہا ہے (عربی) - آیت تلاوت کریں...')
+                : getNativeListeningPrompt(voiceLang),
+            ''
+        );
         // Watchdog prevents Safari/iOS WebKit from hanging forever on "Listening..." if Speech API never fires onresult/onerror
         liveVoiceState.startWatchdog = setTimeout(() => {
             if (activeWebRec === rec && !liveVoiceState.finalized && !liveVoiceState.transcript) {
@@ -2430,14 +3719,20 @@
         normArExact,
         normArHamza,
         normArRasm,
+        normArPhonetic,
         normUrduSearch,
         normLatinOffline,
+        damerauDist,
+        phoneticWordKey,
+        phoneticSoundCode,
         lookupOfflineSynonyms,
         stemEnWord,
         resolveFamousAyahKeys,
         scoreAyahIndex,
         getMatchedArabicWordIndices,
+        scoreSmartOffline,
         matchesSmartOffline,
+        suggestCorrection,
         scoreSurahMatch,
         rankSurahsOffline,
         matchesSurahOffline,

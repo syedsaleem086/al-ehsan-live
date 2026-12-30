@@ -2483,6 +2483,7 @@
           '<span style="font-size:0.84rem;color:var(--text-muted);" class="' + urCls().trim() + '">' + AE.esc(AE.t('Accumulate daily Sadaqa in your Hundi and transfer anytime for an instant digital receipt.', 'روزانہ صدقہ ہنڈی میں جمع کریں اور کسی بھی وقت رحمت گروپ کو بھیج کر فوری ڈیجیٹل رسید حاصل کریں۔')) + '</span>' +
         '</div>';
 
+    var isSendEmpty = (stats.pendingCount === 0 || stats.pendingBalance <= 0);
     main.innerHTML =
       '<div class="ae-ha-wrap">' +
         /* Hero Header */
@@ -2538,10 +2539,13 @@
             '</div>' +
             (breakdownChips ? '<div class="ae-hundi-jar-breakdown">' + breakdownChips + '</div>' : '') +
             otherCurNote +
-            '<button type="button" class="ae-ha-btn ae-ha-btn-primary ae-ha-btn-block' + urCls() + '" data-hundi-transfer-btn="1">' +
+            '<button type="button" class="ae-ha-btn ae-ha-btn-primary ae-ha-btn-block' + (isSendEmpty ? ' is-empty-muted' : '') + urCls() + '" data-hundi-transfer-btn="1" aria-disabled="' + (isSendEmpty ? 'true' : 'false') + '">' +
               ico('send', 17) +
               '<span>' + AE.esc(AE.t('Send to Rahmat Group', 'رحمت گروپ کو بھیجیں')) + '</span>' +
             '</button>' +
+            (isSendEmpty
+              ? '<div class="ae-hundi-send-hint' + urCls() + '">' + AE.esc(AE.t('Add Sadaqa to enable quick transfer, or tap above to send directly.', 'رقم جمع کریں یا براہِ راست بھیجنے کے لیے اوپر ٹیپ کریں۔')) + '</div>'
+              : '') +
             '<div class="ae-hundi-hadith-strip">' +
               '<div class="ae-ar ae-hundi-hadith-ar" lang="ar" dir="rtl">اَلصَّدَقَةُ تُطْفِئُ الْخَطِيْئَةَ كَمَا يُطْفِئُ الْمَآءُ النَّارَ</div>' +
               '<div class="ae-hundi-hadith-tr' + urCls() + '">' + AE.esc(AE.t('Charity extinguishes sin just as water extinguishes fire. (Tirmidhi)', 'صدقہ گناہ کو اس طرح بجھا دیتا ہے جیسے پانی آگ کو بجھا دیتا ہے۔ (ترمذی)')) + '</div>' +
@@ -2563,7 +2567,8 @@
               '<div class="ae-ha-field-label' + urCls() + '"><span>' + AE.esc(AE.t('Fund', 'فنڈ')) + '</span></div>' +
               '<div class="ae-hundi-fund-row">' +
                 FUNDS.map(function (f) {
-                  return '<button type="button" class="ae-hundi-fund-pill' + (h.selectedFund === f.id ? ' is-active' : '') + urCls() + '" data-hundi-fund="' + f.id + '">' + AE.esc(AE.t(f.en, f.ur)) + '</button>';
+                  var isFundActive = h.selectedFund === f.id;
+                  return '<button type="button" class="ae-hundi-fund-pill' + (isFundActive ? ' is-active' : '') + urCls() + '" data-hundi-fund="' + f.id + '" aria-pressed="' + (isFundActive ? 'true' : 'false') + '">' + AE.esc(AE.t(f.en, f.ur)) + '</button>';
                 }).join('') +
               '</div>' +
             '</div>' +
@@ -2687,7 +2692,11 @@
         h.selectedFund = fundBtn.getAttribute('data-hundi-fund');
         saveState();
         var allF = main.querySelectorAll('[data-hundi-fund]');
-        for (var f = 0; f < allF.length; f++) allF[f].classList.toggle('is-active', allF[f] === fundBtn);
+        for (var f = 0; f < allF.length; f++) {
+          var selF = allF[f] === fundBtn;
+          allF[f].classList.toggle('is-active', selF);
+          allF[f].setAttribute('aria-pressed', selF ? 'true' : 'false');
+        }
         return;
       }
       var reasonBtn = ev.target.closest('[data-hundi-reason]');
