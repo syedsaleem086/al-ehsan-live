@@ -3,7 +3,7 @@ const VALID_CURRENCIES = {
   USD: '$',
   SAR: '﷼'
 };
-const VALID_FUNDS = new Set(['sadaqa', 'atiya', 'zakaat', 'khankah', 'madrasa']);
+const VALID_FUNDS = new Set(['sadaqa', 'ahdiya', 'atiya', 'zakaat', 'khankah', 'madrasa']);
 const VALID_CHANNELS = new Set(['upi', 'card', 'bank']);
 const VALID_SOURCES = new Set(['hundi', 'announcement']);
 

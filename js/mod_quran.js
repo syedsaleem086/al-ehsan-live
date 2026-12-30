@@ -581,7 +581,7 @@
         const AE = getAE();
         const cnt = Math.max(1, parseInt(ayahDelta, 10) || (getPageAyahList(p).length || 1));
         if (typeof AE.logAyahsRead === 'function') {
-          try { AE.logAyahsRead(cnt); } catch (_) {}
+          try { AE.logAyahsRead(cnt, 1); } catch (_) {}
         }
       }
     }

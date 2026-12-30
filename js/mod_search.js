@@ -670,11 +670,11 @@
       params: {},
       badge: 'Announcements',
       badgeUr: 'اعلانات',
-      title: 'Announcements & Rahmat Group',
-      titleUr: 'اعلانات اور رحمت گروپ',
-      sub: 'Jamia notices & Rahmat Group updates',
-      subUr: 'جامعہ اور رحمت گروپ کے اعلانات',
-      kw: 'announcement announcements rahmat group notice news updates alert alerts majlis events اعلانات اعلان رحمت گروپ خبریں'
+      title: 'Announcements',
+      titleUr: 'اعلانات',
+      sub: 'Majalis, Khankah & Safar updates',
+      subUr: 'مجالس، خانقاہ اور اسفار کے اعلانات',
+      kw: 'announcement announcements notice news updates alert alerts majlis events اعلانات اعلان خبریں'
     },
     {
       route: 'hundi',
@@ -683,9 +683,31 @@
       badgeUr: 'ڈیجیٹل ہنڈی',
       title: 'Digital Hundi',
       titleUr: 'ڈیجیٹل ہنڈی',
-      sub: 'Sadaqa, Zakaat & Atiya with instant receipt',
-      subUr: 'صدقہ، زکوٰۃ اور عطیات مع فوری رسید',
-      kw: 'digital hundi sadaqa sadaqah sadqa zakaat zakat atiya atiyah charity donation donate welfare khairat fitrana ہنڈی ڈیجیٹل ہنڈی صدقہ زکوٰۃ زکوۃ عطیہ عطیات خیرات'
+      sub: 'Sadaqa, Zakaat & Ahdiya with instant receipt',
+      subUr: 'صدقہ، زکوٰۃ اور اہدیہ مع فوری رسید',
+      kw: 'digital hundi sadaqa sadaqah sadqa zakaat zakat ahdiya hadiya atiya atiyah charity donation donate welfare khairat fitrana ہنڈی ڈیجیٹل ہنڈی صدقہ زکوٰۃ زکوۃ اہدیہ ہدیہ عطیہ عطیات خیرات'
+    },
+    {
+      route: 'sulooq-ask',
+      params: {},
+      badge: 'Sulooq',
+      badgeUr: 'سلوک',
+      title: 'Ask a Question (Sulooq Only)',
+      titleUr: 'سوال پوچھیں (صرف سلوک)',
+      sub: 'Ask Muraqaba, Sabaq & Sulooq how-to doubts',
+      subUr: 'مراقبہ، سبق اور سلوک سے متعلق سوالات پوچھیں',
+      kw: 'ask question sulooq doubt how to muraqaba lataif pas-e-anfas hazrat rabta سوال سلوک مراقبہ ربط'
+    },
+    {
+      route: 'sulooq-faqs',
+      params: {},
+      badge: 'Sulooq FAQs',
+      badgeUr: 'سالک سوالات',
+      title: 'Saalik FAQs (Sulooq Guide)',
+      titleUr: 'سالکین کے عام سوالات',
+      sub: 'Standard answers Saaliks regularly ask Hazrat DB',
+      subUr: 'سالکین کے عام سوالات اور جوابات',
+      kw: 'faq faqs saalik salik sulooq pas-e-anfas muraqaba family rabta thoughts waswasa سوالات جوابات سالک سلوک'
     },
     {
       route: 'mamulat-report',

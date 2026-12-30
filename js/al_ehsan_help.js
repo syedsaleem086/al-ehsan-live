@@ -432,21 +432,21 @@
             art: 'icons/help_hero_sanctuary.webp',
             title: 'Announcements & Digital Hundi',
             titleUr: 'اعلانات اور ڈیجیٹل ہنڈی',
-            sub: 'Rahmat Group · 7-Day Notices · Daily Sadaqa · Receipts',
-            subUr: 'رحمت گروپ · 7 روزہ اعلانات · روزانہ صدقہ · رسیدیں',
-            desc: 'Stay updated with 7-day Rahmat Group notices, set aside daily Sadaqa in Digital Hundi, and keep every Digital Receipt in your Inbox.',
-            descUr: 'رحمت گروپ کے تازہ 7 روزہ اعلانات دیکھیں، ڈیجیٹل ہنڈی میں روزانہ صدقہ جمع کریں اور تمام رسیدیں ان باکس میں محفوظ رکھیں۔',
+            sub: '7-Day Notices · Daily Sadaqa · Receipts',
+            subUr: '7 روزہ اعلانات · روزانہ صدقہ · رسیدیں',
+            desc: 'Stay updated with 7-day Announcements, set aside daily Sadaqa or Ahdiya in Digital Hundi, and keep every Digital Receipt in your Inbox.',
+            descUr: 'تازہ 7 روزہ اعلانات دیکھیں، ڈیجیٹل ہنڈی میں روزانہ صدقہ یا اہدیہ جمع کریں اور تمام رسیدیں ان باکس میں محفوظ رکھیں۔',
             sandbox: 'community-jump',
             guides: [
                 {
                     id: 'announcements-guide',
                     icon: 'campaign',
-                    title: 'Rahmat Group Announcements (7-Day)',
-                    titleUr: 'رحمت گروپ اعلانات (7 دن)',
+                    title: 'Announcements (7-Day)',
+                    titleUr: 'اعلانات (7 دن)',
                     hint: 'Majlis, Khankah & Safar updates · Direct Pay button',
                     hintUr: 'مجالس، خانقاہ اور سفر کے اعلانات · براہِ راست تعاون',
-                    desc: 'Receive Rahmat Group Majlis, Khankah, Madrasa, and Safar notices in one place. Old notices automatically clear after 7 days so only fresh updates stay visible.',
-                    descUr: 'رحمت گروپ کے مجالس، خانقاہ، مدرسہ اور اسفار کے اعلانات ایک جگہ دیکھیں۔ پرانے اعلانات 7 دن بعد خود بخود ہٹ جاتے ہیں۔',
+                    desc: 'Receive Majlis, Khankah, Madrasa, and Safar notices in one place. Old notices automatically clear after 7 days so only fresh updates stay visible.',
+                    descUr: 'مجالس، خانقاہ، مدرسہ اور اسفار کے اعلانات ایک جگہ دیکھیں۔ پرانے اعلانات 7 دن بعد خود بخود ہٹ جاتے ہیں۔',
                     steps: [
                         ['Filter notices by Majlis & Events, Khankah & Madrasa, or Safar & Notice, or share any notice on WhatsApp.', 'مجالس، خانقاہ و مدرسہ یا سفر کے مطابق اعلانات دیکھیں یا واٹس ایپ پر شیئر کریں۔'],
                         ['When a Khankah or Madrasa notice includes a Contribute bar, enter your amount (INR, USD, or SAR) and tap Pay Now to receive an instant Digital Receipt.', 'جس اعلان میں تعاون کا بٹن ہو وہاں رقم (INR، USD یا SAR) درج کر کے فوری ادائیگی کریں اور ڈیجیٹل رسید حاصل کریں۔']
@@ -535,7 +535,7 @@
                     descUr: 'خصوصی وظائف (دعائے سیفی اور ختمِ جامع خواجگان) اجازت کے ساتھ پڑھے جاتے ہیں، اس لیے عام صارفین کے لیے پہلے سے پوشیدہ رہتے ہیں۔',
                     steps: [
                         ['Mashaikh and authorized persons can unlock them in Settings › Advanced Settings › Mashaikh Access (or by tapping the version number 5 times in About).', 'مشائخ اور مجاز حضرات انہیں ترتیبات ← مزید ترتیبات ← مشائخ رسائی (یا تعارف میں ورژن نمبر پر 5 مرتبہ ٹیپ کر کے) کھول سکتے ہیں۔'],
-                        ['Mashaikh Access also unlocks posting 7-day Rahmat Group Announcements and viewing Contribution Records.', 'مشائخ رسائی سے 7 دن کے رحمت گروپ اعلانات پوسٹ کرنے اور مالیاتی ریکارڈ دیکھنے کی سہولت بھی کھل جاتی ہے۔']
+                        ['Mashaikh Access also unlocks posting 7-day Announcements and viewing Contribution Records.', 'مشائخ رسائی سے 7 دن کے اعلانات پوسٹ کرنے اور مالیاتی ریکارڈ دیکھنے کی سہولت بھی کھل جاتی ہے۔']
                     ],
                     actions: [
                         { label: 'Mashaikh Access', labelUr: 'مشائخ رسائی', act: 'open-mashaikh' }
@@ -612,11 +612,11 @@
             kickerUr: 'مرحلہ 5 از 6 · بیانات، اعلانات اور صدقہ',
             title: 'Bayanaat, Announcements & Digital Hundi',
             titleUr: 'بیانات، اعلانات اور ڈیجیٹل ہنڈی',
-            text: 'Listen to Hazrat DB\'s Bayanaat & Short Clips, read 7-day Rahmat Group notices, add daily Sadaqa to Digital Hundi, and keep every receipt in your Inbox.',
-            textUr: 'حضرت دامت برکاتہم کے بیانات اور مختصر کلپس سنیں، رحمت گروپ کے 7 روزہ اعلانات دیکھیں، ڈیجیٹل ہنڈی میں روزانہ صدقہ جمع کریں اور ان باکس میں رسیدیں رکھیں۔',
+            text: 'Listen to Hazrat DB\'s Bayanaat & Short Clips, read 7-day Announcements, add daily Sadaqa or Ahdiya to Digital Hundi, and keep every receipt in your Inbox.',
+            textUr: 'حضرت دامت برکاتہم کے بیانات اور مختصر کلپس سنیں، 7 روزہ اعلانات دیکھیں، ڈیجیٹل ہنڈی میں روزانہ صدقہ یا اہدیہ جمع کریں اور ان باکس میں رسیدیں رکھیں۔',
             bullets: [
                 ['Bayanaat: Videos, Short Clips, Live Majalis, Series & Sleep Timer', 'بیانات: ویڈیوز، مختصر کلپس، لائیو مجالس، سلسلے اور سلیپ ٹائمر'],
-                ['Announcements: 7-day fresh Rahmat Group notices + direct Khankah/Madrasa Pay', 'اعلانات: 7 دن کے تازہ رحمت گروپ اعلانات اور خانقاہ/مدرسہ تعاون'],
+                ['Announcements: 7-day fresh notices + direct Khankah/Madrasa Pay', 'اعلانات: 7 دن کے تازہ اعلانات اور خانقاہ/مدرسہ تعاون'],
                 ['Digital Hundi: 9 Sadaqa occasions, INR/USD/SAR, Morning Reminder & Inbox Receipts', 'ڈیجیٹل ہنڈی: 9 مواقع، INR/USD/SAR، صبح کی یاد دہانی اور ان باکس رسیدیں']
             ],
             action: { label: 'Open Digital Hundi', labelUr: 'ڈیجیٹل ہنڈی کھولیں', act: 'open-hundi' }
@@ -654,8 +654,8 @@
             act: { label: 'Open Digital Hundi', labelUr: 'ڈیجیٹل ہنڈی کھولیں', id: 'open-hundi' }
         },
         {
-            q: 'Why do Rahmat Group Announcements disappear after 7 days?',
-            qUr: 'رحمت گروپ کے اعلانات 7 دن بعد خود بخود کیوں ہٹ جاتے ہیں؟',
+            q: 'Why do Announcements disappear after 7 days?',
+            qUr: 'اعلانات 7 دن بعد خود بخود کیوں ہٹ جاتے ہیں؟',
             a: 'Announcements automatically expire after one week so outdated Majlis or Safar notices do not clutter your screen. Only fresh notices from the last 7 days remain visible.',
             aUr: 'اعلانات ایک ہفتے بعد خود بخود ہٹ جاتے ہیں تاکہ پرانے مجالس یا سفر کے اعلانات اسکرین پر جمع نہ ہوں اور صرف تازہ اعلانات ہی نظر آئیں۔',
             act: { label: 'Open Announcements', labelUr: 'اعلانات کھولیں', id: 'open-announcements' }

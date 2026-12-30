@@ -258,8 +258,11 @@
       },
       profile: {
         name: '',
-        dailyAyahGoal: 10,
+        goalMode: 'para',
+        paraGoal: 1,
+        dailyAyahGoal: 20,
         ayahsReadToday: 0,
+        pagesReadToday: 0,
         ayahsReadDate: '',
         goalNotifiedDate: ''
       }
@@ -547,6 +550,9 @@
 
   AE.save = function () {
     AE.state.theme = sanitizeTheme(AE.state.theme);
+    if (AE.Family && typeof AE.Family.syncActiveSnapshot === 'function') {
+      try { AE.Family.syncActiveSnapshot(); } catch (_) {}
+    }
     var json = JSON.stringify(AE.state);
     safeStorageSet(STORAGE_KEY, json);
     try {
@@ -556,6 +562,243 @@
     } catch (_) {}
   };
   AE.saveState = AE.save;
+
+  // =========================================================================
+  // HOUSEHOLD FAMILY MULTI-PROFILE ENGINE (FEEDBACK #4: SEPARATE PROFILES
+  // WITHIN MAIN SAALIQ ACCOUNT FOR WIFE, DAUGHTER & FAMILY RABTA TO HAZRAT DB)
+  // =========================================================================
+  var FAMILY_RELATIONS = [
+    { id: 'self',     en: 'Primary Saaliq (Self)', ur: 'بنیادی سالک (خود)' },
+    { id: 'wife',     en: 'Wife / Ahliya',         ur: 'اہلیہ (زوجہ)' },
+    { id: 'daughter', en: 'Daughter',              ur: 'بیٹی' },
+    { id: 'mother',   en: 'Mother',                ur: 'والدہ' },
+    { id: 'sister',   en: 'Sister',                ur: 'بہن' },
+    { id: 'son',      en: 'Son',                   ur: 'بیٹا' },
+    { id: 'father',   en: 'Father',                ur: 'والد' },
+    { id: 'other',    en: 'Family Member',         ur: 'خاندان کا فرد' }
+  ];
+
+  function cloneJsonSafe(obj) {
+    try { return JSON.parse(JSON.stringify(obj)); } catch (_) { return {}; }
+  }
+
+  function buildFreshMemberBundle(name, sabaqId) {
+    var def = getDefaultState();
+    def.profile.name = String(name || '').trim().slice(0, 40);
+    def.mamulat.muraqabaLatifa = sabaqId || 'qalb';
+    def.mamulat.sulooqQuestions = [];
+    return {
+      mamulat: def.mamulat,
+      profile: def.profile,
+      qaza: def.qaza
+    };
+  }
+
+  function ensureFamilyState() {
+    if (!AE.state.family || typeof AE.state.family !== 'object' || !Array.isArray(AE.state.family.members) || !AE.state.family.members.length) {
+      var rawName = (AE.state.profile && typeof AE.state.profile.name === 'string') ? AE.state.profile.name.trim() : '';
+      var initName = (rawName && rawName !== 'Seeker of Ihsan') ? rawName : '';
+      AE.state.family = {
+        activeId: 'self',
+        members: [
+          {
+            id: 'self',
+            name: initName,
+            relation: 'self',
+            pin: '',
+            createdAt: new Date().toISOString(),
+            data: {
+              mamulat: cloneJsonSafe(AE.state.mamulat || getDefaultState().mamulat),
+              profile: cloneJsonSafe(AE.state.profile || getDefaultState().profile),
+              qaza: cloneJsonSafe(AE.state.qaza || getDefaultState().qaza)
+            }
+          }
+        ]
+      };
+    }
+    var fam = AE.state.family;
+    var found = false;
+    for (var i = 0; i < fam.members.length; i++) {
+      if (fam.members[i] && fam.members[i].id === fam.activeId) { found = true; break; }
+    }
+    if (!found) fam.activeId = fam.members[0].id;
+    return fam;
+  }
+
+  AE.Family = {
+    RELATIONS: FAMILY_RELATIONS,
+    MAX_MEMBERS: 8,
+    ensure: ensureFamilyState,
+    getRelationLabel: function (relId) {
+      for (var i = 0; i < FAMILY_RELATIONS.length; i++) {
+        if (FAMILY_RELATIONS[i].id === relId) return AE.t(FAMILY_RELATIONS[i].en, FAMILY_RELATIONS[i].ur);
+      }
+      return AE.t('Family Member', 'خاندان کا فرد');
+    },
+    listMembers: function () {
+      var fam = ensureFamilyState();
+      return fam.members.map(function (m) {
+        var isAct = m.id === fam.activeId;
+        var nm = isAct && AE.state.profile && AE.state.profile.name && AE.state.profile.name !== 'Seeker of Ihsan'
+          ? AE.state.profile.name
+          : (m.name || '');
+        var sabaq = isAct && AE.state.mamulat && AE.state.mamulat.muraqabaLatifa
+          ? AE.state.mamulat.muraqabaLatifa
+          : ((m.data && m.data.mamulat && m.data.mamulat.muraqabaLatifa) || 'qalb');
+        return {
+          id: m.id,
+          name: nm || (m.id === 'self' ? AE.t('Primary Saaliq', 'بنیادی سالک') : AE.Family.getRelationLabel(m.relation)),
+          relation: m.relation || (m.id === 'self' ? 'self' : 'other'),
+          pin: m.pin || '',
+          sabaq: sabaq,
+          isActive: isAct
+        };
+      });
+    },
+    getPrimaryMember: function () {
+      var list = AE.Family.listMembers();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === 'self') return list[i];
+      }
+      return list[0];
+    },
+    getActiveMember: function () {
+      var list = AE.Family.listMembers();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].isActive) return list[i];
+      }
+      return list[0];
+    },
+    syncActiveSnapshot: function () {
+      var fam = ensureFamilyState();
+      for (var i = 0; i < fam.members.length; i++) {
+        var m = fam.members[i];
+        if (m && m.id === fam.activeId) {
+          var pn = (AE.state.profile && typeof AE.state.profile.name === 'string') ? AE.state.profile.name.trim() : '';
+          if (pn && pn !== 'Seeker of Ihsan') m.name = pn;
+          m.data = {
+            mamulat: cloneJsonSafe(AE.state.mamulat || getDefaultState().mamulat),
+            profile: cloneJsonSafe(AE.state.profile || getDefaultState().profile),
+            qaza: cloneJsonSafe(AE.state.qaza || getDefaultState().qaza)
+          };
+          break;
+        }
+      }
+    },
+    addMember: function (opts) {
+      var fam = ensureFamilyState();
+      if (fam.members.length >= AE.Family.MAX_MEMBERS) {
+        return { ok: false, error: AE.t('Maximum 8 family profiles supported.', 'زیادہ سے زیادہ 8 گھریلو پروفائلز شامل کی جا سکتی ہیں۔') };
+      }
+      AE.Family.syncActiveSnapshot();
+      var nm = String((opts && opts.name) || '').trim().slice(0, 40);
+      var rel = String((opts && opts.relation) || 'wife');
+      var sabaq = String((opts && opts.sabaq) || 'qalb');
+      var pin = String((opts && opts.pin) || '').replace(/\D/g, '').slice(0, 4);
+      if (!nm) {
+        nm = AE.Family.getRelationLabel(rel);
+      }
+      var id = 'fam_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+      var bundle = buildFreshMemberBundle(nm, sabaq);
+      if (pin.length === 4) bundle.mamulat.privatePin = pin;
+      fam.members.push({
+        id: id,
+        name: nm,
+        relation: rel,
+        pin: pin.length === 4 ? pin : '',
+        createdAt: new Date().toISOString(),
+        data: bundle
+      });
+      AE.save();
+      return { ok: true, id: id };
+    },
+    removeMember: function (memberId) {
+      var fam = ensureFamilyState();
+      if (!memberId || memberId === 'self') return false;
+      if (fam.activeId === memberId) {
+        AE.Family.switchTo('self', { skipPin: true });
+      }
+      var before = fam.members.length;
+      fam.members = fam.members.filter(function (m) { return m && m.id !== memberId; });
+      if (fam.members.length !== before) {
+        AE.save();
+        return true;
+      }
+      return false;
+    },
+    switchTo: function (memberId, opts) {
+      var fam = ensureFamilyState();
+      if (!memberId || fam.activeId === memberId) return true;
+      var target = null;
+      for (var i = 0; i < fam.members.length; i++) {
+        if (fam.members[i] && fam.members[i].id === memberId) { target = fam.members[i]; break; }
+      }
+      if (!target) return false;
+      if (target.pin && target.pin.length === 4 && !(opts && opts.skipPin)) {
+        var entered = typeof global.prompt === 'function'
+          ? global.prompt(AE.t('Enter 4-digit privacy PIN for ' + target.name + ':', target.name + ' کا 4 ہندسوں کا نجی پن درج کریں:'))
+          : target.pin;
+        if (entered === null) return false;
+        if (String(entered).trim() !== target.pin) {
+          AE.toast(AE.t('Incorrect PIN.', 'غلط پن۔'));
+          return false;
+        }
+      }
+      AE.Family.syncActiveSnapshot();
+      var def = getDefaultState();
+      var d = target.data || {};
+      AE.state.mamulat = deepMerge(cloneJsonSafe(def.mamulat), cloneJsonSafe(d.mamulat || {}));
+      AE.state.profile = deepMerge(cloneJsonSafe(def.profile), cloneJsonSafe(d.profile || {}));
+      if (!AE.state.profile.name && target.name) AE.state.profile.name = target.name;
+      AE.state.qaza = deepMerge(cloneJsonSafe(def.qaza), cloneJsonSafe(d.qaza || {}));
+      fam.activeId = target.id;
+      AE.save();
+      try {
+        document.dispatchEvent(new CustomEvent('ae:family-change', { detail: { activeId: target.id } }));
+      } catch (_) {}
+      AE.toast(AE.t('Switched profile to ' + (target.name || AE.Family.getRelationLabel(target.relation)) + '.', 'پروفائل تبدیل ہو گئی: ' + (target.name || AE.Family.getRelationLabel(target.relation))));
+      return true;
+    },
+    openQuickSwitchSheet: function (onDone) {
+      var list = AE.Family.listMembers();
+      var html =
+        '<div style="display:flex;flex-direction:column;gap:8px;">' +
+          '<div class="ae-muted" style="font-size:0.84rem;margin-bottom:4px;">' +
+            AE.esc(AE.t('Each family member maintains separate Ma\'mulat, Muraqaba Sabaq, Reflections & Rabta reports for Hazrat DB.', 'گھر کے ہر فرد کے معمولات، مراقبہ سبق، تاثرات اور حضرت دامت برکاتہم کے لیے ربط رپورٹ الگ الگ محفوظ رہتی ہے۔')) +
+          '</div>' +
+          list.map(function (m) {
+            return '<button type="button" class="ae-btn ' + (m.isActive ? 'ae-btn-emerald' : 'ae-btn-outline') + '" data-ae-pick-member="' + AE.esc(m.id) + '" style="width:100%;justify-content:space-between;min-height:52px;padding:10px 14px;">' +
+              '<span style="text-align:start;"><strong>' + AE.esc(m.name) + '</strong> <span style="opacity:0.82;font-size:0.82rem;">· ' + AE.esc(AE.Family.getRelationLabel(m.relation)) + '</span></span>' +
+              '<span style="font-size:0.78rem;font-weight:700;">' + (m.isActive ? AE.esc(AE.t('Active', 'فعال')) : (m.pin ? '🔒 ' : '') + AE.esc(AE.t('Switch', 'منتخب'))) + '</span>' +
+            '</button>';
+          }).join('') +
+          '<button type="button" class="ae-btn ae-btn-outline" id="ae-qs-manage-fam" style="width:100%;margin-top:6px;">' +
+            AE.esc(AE.t('+ Add or Manage Family Members', '+ خاندان کے افراد شامل یا منظم کریں')) +
+          '</button>' +
+        '</div>';
+      AE.openSheet(AE.t('Switch Family Profile', 'خاندانی پروفائل تبدیل کریں'), html, function (bodyEl) {
+        if (!bodyEl) return;
+        bodyEl.querySelectorAll('[data-ae-pick-member]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var mid = btn.getAttribute('data-ae-pick-member');
+            AE.closeSheet();
+            if (AE.Family.switchTo(mid)) {
+              if (typeof onDone === 'function') onDone();
+              else AE.rerender(true);
+            }
+          });
+        });
+        var mg = bodyEl.querySelector('#ae-qs-manage-fam');
+        if (mg) {
+          mg.addEventListener('click', function () {
+            AE.closeSheet();
+            AE.navigate('profile', { focusFamily: true });
+          });
+        }
+      });
+    }
+  };
+  ensureFamilyState();
 
   AE.checkDailyRollover = function () {
     var today = todayIso();
@@ -615,6 +858,7 @@
     if (AE.state.profile.ayahsReadDate !== today) {
       if (AE.state.profile.ayahsReadDate) {
         AE.state.profile.ayahsReadToday = 0;
+        AE.state.profile.pagesReadToday = 0;
       }
       AE.state.profile.ayahsReadDate = today;
       changed = true;
@@ -623,21 +867,155 @@
     if (changed) AE.save();
   };
 
-  AE.logAyahsRead = function (count) {
+  var TOTAL_QURAN_AYAHS = 6236;
+  var AVERAGE_AYAHS_PER_PARA = TOTAL_QURAN_AYAHS / 30;
+  var PAGES_PER_PARA = 20;
+
+  function sanitizeParaGoal(val) {
+    var p = Number(val);
+    if (!isFinite(p) || p < 0.125 || p > 10) return null;
+    return Math.round(p * 1000) / 1000;
+  }
+
+  AE.formatParaValue = function (paraVal, isUrFlag) {
+    var p = Number(paraVal) || 0;
+    var ur = typeof isUrFlag === 'boolean' ? isUrFlag : AE.isUr();
+    var eq = function (a, b) { return Math.abs(a - b) < 0.005; };
+    if (eq(p, 0.125)) return ur ? '⅛ پارہ' : '1/8 Para';
+    if (eq(p, 0.25)) return ur ? 'پاؤ پارہ (¼)' : '1/4 Para';
+    if (eq(p, 0.5)) return ur ? 'آدھا پارہ (½)' : '1/2 Para';
+    if (eq(p, 0.75)) return ur ? 'پون پارہ (¾)' : '3/4 Para';
+    if (eq(p, 1)) return ur ? '۱ پارہ' : '1 Para';
+    if (eq(p, 1.5)) return ur ? 'ڈیڑھ پارہ' : '1.5 Paras';
+    if (eq(p, 2)) return ur ? '۲ پارے' : '2 Paras';
+    var num = Number(p.toFixed(2));
+    return ur ? (num + ' پارہ') : (num + (num === 1 ? ' Para' : ' Paras'));
+  };
+
+  AE.formatParaProgressNum = function (val) {
+    var v = Math.max(0, Number(val) || 0);
+    if (v < 0.005) return '0';
+    if (Math.abs(v - Math.round(v)) < 0.005) return String(Math.round(v));
+    return v >= 1 ? v.toFixed(2).replace(/0$/, '') : v.toFixed(2);
+  };
+
+  AE.getReadingGoalStats = function () {
     AE.checkDailyRollover();
-    var add = Math.max(1, parseInt(count, 10) || 1);
+    var prof = AE.state.profile || {};
+    var goalMode = prof.goalMode === 'ayahs' ? 'ayahs' : 'para';
+    var paraGoal = sanitizeParaGoal(prof.paraGoal) || 1;
+    var dailyGoal = Math.max(1, Math.min(1000, Math.round(Number(prof.dailyAyahGoal) || 20)));
+    var todayAyahs = Math.max(0, Number(prof.ayahsReadToday) || 0);
+    var todayPages = Math.max(0, Number(prof.pagesReadToday) || 0);
+    var todayJuz = Math.min(30, Math.max(todayPages / PAGES_PER_PARA, todayAyahs / AVERAGE_AYAHS_PER_PARA));
+    var isPara = goalMode === 'para';
+    var todayPct = isPara
+      ? Math.min(100, Math.round((todayJuz / paraGoal) * 100))
+      : Math.min(100, Math.round((todayAyahs / dailyGoal) * 100));
+    var goalMet = isPara ? ((todayJuz + 1e-6) >= paraGoal) : (todayAyahs >= dailyGoal);
+    var khatmPagesRead = Math.min(610, Math.max(0, Number((AE.state.quran && AE.state.quran.khatmPagesRead) || 0)));
+    var remPages = Math.max(0, 610 - khatmPagesRead);
+    var khatmDaysFull = isPara ? Math.max(1, Math.ceil(30 / paraGoal)) : Math.max(1, Math.ceil(TOTAL_QURAN_AYAHS / dailyGoal));
+    var khatmDaysRemaining = 0;
+    if (remPages > 0) {
+      if (isPara) {
+        var remParas = Math.max(0, 30 - (khatmPagesRead / (610 / 30)));
+        khatmDaysRemaining = remParas <= 1e-6 ? 0 : Math.max(1, Math.ceil((remParas / paraGoal) - 1e-9));
+      } else {
+        var remAyahs = Math.max(1, Math.round((remPages / 610) * TOTAL_QURAN_AYAHS));
+        khatmDaysRemaining = Math.max(1, Math.ceil(remAyahs / dailyGoal));
+      }
+    }
+    var estDailyMinutes = isPara
+      ? Math.max(3, Math.round(paraGoal * 30))
+      : Math.max(1, Math.round(dailyGoal * 0.21));
+    var goalLabelEn = isPara ? AE.formatParaValue(paraGoal, false) : (dailyGoal + (dailyGoal === 1 ? ' Ayah' : ' Ayahs'));
+    var goalLabelUr = isPara ? AE.formatParaValue(paraGoal, true) : (dailyGoal + ' آیات');
+    var shortProgressEn = isPara
+      ? (AE.formatParaProgressNum(todayJuz) + ' / ' + AE.formatParaValue(paraGoal, false))
+      : (todayAyahs + '/' + dailyGoal);
+    var shortProgressUr = isPara
+      ? (AE.formatParaProgressNum(todayJuz) + ' / ' + AE.formatParaValue(paraGoal, true))
+      : (todayAyahs + '/' + dailyGoal);
+
+    return {
+      goalMode: goalMode,
+      isParaMode: isPara,
+      paraGoal: paraGoal,
+      dailyGoal: dailyGoal,
+      todayAyahs: todayAyahs,
+      todayPages: +todayPages.toFixed(2),
+      todayJuz: +todayJuz.toFixed(4),
+      todayPct: todayPct,
+      goalMet: goalMet,
+      khatmPagesRead: khatmPagesRead,
+      khatmDaysFull: khatmDaysFull,
+      khatmDaysRemaining: khatmDaysRemaining,
+      estDailyMinutes: estDailyMinutes,
+      goalLabelEn: goalLabelEn,
+      goalLabelUr: goalLabelUr,
+      shortProgressEn: shortProgressEn,
+      shortProgressUr: shortProgressUr
+    };
+  };
+
+  AE.setParaGoal = function (paraVal) {
+    var p = sanitizeParaGoal(paraVal);
+    if (!p) return false;
     if (!AE.state.profile) AE.state.profile = getDefaultState().profile;
+    AE.state.profile.goalMode = 'para';
+    AE.state.profile.paraGoal = p;
+    AE.state.profile.dailyAyahGoal = Math.max(1, Math.min(1000, Math.round(p * AVERAGE_AYAHS_PER_PARA)));
+    AE.save();
+    return true;
+  };
+
+  AE.setDailyAyahGoal = function (goalVal) {
+    var g = Math.round(Number(goalVal));
+    if (!isFinite(g) || g < 1 || g > 1000) return false;
+    if (!AE.state.profile) AE.state.profile = getDefaultState().profile;
+    AE.state.profile.goalMode = 'ayahs';
+    AE.state.profile.dailyAyahGoal = g;
+    AE.save();
+    return true;
+  };
+
+  AE.logAyahsRead = function (count, pageCount) {
+    AE.checkDailyRollover();
+    var add = Math.max(0, parseInt(count, 10) || 0);
+    var addPages = Math.max(0, Number(pageCount) || 0);
+    if (add <= 0 && addPages <= 0) add = 1;
+    if (!AE.state.profile) AE.state.profile = getDefaultState().profile;
+    var beforeSt = AE.getReadingGoalStats();
     var prev = Number(AE.state.profile.ayahsReadToday) || 0;
     var next = prev + add;
     AE.state.profile.ayahsReadToday = next;
+    if (addPages > 0) {
+      AE.state.profile.pagesReadToday = +((Number(AE.state.profile.pagesReadToday) || 0) + addPages).toFixed(2);
+    }
     AE.state.profile.ayahsReadDate = todayIso();
-    var goal = Math.max(1, Number(AE.state.profile.dailyAyahGoal) || 10);
-    if (prev < goal && next >= goal && AE.state.profile.goalNotifiedDate !== todayIso()) {
+    var afterSt = AE.getReadingGoalStats();
+    if (!beforeSt.goalMet && afterSt.goalMet && AE.state.profile.goalNotifiedDate !== todayIso()) {
       AE.state.profile.goalNotifiedDate = todayIso();
-      AE.toast(AE.t('MashaAllah! Daily goal of ' + goal + ' Ayahs reached.', 'ماشاءاللہ! روزانہ ' + goal + ' آیات کا ہدف مکمل ہو گیا۔'));
+      AE.toast(AE.t(
+        'MashaAllah! Daily goal of ' + afterSt.goalLabelEn + ' reached.',
+        'ماشاءاللہ! روزانہ ' + afterSt.goalLabelUr + ' کا ہدف مکمل ہو گیا۔'
+      ));
     }
     AE.save();
     return next;
+  };
+
+  AE.logPagesRead = function (pages) {
+    var pg = Math.max(0.5, Number(pages) || 1);
+    var estAyahs = Math.max(1, Math.round(pg * (TOTAL_QURAN_AYAHS / 610)));
+    if (AE.state.quran) {
+      AE.state.quran.khatmPagesRead = Math.min(610, +((Number(AE.state.quran.khatmPagesRead) || 0) + pg).toFixed(1));
+      if (AE.state.quran.khatm && typeof AE.state.quran.khatm === 'object') {
+        AE.state.quran.khatm.pagesRead = AE.state.quran.khatmPagesRead;
+      }
+    }
+    return AE.logAyahsRead(estAyahs, pg);
   };
 
   // =========================================================================
@@ -1546,6 +1924,8 @@
     'mamulat-wuquf': true,
     'mamulat-rabt': true,
     'mamulat-card': true,
+    'sulooq-ask': true,
+    'sulooq-faqs': true,
     'masaail-cat': true,
     'salat-qibla': true,
     'bayanaat-watch': true,
@@ -2355,11 +2735,13 @@
 
     var rows = [
       { id: 'bayanaat',        icon: 'bayanaat',      en: 'Bayanaat · Peer Talha Qasmi DB', ur: 'بیانات · پیر طلحہ قاسمی دامت برکاتہم' },
-      { id: 'announcements',   icon: 'announcements', en: 'Announcements · Rahmat Group',   ur: 'اعلانات · رحمت گروپ' },
+      { id: 'announcements',   icon: 'announcements', en: 'Announcements',                  ur: 'اعلانات' },
       { id: 'hundi',           icon: 'hundi',         en: 'Digital Hundi',                  ur: 'ڈیجیٹل ہنڈی' },
       { id: 'inbox',           icon: 'inbox',         en: 'Inbox & Receipts',               ur: 'ان باکس اور رسیدیں' },
+      { id: 'sulooq-ask',      icon: 'help',          en: 'Ask a Question (Sulooq Only)',   ur: 'سوال پوچھیں (صرف سلوک)' },
+      { id: 'sulooq-faqs',     icon: 'info',          en: 'Saalik FAQs (Sulooq Guide)',     ur: 'سالکین کے عام سوالات' },
       { id: '__qaida__',       icon: 'qaida',         en: 'Noorani Qaida (Hardoi)',         ur: 'مکمل نورانی قاعدہ (ہردوئی)' },
-      { id: 'profile',         icon: 'profile',       en: 'Profile',                        ur: 'پروفائل' },
+      { id: 'profile',         icon: 'profile',       en: 'Profile & Family Members',       ur: 'پروفائل اور خاندان کے افراد' },
       { id: 'settings',        icon: 'settings',      en: 'Settings',                       ur: 'ترتیبات' },
       { id: 'offline-manager', icon: 'offline',       en: 'Offline Files',                  ur: 'آف لائن مواد' },
       { id: '__help__',        icon: 'help',          en: 'Help',                           ur: 'مدد', helpAttr: true },
@@ -2880,8 +3262,7 @@
     var doneMap = (AE.state.mamulat && AE.state.mamulat.todayDone) || {};
     var mamulatDone = Object.keys(doneMap).filter(function (k) { return doneMap[k]; }).length;
     var tasbeehToday = Number((AE.state.zikr && AE.state.zikr.totalToday) || 0);
-    var ayahsToday = Number((AE.state.profile && AE.state.profile.ayahsReadToday) || 0);
-    var ayahGoal = Math.max(1, Number((AE.state.profile && AE.state.profile.dailyAyahGoal) || 10));
+    var goalSt = AE.getReadingGoalStats();
 
     var activeAnnCount = (global.AEAnnouncements && typeof global.AEAnnouncements.getActiveAnnouncements === 'function')
       ? global.AEAnnouncements.getActiveAnnouncements().length
@@ -2949,7 +3330,7 @@
       {
         route: 'announcements', icon: 'announcements',
         en: 'Announcements', ur: 'اعلانات',
-        subEn: 'Rahmat Group', subUr: 'رحمت گروپ',
+        subEn: 'Majalis, Khankah & Safar', subUr: 'مجالس، خانقاہ اور اسفار',
         metricEn: activeAnnCount > 0 ? (activeAnnCount + ' Active') : '',
         metricUr: activeAnnCount > 0 ? (activeAnnCount + ' فعال') : '',
         annBadge: true,
@@ -3004,7 +3385,7 @@
 
     var mamPct = Math.min(100, Math.round((mamulatDone / 6) * 100));
     var tasPct = Math.min(100, Math.round((tasbeehToday / 100) * 100));
-    var goalPct = Math.min(100, Math.round((ayahsToday / ayahGoal) * 100));
+    var goalPct = goalSt.todayPct;
 
     var nowDay = Math.floor(Date.now() / 86400000);
     var whisper = DAILY_WHISPERS[nowDay % DAILY_WHISPERS.length] || DAILY_WHISPERS[0];
@@ -3047,8 +3428,8 @@
             '</button>' +
             '<button type="button" class="ae-prog-pill" id="ae-prog-goal">' +
               '<div class="ae-prog-top">' +
-                '<span class="ae-prog-label' + urCls + '">' + AE.esc(AE.t('Ayah Goal', 'تلاوت ہدف')) + '</span>' +
-                '<span class="ae-prog-val">' + ayahsToday + '/' + ayahGoal + '</span>' +
+                '<span class="ae-prog-label' + urCls + '">' + AE.esc(goalSt.isParaMode ? AE.t('Reading Goal', 'تلاوت ہدف') : AE.t('Ayah Goal', 'تلاوت ہدف')) + '</span>' +
+                '<span class="ae-prog-val">' + AE.esc(AE.t(goalSt.shortProgressEn, goalSt.shortProgressUr)) + '</span>' +
               '</div>' +
               '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + goalPct + '%;"></div></div>' +
             '</button>' +
@@ -4719,19 +5100,67 @@
     var tasbeehToday = Number((AE.state.zikr && AE.state.zikr.totalToday) || 0);
     var qz = AE.state.qaza || {};
     var qazaRemaining = (qz.fajr || 0) + (qz.dhuhr || 0) + (qz.asr || 0) + (qz.maghrib || 0) + (qz.isha || 0) + (qz.witr || 0);
-    var goal = Math.max(1, Number((AE.state.profile && AE.state.profile.dailyAyahGoal) || 10));
-    var ayahsToday = Number((AE.state.profile && AE.state.profile.ayahsReadToday) || 0);
-    var ayahGoalPct = Math.min(100, Math.round((ayahsToday / goal) * 100));
+    var goalSt = AE.getReadingGoalStats();
     var rawProfName = (AE.state.profile && AE.state.profile.name) || '';
     var profInputVal = rawProfName === 'Seeker of Ihsan' ? '' : rawProfName;
+    var famMembers = (AE.Family && typeof AE.Family.listMembers === 'function') ? AE.Family.listMembers() : [];
+    var activeMem = (AE.Family && typeof AE.Family.getActiveMember === 'function') ? AE.Family.getActiveMember() : { id: 'self', name: profInputVal || 'Primary Saaliq', relation: 'self' };
+
+    var famListHtml = famMembers.map(function (fm) {
+      var relTxt = AE.Family.getRelationLabel(fm.relation);
+      return (
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--surface-alt);border:1.5px solid ' + (fm.isActive ? 'var(--accent-emerald)' : 'var(--border)') + ';margin-bottom:8px;">' +
+          '<div style="min-width:0;flex:1 1 160px;">' +
+            '<div style="font-weight:700;font-size:0.94rem;">' + AE.esc(fm.name) + (fm.pin ? ' 🔒' : '') + '</div>' +
+            '<div class="ae-muted" style="font-size:0.78rem;">' + AE.esc(relTxt + ' · ' + AE.t('Sabaq: ', 'سبق: ') + fm.sabaq.toUpperCase()) + '</div>' +
+          '</div>' +
+          '<div style="display:inline-flex;gap:6px;flex-wrap:wrap;">' +
+            (fm.isActive
+              ? '<span class="ae-badge ae-badge-emerald" style="padding:5px 10px;">' + AE.esc(AE.t('Active', 'فعال')) + '</span>'
+              : '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" data-fam-switch="' + AE.esc(fm.id) + '">' + AE.esc(AE.t('Switch', 'منتخب کریں')) + '</button>') +
+            (fm.id !== 'self'
+              ? '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-fam-del="' + AE.esc(fm.id) + '" style="color:var(--danger,#9f1239);">' + AE.esc(AE.t('Remove', 'حذف')) + '</button>'
+              : '') +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
 
     container.innerHTML =
       '<section>' +
+        '<div class="ae-card" style="border:1.5px solid var(--accent);">' +
+          '<div class="ae-section-title" style="margin-top:0;">' + AE.esc(AE.t('Family Members (Separate Profiles for Rabta)', 'خاندان کے افراد (ربط کے لیے الگ پروفائلز)')) + '</div>' +
+          '<div class="ae-muted" style="font-size:0.82rem;margin-bottom:10px;">' + AE.esc(AE.t('Wife, daughter, or family members can keep completely separate Ma\'mulat, Muraqaba Sabaq, Reflections & send separate Rabta reports to Hazrat DB within one main profile.', 'اہلیہ، بیٹی اور گھر کے دیگر افراد ایک ہی بنیادی پروفائل کے اندر اپنے الگ معمولات، مراقبہ سبق، تاثرات اور حضرت دامت برکاتہم کو الگ ربط رپورٹ بھیج سکتے ہیں۔')) + '</div>' +
+          famListHtml +
+          '<div style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);">' +
+            '<div style="font-weight:700;font-size:0.86rem;margin-bottom:8px;">' + AE.esc(AE.t('+ Add Family Member', '+ خاندان کا فرد شامل کریں')) + '</div>' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:8px;">' +
+              '<input id="ae-fam-name" class="ae-input" type="text" maxlength="40" placeholder="' + AE.esc(AE.t('Name or Alias (e.g. Ahliya)', 'نام یا کنیت (مثلاً اہلیہ)')) + '">' +
+              '<select id="ae-fam-rel" class="ae-input">' +
+                AE.Family.RELATIONS.filter(function (r) { return r.id !== 'self'; }).map(function (r) {
+                  return '<option value="' + r.id + '">' + AE.esc(AE.t(r.en, r.ur)) + '</option>';
+                }).join('') +
+              '</select>' +
+              '<select id="ae-fam-sabaq" class="ae-input">' +
+                '<option value="qalb">' + AE.esc(AE.t('Sabaq 1: Qalb', 'سبق 1: قلب')) + '</option>' +
+                '<option value="ruh">' + AE.esc(AE.t('Sabaq 2: Rooh', 'سبق 2: روح')) + '</option>' +
+                '<option value="sirr">' + AE.esc(AE.t('Sabaq 3: Sirr', 'سبق 3: سرّ')) + '</option>' +
+                '<option value="khafi">' + AE.esc(AE.t('Sabaq 4: Khafi', 'سبق 4: خفی')) + '</option>' +
+                '<option value="akhfa">' + AE.esc(AE.t('Sabaq 5: Akhfa', 'سبق 5: اخفیٰ')) + '</option>' +
+                '<option value="nafs">' + AE.esc(AE.t('Sabaq 6: Nafs', 'سبق 6: نفس')) + '</option>' +
+                '<option value="qalbia">' + AE.esc(AE.t('Sabaq 7: Qalbia', 'سبق 7: قالبیہ')) + '</option>' +
+              '</select>' +
+              '<input id="ae-fam-pin" class="ae-input" type="password" inputmode="numeric" maxlength="4" placeholder="' + AE.esc(AE.t('Optional 4-digit PIN', 'اختیاری 4 ہندسوں کا پن')) + '">' +
+            '</div>' +
+            '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-fam-add-btn">' + AE.esc(AE.t('+ Add Family Profile', '+ پروفائل شامل کریں')) + '</button>' +
+          '</div>' +
+        '</div>' +
+
         '<div class="ae-card">' +
-          '<div class="ae-section-title" style="margin-top:0;">' + AE.esc(AE.t('Your Name', 'آپ کا نام')) + '</div>' +
-          '<div class="ae-muted" style="font-size:0.8rem;margin-bottom:8px;">' + AE.esc(AE.t('Shown in your greeting and menu.', 'سلام اور مینو میں ظاہر ہوتا ہے۔')) + '</div>' +
+          '<div class="ae-section-title" style="margin-top:0;">' + AE.esc(AE.t('Active Profile Name (' + AE.Family.getRelationLabel(activeMem.relation) + ')', 'فعال پروفائل کا نام')) + '</div>' +
+          '<div class="ae-muted" style="font-size:0.8rem;margin-bottom:8px;">' + AE.esc(AE.t('Shown in greeting, menu, and Hazrat DB Rabta reports.', 'سلام، مینو اور حضرت کی ربط رپورٹ میں ظاہر ہوتا ہے۔')) + '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
-            '<input id="ae-prof-name" class="ae-input" style="flex:1 1 160px;" type="text" maxlength="40" value="' + AE.esc(profInputVal) + '" placeholder="' + AE.esc(AE.t('Your name', 'آپ کا نام')) + '">' +
+            '<input id="ae-prof-name" class="ae-input" style="flex:1 1 160px;" type="text" maxlength="40" value="' + AE.esc(profInputVal) + '" placeholder="' + AE.esc(AE.t('Your name or alias', 'آپ کا نام')) + '">' +
             '<button type="button" class="ae-btn ae-btn-primary ae-btn-sm" id="ae-prof-save">' + AE.esc(AE.t('Save', 'محفوظ')) + '</button>' +
           '</div>' +
         '</div>' +
@@ -4755,21 +5184,47 @@
           '</div>' +
         '</div>' +
 
-        '<div class="ae-card">' +
-          '<div class="ae-setting-row">' +
-            '<div class="ae-list-item-main">' +
-              '<div class="ae-list-item-title">' + AE.esc(AE.t('Daily Reading Goal', 'روزانہ تلاوت کا ہدف')) + '</div>' +
-              '<div class="ae-list-item-sub" id="ae-goal-progress-txt">' + AE.esc(AE.t('Today: ' + ayahsToday + ' / ' + goal + ' Ayahs (' + ayahGoalPct + '%)', 'آج: ' + ayahsToday + ' / ' + goal + ' آیات (' + ayahGoalPct + '%)')) + '</div>' +
-            '</div>' +
-            '<div style="display:inline-flex;align-items:center;gap:8px;">' +
-              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-goal-dec" style="min-width:44px;padding:0;" aria-label="' + AE.esc(AE.t('Decrease goal', 'ہدف کم کریں')) + '">-</button>' +
-              '<span style="min-width:34px;text-align:center;font-weight:700;" id="ae-goal-val">' + goal + '</span>' +
-              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-goal-inc" style="min-width:44px;padding:0;" aria-label="' + AE.esc(AE.t('Increase goal', 'ہدف بڑھائیں')) + '">+</button>' +
-            '</div>' +
+        '<div class="ae-card" id="ae-daily-goal-card">' +
+          '<div class="ae-section-title" style="margin-top:0;margin-bottom:8px;">' + AE.esc(AE.t('Daily Reading Goal', 'روزانہ تلاوت کا ہدف')) + '</div>' +
+          '<div class="ae-para-goal-grid" id="ae-para-goal-selector" role="group" aria-label="' + AE.esc(AE.t('Daily Reading Goal by Para', 'پارہ کے حساب سے روزانہ ہدف')) + '">' +
+            [
+              { p: 1, en: '1 Para', ur: '۱ پارہ', metaEn: '20 Pages • 30d Khatm', metaUr: '20 صفحات • 30 دن ختم', rec: true },
+              { p: 0.75, en: '3/4 Para', ur: 'پون پارہ', metaEn: '15 Pages • 40d Khatm', metaUr: '15 صفحات • 40 دن ختم', rec: false },
+              { p: 0.5, en: '1/2 Para', ur: 'آدھا پارہ', metaEn: '10 Pages • 60d Khatm', metaUr: '10 صفحات • 60 دن ختم', rec: false },
+              { p: 0.25, en: '1/4 Para', ur: 'پاؤ پارہ', metaEn: '5 Pages • 120d Khatm', metaUr: '5 صفحات • 120 دن ختم', rec: false }
+            ].map(function (it) {
+              var act = goalSt.isParaMode && Math.abs(goalSt.paraGoal - it.p) < 0.005;
+              return (
+                '<button type="button" class="ae-para-card' + (it.rec ? ' is-recommended' : '') + (act ? ' active' : '') + '" data-para-goal="' + it.p + '" aria-pressed="' + (act ? 'true' : 'false') + '">' +
+                  (it.rec ? '<span class="ae-para-badge">' + AE.esc(AE.t('★ Recommended', '★ تجویز کردہ')) + '</span>' : '') +
+                  '<span class="ae-para-val"><bdi dir="ltr">' + AE.esc(it.en) + '</bdi><span class="ae-para-ur" dir="rtl" lang="ur">' + AE.esc(it.ur) + '</span></span>' +
+                  '<span class="ae-para-meta">' + AE.esc(AE.t(it.metaEn, it.metaUr)) + '</span>' +
+                '</button>'
+              );
+            }).join('') +
           '</div>' +
-          '<div class="ae-progress-track" style="height:7px;margin:10px 0 12px;"><div id="ae-goal-bar" class="ae-progress-fill" style="width:' + ayahGoalPct + '%;"></div></div>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-goal-log-btn">' + AE.esc(AE.t('+1 Ayah', '+1 آیت')) + '</button>' +
+          '<div class="ae-para-extra-row" id="ae-para-goal-extra" role="group" aria-label="' + AE.esc(AE.t('Additional Para paces', 'مزید پارہ رفتار')) + '">' +
+            [
+              { p: 0.125, en: '1/8 Para · 2.5p', ur: '⅛ پارہ · 2.5 صفحات' },
+              { p: 1.5, en: '1.5 Paras · 20d', ur: 'ڈیڑھ پارہ · 20 دن' },
+              { p: 2, en: '2 Paras · 15d Ramadan', ur: '۲ پارے · 15 دن رمضان' }
+            ].map(function (ch) {
+              var act = goalSt.isParaMode && Math.abs(goalSt.paraGoal - ch.p) < 0.005;
+              return '<button type="button" class="ae-para-chip' + (act ? ' active' : '') + '" data-para-goal="' + ch.p + '" aria-pressed="' + (act ? 'true' : 'false') + '">' + AE.esc(AE.t(ch.en, ch.ur)) + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="ae-goal-insight" id="ae-goal-insight" aria-live="polite"></div>' +
+          '<div class="ae-goal-sub-lbl">' + AE.esc(AE.t('Or choose by Ayahs / Day', 'یا آیات کے حساب سے')) + '</div>' +
+          '<div class="ae-goal-seg" id="ae-daily-goal-selector" role="group" aria-label="' + AE.esc(AE.t('Daily Reading Goal by Ayahs', 'آیات کے حساب سے روزانہ ہدف')) + '">' +
+            [1, 5, 10, 20, 30, 50, 100].map(function (g) {
+              var act = !goalSt.isParaMode && goalSt.dailyGoal === g;
+              return '<button type="button" class="ae-goal-seg-btn' + (act ? ' active' : '') + '" data-ayah-goal="' + g + '" aria-pressed="' + (act ? 'true' : 'false') + '">' + g + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">' +
+            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-goal-log-quarter">' + AE.esc(AE.t('+1/4 Para (5p)', '+پاؤ پارہ (5 صفحات)')) + '</button>' +
+            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-goal-log-btn">' + AE.esc(goalSt.isParaMode ? AE.t('+1 Page', '+1 صفحہ') : AE.t('+1 Ayah', '+1 آیت')) + '</button>' +
+            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-goal-copy-btn">' + ICONS.copy + '<span>' + AE.esc(AE.t('Copy', 'کاپی')) + '</span></button>' +
             '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-goal-read-btn">' + AE.esc(AE.t("Open Qur'an", 'قرآنِ کریم کھولیں')) + '</button>' +
           '</div>' +
         '</div>' +
@@ -4782,41 +5237,161 @@
         AE.state.profile.name = (inp && inp.value.trim()) || '';
         AE.save();
         AE.toast(AE.t('Profile name updated.', 'نام محفوظ ہو گیا۔'));
+        AE.rerender(true);
       });
     }
 
+    var famAddBtn = document.getElementById('ae-fam-add-btn');
+    if (famAddBtn && AE.Family) {
+      famAddBtn.addEventListener('click', function () {
+        var nmEl = document.getElementById('ae-fam-name');
+        var relEl = document.getElementById('ae-fam-rel');
+        var sbEl = document.getElementById('ae-fam-sabaq');
+        var pinEl = document.getElementById('ae-fam-pin');
+        var res = AE.Family.addMember({
+          name: nmEl ? nmEl.value : '',
+          relation: relEl ? relEl.value : 'wife',
+          sabaq: sbEl ? sbEl.value : 'qalb',
+          pin: pinEl ? pinEl.value : ''
+        });
+        if (!res.ok) {
+          AE.toast(res.error);
+          return;
+        }
+        AE.toast(AE.t('Family member profile added.', 'خاندان کے فرد کی پروفائل شامل کر دی گئی۔'));
+        AE.rerender(true);
+      });
+    }
+
+    container.querySelectorAll('[data-fam-switch]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-fam-switch');
+        if (AE.Family && AE.Family.switchTo(id)) {
+          AE.rerender(true);
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-fam-del]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-fam-del');
+        if (typeof global.confirm === 'function' && !global.confirm(AE.t('Remove this family member profile and its local logs?', 'کیا اس فرد کی پروفائل حذف کرنا چاہتے ہیں؟'))) return;
+        if (AE.Family && AE.Family.removeMember(id)) {
+          AE.toast(AE.t('Family profile removed.', 'پروفائل حذف کر دی گئی۔'));
+          AE.rerender(true);
+        }
+      });
+    });
+
     function syncGoalUi() {
-      var g = Math.max(1, Number(AE.state.profile.dailyAyahGoal) || 10);
-      var a = Number(AE.state.profile.ayahsReadToday) || 0;
-      var pct = Math.min(100, Math.round((a / g) * 100));
-      var el = document.getElementById('ae-goal-val');
-      if (el) el.textContent = String(g);
-      var txt = document.getElementById('ae-goal-progress-txt');
-      if (txt) txt.textContent = AE.t('Today: ' + a + ' / ' + g + ' Ayahs (' + pct + '%)', 'آج: ' + a + ' / ' + g + ' آیات (' + pct + '%)');
-      var bar = document.getElementById('ae-goal-bar');
-      if (bar) bar.style.width = pct + '%';
+      var st = AE.getReadingGoalStats();
+      var ur = AE.isUr();
+      var goalCard = document.getElementById('ae-daily-goal-card');
+      if (goalCard) {
+        goalCard.querySelectorAll('[data-para-goal]').forEach(function (b) {
+          var p = Number(b.getAttribute('data-para-goal'));
+          var act = st.isParaMode && Math.abs(st.paraGoal - p) < 0.005;
+          b.classList.toggle('active', act);
+          b.setAttribute('aria-pressed', act ? 'true' : 'false');
+        });
+        goalCard.querySelectorAll('[data-ayah-goal]').forEach(function (b) {
+          var g = Number(b.getAttribute('data-ayah-goal'));
+          var act = !st.isParaMode && st.dailyGoal === g;
+          b.classList.toggle('active', act);
+          b.setAttribute('aria-pressed', act ? 'true' : 'false');
+        });
+      }
+      var insightEl = document.getElementById('ae-goal-insight');
+      if (insightEl) {
+        var finDt = new Date();
+        finDt.setDate(finDt.getDate() + (st.khatmDaysRemaining > 0 ? st.khatmDaysRemaining : st.khatmDaysFull));
+        var monthsS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        var finStr = monthsS[finDt.getMonth()] + ' ' + finDt.getDate();
+        var gLbl = ur ? st.goalLabelUr : st.goalLabelEn;
+        var progStr = ur ? st.shortProgressUr : st.shortProgressEn;
+        var khatmTxt = st.khatmDaysRemaining === 0
+          ? (ur ? 'الحمد للہ! مکمل ختمِ قرآن' : 'Alhamdulillah! Full Khatm complete')
+          : (ur
+              ? ('ختم رفتار: ' + st.khatmDaysFull + ' دن (باقی ~' + st.khatmDaysRemaining + ' دن • ' + finStr + ') • ~' + st.estDailyMinutes + ' منٹ/روز')
+              : ('Khatm pace: ' + st.khatmDaysFull + 'd full (' + st.khatmDaysRemaining + 'd left • Est. ' + finStr + ') • ~' + st.estDailyMinutes + ' min/day'));
+        var todayTxt = ur
+          ? ('آج: ' + progStr + ' (' + st.todayPct + '%)' + (st.goalMet ? ' ✓ مکمل' : ''))
+          : ('Today: ' + progStr + ' (' + st.todayPct + '%)' + (st.goalMet ? ' ✓ Complete' : ''));
+        insightEl.innerHTML =
+          '<div class="ae-goal-insight-top">' +
+            '<span class="ae-goal-insight-active">' + AE.esc(ur ? 'فعال ہدف:' : 'Active:') + ' <strong>' + AE.esc(gLbl) + (ur ? '/روز' : '/day') + '</strong></span>' +
+            '<span class="ae-goal-insight-today' + (st.goalMet ? ' is-met' : '') + '">' + AE.esc(todayTxt) + '</span>' +
+          '</div>' +
+          '<div class="ae-goal-insight-sub">' + AE.esc(khatmTxt) + '</div>' +
+          '<div class="ae-goal-insight-bar" aria-hidden="true"><span style="width:' + Math.min(100, st.todayPct) + '%;"></span></div>';
+      }
+      var qBtn = document.getElementById('ae-goal-log-quarter');
+      if (qBtn) qBtn.style.display = st.isParaMode ? '' : 'none';
+      var lBtn = document.getElementById('ae-goal-log-btn');
+      if (lBtn) lBtn.textContent = st.isParaMode ? AE.t('+1 Page', '+1 صفحہ') : AE.t('+1 Ayah', '+1 آیت');
     }
 
-    function updateGoal(delta) {
-      var cur = Number(AE.state.profile.dailyAyahGoal) || 10;
-      var next = Math.max(1, Math.min(200, cur + delta));
-      AE.state.profile.dailyAyahGoal = next;
-      AE.save();
-      syncGoalUi();
+    syncGoalUi();
+
+    var goalCardEl = document.getElementById('ae-daily-goal-card');
+    if (goalCardEl) {
+      goalCardEl.querySelectorAll('[data-para-goal]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var p = Number(b.getAttribute('data-para-goal'));
+          if (AE.setParaGoal(p)) {
+            var lbl = AE.formatParaValue(p, AE.isUr());
+            var days = Math.max(1, Math.ceil(30 / p));
+            AE.toast(AE.isUr() ? ('روزانہ ہدف: ' + lbl + ' (' + days + ' دن میں ختم)') : ('Daily Goal: ' + lbl + ' / Day (' + days + '-day Khatm)'));
+            syncGoalUi();
+          }
+        });
+      });
+      goalCardEl.querySelectorAll('[data-ayah-goal]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var g = Number(b.getAttribute('data-ayah-goal'));
+          if (AE.setDailyAyahGoal(g)) {
+            AE.toast(AE.isUr() ? ('روزانہ ہدف: ' + g + ' آیات') : ('Daily Goal: ' + g + ' Ayahs / Day'));
+            syncGoalUi();
+          }
+        });
+      });
     }
 
-    var dec = document.getElementById('ae-goal-dec');
-    var inc = document.getElementById('ae-goal-inc');
-    if (dec) dec.addEventListener('click', function () { updateGoal(-5); });
-    if (inc) inc.addEventListener('click', function () { updateGoal(5); });
+    var qLogBtn = document.getElementById('ae-goal-log-quarter');
+    if (qLogBtn) {
+      qLogBtn.addEventListener('click', function () {
+        AE.logPagesRead(5);
+        AE.toast(AE.t('Logged +1/4 Para (5 pages).', 'پاؤ پارہ (5 صفحات) درج ہو گئے۔'));
+        syncGoalUi();
+      });
+    }
 
     var logBtn = document.getElementById('ae-goal-log-btn');
     if (logBtn) {
       logBtn.addEventListener('click', function () {
-        AE.logAyahsRead(1);
+        var st = AE.getReadingGoalStats();
+        if (st.isParaMode) {
+          AE.logPagesRead(1);
+          AE.toast(AE.t('Logged +1 Page.', '+1 صفحہ درج ہو گیا۔'));
+        } else {
+          AE.logAyahsRead(1);
+        }
         syncGoalUi();
       });
     }
+
+    var copyGoalBtn = document.getElementById('ae-goal-copy-btn');
+    if (copyGoalBtn) {
+      copyGoalBtn.addEventListener('click', function () {
+        var st = AE.getReadingGoalStats();
+        var mem = (AE.Family && typeof AE.Family.getActiveMember === 'function') ? AE.Family.getActiveMember() : { name: (AE.state.profile && AE.state.profile.name) || 'Saaliq' };
+        var summary = AE.isUr()
+          ? ('الاحسان - روزانہ تلاوتِ قرآن ہدف\nپروفائل: ' + mem.name + '\nہدف: ' + st.goalLabelUr + '/روز (' + st.khatmDaysFull + ' دن میں ختم)\nآج کی تلاوت: ' + st.shortProgressUr + ' (' + st.todayPct + '%)\nختم صفحات: ' + st.khatmPagesRead + ' / 610')
+          : ('Al-Ehsan - Daily Qur\'an Reading Goal\nProfile: ' + mem.name + '\nDaily Target: ' + st.goalLabelEn + '/day (' + st.khatmDaysFull + '-day Khatm)\nToday: ' + st.shortProgressEn + ' (' + st.todayPct + '%)\nKhatm Pages: ' + st.khatmPagesRead + ' / 610');
+        AE.copyText(summary, AE.t('Reading Goal', 'تلاوت کا ہدف'));
+      });
+    }
+
     var readBtn = document.getElementById('ae-goal-read-btn');
     if (readBtn) {
       readBtn.addEventListener('click', function () {

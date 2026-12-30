@@ -1137,20 +1137,20 @@
     {
       id: 'pas-e-anfas',
       shortEn: 'Pas-e-Anfas', shortUr: 'پاسِ انفاس',
-      titleEn: 'Pas-e-Anfas (Guarding the Breath)', titleUr: 'پاسِ انفاس (سانس کی حفاظت)',
-      points: ['qalb', 'akhfa'],
+      titleEn: 'Pas-e-Anfas (Guarding the Breath · Ashghaal)', titleUr: 'پاسِ انفاس (سانس کی حفاظت · شغل)',
+      points: ['qalb'],
       color: '#34D399',
-      locEn: 'Breath flow from chest into Latifah-e-Qalb',
-      locUr: 'سانس کی آمدورفت اور سینے سے لطیفۂ قلب تک',
-      spotEn: 'Breath flowing into the heart',
-      spotUr: 'سانس کی آمدورفت کے ساتھ دل پر',
+      locEn: 'Breath awareness entering Latifah-e-Qalb (Separate Naqshbandi Ashghaal practice, not a Muraqaba Sabaq)',
+      locUr: 'سانس کی آمدورفت کے ساتھ لطیفۂ قلب پر دھیان (یہ نقشبندی شغل ہے، مراقبہ کے سات اسباق سے الگ)',
+      spotEn: 'Guarding every breath with remembrance of Allah (Hosh dar Dam)',
+      spotUr: 'ہر سانس کی حفاظت اللہ کی یاد کے ساتھ (ہوش در دم)',
       noorEn: 'Luminous Serenity (Noor-e-Huzoor)',
       noorUr: 'نورِ حضور و سکینت',
       dhikrAr: 'اَللّٰهُ  •  اَللّٰهُ',
-      simpleEn: 'Guard each breath with remembrance: draw "Allah" softly into the heart on inhale, and stay awake to Him on exhale.',
-      simpleUr: 'ہر سانس کے ساتھ اللہ کو یاد رکھیں: سانس اندر لیتے وقت "اللّٰه" دل میں اتاریں اور باہر نکالتے وقت بھی دل بیدار رکھیں۔',
-      methodEn: 'Guard every breath from heedlessness (ghaflah). As you inhale calmly, feel the remembrance of "Allah" descending into Qalb; as you exhale gently, let the heart remain awake in serene awareness of Allah.',
-      methodUr: 'ہر سانس کو غفلت سے محفوظ رکھیں: سانس اندر لیتے وقت دھیان سے "اللّٰه" کا ذکر دل میں اتاریں اور سانس باہر نکالتے وقت بھی دل کو یادِ الٰہی میں بیدار رکھیں۔'
+      simpleEn: 'Pas-e-Anfas (Hosh dar Dam) is a Naqshbandi Ashghaal discipline of guarding each breath with remembrance of Allah so no breath passes in heedlessness. Practice according to your Shaykh\'s instruction.',
+      simpleUr: 'پاسِ انفاس (ہوش در دم) سلسلہ نقشبندیہ کا ایک علیحدہ شغل ہے جس میں ہر سانس کے ساتھ اللہ کی یاد رکھی جاتی ہے تاکہ کوئی سانس غفلت میں نہ گزرے۔ اسے حضرت شیخ کی ہدایت کے مطابق ادا کریں۔',
+      methodEn: 'Guard every breath from heedlessness (ghaflah). As you inhale calmly, feel the remembrance of "Allah" descending into Qalb; as you exhale gently, let the heart remain awake in serene awareness of Allah. Note: This is an Ashghaal practice kept strictly separate from the 7 Lataif Muraqaba Sabaqs.',
+      methodUr: 'ہر سانس کو غفلت سے محفوظ رکھیں: سانس اندر لیتے وقت دھیان سے "اللّٰه" کا ذکر دل میں اتاریں اور سانس باہر نکالتے وقت بھی دل کو یادِ الٰہی میں بیدار رکھیں۔ نوٹ: یہ مراقبہ کے سات اسباق سے الگ نقشبندی شغل ہے۔'
     },
     {
       id: 'nafi-isbat',
@@ -2160,7 +2160,7 @@
       /* Muraqaba Khanqah Calm Architecture + Serene Sanctuary Timer + Light Companion Cards */
       '.ae-mz-oled{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 26%,#144033 0%,#0b2820 58%,#061813 100%);color:#F5EFE2;border-radius:24px;padding:18px 16px 18px;margin-bottom:14px;border:1px solid rgba(229,184,99,0.32);text-align:center;box-shadow:0 16px 38px rgba(8,28,22,0.32);}',
       '.ae-mz-oled.mz-oled-sanctuary{background-image:radial-gradient(circle at 50% 34%,rgba(19,68,53,0.52) 0%,rgba(10,40,31,0.86) 56%,rgba(6,24,19,0.95) 100%),url("art/muraqaba_sanctuary_bg.webp");background-size:cover;background-position:center;}',
-      '.ae-mz-mq-modebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:4px;border-radius:14px;background:var(--mz-card);border:1px solid var(--mz-border);box-shadow:var(--mz-shadow);max-width:440px;margin:0 auto 12px;}',
+      '.ae-mz-mq-modebar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px;border-radius:14px;background:var(--mz-card);border:1px solid var(--mz-border);box-shadow:var(--mz-shadow);max-width:560px;margin:0 auto 12px;}',
       '@media (max-width:520px){.ae-mz-mq-modebar{max-width:100%;}}',
       '.ae-mz-mq-modebtn{min-width:0;min-height:40px;padding:6px 12px;border-radius:10px;border:none;background:transparent;color:var(--mz-muted);font-size:0.84rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background 0.16s ease,color 0.16s ease,box-shadow 0.16s ease;}',
       '.ae-mz-mq-modebtn svg{width:17px;height:17px;flex-shrink:0;}',
@@ -2314,11 +2314,18 @@
       '.ae-mz-mini-seg-btn.active{background:var(--mz-emerald);color:#FFFFFF;}',
       '[data-theme="dark-luxury"] .ae-mz-mini-seg-btn.active{background:#E5B863;color:#071012;}',
       '.ae-mz-mini-seg-btn.ae-ur{font-size:0.93rem;line-height:1.4;padding:2px 11px;}',
-      '.ae-mz-guide-body{display:flex;align-items:center;gap:14px;}',
-      '.ae-mz-torso-frame{position:relative;width:146px;flex:0 0 146px;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:#0b1e18;border:1px solid var(--border-strong,var(--mz-border));box-shadow:0 6px 18px rgba(10,28,22,0.14);direction:ltr;}',
-      '@media (max-width:440px){.ae-mz-torso-frame{width:120px;flex-basis:120px;}.ae-mz-guide-body{gap:11px;}}',
-      '@media (max-width:540px){html.senior-mode .ae-mz-guide-body{flex-direction:column;align-items:stretch;}html.senior-mode .ae-mz-torso-frame{width:156px;flex-basis:auto;margin:0 auto;}}',
-      '.ae-mz-guide-copy{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:7px;text-align:start;}',
+      '.ae-mz-guide-body{display:flex;flex-direction:column;align-items:center;gap:14px;}',
+      '.ae-mz-torso-frame{position:relative;width:clamp(250px,78vw,330px);max-width:100%;flex:0 0 auto;aspect-ratio:3/4;border-radius:18px;overflow:hidden;background:#0b1e18;border:2px solid rgba(229,184,99,0.48);box-shadow:0 12px 30px rgba(10,28,22,0.22);direction:ltr;margin:0 auto;cursor:zoom-in;}',
+      '@media (min-width:900px){.ae-mz-torso-frame{width:336px;}}',
+      'html.senior-mode .ae-mz-torso-frame{width:clamp(280px,86vw,360px);}',
+      '.ae-mz-torso-zoom-tag{position:absolute;bottom:10px;right:10px;z-index:8;padding:5px 11px;border-radius:999px;background:rgba(7,24,18,0.84);color:#FCE3A0;border:1px solid rgba(229,184,99,0.55);font-size:0.74rem;font-weight:700;pointer-events:none;}',
+      '.ae-mz-sabaq-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:4px;}',
+      '.ae-mz-zoom-overlay{position:fixed;inset:0;z-index:9990;background:rgba(5,16,12,0.92);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px;overflow-y:auto;}',
+      '.ae-mz-zoom-stage{width:min(92vw,470px);max-width:470px;}',
+      '.ae-mz-zoom-stage .ae-mz-torso-frame{width:100%;cursor:default;}',
+      '.ae-mz-zoom-stage .ae-mz-torso-zoom-tag{display:none;}',
+      '#ae-mz-zoom-close{min-height:36px;padding:6px 14px;border-radius:999px;background:rgba(229,184,99,0.22);border:1.5px solid #E5B863;color:#FCE3A0;font-weight:700;cursor:pointer;}',
+      '.ae-mz-guide-copy{width:100%;min-width:0;display:flex;flex-direction:column;gap:8px;text-align:start;}',
       '.ae-mz-guide-title-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}',
       '.ae-mz-guide-name{font-size:1.02rem;font-weight:700;color:var(--mz-text);line-height:1.25;}',
       '.ae-mz-guide-name.ae-ur{font-size:1.24rem;line-height:1.5;}',
@@ -2383,16 +2390,16 @@
       '[data-theme="dark-luxury"] .ae-mz-session-tag{color:#8CE5C4;}',
       '.ae-mz-manual-form{padding:12px;border-radius:14px;background:var(--mz-card-2);border:1px solid var(--mz-gold);margin:10px 0 12px;display:flex;flex-direction:column;gap:9px;}',
       '.ae-mz-lataif-img{width:100%;height:100%;object-fit:cover;display:block;user-select:none;pointer-events:none;}',
-      '.ae-mz-lataif-pt{position:absolute;transform:translate(-50%,-50%);width:15px;height:15px;padding:0;border-radius:50%;border:1.5px solid var(--lf-ring,rgba(255,255,255,0.75));background:radial-gradient(circle at 34% 28%,rgba(255,255,255,0.34) 0%,transparent 54%),var(--lf-c);color:var(--lf-tc);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;opacity:0.88;transition:transform 0.22s cubic-bezier(0.22,1,0.36,1),box-shadow 0.22s ease,opacity 0.2s ease;box-shadow:0 0 8px 1.5px var(--lf-glow),0 1px 4px rgba(0,0,0,0.42);-webkit-tap-highlight-color:transparent;}',
-      '.ae-mz-lataif-pt::before{content:"";position:absolute;inset:-6px;border-radius:50%;}',
-      '.ae-mz-lataif-pt:hover{transform:translate(-50%,-50%) scale(1.24);opacity:1;z-index:5;}',
+      '.ae-mz-lataif-pt{position:absolute;transform:translate(-50%,-50%);width:10px;height:10px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,0.45);background:var(--lf-c);color:var(--lf-tc);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;opacity:0.18;transition:transform 0.22s cubic-bezier(0.22,1,0.36,1),box-shadow 0.22s ease,opacity 0.2s ease;-webkit-tap-highlight-color:transparent;}',
+      '.ae-mz-lataif-pt::before{content:"";position:absolute;inset:-10px;border-radius:50%;}',
+      '.ae-mz-lataif-pt:hover{transform:translate(-50%,-50%) scale(1.35);opacity:0.75;z-index:5;}',
       '.ae-mz-lataif-pt:focus-visible{outline:2px solid #E5B863;outline-offset:3px;z-index:7;}',
-      '.ae-mz-lataif-pt.active{width:20px;height:20px;opacity:1;transform:translate(-50%,-50%) scale(1.16);z-index:6;box-shadow:0 0 0 1.8px rgba(229,184,99,0.95),0 0 15px 4px var(--lf-glow),0 3px 10px rgba(0,0,0,0.55);}',
-      '.ae-mz-lataif-pt.active::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1.8px solid var(--lf-ring-active,var(--lf-c));box-shadow:0 0 10px var(--lf-glow);animation:aeMzLatifaPulse 2.2s ease-out infinite;pointer-events:none;}',
+      '.ae-mz-lataif-pt.active{width:30px;height:30px;opacity:1;transform:translate(-50%,-50%) scale(1.1);z-index:6;border:2.2px solid #FFFFFF;box-shadow:0 0 0 4px rgba(229,184,99,0.55),0 0 22px 6px var(--lf-glow),0 4px 12px rgba(0,0,0,0.6);}',
+      '.ae-mz-lataif-pt.active::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2.2px solid var(--lf-ring-active,var(--lf-c));box-shadow:0 0 14px var(--lf-glow);animation:aeMzLatifaPulse 2.2s ease-out infinite;pointer-events:none;}',
       '@keyframes aeMzLatifaPulse{0%{transform:scale(0.86);opacity:0.95;}70%{transform:scale(1.34);opacity:0.18;}100%{transform:scale(1.46);opacity:0;}}',
       '.ae-mz-lataif-pt-ar{font-family:"AlQuran Neo v5x1",serif !important;font-weight:400 !important;font-size:0 !important;opacity:0;line-height:1 !important;direction:rtl;unicode-bidi:isolate;color:var(--lf-tc);display:block;pointer-events:none;white-space:nowrap;}',
-      '.ae-mz-lataif-pt.active .ae-mz-lataif-pt-ar{font-size:8.6px !important;opacity:1;transform:translateY(-0.5px);}',
-      '.ae-mz-lataif-badge{position:absolute;top:-5px;right:-5px;width:12px;height:12px;border-radius:50%;background:#0b1e18;color:#FCE3A0;border:1px solid #E5B863;font-family:system-ui,-apple-system,sans-serif;font-size:7.2px;font-weight:800;line-height:1;display:none;align-items:center;justify-content:center;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,0.65);}',
+      '.ae-mz-lataif-pt.active .ae-mz-lataif-pt-ar{font-size:12px !important;opacity:1;transform:translateY(-0.5px);}',
+      '.ae-mz-lataif-badge{position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:#0b1e18;color:#FCE3A0;border:1.5px solid #E5B863;font-family:system-ui,-apple-system,sans-serif;font-size:9px;font-weight:800;line-height:1;display:none;align-items:center;justify-content:center;pointer-events:none;box-shadow:0 1px 5px rgba(0,0,0,0.7);}',
       '.ae-mz-lataif-pt.active .ae-mz-lataif-badge{display:flex;}',
       '.ae-mz-pill-dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px;display:inline-block;box-shadow:0 0 0 1px rgba(0,0,0,0.1);}',
       '.ae-mz-oled .ae-ar{font-size:clamp(1.1rem,4vw,1.35rem) !important;line-height:1.6 !important;}',
@@ -3260,8 +3267,13 @@
       { key: 'report', view: 'mamulat-report', icon: icon('report'), tEn: 'My Report', tUr: 'میری رپورٹ', sEn: 'Private Report & Log', sUr: 'میری رپورٹ اور روزنامچہ' }
     ];
 
+    var famBarHtml = (AE.Sulooq && typeof AE.Sulooq.renderMemberSwitcherBar === 'function')
+      ? AE.Sulooq.renderMemberSwitcherBar()
+      : '';
+
     root.innerHTML =
       '<div class="ae-mz-wrap">' +
+        famBarHtml +
         '<section class="ae-mz-banner ae-mz-art-hero" style="background-image:url(\'art/nafi/hero_emerald.webp\');" aria-label="' + esc(L('Daily Istiqamah Progress', 'روزانہ استقامت')) + '">' +
           '<div class="ae-mz-banner-top">' +
             '<div class="ae-mz-ring-box">' +
@@ -3311,6 +3323,25 @@
           '<span class="ae-mz-feature-chev" aria-hidden="true" style="color:var(--mz-muted);display:inline-flex;">' + SVG.chev + '</span>' +
         '</button>' +
 
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;">' +
+          '<button type="button" class="ae-mz-feature-tile" style="margin-bottom:0;border-color:var(--mz-emerald);" data-nav="sulooq-ask"' + (isUr() ? ' dir="rtl"' : '') + '>' +
+            '<span class="ae-mz-tile-icon" style="background:var(--emerald-soft);color:var(--mz-emerald);" aria-hidden="true">' + SVG.rabt + '</span>' +
+            '<div class="ae-mz-feature-copy">' +
+              '<div class="ae-mz-feature-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Ask a Question (Sulooq Only)', 'سوال پوچھیں (صرف سلوک)')) + '</div>' +
+              '<div class="ae-mz-feature-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Muraqaba, Sabaq & Sulooq doubts', 'مراقبہ، سبق اور سلوک کے سوالات')) + '</div>' +
+            '</div>' +
+            '<span class="ae-mz-feature-chev" aria-hidden="true" style="color:var(--mz-muted);display:inline-flex;">' + SVG.chev + '</span>' +
+          '</button>' +
+          '<button type="button" class="ae-mz-feature-tile" style="margin-bottom:0;" data-nav="sulooq-faqs"' + (isUr() ? ' dir="rtl"' : '') + '>' +
+            '<span class="ae-mz-tile-icon" aria-hidden="true">' + SVG.doc + '</span>' +
+            '<div class="ae-mz-feature-copy">' +
+              '<div class="ae-mz-feature-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Saalik FAQs', 'سالکین کے عام سوالات')) + '</div>' +
+              '<div class="ae-mz-feature-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Standard Q&A Saaliks ask Hazrat DB', 'حضرت سے پوچھے جانے والے عام سوالات')) + '</div>' +
+            '</div>' +
+            '<span class="ae-mz-feature-chev" aria-hidden="true" style="color:var(--mz-muted);display:inline-flex;">' + SVG.chev + '</span>' +
+          '</button>' +
+        '</div>' +
+
         '<section class="ae-mz-card">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
             '<div style="font-weight:700;font-size:0.94rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Last 7 Days', 'گزشتہ 7 دن')) + '</div>' +
@@ -3318,6 +3349,10 @@
           buildWeekStripHTML() +
         '</section>' +
       '</div>';
+
+    if (AE.Sulooq && typeof AE.Sulooq.bindMemberSwitcherBar === 'function') {
+      AE.Sulooq.bindMemberSwitcherBar(root, function () { renderMamulatHub(root); });
+    }
 
     var restBtn = root.querySelector('#mz-rest-toggle');
     if (restBtn) {
@@ -3421,10 +3456,11 @@
       '</button>';
     }).join('');
 
-    return '<div class="ae-mz-torso-frame" role="group" aria-label="' + esc(isAsh ? L('Naqshbandi Ashghaal visual diagram', 'نقشبندی اشغال کا تصویری نقشہ') : L('Seven Points of Lataif diagram', 'سات لطائف کا نقشہ')) + '">' +
-      '<img class="ae-mz-lataif-img" src="art/lataif_torso.webp" alt="' + esc(L('Alabaster torso illustrating the 7 Lataif and Naqshbandi Ashghaal', 'سات لطائف اور اشغال کا تصویری نقشہ')) + '" width="640" height="853" loading="eager" decoding="async" draggable="false">' +
+    return '<div class="ae-mz-torso-frame" data-torso-zoom="1" role="group" aria-label="' + esc(isAsh ? L('Naqshbandi Ashghaal visual diagram', 'نقشبندی اشغال کا تصویری نقشہ') : L('Sabaq Location visual diagram', 'سبق کے مقام کا تصویری نقشہ')) + '">' +
+      '<img class="ae-mz-lataif-img" src="art/lataif_torso.webp" alt="' + esc(L('Alabaster torso illustrating the highlighted Sabaq location', 'سبق کے روشن مقام کا تصویری نقشہ')) + '" width="640" height="853" loading="eager" decoding="async" draggable="false">' +
       (isAsh ? buildAshghaalOverlaySVG(ash.id) : '') +
       pts +
+      '<span class="ae-mz-torso-zoom-tag" aria-hidden="true">' + esc(L('Tap to Enlarge', 'بڑا دیکھیں')) + '</span>' +
     '</div>';
   }
 
@@ -3469,7 +3505,7 @@
     var CUSTOM_QUICK_MINS = [5, 10, 20, 40, 90, 120];
     var PRESET_VALS = [15, 30, 45, 60];
 
-    var activeView = (params && params.tab === 'dashboard') ? 'dashboard' : 'practice';
+    var activeView = (params && params.tab === 'dashboard') ? 'dashboard' : ((params && params.tab === 'ashghaal') ? 'ashghaal' : 'practice');
     var dashRange = '30d';
     var dashSabaqFilter = 'all';
     var dashSelectedDay = todayKey();
@@ -3770,14 +3806,82 @@
       return '<div class="ae-mz-mq-modebar" role="tablist" aria-label="' + esc(L('Muraqaba sections', 'مراقبہ کے حصے')) + '">' +
         '<button type="button" role="tab" aria-selected="' + (activeView === 'practice' ? 'true' : 'false') + '" class="ae-mz-mq-modebtn' + (activeView === 'practice' ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-mq-tab="practice">' +
           SVG.muraqaba +
-          '<span>' + esc(L('Practice', 'مراقبہ')) + '</span>' +
+          '<span>' + esc(L('Sabaq & Timer', 'سبق و مراقبہ')) + '</span>' +
+        '</button>' +
+        '<button type="button" role="tab" aria-selected="' + (activeView === 'ashghaal' ? 'true' : 'false') + '" class="ae-mz-mq-modebtn' + (activeView === 'ashghaal' ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-mq-tab="ashghaal">' +
+          SVG.layers +
+          '<span>' + esc(L('Ashghaal', 'اشغال')) + '</span>' +
         '</button>' +
         '<button type="button" role="tab" aria-selected="' + (activeView === 'dashboard' ? 'true' : 'false') + '" class="ae-mz-mq-modebtn' + (activeView === 'dashboard' ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-mq-tab="dashboard">' +
           SVG.report +
-          '<span>' + esc(L('History & Reports', 'تاریخچہ اور رپورٹ')) + '</span>' +
+          '<span>' + esc(L('History', 'تاریخچہ')) + '</span>' +
           '<span class="ae-mz-mq-modebadge">' + lifetimeSessions + '</span>' +
         '</button>' +
       '</div>';
+    }
+
+    function openTorsoZoomModal(forMode) {
+      var old = document.getElementById('ae-mz-torso-zoom-modal');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      var isAshModal = forMode === 'ashghaal';
+      var lat = currentLatifa();
+      var ash = getAshghaalById(activeAshghaalId);
+      var ov = document.createElement('div');
+      ov.id = 'ae-mz-torso-zoom-modal';
+      ov.className = 'ae-mz-zoom-overlay';
+      ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'true');
+      ov.innerHTML =
+        '<div style="width:min(92vw,470px);display:flex;align-items:center;justify-content:space-between;gap:8px;color:#FFFDF7;">' +
+          '<strong class="' + (isUr() ? 'ae-ur' : '') + '" style="font-size:1.05rem;">' +
+            esc(isAshModal ? L(ash.titleEn, ash.titleUr) : L('Sabaq ' + lat.num + ' · ' + lat.en, 'سبق ' + lat.num + ' · ' + lat.ur)) +
+          '</strong>' +
+          '<button type="button" id="ae-mz-zoom-close" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-gold">' + esc(L('Close', 'بند کریں')) + '</button>' +
+        '</div>' +
+        '<div class="ae-mz-zoom-stage">' + buildLataifDiagramSVG(lat.id, isAshModal ? 'ashghaal' : 'lataif', ash.id) + '</div>' +
+        '<div style="width:min(92vw,470px);padding:12px 14px;border-radius:14px;background:rgba(255,253,248,0.1);border:1px solid rgba(229,184,99,0.4);color:#FFFDF7;text-align:center;">' +
+          '<div style="font-weight:700;color:#FCE3A0;margin-bottom:4px;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(isAshModal ? L(ash.locEn, ash.locUr) : L(lat.locEn, lat.locUr)) + '</div>' +
+          '<div style="font-size:0.86rem;opacity:0.92;line-height:1.55;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(isAshModal ? L(ash.simpleEn, ash.simpleUr) : L(lat.simpleEn, lat.simpleUr)) + '</div>' +
+        '</div>';
+      document.body.appendChild(ov);
+      var closeZoom = function () {
+        if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+      };
+      var cb = ov.querySelector('#ae-mz-zoom-close');
+      if (cb) cb.addEventListener('click', closeZoom);
+      ov.addEventListener('click', function (ev) { if (ev.target === ov) closeZoom(); });
+    }
+
+    function buildAshghaalTabHTML() {
+      var curAsh = getAshghaalById(activeAshghaalId);
+      return '<section class="ae-mz-guide-card" aria-label="' + esc(L('Separate Naqshbandi Ashghaal Guide', 'نقشبندی اشغال کی علیحدہ رہنمائی')) + '">' +
+        '<div class="ae-mz-guide-head" style="flex-wrap:wrap;">' +
+          '<span class="ae-mz-guide-kicker' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Naqshbandi Ashghaal (Separated from 7 Sabaqs)', 'نقشبندی اشغال (سات اسباق سے علیحدہ)')) + '</span>' +
+          '<button type="button" class="ae-mz-btn ae-mz-btn-sm" data-open-zoom="ashghaal">' + esc(L('Enlarge Image', 'تصویر بڑی کریں')) + '</button>' +
+        '</div>' +
+        '<div class="ae-mz-ash-pills" style="margin-top:0;margin-bottom:14px;padding-top:0;border-top:none;" role="group" aria-label="' + esc(L('Ashghaal selector', 'اشغال کا انتخاب')) + '">' +
+          ASHGHAAL_GUIDE.map(function (ash) {
+            var actA = ash.id === activeAshghaalId;
+            var aDot = 'background:' + ash.color + ';border:1.5px solid rgba(148,163,184,0.65);';
+            return '<button type="button" class="ae-mz-ash-pill' + (actA ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-ashghaal="' + ash.id + '" aria-pressed="' + (actA ? 'true' : 'false') + '">' +
+              '<span class="ae-mz-pill-dot" style="' + aDot + '" aria-hidden="true"></span>' +
+              '<span>' + esc(L(ash.shortEn, ash.shortUr)) + '</span>' +
+            '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="ae-mz-guide-body">' +
+          buildLataifDiagramSVG(m.muraqabaLatifa, 'ashghaal', activeAshghaalId) +
+          '<div class="ae-mz-guide-copy">' +
+            buildAshghaalInfoHTML(curAsh) +
+            '<p style="margin:6px 0 0;padding:10px 12px;border-radius:12px;background:var(--mz-card-2);border:1px solid var(--mz-border);font-size:0.82rem;color:var(--mz-muted);line-height:1.55;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+              esc(L(
+                'Note: Ashghaal (such as Pas-e-Anfas / guarding the breath, Nafi-o-Isbat, and Wuquf-e-Qalbi) are kept separate here so they are never confused with your individual Muraqaba Sabaq points. Practice strictly according to Hazrat DB\'s guidance.',
+                'نوٹ: اشغال (مثلاً پاسِ انفاس یعنی سانس کی حفاظت، نفی و اثبات، اور وقوفِ قلبی) یہاں علیحدہ رکھے گئے ہیں تاکہ مراقبہ کے انفرادی اسباق کے ساتھ خلط ملط نہ ہوں۔ اپنے شیخ حضرت دامت برکاتہم کی ہدایت کے مطابق عمل فرمائیں۔'
+              )) +
+            '</p>' +
+          '</div>' +
+        '</div>' +
+      '</section>';
     }
 
     function buildTodaySessionsCardHTML() {
@@ -4109,38 +4213,23 @@
           '</div>' +
 
           '<div class="ae-mz-mq-col-side">' +
-            '<section class="ae-mz-guide-card" aria-label="' + esc(L('Where to Focus', 'توجہ کا مقام')) + '">' +
+            '<section class="ae-mz-guide-card" aria-label="' + esc(L('Sabaq Location Focus', 'سبق کا روشن مقام')) + '">' +
               '<div class="ae-mz-guide-head">' +
-                '<span class="ae-mz-guide-kicker' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Where to Focus', 'توجہ کا مقام')) + '</span>' +
-                '<div class="ae-mz-mini-seg" role="tablist" aria-label="' + esc(L('Guide view', 'رہنمائی کا انداز')) + '">' +
-                  '<button type="button" role="tab" aria-selected="' + (guideMode === 'lataif' ? 'true' : 'false') + '" class="ae-mz-mini-seg-btn' + (guideMode === 'lataif' ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-guide-mode="lataif">' +
-                    esc(L('Location', 'مقام')) +
-                  '</button>' +
-                  '<button type="button" role="tab" aria-selected="' + (guideMode === 'ashghaal' ? 'true' : 'false') + '" class="ae-mz-mini-seg-btn' + (guideMode === 'ashghaal' ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-guide-mode="ashghaal">' +
-                    esc(L('Ashghaal', 'اشغال')) +
-                  '</button>' +
-                '</div>' +
+                '<span class="ae-mz-guide-kicker' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Sabaq ' + lat.num + ' of 7 · Highlighted Point Only', 'سبق ' + lat.num + ' از 7 · صرف موجودہ مقام')) + '</span>' +
+                '<button type="button" class="ae-mz-btn ae-mz-btn-sm" data-open-zoom="lataif">' + esc(L('Enlarge', 'بڑا دیکھیں')) + '</button>' +
               '</div>' +
 
               '<div class="ae-mz-guide-body">' +
-                buildLataifDiagramSVG(m.muraqabaLatifa, guideMode, activeAshghaalId) +
+                buildLataifDiagramSVG(m.muraqabaLatifa, 'lataif', activeAshghaalId) +
+                '<div class="ae-mz-sabaq-nav">' +
+                  '<button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-prev-sabaq">' + esc(L('← Prev Sabaq', '→ پچھلا سبق')) + '</button>' +
+                  '<span style="font-size:0.78rem;font-weight:700;color:var(--mz-gold);">' + esc(L('Sabaq ' + lat.num + ' / 7', 'سبق ' + lat.num + ' / 7')) + '</span>' +
+                  '<button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-next-sabaq">' + esc(L('Next Sabaq →', 'اگلا سبق ←')) + '</button>' +
+                '</div>' +
                 '<div class="ae-mz-guide-copy" id="mz-lataif-info">' +
-                  (guideMode === 'ashghaal' ? buildAshghaalInfoHTML(curAsh) : buildLatifaInfoHTML(lat, curMin)) +
+                  buildLatifaInfoHTML(lat, curMin) +
                 '</div>' +
               '</div>' +
-
-              (guideMode === 'ashghaal'
-                ? '<div class="ae-mz-ash-pills" role="group" aria-label="' + esc(L('Ashghaal selector', 'اشغال کا انتخاب')) + '">' +
-                    ASHGHAAL_GUIDE.map(function (ash) {
-                      var actA = ash.id === activeAshghaalId;
-                      var aDot = 'background:' + ash.color + ';border:1.5px solid rgba(148,163,184,0.65);';
-                      return '<button type="button" class="ae-mz-ash-pill' + (actA ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-ashghaal="' + ash.id + '" aria-pressed="' + (actA ? 'true' : 'false') + '">' +
-                        '<span class="ae-mz-pill-dot" style="' + aDot + '" aria-hidden="true"></span>' +
-                        '<span>' + esc(L(ash.shortEn, ash.shortUr)) + '</span>' +
-                      '</button>';
-                    }).join('') +
-                  '</div>'
-                : '') +
             '</section>' +
 
             buildTodaySessionsCardHTML() +
@@ -4413,18 +4502,33 @@
     function paint() {
       var allStats = computeMuraqabaStats(m, 'all');
       var viewStats = activeView === 'dashboard' ? computeMuraqabaStats(m, dashRange) : allStats;
+      var famBarHtml = (AE.Sulooq && typeof AE.Sulooq.renderMemberSwitcherBar === 'function')
+        ? AE.Sulooq.renderMemberSwitcherBar()
+        : '';
 
       root.innerHTML =
         '<div class="ae-mz-wrap">' +
+          famBarHtml +
           buildModeBarHTML(allStats.lifetimeSessions) +
-          (activeView === 'practice' ? buildPracticeHTML(allStats) : buildDashboardHTML(viewStats)) +
+          (activeView === 'practice'
+            ? buildPracticeHTML(allStats)
+            : (activeView === 'ashghaal' ? buildAshghaalTabHTML() : buildDashboardHTML(viewStats))) +
         '</div>';
+
+      if (AE.Sulooq && typeof AE.Sulooq.bindMemberSwitcherBar === 'function') {
+        AE.Sulooq.bindMemberSwitcherBar(root, function () {
+          stopTimer(false);
+          m = ensureState().mamulat;
+          loadActiveSabaqTime();
+          paint();
+        });
+      }
 
       /* Top Mode Switcher + Quick Dashboard Jump Buttons */
       root.querySelectorAll('[data-mq-tab]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var nextTab = btn.getAttribute('data-mq-tab');
-          if (nextTab === 'practice' || nextTab === 'dashboard') {
+          if (nextTab === 'practice' || nextTab === 'ashghaal' || nextTab === 'dashboard') {
             activeView = nextTab;
             haptic('light');
             paint();
@@ -4432,8 +4536,30 @@
         });
       });
 
+      root.querySelectorAll('[data-open-zoom]').forEach(function (zb) {
+        zb.addEventListener('click', function () {
+          openTorsoZoomModal(zb.getAttribute('data-open-zoom') || 'lataif');
+        });
+      });
+      root.querySelectorAll('[data-torso-zoom]').forEach(function (tf) {
+        tf.addEventListener('click', function (ev) {
+          if (ev.target && ev.target.closest('[data-latifa]')) return;
+          openTorsoZoomModal(activeView === 'ashghaal' ? 'ashghaal' : 'lataif');
+        });
+      });
+
       if (activeView === 'practice') {
         bindPracticeEvents();
+      } else if (activeView === 'ashghaal') {
+        root.querySelectorAll('[data-ashghaal]').forEach(function (ab) {
+          ab.addEventListener('click', function () {
+            var aid = ab.getAttribute('data-ashghaal');
+            if (!aid || aid === activeAshghaalId) return;
+            activeAshghaalId = aid;
+            haptic('light');
+            paint();
+          });
+        });
       } else {
         bindDashboardEvents(viewStats);
       }
@@ -4609,6 +4735,29 @@
           paint();
         });
       });
+
+      /* Prev / Next Dedicated Sabaq Navigation */
+      function stepSabaq(delta) {
+        if (running || hasStartedThisCycle || transitionPendingNext) {
+          toast('End & Save or complete the active sitting before switching Sabaq.', 'سبق تبدیل کرنے سے پہلے جاری نشست ختم اور محفوظ یا مکمل کریں۔');
+          return;
+        }
+        var curIdx = 0;
+        for (var si = 0; si < LATAIF.length; si++) {
+          if (LATAIF[si].id === m.muraqabaLatifa) { curIdx = si; break; }
+        }
+        var nextIdx = (curIdx + delta + LATAIF.length) % LATAIF.length;
+        m.muraqabaLatifa = LATAIF[nextIdx].id;
+        m.muraqabaMin = getSabaqMin(m, m.muraqabaLatifa);
+        loadActiveSabaqTime();
+        saveState();
+        haptic('light');
+        paint();
+      }
+      var prevSb = root.querySelector('#mz-prev-sabaq');
+      var nextSb = root.querySelector('#mz-next-sabaq');
+      if (prevSb) prevSb.addEventListener('click', function () { stepSabaq(-1); });
+      if (nextSb) nextSb.addEventListener('click', function () { stepSabaq(1); });
 
       /* 7 Lataif / Sabaq Selection (loads that Sabaq's saved duration!) */
       root.querySelectorAll('[data-latifa]').forEach(function (b) {
@@ -6224,12 +6373,36 @@
     var draftReflection = '';
     var showAllReflections = false;
 
+    function getReportProfileMeta() {
+      var activeMem = (AE.Family && typeof AE.Family.getActiveMember === 'function')
+        ? AE.Family.getActiveMember()
+        : { id: 'self', name: (AE.state.profile && AE.state.profile.name) || L('Primary Saaliq', 'بنیادی سالک'), relation: 'self' };
+      var primaryMem = (AE.Family && typeof AE.Family.getPrimaryMember === 'function')
+        ? AE.Family.getPrimaryMember()
+        : activeMem;
+      var relLbl = (AE.Family && typeof AE.Family.getRelationLabel === 'function')
+        ? AE.Family.getRelationLabel(activeMem.relation)
+        : L('Self', 'خود');
+      var lat = getLatifaById(m.muraqabaLatifa);
+      return {
+        memberName: activeMem.name || L('Primary Saaliq', 'بنیادی سالک'),
+        relation: relLbl,
+        isSubProfile: activeMem.id !== 'self',
+        primaryName: primaryMem.name || L('Primary Saaliq', 'بنیادی سالک'),
+        sabaqEn: 'Sabaq ' + lat.num + ' (' + lat.en + ')',
+        sabaqUr: 'سبق ' + lat.num + ' (' + lat.ur + ')'
+      };
+    }
+
     function buildExportText() {
       var days = getLast7Days();
       var mqSt = computeMuraqabaStats(m, 'all');
+      var pm = getReportProfileMeta();
       if (isUr()) {
         var urLines = [
-          'الاحسان - نجی نقشبندی معمولات رپورٹ',
+          'الاحسان - نجی نقشبندی معمولات و ربط رپورٹ برائے حضرت دامت برکاتہم',
+          'نام / پروفائل: ' + pm.memberName + ' (' + pm.relation + ')' + (pm.isSubProfile ? (' | بذریعہ: ' + pm.primaryName) : ''),
+          'موجودہ سبق: ' + pm.sabaqUr,
           'تاریخ: ' + todayKey(),
           'سفر / آرام کا وقفہ: ' + (m.restPause ? 'فعال' : 'بند'),
           'آج کے مکمل معمولات: ' + countTodayDone() + ' از 6',
@@ -6255,7 +6428,9 @@
       }
 
       var lines = [
-        'AL-EHSAN - PRIVATE NAQSHBANDI MAMULAT REPORT',
+        'AL-EHSAN - PRIVATE NAQSHBANDI MAMULAT & RABTA REPORT FOR HAZRAT DB',
+        'Profile: ' + pm.memberName + ' (' + pm.relation + ')' + (pm.isSubProfile ? (' | Via Primary Saaliq: ' + pm.primaryName) : ''),
+        'Current Sabaq: ' + pm.sabaqEn,
         'Date: ' + todayKey(),
         'Rest / Travel Pause: ' + (m.restPause ? 'Active' : 'Off'),
         'Today Completed: ' + countTodayDone() + ' of 6',
@@ -6699,7 +6874,7 @@
             '<label for="mz-pdf-name" style="display:block;font-size:0.8rem;font-weight:700;color:var(--mz-muted);margin-bottom:4px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
               esc(L('Name on Report (Optional)', 'رپورٹ پر نام (اختیاری)')) +
             '</label>' +
-            '<input type="text" id="mz-pdf-name" class="ae-mz-input" maxlength="60" placeholder="' + esc(L('Leave blank to keep anonymous', 'خالی چھوڑیں اگر نام نہ لکھنا ہو')) + '"/>' +
+            '<input type="text" id="mz-pdf-name" class="ae-mz-input" maxlength="60" value="' + esc(getReportProfileMeta().memberName + ' (' + getReportProfileMeta().relation + ')') + '" placeholder="' + esc(L('Leave blank to keep anonymous', 'خالی چھوڑیں اگر نام نہ لکھنا ہو')) + '"/>' +
           '</div>' +
           '<button type="button" class="ae-mz-btn ae-mz-btn-gold" id="mz-pdf-go" style="width:100%;margin-top:8px;">' +
             SVG.print + ' <span>' + esc(L('Download PDF', 'پی ڈی ایف ڈاؤن لوڈ')) + '</span>' +
@@ -6849,9 +7024,13 @@
 
       var visibleReflections = showAllReflections ? m.reflections : m.reflections.slice(0, 10);
       var mqSummary = computeMuraqabaStats(m, 'all');
+      var famBarHtml = (AE.Sulooq && typeof AE.Sulooq.renderMemberSwitcherBar === 'function')
+        ? AE.Sulooq.renderMemberSwitcherBar()
+        : '';
 
       root.innerHTML =
         '<div class="ae-mz-wrap">' +
+          famBarHtml +
           '<section class="ae-mz-card">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
               '<h3 style="margin:0;font-size:0.98rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
@@ -6981,14 +7160,15 @@
 
           '<section class="ae-mz-card">' +
             '<h3 style="margin:0 0 6px;font-size:1rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Share Report with Shaykh', 'شیخ کے ساتھ رپورٹ شیئر کریں')) +
+              esc(L('Send Report to Hazrat DB', 'حضرت دامت برکاتہم کو رپورٹ بھیجیں')) +
             '</h3>' +
             '<p style="font-size:0.82rem;color:var(--mz-muted);margin:0 0 10px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Copy a clean summary, save text, or download a PDF report in English, Urdu, or Roman Urdu.', 'مرتب خلاصہ کاپی کریں، ٹیکسٹ محفوظ کریں یا انگریزی، اردو یا رومن اردو میں پی ڈی ایف ڈاؤن لوڈ کریں۔')) +
+              esc(L('Report will clearly include the active profile name (' + getReportProfileMeta().memberName + ' · ' + getReportProfileMeta().relation + ') and current Sabaq.', 'رپورٹ میں موجودہ فرد کا نام (' + getReportProfileMeta().memberName + ' · ' + getReportProfileMeta().relation + ') اور موجودہ سبق واضح طور پر درج ہوگا۔')) +
             '</p>' +
             '<div class="ae-mz-btn-row">' +
-              '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-exp-pdf">' + SVG.print + ' <span>' + esc(L('Download PDF', 'پی ڈی ایف ڈاؤن لوڈ')) + '</span></button>' +
-              '<button type="button" class="ae-mz-btn ae-mz-btn-gold" id="mz-exp-copy">' + SVG.copy + ' <span>' + esc(L('Copy Summary', 'خلاصہ کاپی')) + '</span></button>' +
+              '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-exp-wa">' + SVG.rabt + ' <span>' + esc(L('Send via WhatsApp', 'واٹس ایپ پر بھیجیں')) + '</span></button>' +
+              '<button type="button" class="ae-mz-btn ae-mz-btn-gold" id="mz-exp-pdf">' + SVG.print + ' <span>' + esc(L('Download PDF', 'پی ڈی ایف ڈاؤن لوڈ')) + '</span></button>' +
+              '<button type="button" class="ae-mz-btn" id="mz-exp-copy">' + SVG.copy + ' <span>' + esc(L('Copy Summary', 'خلاصہ کاپی')) + '</span></button>' +
               '<button type="button" class="ae-mz-btn" id="mz-exp-txt">' + esc(L('Save Text', 'ٹیکسٹ محفوظ کریں')) + '</button>' +
             '</div>' +
           '</section>' +
@@ -7008,6 +7188,15 @@
             '</div>' +
           '</section>' +
         '</div>';
+
+      if (AE.Sulooq && typeof AE.Sulooq.bindMemberSwitcherBar === 'function') {
+        AE.Sulooq.bindMemberSwitcherBar(root, function () {
+          m = ensureState().mamulat;
+          pinSessionUnlocked = false;
+          if (m.privatePin && !pinSessionUnlocked) paintPinGate();
+          else paintUnlocked();
+        });
+      }
 
       var openMqDash = root.querySelector('#mz-rep-open-mq-dash');
       if (openMqDash) {
@@ -7088,6 +7277,24 @@
           saveState();
           paintUnlocked();
         });
+      });
+
+      var expWa = root.querySelector('#mz-exp-wa');
+      if (expWa) expWa.addEventListener('click', function () {
+        haptic('light');
+        var pm = getReportProfileMeta();
+        var confirmMsg = L(
+          'Sending Rabta Report to Hazrat DB for:\n' + pm.memberName + ' (' + pm.relation + ')' + (pm.isSubProfile ? '\nVia: ' + pm.primaryName : '') + '\n\nContinue to WhatsApp?',
+          'حضرت دامت برکاتہم کو ربط رپورٹ بھیجی جا رہی ہے:\n' + pm.memberName + ' (' + pm.relation + ')' + (pm.isSubProfile ? '\nبذریعہ: ' + pm.primaryName : '') + '\n\nکیا واٹس ایپ پر بھیجیں؟'
+        );
+        if (typeof global.confirm === 'function' && !global.confirm(confirmMsg)) return;
+        var summaryTxt = buildExportText();
+        var waUrl = 'https://wa.me/?text=' + encodeURIComponent(summaryTxt);
+        try {
+          global.open(waUrl, '_blank', 'noopener');
+        } catch (_) {
+          copyStr(summaryTxt, 'Report copied for WhatsApp.', 'رپورٹ کاپی ہو گئی۔');
+        }
       });
 
       var expPdf = root.querySelector('#mz-exp-pdf');

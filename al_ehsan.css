@@ -4311,6 +4311,247 @@ html.ae-m15-fullscreen #ae-main[data-route="quran-mushaf"] > .ae-m15-shell {
 }
 
 /* ==========================================================================
+   PARA-FIRST DAILY READING GOAL CARDS + LIVE KHATM INSIGHT (COPIED FROM MYQURAN)
+   ========================================================================== */
+
+.ae-para-goal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+
+@media (min-width: 720px) {
+  .ae-para-goal-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ae-para-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 68px;
+  padding: 10px 8px 9px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.ae-para-card.is-recommended {
+  border-color: rgba(var(--accent-rgb, 112, 73, 4), 0.45);
+}
+
+.ae-para-card:hover {
+  border-color: var(--accent);
+}
+
+.ae-para-card:active {
+  transform: scale(0.985);
+}
+
+.ae-para-card.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text, #ffffff);
+  box-shadow: 0 4px 14px rgba(var(--accent-rgb, 112, 73, 4), 0.25);
+}
+
+.ae-para-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 1.5px 7px;
+  margin-bottom: 2px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: rgba(var(--accent-rgb, 112, 73, 4), 0.15);
+  color: var(--accent);
+  border: 1px solid rgba(var(--accent-rgb, 112, 73, 4), 0.36);
+  line-height: 1.35;
+  max-width: 100%;
+}
+
+.ae-para-card.active .ae-para-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--accent-text, #ffffff);
+  border-color: rgba(255, 255, 255, 0.38);
+}
+
+.ae-para-val {
+  font-size: 0.96rem;
+  font-weight: 800;
+  line-height: 1.25;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.ae-para-ur {
+  font-family: 'Jameel Noori Nastaleeq', serif;
+  font-size: 0.9rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-synthesis: none;
+  opacity: 0.92;
+}
+
+.ae-para-meta {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.25;
+}
+
+.ae-para-card.active .ae-para-meta {
+  color: var(--accent-text, #ffffff);
+  opacity: 0.92;
+}
+
+.ae-para-extra-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ae-para-chip {
+  flex: 1 1 auto;
+  min-height: 34px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.ae-para-chip:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.ae-para-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text, #ffffff);
+}
+
+.ae-goal-insight {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(var(--accent-rgb, 112, 73, 4), 0.08);
+  border: 1px solid rgba(var(--accent-rgb, 112, 73, 4), 0.24);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.ae-goal-insight-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ae-goal-insight-active {
+  color: var(--text);
+}
+
+.ae-goal-insight-today {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.ae-goal-insight-today.is-met {
+  color: var(--success, #0c5e44);
+}
+
+.ae-goal-insight-sub {
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.ae-goal-insight-bar {
+  margin-top: 8px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb, 112, 73, 4), 0.18);
+  overflow: hidden;
+}
+
+.ae-goal-insight-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
+.ae-goal-sub-lbl {
+  margin-top: 12px;
+  margin-bottom: 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.ae-goal-seg {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.ae-goal-seg-btn {
+  min-height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ae-goal-seg-btn:hover {
+  color: var(--text);
+}
+
+.ae-goal-seg-btn.active {
+  background: var(--accent);
+  color: var(--accent-text, #ffffff);
+  box-shadow: 0 2px 6px rgba(var(--accent-rgb, 112, 73, 4), 0.22);
+}
+
+/* ==========================================================================
    PRINT MEDIA READABILITY (Crisp White Paper & Dark Ink Across All 3 Themes)
    ========================================================================== */
 

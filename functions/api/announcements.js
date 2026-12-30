@@ -1,7 +1,7 @@
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const SEVEN_DAYS_SEC = 7 * 24 * 60 * 60;
 const VALID_CATEGORIES = new Set(['majlis', 'khankah', 'madrasa', 'safar']);
-const VALID_FUNDS = new Set(['sadaqa', 'atiya', 'zakaat', 'khankah', 'madrasa']);
+const VALID_FUNDS = new Set(['sadaqa', 'ahdiya', 'atiya', 'zakaat', 'khankah', 'madrasa']);
 const VALID_CURRENCIES = new Set(['INR', 'USD', 'SAR']);
 
 function jsonResponse(payload, status = 200) {
@@ -26,56 +26,41 @@ function getSeedAnnouncements(nowMs) {
       publishedAt,
       expiresAt: publishedAt + SEVEN_DAYS_MS,
       source: 'seed',
-      sourceLabelEn: 'Rahmat Group Official · WhatsApp',
-      sourceLabelUr: 'رحمت گروپ آفیشل · واٹس ایپ',
+      sourceLabelEn: 'Official Notice · Admin',
+      sourceLabelUr: 'دفتری اعلان · انتظامیہ',
       ...extra
     };
   };
 
   return [
-    mk('rg-ann-majlis-weekly', 0.4, {
+    mk('ann-majlis-weekly', 0.4, {
       category: 'majlis',
       pinned: true,
       arabicOpening: 'اَلسَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ',
       titleEn: 'Weekly Islahi Majlis & Muraqabah Gathering',
       titleUr: 'ہفتہ وار اصلاحی مجلس اور حلقۂ مراقبہ',
-      bodyEn: 'Dear Ahbab of Rahmat Group, the weekly Islahi Majlis, Zikr-e-Qalbi, and Muraqabah will be held this Thursday after Maghrib, InshaAllah. All brothers and families joining from home are encouraged to sit with Wudu, keep a notebook for Mamulat points, and participate in the collective Dua.',
-      bodyUr: 'رحمت گروپ کے تمام احباب کو اطلاع دی جاتی ہے کہ ان شاء اللہ اس جمعرات بعد نمازِ مغرب ہفتہ وار اصلاحی مجلس، ذکرِ قلبی اور حلقۂ مراقبہ منعقد ہوگا۔ گھر سے شریک ہونے والے احباب اور مستورات باوضو ہو کر شریک ہوں، معمولات کے نکات نوٹ فرمائیں اور اجتماعی دعا میں شرکت کریں۔',
-      senderEn: 'Rahmat Group Admin',
-      senderUr: 'رحمت گروپ ایڈمن',
+      bodyEn: 'The weekly Islahi Majlis, Zikr-e-Qalbi, and Muraqabah will be held this Thursday after Maghrib, InshaAllah. All brothers and families joining from home are encouraged to sit with Wudu, keep a notebook for Mamulat points, and participate in the collective Dua.',
+      bodyUr: 'ان شاء اللہ اس جمعرات بعد نمازِ مغرب ہفتہ وار اصلاحی مجلس، ذکرِ قلبی اور حلقۂ مراقبہ منعقد ہوگا۔ گھر سے شریک ہونے والے احباب اور مستورات باوضو ہو کر شریک ہوں، معمولات کے نکات نوٹ فرمائیں اور اجتماعی دعا میں شرکت کریں۔',
+      senderEn: 'Khankah Office',
+      senderUr: 'دفترِ خانقاہ',
       paymentEnabled: false
     }),
-    mk('rg-ann-khankah-langar', 1.2, {
+    mk('ann-khankah-langar', 1.2, {
       category: 'khankah',
       pinned: true,
       arabicOpening: 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ',
       titleEn: 'Khankah Darul Ehsan Monthly Maintenance & Langar Contribution',
       titleUr: 'خانقاہ دارالاحسان ماہانہ اخراجات اور لنگر میں شرکت',
-      bodyEn: 'Alhamdulillah, guests, seekers, and attendees of the weekly Majalis are served daily meals and hospitality at Khankah Darul Ehsan. Ahbab wishing to contribute toward monthly Khankah utilities, upkeep, and Langar (Atiya or Sadaqa) may contribute directly below through the unified Rahmat Group channel and receive an instant digital receipt.',
-      bodyUr: 'الحمد للہ خانقاہ دارالاحسان میں مہمانوں، سالکین اور مجالس میں شریک ہونے والے احباب کے لیے روزانہ لنگر اور مہمان نوازی کا سلسلہ جاری ہے۔ جو احباب خانقاہ کے ماہانہ اخراجات اور لنگر میں عطیہ یا صدقہ کے ذریعے شرکت فرمانا چاہیں، وہ نیچے دیے گئے رحمت گروپ کے مستند آن لائن چینل سے براہِ راست ادائیگی کر کے فوری ڈیجیٹل رسید حاصل کر سکتے ہیں۔',
-      senderEn: 'Khankah Intizamia · Rahmat Group',
-      senderUr: 'انتظامیہ خانقاہ · رحمت گروپ',
+      bodyEn: 'Alhamdulillah, guests, seekers, and attendees of the weekly Majalis are served daily meals and hospitality at Khankah Darul Ehsan. Ahbab wishing to contribute toward monthly Khankah utilities, upkeep, and Langar (Ahdiya or Sadaqa) may contribute directly below and receive an instant digital receipt.',
+      bodyUr: 'الحمد للہ خانقاہ دارالاحسان میں مہمانوں، سالکین اور مجالس میں شریک ہونے والے احباب کے لیے روزانہ لنگر اور مہمان نوازی کا سلسلہ جاری ہے۔ جو احباب خانقاہ کے ماہانہ اخراجات اور لنگر میں اہدیہ یا صدقہ کے ذریعے شرکت فرمانا چاہیں، وہ نیچے دیے گئے مستند آن لائن چینل سے براہِ راست ادائیگی کر کے فوری ڈیجیٹل رسید حاصل کر سکتے ہیں۔',
+      senderEn: 'Khankah Intizamia',
+      senderUr: 'انتظامیہ خانقاہ',
       paymentEnabled: true,
       paymentFund: 'khankah',
       defaultCurrency: 'INR',
       suggestedAmounts: [100, 500, 1000, 2500]
     }),
-    mk('rg-ann-madrasa-talaba', 2.5, {
-      category: 'madrasa',
-      pinned: false,
-      arabicOpening: 'اَلصَّدَقَةُ تُطْفِئُ الْخَطِيْئَةَ كَمَا يُطْفِئُ الْمَآءُ النَّارَ',
-      titleEn: 'Madrasa Taleem-ul-Quran & Talaba Scholarship Support',
-      titleUr: 'مدرسہ تعلیم القرآن اور طلبۂ کرام وظائف فنڈ',
-      bodyEn: 'Support deserving Hifz and Alimiyah students at Madrasa Taleem-ul-Quran with their monthly meals, Qurans, books, and hostel care. Zakaat, Sadaqa, Atiya, and Madrasa contributions are maintained in separate Shariah-compliant ledgers with instant itemized digital receipts.',
-      bodyUr: 'مدرسہ تعلیم القرآن کے مستحق طلبۂ حفظ و عالمیت کے طعام، کتب اور تعلیمی اخراجات میں تعاون فرمائیں۔ زکوٰۃ، صدقہ، عطیہ اور مدرسہ فنڈ کے کھاتے شرعی اصولوں کے مطابق الگ الگ رکھے جاتے ہیں اور ہر ادائیگی پر فوری ڈیجیٹل رسید جاری کی جاتی ہے۔',
-      senderEn: 'Madrasa Finance Desk · Rahmat Group',
-      senderUr: 'شعبۂ مالیات مدرسہ · رحمت گروپ',
-      paymentEnabled: true,
-      paymentFund: 'madrasa',
-      defaultCurrency: 'INR',
-      suggestedAmounts: [250, 500, 1500, 5000]
-    }),
-    mk('rg-ann-safar-timing', 4.1, {
+    mk('ann-safar-timing', 4.1, {
       category: 'safar',
       pinned: false,
       arabicOpening: 'اَلسَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ',
@@ -83,19 +68,19 @@ function getSeedAnnouncements(nowMs) {
       titleUr: 'حضرت دامت برکاتہم کا اصلاحی سفر اور آن لائن مجلس کے اوقات',
       bodyEn: 'During Hazrat DB\'s blessed Islahi Safar this week, the evening live Bayan and Dua will begin 15 minutes after Isha (local Masjid time, approx. 9:00 PM IST). Please open the Bayanaat section in Al-Ehsan to watch live or listen to the recorded Majlis afterward. Kindly remember Hazrat DB and the Ummah in your Tahajjud Duas.',
       bodyUr: 'اس ہفتے حضرت دامت برکاتہم کے مبارک اصلاحی سفر کے دوران شام کا براہِ راست بیان اور دعا نمازِ عشاء کے پندرہ منٹ بعد (تقریباً رات 9 بجے) شروع ہوں گے۔ براہِ کرم الاحسان ایپ کے بیانات سیکشن سے براہِ راست شرکت فرمائیں اور حضرت دامت برکاتہم و امتِ مسلمہ کو تہجد کی دعاؤں میں یاد رکھیں۔',
-      senderEn: 'Safar Desk · Rahmat Group',
-      senderUr: 'شعبۂ سفر · رحمت گروپ',
+      senderEn: 'Safar Desk',
+      senderUr: 'شعبۂ سفر',
       paymentEnabled: false
     }),
-    mk('rg-ann-expired-test', 9, {
+    mk('ann-expired-test', 9, {
       category: 'safar',
       pinned: false,
       titleEn: 'Archived Notice (9 Days Old - Auto-Expired Verification Item)',
       titleUr: 'پرانا اعلان (9 دن پرانا - خودکار اخراج ٹیسٹ)',
       bodyEn: 'This 9-day-old announcement verifies strict 7-day auto-expiry filtering.',
       bodyUr: 'یہ نو دن پرانا اعلان خودکار سات دن کے اخراج کی تصدیق کے لیے ہے۔',
-      senderEn: 'Rahmat Group System',
-      senderUr: 'رحمت گروپ سسٹم',
+      senderEn: 'Announcements System',
+      senderUr: 'اعلانات سسٹم',
       paymentEnabled: false
     })
   ];
@@ -248,10 +233,10 @@ export async function onRequestPost(context) {
     titleUr,
     bodyEn,
     bodyUr,
-    senderEn: sanitizeText(body.senderEn || 'Rahmat Group Admin', 90),
-    senderUr: sanitizeText(body.senderUr || 'رحمت گروپ ایڈمن', 110),
-    sourceLabelEn: 'Rahmat Group Official · WhatsApp',
-    sourceLabelUr: 'رحمت گروپ آفیشل · واٹس ایپ',
+    senderEn: sanitizeText(body.senderEn || 'Khankah Admin', 90),
+    senderUr: sanitizeText(body.senderUr || 'انتظامیہ خانقاہ', 110),
+    sourceLabelEn: sanitizeText(body.sourceLabelEn || 'Official Notice · Admin', 90),
+    sourceLabelUr: sanitizeText(body.sourceLabelUr || 'دفتری اعلان · انتظامیہ', 110),
     paymentEnabled,
     paymentFund: paymentEnabled ? paymentFund : '',
     defaultCurrency: paymentEnabled ? defaultCurrency : '',

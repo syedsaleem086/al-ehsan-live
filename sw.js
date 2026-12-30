@@ -12,8 +12,8 @@
 
 'use strict';
 
-const SW_VERSION = '4.2.1';
-const CORE_CACHE = 'al-ehsan-core-v6-20261230111104';
+const SW_VERSION = '4.3.1';
+const CORE_CACHE = 'al-ehsan-core-v8-20261230150157';
 const FONTS_CACHE = 'al-ehsan-fonts-v4';
 const DATA_CACHE = 'al-ehsan-data-v5';
 const AUDIO_CACHE = 'al-ehsan-audio-v3';
@@ -54,6 +54,7 @@ const CORE_ASSETS = [
   './js/al_ehsan_wazifa_studio.js',
   './js/al_ehsan_wazifa_studio.css',
   './js/mod_mamulat_zikr.js',
+  './js/mod_sulooq_guidance.js',
   './js/mod_duas_salat_masaail.js',
   './js/mod_bayanaat.js',
   './js/al_ehsan_bayanaat.css',

@@ -29,7 +29,7 @@
 
   var FUNDS = [
     { id: 'sadaqa',  en: 'Sadaqa',  ur: 'صدقہ' },
-    { id: 'atiya',   en: 'Atiya',   ur: 'عطیہ' },
+    { id: 'ahdiya',  en: 'Ahdiya',  ur: 'اہدیہ' },
     { id: 'zakaat',  en: 'Zakaat',  ur: 'زکوٰۃ' },
     { id: 'khankah', en: 'Khankah', ur: 'خانقاہ' },
     { id: 'madrasa', en: 'Madrasa', ur: 'مدرسہ' }
@@ -39,6 +39,8 @@
   for (var fi = 0; fi < FUNDS.length; fi++) {
     FUND_MAP[FUNDS[fi].id] = FUNDS[fi];
   }
+  // Backward-compatible alias for legacy 'atiya' records/receipts
+  FUND_MAP.atiya = FUND_MAP.ahdiya;
 
   // Exact 9 Sadaqa Occasion / Reason Chips from the Digital Hundi Sketch
   var SADAQA_REASONS = [
@@ -155,6 +157,7 @@
     var h = AE.state.hundi;
     if (!CURRENCY_MAP[h.currency]) h.currency = 'INR';
     if (!REASON_MAP[h.selectedReason]) h.selectedReason = 'daily';
+    if (h.selectedFund === 'atiya') h.selectedFund = 'ahdiya';
     if (!FUND_MAP[h.selectedFund]) h.selectedFund = 'sadaqa';
     if (!Array.isArray(h.entries)) h.entries = [];
     if (!Array.isArray(h.transfers)) h.transfers = [];
@@ -433,10 +436,10 @@
       titleUr: String(raw.titleUr || raw.titleEn || ''),
       bodyEn: String(raw.bodyEn || raw.bodyUr || ''),
       bodyUr: String(raw.bodyUr || raw.bodyEn || ''),
-      senderEn: String(raw.senderEn || 'Rahmat Group Admin'),
-      senderUr: String(raw.senderUr || 'رحمت گروپ ایڈمن'),
-      sourceLabelEn: String(raw.sourceLabelEn || 'Rahmat Group Official · WhatsApp'),
-      sourceLabelUr: String(raw.sourceLabelUr || 'رحمت گروپ آفیشل · واٹس ایپ'),
+      senderEn: String(raw.senderEn || 'Khankah Admin'),
+      senderUr: String(raw.senderUr || 'انتظامیہ خانقاہ'),
+      sourceLabelEn: String(raw.sourceLabelEn || 'Official Notice · Admin'),
+      sourceLabelUr: String(raw.sourceLabelUr || 'دفتری اعلان · انتظامیہ'),
       paymentEnabled: Boolean(raw.paymentEnabled),
       paymentFund: FUND_MAP[raw.paymentFund] ? raw.paymentFund : (raw.category === 'madrasa' ? 'madrasa' : 'khankah'),
       defaultCurrency: CURRENCY_MAP[raw.defaultCurrency] ? raw.defaultCurrency : 'INR',
@@ -1833,7 +1836,7 @@
     if (!isMashaikhAccess()) return '';
     var rows = getMergedLedgerReceipts();
     var activeCur = ensureHundiState().currency;
-    var catTotals = { sadaqa: 0, atiya: 0, zakaat: 0, khankah: 0, madrasa: 0 };
+    var catTotals = { sadaqa: 0, ahdiya: 0, zakaat: 0, khankah: 0, madrasa: 0 };
 
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
@@ -1843,8 +1846,9 @@
         : (function () { var o = {}; o[r.fundCategory || 'sadaqa'] = r.amount; return o; })();
       var fk = Object.keys(fb);
       for (var j = 0; j < fk.length; j++) {
-        if (Object.prototype.hasOwnProperty.call(catTotals, fk[j])) {
-          catTotals[fk[j]] = Math.round((catTotals[fk[j]] + (Number(fb[fk[j]]) || 0)) * 100) / 100;
+        var normKey = fk[j] === 'atiya' ? 'ahdiya' : fk[j];
+        if (Object.prototype.hasOwnProperty.call(catTotals, normKey)) {
+          catTotals[normKey] = Math.round((catTotals[normKey] + (Number(fb[fk[j]]) || 0)) * 100) / 100;
         }
       }
     }
@@ -2011,7 +2015,7 @@
       '</button>';
 
     openModal({
-      title: AE.t('Post Rahmat Group Announcement', 'رحمت گروپ اعلان شائع کریں'),
+      title: AE.t('Post Announcement', 'اعلان شائع کریں'),
       icon: 'megaphone',
       bodyHtml: bodyHtml,
       footHtml: footHtml,
@@ -2113,7 +2117,7 @@
 
   function renderAnnouncementsView(main) {
     AE.setTopbar({
-      title: AE.t('RG Announcements', 'رحمت گروپ اعلانات'),
+      title: AE.t('Announcements', 'اعلانات'),
       productKey: null
     });
 
@@ -2223,7 +2227,7 @@
       : '<div class="ae-ha-empty">' +
           '<div class="ae-ha-empty-ico">' + ico('megaphone', 24) + '</div>' +
           '<strong class="' + urCls().trim() + '">' + AE.esc(AE.t('No active announcements in this category', 'اس زمرے میں کوئی فعال اعلان موجود نہیں')) + '</strong>' +
-          '<span style="font-size:0.84rem;color:var(--text-muted);" class="' + urCls().trim() + '">' + AE.esc(AE.t('Rahmat Group notices older than 7 days are automatically removed.', 'سات دن سے پرانے اعلانات خود بخود ہٹا دیے جاتے ہیں۔')) + '</span>' +
+          '<span style="font-size:0.84rem;color:var(--text-muted);" class="' + urCls().trim() + '">' + AE.esc(AE.t('Notices older than 7 days are automatically removed.', 'سات دن سے پرانے اعلانات خود بخود ہٹا دیے جاتے ہیں۔')) + '</span>' +
         '</div>';
 
     main.innerHTML =
@@ -2231,13 +2235,13 @@
         '<section class="ae-ha-hero">' +
           '<div class="ae-ha-hero-top">' +
             '<div class="ae-ha-hero-copy">' +
-              '<h1 class="ae-ha-hero-title' + urCls() + '">' + AE.esc(AE.t('Rahmat Group Announcements', 'رحمت گروپ اعلانات')) + '</h1>' +
+              '<h1 class="ae-ha-hero-title' + urCls() + '">' + AE.esc(AE.t('Announcements', 'اعلانات')) + '</h1>' +
               '<p class="ae-ha-hero-sub' + urCls() + '">' + AE.esc(AE.t('Majalis, Khankah, Madrasa & Safar updates.', 'مجالس، خانقاہ، مدرسہ اور اسفار کے اعلانات۔')) + '</p>' +
             '</div>' +
             '<div class="ae-ha-hero-actions">' +
               (isMashaikhAccess()
                 ? '<button type="button" class="ae-ha-hero-btn is-gold' + urCls() + '" data-ann-post-btn="1">' +
-                    ico('plus', 16) + '<span>' + AE.esc(AE.t('Post RG Announcement', 'اعلان شائع کریں')) + '</span>' +
+                    ico('plus', 16) + '<span>' + AE.esc(AE.t('Post Announcement', 'اعلان شائع کریں')) + '</span>' +
                   '</button>'
                 : '') +
               '<button type="button" class="ae-ha-hero-btn' + urCls() + '" data-nav-route="hundi">' +
@@ -2927,7 +2931,7 @@
           '<span style="font-size:0.84rem;color:var(--text-muted);max-width:400px;" class="' + urCls().trim() + '">' + AE.esc(AE.t('Every Digital Hundi transfer and Khankah/Madrasa contribution automatically delivers an official printable digital receipt here.', 'ہر ڈیجیٹل ہنڈی منتقلی اور خانقاہ یا مدرسہ تعاون کی مستند ڈیجیٹل رسید خودکار طور پر یہاں محفوظ ہوتی ہے۔')) + '</span>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">' +
             '<button type="button" class="ae-ha-btn ae-ha-btn-primary ae-ha-btn-sm' + urCls() + '" data-nav-route="hundi">' + ico('coins', 15) + '<span>' + AE.esc(AE.t('Open Digital Hundi', 'ڈیجیٹل ہنڈی کھولیں')) + '</span></button>' +
-            '<button type="button" class="ae-ha-btn ae-ha-btn-soft ae-ha-btn-sm' + urCls() + '" data-nav-route="announcements">' + ico('megaphone', 15) + '<span>' + AE.esc(AE.t('RG Announcements', 'رحمت گروپ اعلانات')) + '</span></button>' +
+            '<button type="button" class="ae-ha-btn ae-ha-btn-soft ae-ha-btn-sm' + urCls() + '" data-nav-route="announcements">' + ico('megaphone', 15) + '<span>' + AE.esc(AE.t('Announcements', 'اعلانات')) + '</span></button>' +
           '</div>' +
         '</div>';
 

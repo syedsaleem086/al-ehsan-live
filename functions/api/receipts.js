@@ -15,6 +15,7 @@ function jsonResponse(payload, status = 200) {
 function summarizeReceipts(receipts) {
   const byCategory = {
     sadaqa: {},
+    ahdiya: {},
     atiya: {},
     zakaat: {},
     khankah: {},
