@@ -445,10 +445,10 @@
     wazaif: svgWrap('<path d="M14 4.5L16.5 10.5L23 11.2L18 15.5L19.5 22L14 18.5L8.5 22L10 15.5L5 11.2L11.5 10.5Z"/>'),
     misc: svgWrap('<circle cx="8" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><circle cx="20" cy="14" r="2"/>'),
     daily: svgWrap('<circle cx="14" cy="14" r="5.2"/><path d="M14 4.5V6.5M14 21.5V23.5M4.5 14H6.5M21.5 14H23.5M7.3 7.3L8.8 8.8M19.2 19.2L20.7 20.7M20.7 7.3L19.2 8.8M8.8 19.2L7.3 20.7"/>'),
-    worship: svgWrap('<path d="M7 22H21"/><path d="M9 22V13.5C9 10.2 11.4 8 14 6C16.6 8 19 10.2 19 13.5V22"/><path d="M14 11V17M11.5 14H16.5"/>'),
+    worship: svgWrap('<path d="M4.5 23H23.5"/><path d="M8.5 14.5C8.5 10.6 11 8.2 14 7C17 8.2 19.5 10.6 19.5 14.5"/><path d="M14 4.2C13 5 13 6.2 14 7C15 6.2 15 5 14 4.2Z"/><path d="M5.5 23V14L6.8 12.2L8.1 14V23"/><path d="M19.9 23V14L21.2 12.2L22.5 14V23"/><path d="M8.1 14.5H19.9V23H8.1Z"/><path d="M11.8 23V19.2C11.8 17.9 12.8 17 14 17C15.2 17 16.2 17.9 16.2 19.2V23"/>'),
     travel: svgWrap('<path d="M5 17.5L23 10.5L19.5 16.5L14 15.5L10.5 20L10 16.5L5 17.5Z"/><path d="M6 22.5H22"/>'),
     social: svgWrap('<circle cx="10.5" cy="10.5" r="3"/><circle cx="18.5" cy="11.5" r="2.4"/><path d="M5 21C5 17.8 7.5 16 10.5 16C13.5 16 16 17.8 16 21"/><path d="M16.5 16.3C19 16.5 22 17.8 22.5 21"/>'),
-    protection: svgWrap('<path d="M14 4.5L21.5 7.8V14.2C21.5 18.8 18.2 22 14 23.5C9.8 22 6.5 18.8 6.5 14.2V7.8L14 4.5Z"/><path d="M14 9.5V17.5M10.5 13.5H17.5"/>'),
+    protection: svgWrap('<path d="M14 4.5L21.5 7.8V14.2C21.5 18.8 18.2 22 14 23.5C9.8 22 6.5 18.8 6.5 14.2V7.8L14 4.5Z"/><path d="M10.5 14.5L13 17L18 11.5"/>'),
     timings: svgWrap('<circle cx="14" cy="14.5" r="8.5"/><path d="M14 10V14.5L17.5 16.5"/><path d="M10.5 4H17.5"/>'),
     inflight: svgWrap('<path d="M14 5L16.5 12.5L23 14.5V17L16.5 15.8L15.8 21L18 22.5V24L14 22.8L10 24V22.5L12.2 21L11.5 15.8L5 17V14.5L11.5 12.5L14 5Z"/>'),
     qibla: svgWrap('<circle cx="14" cy="14" r="9.5"/><path d="M17.5 10.5L15.2 15.2L10.5 17.5L12.8 12.8L17.5 10.5Z"/><circle cx="14" cy="14" r="1.2"/>'),
@@ -1528,12 +1528,35 @@
       '</span>';
   };
 
+  var HIDE_DATE_ROUTES = {
+    'quran-mushaf': true,
+    'quran-reader': true,
+    'quran-tafsir': true,
+    'quran-qaida': true,
+    'duas-cat': true,
+    'zikr-tasbeeh': true,
+    'zikr-adaab': true,
+    'zikr-morning': true,
+    'zikr-evening': true,
+    'zikr-quranic': true,
+    'zikr-misc': true,
+    'mamulat-muraqaba': true,
+    'mamulat-tasbiyat': true,
+    'mamulat-tilawat': true,
+    'mamulat-wuquf': true,
+    'mamulat-rabt': true,
+    'mamulat-card': true,
+    'masaail-cat': true,
+    'salat-qibla': true,
+    'bayanaat-watch': true,
+    'bayanaat-shorts': true
+  };
+
   function getHomeGreeting() {
     var rawName = AE.state.profile && typeof AE.state.profile.name === 'string' ? AE.state.profile.name.trim() : '';
     var displayName = (rawName && rawName !== 'Seeker of Ihsan') ? rawName : '';
     return {
-      en: displayName ? ('Assalamu Alaikum, ' + displayName) : 'Assalamu Alaikum',
-      ur: displayName ? ('السلام علیکم، ' + displayName) : 'السلام علیکم ورحمۃ اللہ'
+      en: displayName ? ('Assalamu Alaikum, ' + displayName) : 'Assalamu Alaikum'
     };
   }
 
@@ -1552,12 +1575,14 @@
     }
 
     var showLang = c.showLang !== undefined ? Boolean(c.showLang) : isHome;
+    var showDate = typeof c.showDate === 'boolean' ? c.showDate : !HIDE_DATE_ROUTES[cur.route];
 
     AE.session.activeTitle = c.title || (isHome ? AE.t('Al-Ehsan', 'الْإِحْسَانُ') : cur.route);
     AE.session.activeProduct = c.productKey || null;
     AE.session.showSearch = showSearch;
 
     var topbar = document.getElementById('ae-topbar');
+    var dtEl = document.getElementById('ae-topbar-datetime');
     var btnMenu = document.getElementById('ae-btn-menu');
     var btnBack = document.getElementById('ae-btn-back');
     var brandTrigger = document.getElementById('ae-brand-trigger');
@@ -1570,6 +1595,11 @@
     if (topbar) {
       topbar.dataset.home = isHome ? '1' : '0';
       topbar.dataset.showLang = showLang ? '1' : '0';
+      topbar.dataset.showDate = showDate ? '1' : '0';
+    }
+
+    if (dtEl) {
+      dtEl.hidden = !showDate;
     }
 
     if (btnMenu) {
@@ -1939,6 +1969,102 @@
     renderCurrentView(preserveScroll !== false);
   };
 
+  // =========================================================================
+  // UNIFIED SCREEN WAKE-LOCK CONTROLLER (Quran Reader, 15-Line Mushaf, Tafsir, Duas, Zikr)
+  // =========================================================================
+  var aeWakeSentinel = null;
+  var aeWakePending = false;
+  var aeWakeGen = 0;
+  var aeWakePaused = false;
+  var aeLastNativeKeepOn = null;
+  var AE_WAKE_ROUTES = {
+    'quran-reader': true,
+    'quran-mushaf': true,
+    'quran-tafsir': true,
+    'duas-detail': true,
+    'dua-detail': true,
+    'zikr-tasbeeh': true,
+    'zikr-muraqaba': true,
+    'zikr-mamulat': true,
+    'wazifa-player': true
+  };
+
+  function aeIsWakeRouteActive() {
+    var top = AE.navStack && AE.navStack.length ? AE.navStack[AE.navStack.length - 1] : null;
+    var r = top && top.route ? String(top.route) : '';
+    return Boolean(AE_WAKE_ROUTES[r]);
+  }
+
+  function aeHasNativeKeepAwake() {
+    return Boolean(global.AndroidBridge && typeof global.AndroidBridge.setKeepScreenOn === 'function');
+  }
+
+  AE.syncScreenAwake = function (forceFlag) {
+    var wantKeep = typeof forceFlag === 'boolean'
+      ? forceFlag
+      : Boolean(!document.hidden && !aeWakePaused && aeIsWakeRouteActive());
+
+    if (aeHasNativeKeepAwake()) {
+      if (aeLastNativeKeepOn !== wantKeep) {
+        aeLastNativeKeepOn = wantKeep;
+        try { global.AndroidBridge.setKeepScreenOn(wantKeep); } catch (_) {}
+      }
+      if (aeWakeSentinel) {
+        aeWakeGen++;
+        var oldNative = aeWakeSentinel;
+        aeWakeSentinel = null;
+        try { oldNative.release().catch(function () {}); } catch (_) {}
+      }
+      return;
+    }
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+        if (wantKeep && !aeWakeSentinel && !aeWakePending) {
+          var myGen = ++aeWakeGen;
+          aeWakePending = true;
+          navigator.wakeLock.request('screen').then(function (sent) {
+            aeWakePending = false;
+            if (myGen !== aeWakeGen || document.hidden || aeWakePaused || !aeIsWakeRouteActive()) {
+              try { sent.release().catch(function () {}); } catch (_) {}
+              return;
+            }
+            aeWakeSentinel = sent;
+            sent.addEventListener('release', function () {
+              if (aeWakeSentinel === sent) aeWakeSentinel = null;
+            });
+          }).catch(function () { aeWakePending = false; });
+        } else if (!wantKeep) {
+          aeWakeGen++;
+          if (aeWakeSentinel) {
+            var oldSent = aeWakeSentinel;
+            aeWakeSentinel = null;
+            try { oldSent.release().catch(function () {}); } catch (_) {}
+          }
+        }
+      }
+    } catch (_) { aeWakePending = false; }
+  };
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      aeWakePaused = true;
+    } else {
+      aeWakePaused = false;
+      aeLastNativeKeepOn = null;
+    }
+    AE.syncScreenAwake();
+  });
+  global.addEventListener('pagehide', function () {
+    aeWakePaused = true;
+    AE.syncScreenAwake(false);
+  });
+  global.addEventListener('pointerdown', function () {
+    if (!document.hidden && !aeWakePaused && !aeHasNativeKeepAwake() && !aeWakeSentinel && !aeWakePending && aeIsWakeRouteActive()) {
+      AE.syncScreenAwake();
+    }
+  }, { passive: true });
+
   function renderCurrentView(preserveScroll) {
     var main = document.getElementById('ae-main');
     if (!main) return;
@@ -2000,6 +2126,7 @@
     }
 
     document.dispatchEvent(new CustomEvent('ae:route', { detail: cur }));
+    if (typeof AE.syncScreenAwake === 'function') AE.syncScreenAwake();
   }
 
   AE.getActiveContext = function () {
@@ -2140,7 +2267,6 @@
         '<div class="ae-splash-emblem"><img src="icons/icon-192.png" alt="Al-Ehsan" width="72" height="72"></div>' +
         '<div class="ae-splash-salam-ar ae-ar" lang="ar" dir="rtl">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ</div>' +
         '<h1 class="ae-splash-salam-en">' + AE.esc(gr.en) + '</h1>' +
-        '<div class="ae-splash-salam-ur ae-ur" lang="ur" dir="rtl">' + AE.esc(gr.ur) + '</div>' +
         '<button type="button" class="ae-btn ae-btn-emerald ae-splash-enter' + urCls + '" id="ae-splash-enter-btn">' +
           AE.esc(AE.t('Continue', 'جاری رکھیں')) +
         '</button>' +
@@ -2255,7 +2381,7 @@
     var rawProfName = AE.state.profile && typeof AE.state.profile.name === 'string' ? AE.state.profile.name.trim() : '';
     var customProfName = (rawProfName && rawProfName !== 'Seeker of Ihsan') ? rawProfName : '';
     var drawerSub = customProfName
-      ? AE.t('Assalamu Alaikum, ' + customProfName, 'السلام علیکم، ' + customProfName)
+      ? ('Assalamu Alaikum, ' + customProfName)
       : '';
 
     drawer.innerHTML =
@@ -2605,6 +2731,8 @@
   };
 
   global.onAppPause = function () {
+    aeWakePaused = true;
+    try { if (typeof AE.syncScreenAwake === 'function') AE.syncScreenAwake(false); } catch (_) {}
     try {
       AE.stopAudio();
     } catch (_) {}
@@ -2621,6 +2749,9 @@
   };
 
   global.onAppResume = function () {
+    aeWakePaused = false;
+    aeLastNativeKeepOn = null;
+    try { if (typeof AE.syncScreenAwake === 'function') AE.syncScreenAwake(); } catch (_) {}
     try {
       document.dispatchEvent(new CustomEvent('ae:app-resume'));
     } catch (_) {}
@@ -2751,10 +2882,6 @@
     var tasbeehToday = Number((AE.state.zikr && AE.state.zikr.totalToday) || 0);
     var ayahsToday = Number((AE.state.profile && AE.state.profile.ayahsReadToday) || 0);
     var ayahGoal = Math.max(1, Number((AE.state.profile && AE.state.profile.dailyAyahGoal) || 10));
-
-    var greeting = getHomeGreeting();
-    var greetingEn = greeting.en;
-    var greetingUr = greeting.ur;
 
     var activeAnnCount = (global.AEAnnouncements && typeof global.AEAnnouncements.getActiveAnnouncements === 'function')
       ? global.AEAnnouncements.getActiveAnnouncements().length

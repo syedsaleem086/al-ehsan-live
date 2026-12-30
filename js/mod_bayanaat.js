@@ -1555,7 +1555,7 @@
               '</div>' +
               '<div class="ae-bay-channel-desc-row" id="ae-bay-about-snip" role="button" tabindex="0">' +
                 '<p class="ae-bay-channel-desc-snip">' + AE.esc(ch.desc) + '</p>' +
-                '<span class="ae-bay-channel-more-lnk">' + AE.esc(AE.t('...more', '...مزید')) + '</span>' +
+                '<span class="ae-bay-channel-more-lnk">' + AE.esc(AE.t('more', 'مزید')) + '</span>' +
               '</div>' +
               '<div class="ae-bay-channel-actions">' +
                 '<button type="button" class="ae-bay-bell-btn ' + (bs.notifyEnabled ? 'is-active' : '') + '" id="ae-bay-bell-btn" data-ae-notify-btn="1">' +

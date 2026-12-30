@@ -365,7 +365,7 @@
   top: 0;
   right: 0;
   bottom: 0;
-  width: 26px;
+  width: 12px;
   background: linear-gradient(90deg, transparent, var(--bg));
   pointer-events: none;
 }
