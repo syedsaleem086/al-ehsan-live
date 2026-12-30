@@ -4223,7 +4223,7 @@
                 buildLataifDiagramSVG(m.muraqabaLatifa, 'lataif', activeAshghaalId) +
                 '<div class="ae-mz-sabaq-nav">' +
                   '<button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-prev-sabaq">' + esc(L('← Prev Sabaq', '→ پچھلا سبق')) + '</button>' +
-                  '<span style="font-size:0.78rem;font-weight:700;color:var(--mz-gold);">' + esc(L('Sabaq ' + lat.num + ' / 7', 'سبق ' + lat.num + ' / 7')) + '</span>' +
+                  '<span style="font-size:0.78rem;font-weight:700;color:var(--mz-gold);">' + esc(L('Sabaq ' + lat.num + ' / 7', 'سبق ' + lat.num + ' از 7')) + '</span>' +
                   '<button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-next-sabaq">' + esc(L('Next Sabaq →', 'اگلا سبق ←')) + '</button>' +
                 '</div>' +
                 '<div class="ae-mz-guide-copy" id="mz-lataif-info">' +

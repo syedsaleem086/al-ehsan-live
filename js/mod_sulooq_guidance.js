@@ -231,6 +231,9 @@
       '.ae-sq-faq-item summary{list-style:none;cursor:pointer;padding:14px 15px;font-weight:700;font-size:0.95rem;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;}',
       '.ae-sq-faq-item summary::-webkit-details-marker{display:none;}',
       '.ae-sq-faq-item summary.ae-ur{font-size:1.18rem;line-height:1.85;font-weight:400;}',
+      '.ae-sq-faq-toggle{color:var(--accent);font-weight:800;font-size:1.1rem;flex:0 0 auto;line-height:1;}',
+      '.ae-sq-faq-toggle::after{content:"+";}',
+      'details.ae-sq-faq-item[open] .ae-sq-faq-toggle::after{content:"\\2212";}',
       '.ae-sq-faq-body{padding:0 15px 14px;border-top:1px solid var(--border);padding-top:11px;font-size:0.9rem;color:var(--text);line-height:1.65;}',
       '.ae-sq-faq-body.ae-ur{font-size:1.14rem;line-height:2.1;}',
       '.ae-sq-deflect{background:var(--emerald-soft,rgba(12,74,56,0.09));border:1px solid var(--accent-emerald,#0c4a38);border-radius:14px;padding:12px 13px;margin:10px 0 12px;}',
@@ -608,8 +611,8 @@
 
           '<div style="margin-bottom:10px;">' +
             '<input id="ae-sfaq-search" type="search" class="ae-sq-input" value="' + esc(searchQ) + '" placeholder="' + esc(t(
-              'Search FAQs (e.g., Pas-e-Anfas, thoughts, chair, travel, family, Wudu)...',
-              'سوالات تلاش کریں (مثلاً پاسِ انفاس، خیالات، کرسی، سفر، خاندان، وضو)...'
+              'Search FAQs (e.g. Pas-e-Anfas, chair, family)',
+              'سوالات تلاش کریں (مثلاً پاسِ انفاس، کرسی، خاندان)'
             )) + '">' +
           '</div>' +
 
@@ -673,7 +676,7 @@
         return '<details class="ae-sq-faq-item"' + (idx === 0 ? ' open' : '') + '>' +
           '<summary class="' + urCls().trim() + '">' +
             '<span>' + esc(t(f.qEn, f.qUr)) + '</span>' +
-            '<span style="color:var(--accent);font-weight:800;flex:0 0 auto;">+</span>' +
+            '<span class="ae-sq-faq-toggle" aria-hidden="true"></span>' +
           '</summary>' +
           '<div class="ae-sq-faq-body' + urCls() + '">' + esc(t(f.aEn, f.aUr)) + '</div>' +
         '</details>';

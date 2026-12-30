@@ -2502,7 +2502,9 @@
     if (preserveScroll) {
       global.scrollTo(0, scrollY);
     } else {
-      global.scrollTo(0, 0);
+      try { global.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch (_) { global.scrollTo(0, 0); }
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
     }
 
     document.dispatchEvent(new CustomEvent('ae:route', { detail: cur }));
@@ -5134,8 +5136,8 @@
           famListHtml +
           '<div style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);">' +
             '<div style="font-weight:700;font-size:0.86rem;margin-bottom:8px;">' + AE.esc(AE.t('+ Add Family Member', '+ خاندان کا فرد شامل کریں')) + '</div>' +
-            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:8px;">' +
-              '<input id="ae-fam-name" class="ae-input" type="text" maxlength="40" placeholder="' + AE.esc(AE.t('Name or Alias (e.g. Ahliya)', 'نام یا کنیت (مثلاً اہلیہ)')) + '">' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-bottom:8px;">' +
+              '<input id="ae-fam-name" class="ae-input" type="text" maxlength="40" placeholder="' + AE.esc(AE.t('Name (e.g. Ahliya)', 'نام (مثلاً اہلیہ)')) + '">' +
               '<select id="ae-fam-rel" class="ae-input">' +
                 AE.Family.RELATIONS.filter(function (r) { return r.id !== 'self'; }).map(function (r) {
                   return '<option value="' + r.id + '">' + AE.esc(AE.t(r.en, r.ur)) + '</option>';

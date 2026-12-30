@@ -249,12 +249,13 @@
     var dt = typeof isoOrMs === 'number' ? new Date(isoOrMs) : new Date(isoOrMs || Date.now());
     if (isNaN(dt.getTime())) return '';
     try {
-      return dt.toLocaleString(AE.isUr() ? 'ur-PK' : 'en-GB', {
+      return dt.toLocaleString('en-GB', {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
         hour: '2-digit',
-        minute: '2-digit'
+        minute: '2-digit',
+        hour12: true
       });
     } catch (_) {
       return dt.toISOString().slice(0, 16).replace('T', ' ');
@@ -2197,9 +2198,9 @@
                   (isUnread ? '<span class="ae-ann-unread-dot" title="' + AE.esc(AE.t('Unread', 'نیا اعلان')) + '"></span>' : '') +
                   '<span class="ae-ha-pill is-gold' + urCls() + '">' + AE.esc(categoryBadgeLabel(item.category)) + '</span>' +
                 '</div>' +
-                '<span class="ae-ha-pill is-warn" title="' + AE.esc(AE.t('Visible for 7 days after publishing', 'شائع ہونے کے 7 دن تک ظاہر رہے گا')) + '">' +
+                '<span class="ae-ha-pill is-warn' + urCls() + '" title="' + AE.esc(AE.t('Visible for 7 days after publishing', 'شائع ہونے کے 7 دن تک ظاہر رہے گا')) + '">' +
                   ico('clock', 13) +
-                  '<span class="' + urCls().trim() + '">' + AE.esc(formatExpiryCountdown(item.expiresAt)) + '</span>' +
+                  '<span>' + AE.esc(formatExpiryCountdown(item.expiresAt)) + '</span>' +
                 '</span>' +
               '</div>' +
               (item.arabicOpening ? '<div class="ae-ar ae-ann-arabic" lang="ar" dir="rtl">' + AE.esc(item.arabicOpening) + '</div>' : '') +
@@ -2207,8 +2208,10 @@
               '<p class="ae-ann-body' + urCls() + '">' + AE.esc(body) + '</p>' +
               payBarHtml +
               '<div class="ae-ann-meta-row">' +
-                '<span class="' + urCls().trim() + '">' +
-                  AE.esc(AE.t(item.senderEn, item.senderUr)) + ' · ' + AE.esc(fmtDateTime(item.publishedAt)) +
+                '<span class="' + urCls().trim() + '" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                  '<span>' + AE.esc(AE.t(item.senderEn, item.senderUr)) + '</span>' +
+                  '<span aria-hidden="true">·</span>' +
+                  '<bdi dir="ltr" style="font-family:system-ui,-apple-system,sans-serif;font-size:0.78rem;line-height:1.3;">' + AE.esc(fmtDateTime(item.publishedAt)) + '</bdi>' +
                 '</span>' +
                 '<div class="ae-ann-actions">' +
                   (isUnread

@@ -818,7 +818,7 @@ html[data-senior="on"] .aenw-city-btn {
   }
 
   .aenw-prayer-strip {
-    gap: 4px;
+    gap: 3px;
   }
 
   .aenw-p-cell {
@@ -827,11 +827,11 @@ html[data-senior="on"] .aenw-city-btn {
   }
 
   .aenw-p-name {
-    font-size: 0.63rem;
+    font-size: 0.62rem;
   }
 
   .aenw-p-time {
-    font-size: 0.64rem;
+    font-size: 0.61rem;
   }
 }
 
@@ -842,8 +842,8 @@ html[data-senior="on"] .aenw-city-btn {
   }
 }
 
-/* Container-query adaptation when mounted inside narrow desktop sidebars */
-@container aenw (max-width: 580px) {
+/* Container-query adaptation when mounted inside narrow desktop/tablet columns */
+@container aenw (max-width: 680px) {
   .aenw-card {
     padding: 11px 12px 12px;
     gap: 10px;
