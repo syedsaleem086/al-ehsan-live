@@ -2020,3 +2020,16 @@ html[data-senior="on"] .ae-admin-tab {
   color: var(--text-muted);
   font-weight: 500;
 }
+
+/* Guarantee hidden / auth-locked shell elements are completely removed from layout and A11y tree */
+html.ae-auth-locked #ae-main,
+html.ae-auth-locked #ae-topbar,
+html.ae-auth-locked #ae-desktop-rail,
+#ae-main[hidden],
+#ae-topbar[hidden],
+#ae-desktop-rail[hidden],
+#ae-auth-gate[hidden],
+#ae-onboarding-gate[hidden],
+#ae-update-gate[hidden] {
+  display: none !important;
+}

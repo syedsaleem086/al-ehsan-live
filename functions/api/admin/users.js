@@ -116,45 +116,26 @@ export async function onRequestGet(context) {
   const limit = Math.max(1, Math.min(100, parseInt(url.searchParams.get('limit') || '25', 10) || 25));
   const offset = (page - 1) * limit;
 
-  const whereParts = [];
-  const bindings = [];
-
-  if (statusFilter === 'active' || statusFilter === 'suspended') {
-    whereParts.push('u.status = ?');
-    bindings.push(statusFilter);
-  }
-
-  if (
+  const safeStatus = (statusFilter === 'active' || statusFilter === 'suspended') ? statusFilter : '';
+  const safeGovStatus = (
     govIdStatusFilter === 'missing' ||
     govIdStatusFilter === 'pending_review' ||
     govIdStatusFilter === 'verified' ||
     govIdStatusFilter === 'rejected'
-  ) {
-    whereParts.push('u.gov_id_status = ?');
-    bindings.push(govIdStatusFilter);
-  }
-
-  if (q) {
-    const like = '%' + q.toLowerCase() + '%';
-    whereParts.push(
-      "(LOWER(u.email) LIKE ? OR LOWER(COALESCE(u.display_name, '')) LIKE ? OR LOWER(COALESCE(u.city, '')) LIKE ? OR LOWER(COALESCE(u.country_name, '')) LIKE ?)"
-    );
-    bindings.push(like, like, like, like);
-  }
-
-  if (roleFilter) {
-    whereParts.push(
-      'EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND (r.slug = ? OR r.id = ?))'
-    );
-    bindings.push(roleFilter, roleFilter);
-  }
-
-  const whereSql = whereParts.length ? ' WHERE ' + whereParts.join(' AND ') : '';
+  ) ? govIdStatusFilter : '';
+  const qLike = q ? ('%' + q.toLowerCase() + '%') : '';
 
   try {
     const countRow = await db
-      .prepare('SELECT COUNT(*) AS total FROM users u' + whereSql)
-      .bind(...bindings)
+      .prepare(
+        `SELECT COUNT(*) AS total
+         FROM users u
+         WHERE (? = '' OR u.status = ?)
+           AND (? = '' OR u.gov_id_status = ?)
+           AND (? = '' OR LOWER(u.email) LIKE ? OR LOWER(COALESCE(u.display_name, '')) LIKE ? OR LOWER(COALESCE(u.city, '')) LIKE ? OR LOWER(COALESCE(u.country_name, '')) LIKE ?)
+           AND (? = '' OR EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND (r.slug = ? OR r.id = ?)))`
+      )
+      .bind(safeStatus, safeStatus, safeGovStatus, safeGovStatus, qLike, qLike, qLike, qLike, qLike, roleFilter, roleFilter, roleFilter)
       .first();
     const total = Number(countRow && countRow.total) || 0;
 
@@ -166,11 +147,14 @@ export async function onRequestGet(context) {
                 g.reviewed_at AS gov_id_reviewed_at,
                 (g.back_data_base64 IS NOT NULL AND g.back_data_base64 != '') AS gov_id_has_back
          FROM users u
-         LEFT JOIN user_gov_ids g ON g.user_id = u.id` +
-        whereSql +
-        ' ORDER BY u.created_at DESC LIMIT ? OFFSET ?'
+         LEFT JOIN user_gov_ids g ON g.user_id = u.id
+         WHERE (? = '' OR u.status = ?)
+           AND (? = '' OR u.gov_id_status = ?)
+           AND (? = '' OR LOWER(u.email) LIKE ? OR LOWER(COALESCE(u.display_name, '')) LIKE ? OR LOWER(COALESCE(u.city, '')) LIKE ? OR LOWER(COALESCE(u.country_name, '')) LIKE ?)
+           AND (? = '' OR EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND (r.slug = ? OR r.id = ?)))
+         ORDER BY u.created_at DESC LIMIT ? OFFSET ?`
       )
-      .bind(...bindings, limit, offset)
+      .bind(safeStatus, safeStatus, safeGovStatus, safeGovStatus, qLike, qLike, qLike, qLike, qLike, roleFilter, roleFilter, roleFilter, limit, offset)
       .all();
 
     const rows = listRes && Array.isArray(listRes.results) ? listRes.results : [];
@@ -289,10 +273,10 @@ export async function onRequestPatch(context) {
         }
       }
 
-      const placeholders = requestedIds.map(() => '?').join(', ');
+      const requestedIdsJson = JSON.stringify(requestedIds);
       const rolesRes = await db
-        .prepare(`SELECT * FROM roles WHERE id IN (${placeholders})`)
-        .bind(...requestedIds)
+        .prepare('SELECT * FROM roles WHERE id IN (SELECT value FROM json_each(?))')
+        .bind(requestedIdsJson)
         .all();
       const foundRoles = rolesRes && Array.isArray(rolesRes.results) ? rolesRes.results : [];
       if (foundRoles.length !== requestedIds.length) {
@@ -309,8 +293,8 @@ export async function onRequestPatch(context) {
         const actorPerms = auth.permissionSet instanceof Set ? auth.permissionSet : new Set(auth.permissions || []);
         const actorMaxPriority = Number(auth.maxPriority) || 0;
         const rpRes = await db
-          .prepare(`SELECT role_id, resource_id FROM role_permissions WHERE role_id IN (${placeholders})`)
-          .bind(...requestedIds)
+          .prepare('SELECT role_id, resource_id FROM role_permissions WHERE role_id IN (SELECT value FROM json_each(?))')
+          .bind(requestedIdsJson)
           .all();
         const rpMap = new Map();
         const rpRows = rpRes && Array.isArray(rpRes.results) ? rpRes.results : [];

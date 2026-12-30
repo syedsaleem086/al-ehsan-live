@@ -546,7 +546,7 @@
       if (!el) continue;
       if (locked) {
         el.hidden = true;
-        el.setAttribute('aria-hidden', 'true');
+        el.removeAttribute('aria-hidden');
         try { el.inert = true; } catch (_) {}
       } else {
         el.hidden = false;
@@ -773,7 +773,7 @@
     return (
       '<div class="ae-auth-toolbar">' +
         '<div class="ae-auth-theme-dots" role="group" aria-label="' + esc(t('Theme', 'تھیم')) + '">' + dotsHtml + '</div>' +
-        '<button type="button" class="ae-auth-lang-btn" id="' + esc(prefix) + '-lang-toggle" aria-label="' + esc(isUr() ? 'Switch to English' : 'اردو میں تبدیل کریں') + '">' +
+        '<button type="button" class="ae-auth-lang-btn" id="' + esc(prefix) + '-lang-toggle" aria-label="' + esc(isUr() ? 'EN / اردو - Switch to English' : 'EN / اردو - اردو میں تبدیل کریں') + '">' +
           '<span>EN / <span lang="ur" dir="rtl">اردو</span></span>' +
         '</button>' +
       '</div>'
@@ -858,7 +858,7 @@
     var logoSrc = isDark ? 'icons/jamia_logo_full_white.png' : 'icons/jamia_logo_full_dark.png';
     return (
       '<div class="ae-jamia-copyright">' +
-        '<img class="ae-jamia-full-logo" src="' + logoSrc + '" alt="Jamia Abi Hurairah" loading="lazy">' +
+        '<img class="ae-jamia-full-logo" src="' + logoSrc + '" alt="Jamia Abi Hurairah" width="180" height="36" loading="lazy">' +
         '<div class="ae-jamia-copy-text' + urCls() + '">&copy; ' + esc(t('Copyright Jamia Abi Hurairah', 'جملہ حقوق محفوظ: جامعہ ابی ہریرہ')) + '</div>' +
       '</div>'
     );
@@ -948,7 +948,7 @@
                   '<label class="ae-form-label' + uCls + '" for="ae-recovery-pass">' + esc(t('Recovery Secret Password', 'ریکوری خفیہ پاس ورڈ')) + '</label>' +
                   '<input id="ae-recovery-pass" type="password" autocomplete="current-password" required dir="ltr" placeholder="••••••••••••">' +
                 '</div>' +
-                '<div id="ae-recovery-err" class="ae-auth-alert is-danger' + uCls + '" role="alert" style="margin-bottom:10px;" hidden></div>' +
+                '<div id="ae-recovery-err" class="ae-auth-alert is-danger' + uCls + '" style="margin-bottom:10px;" hidden></div>' +
                 '<button type="submit" id="ae-recovery-submit" class="ae-btn ae-btn-emerald' + uCls + '" style="width:100%;min-height:48px;">' +
                   esc(t('Sign In as Super Admin', 'بطور سپر ایڈمن سائن ان کریں')) +
                 '</button>' +
@@ -1521,7 +1521,7 @@
 
     var errHtml = inlineError
       ? '<div id="ae-onboard-error" class="ae-auth-alert is-danger' + uCls + '" role="alert">' + esc(inlineError) + '</div>'
-      : '<div id="ae-onboard-error" class="ae-auth-alert is-danger' + uCls + '" role="alert" hidden></div>';
+      : '<div id="ae-onboard-error" class="ae-auth-alert is-danger' + uCls + '" hidden></div>';
 
     gate.innerHTML =
       '<div class="ae-onboarding-shell">' +
@@ -2059,7 +2059,7 @@
             )) +
           '</p>' +
           notesHtml +
-          '<div id="ae-update-status" class="ae-auth-alert is-info' + uCls + '" role="status"' + (updateInProgress ? '' : ' hidden') + '>' +
+          '<div id="ae-update-status" class="ae-auth-alert is-info' + uCls + '"' + (updateInProgress ? ' role="status"' : ' hidden') + '>' +
             (updateInProgress ? esc(t('Updating Al-Ehsan...', 'الاحسان اپ ڈیٹ ہو رہا ہے...')) : '') +
           '</div>' +
           '<button type="button" id="ae-update-now-btn" class="ae-btn ae-btn-emerald ae-onboard-submit-btn' + uCls + '"' + (updateInProgress ? ' disabled' : '') + '>' +
@@ -2465,7 +2465,8 @@
       loginGateState.alertUr = mapped.ur;
     }
 
-    loginGateState.mode = 'loading';
+    var cachedBoot = readCachedLease();
+    loginGateState.mode = cachedBoot ? 'loading' : 'login';
     renderLoginGate();
 
     if (!onlineListenerBound) {

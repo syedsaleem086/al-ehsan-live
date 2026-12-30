@@ -72,31 +72,31 @@ export async function onRequestGet(context) {
   const limit = Math.max(1, Math.min(200, parseInt(url.searchParams.get('limit') || '50', 10) || 50));
   const offset = Math.max(0, parseInt(url.searchParams.get('offset') || '0', 10) || 0);
 
-  const whereParts = [];
-  const bindings = [];
-
-  if (actionFilter) {
-    whereParts.push('LOWER(action) LIKE ?');
-    bindings.push('%' + actionFilter.toLowerCase() + '%');
-  }
-
-  if (actorFilter) {
-    whereParts.push("(LOWER(COALESCE(actor_email, '')) LIKE ? OR actor_user_id = ?)");
-    bindings.push('%' + actorFilter.toLowerCase() + '%', actorFilter);
-  }
-
-  const whereSql = whereParts.length ? ' WHERE ' + whereParts.join(' AND ') : '';
+  const actionLike = actionFilter ? ('%' + actionFilter.toLowerCase() + '%') : '';
+  const actorLike = actorFilter ? ('%' + actorFilter.toLowerCase() + '%') : '';
 
   try {
     const countRow = await db
-      .prepare('SELECT COUNT(*) AS total FROM audit_logs' + whereSql)
-      .bind(...bindings)
+      .prepare(
+        `SELECT COUNT(*) AS total
+         FROM audit_logs
+         WHERE (? = '' OR LOWER(action) LIKE ?)
+           AND (? = '' OR LOWER(COALESCE(actor_email, '')) LIKE ? OR actor_user_id = ?)`
+      )
+      .bind(actionLike, actionLike, actorLike, actorLike, actorFilter)
       .first();
     const total = Number(countRow && countRow.total) || 0;
 
     const listRes = await db
-      .prepare('SELECT * FROM audit_logs' + whereSql + ' ORDER BY created_at DESC LIMIT ? OFFSET ?')
-      .bind(...bindings, limit, offset)
+      .prepare(
+        `SELECT *
+         FROM audit_logs
+         WHERE (? = '' OR LOWER(action) LIKE ?)
+           AND (? = '' OR LOWER(COALESCE(actor_email, '')) LIKE ? OR actor_user_id = ?)
+         ORDER BY created_at DESC
+         LIMIT ? OFFSET ?`
+      )
+      .bind(actionLike, actionLike, actorLike, actorLike, actorFilter, limit, offset)
       .all();
 
     const rows = listRes && Array.isArray(listRes.results) ? listRes.results : [];
