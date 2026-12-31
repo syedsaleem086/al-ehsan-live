@@ -10,9 +10,13 @@
   var AE = null;
   var activeCleanups = [];
   var pinSessionUnlocked = false;
+  var pinUnlockedMemberId = null;
+  var pinFailedAttempts = 0;
+  var pinLockoutUntil = 0;
   var sheetPinPromptOpen = false;
   var sheetPinErr = '';
   var currentTasbeehPainter = null;
+  var currentTasbeehPatcher = null;
 
   /* Audio & Acoustic Engine State */
   var audioCtx = null;
@@ -82,6 +86,33 @@
     return d.getFullYear() + '-' + (m.length < 2 ? '0' + m : m) + '-' + (day.length < 2 ? '0' + day : day);
   }
 
+  function dateKeyFromTs(ts) {
+    var d = new Date(Number(ts) || Date.now());
+    if (isNaN(d.getTime())) return todayKey();
+    var m = String(d.getMonth() + 1);
+    var day = String(d.getDate());
+    return d.getFullYear() + '-' + (m.length < 2 ? '0' + m : m) + '-' + (day.length < 2 ? '0' + day : day);
+  }
+
+  function getActiveMemberId() {
+    try {
+      if (AE && AE.Family && typeof AE.Family.getActiveMember === 'function') {
+        var am = AE.Family.getActiveMember();
+        if (am && am.id) return String(am.id);
+      }
+    } catch (_) {}
+    return 'self';
+  }
+
+  function isPinUnlockedForCurrentMember() {
+    return Boolean(pinSessionUnlocked && pinUnlockedMemberId === getActiveMemberId());
+  }
+
+  function setPinUnlockedForCurrentMember(flag) {
+    pinSessionUnlocked = Boolean(flag);
+    pinUnlockedMemberId = flag ? getActiveMemberId() : null;
+  }
+
   function formatMMSS(totalSec) {
     var s = Math.max(0, Math.floor(totalSec));
     if (s >= 3600) {
@@ -123,6 +154,7 @@
   var muraqabaVoiceFallbackTid = null;
   var muraqabaActiveTimerRunning = false;
   var muraqabaSessionActive = false;
+  var KNOWN_LATAIF_IDS = ['qalb', 'ruh', 'sirr', 'khafi', 'akhfa', 'nafs', 'qalbia'];
   var MURAQABA_TIMER_PERSIST_KEY = 'ae_muraqaba_active_timer_v1';
 
   function acquireWebWakeLock() {
@@ -264,6 +296,7 @@
   function playMuraqabaAudio(slot, opts) {
     var key = (slot === 'short' || slot === 'end') ? slot : 'guidance';
     var o = opts || {};
+    stopAudioSafe();
     /* Stop any other clip first without dropping our new generation */
     ['guidance', 'short', 'end'].forEach(function (k) {
       var other = muraqabaAudioPool[k];
@@ -314,9 +347,7 @@
           if (err && err.name === 'AbortError') {
             clearMuraqabaVoiceFallback();
             if (muraqabaVoiceEndCb) {
-              muraqabaVoiceFallbackTid = setTimeout(function () {
-                settleMuraqabaVoiceEnd(gen);
-              }, 350);
+              settleMuraqabaVoiceEnd(gen);
             }
             return;
           }
@@ -415,9 +446,16 @@
 
   function saveState() {
     try {
-      if (AE && typeof AE.save === 'function') AE.save();
+      if (AE && typeof AE.save === 'function') {
+        var res = AE.save();
+        if (res === false) {
+          toast('Device storage is full - changes may not be saved.', 'اسٹوریج بھر گیا ہے - تبدیلی محفوظ نہیں ہو سکی۔');
+          return false;
+        }
+      }
     } catch (err) {
       if (err && (err.name === 'QuotaExceededError' || err.code === 22 || err.code === 1014)) {
+        toast('Device storage is full - changes could not be saved.', 'اسٹوریج بھر گیا ہے - تبدیلی محفوظ نہیں ہو سکی۔');
         return false;
       }
       return false;
@@ -425,14 +463,24 @@
     return true;
   }
 
-  function persistMuraqabaTimerSnapshot(snap) {
+  function getMuraqabaPersistKey(memberId) {
+    var mid = String(memberId || getActiveMemberId()).replace(/[^a-zA-Z0-9_-]/g, '_');
+    return MURAQABA_TIMER_PERSIST_KEY + '_' + mid;
+  }
+
+  function persistMuraqabaTimerSnapshot(snap, memberId) {
     try {
       if (!global.localStorage) return false;
+      var key = getMuraqabaPersistKey(memberId);
       if (!snap) {
-        global.localStorage.removeItem(MURAQABA_TIMER_PERSIST_KEY);
+        global.localStorage.removeItem(key);
+        if (key !== MURAQABA_TIMER_PERSIST_KEY) {
+          try { global.localStorage.removeItem(MURAQABA_TIMER_PERSIST_KEY); } catch (_) {}
+        }
         return true;
       }
-      global.localStorage.setItem(MURAQABA_TIMER_PERSIST_KEY, JSON.stringify(snap));
+      var payload = Object.assign({}, snap, { memberId: memberId || getActiveMemberId() });
+      global.localStorage.setItem(key, JSON.stringify(payload));
       return true;
     } catch (err) {
       if (err && (err.name === 'QuotaExceededError' || err.code === 22 || err.code === 1014)) {
@@ -442,23 +490,31 @@
     }
   }
 
-  function clearPersistedMuraqabaTimer() {
-    return persistMuraqabaTimerSnapshot(null);
+  function clearPersistedMuraqabaTimer(memberId) {
+    return persistMuraqabaTimerSnapshot(null, memberId);
   }
 
   function readPersistedMuraqabaTimer() {
     try {
       if (!global.localStorage) return null;
-      var raw = global.localStorage.getItem(MURAQABA_TIMER_PERSIST_KEY);
+      var activeMid = getActiveMemberId();
+      var key = getMuraqabaPersistKey(activeMid);
+      var raw = global.localStorage.getItem(key);
+      if (!raw && activeMid === 'self') {
+        raw = global.localStorage.getItem(MURAQABA_TIMER_PERSIST_KEY);
+      }
       if (!raw) return null;
       var data = JSON.parse(raw);
       if (!data || typeof data !== 'object') {
-        clearPersistedMuraqabaTimer();
+        clearPersistedMuraqabaTimer(activeMid);
+        return null;
+      }
+      if (data.memberId && data.memberId !== activeMid) {
         return null;
       }
       var age = Date.now() - (Number(data.savedAt) || 0);
       if (KNOWN_LATAIF_IDS.indexOf(data.sabaqId) === -1 || !(Number(data.totalSec) > 0) || age < 0 || age > 86400000) {
-        clearPersistedMuraqabaTimer();
+        clearPersistedMuraqabaTimer(activeMid);
         return null;
       }
       return data;
@@ -499,6 +555,10 @@
     while (activeCleanups.length) {
       var fn = activeCleanups.pop();
       try { fn(); } catch (_) {}
+    }
+    var strayZoom = typeof document !== 'undefined' ? document.getElementById('ae-mz-torso-zoom-modal') : null;
+    if (strayZoom && strayZoom.parentNode) {
+      strayZoom.parentNode.removeChild(strayZoom);
     }
     keepScreenOn(false);
   }
@@ -706,6 +766,7 @@
 
   function toggleAudio(url, label) {
     if (!url) return;
+    stopMuraqabaVoice3x();
     if (seqState.active) stopSequence(true);
     if (isAudioPlayingUrl(url)) {
       stopAudioSafe();
@@ -723,6 +784,7 @@
       toast('No playable audio entries in this view.', 'اس فہرست میں آڈیو دستیاب نہیں ہے۔');
       return;
     }
+    stopMuraqabaVoice3x();
     stopSequence(true);
     seqState.active = true;
     seqState.items = items;
@@ -760,7 +822,14 @@
     global.__aeMzSeqBound = true;
     document.addEventListener('ae:audio-change', function (ev) {
       var detail = (ev && ev.detail) || (AE && AE.audioState) || {};
+      if (detail.playing && detail.source !== 'muraqaba') {
+        stopMuraqabaVoice3x();
+      }
       if (seqState.active && !detail.playing) {
+        if (detail.reason === 'stopped' || detail.reason === 'paused' || detail.reason === 'error') {
+          stopSequence(true);
+          return;
+        }
         var cur = seqState.items[seqState.index];
         if (cur && detail.url === cur.url) {
           if (seqState.index + 1 < seqState.items.length) {
@@ -772,6 +841,14 @@
             stopSequence(true);
             toast('Recitation sequence finished.', 'تسلسلِ تلاوت مکمل ہو گیا۔');
           }
+        }
+      }
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        if (seqState.active) stopSequence(false);
+        if (!muraqabaActiveTimerRunning && isMuraqabaVoicePlaying()) {
+          stopMuraqabaVoice3x();
         }
       }
     });
@@ -843,11 +920,11 @@
     AE.state = AE.state || {};
     var today = todayKey();
 
-    var m = AE.state.mamulat = AE.state.mamulat || {};
-    if (!m.todayDone || typeof m.todayDone !== 'object') {
+    var m = AE.state.mamulat = (AE.state.mamulat && typeof AE.state.mamulat === 'object' && !Array.isArray(AE.state.mamulat)) ? AE.state.mamulat : {};
+    if (!m.todayDone || typeof m.todayDone !== 'object' || Array.isArray(m.todayDone)) {
       m.todayDone = { muraqaba: false, tasbiyat: false, tilawat: false, wuquf: false, rabt: false, report: false };
     }
-    if (!m.history || typeof m.history !== 'object') m.history = {};
+    if (!m.history || typeof m.history !== 'object' || Array.isArray(m.history)) m.history = {};
     if (m.todayDate && m.todayDate !== today) {
       m.history[m.todayDate] = Object.assign({}, m.todayDone);
       m.todayDone = { muraqaba: false, tasbiyat: false, tilawat: false, wuquf: false, rabt: false, report: false };
@@ -856,7 +933,6 @@
       m.tilawatSurahs = {};
     }
     m.todayDate = today;
-    var KNOWN_LATAIF_IDS = ['qalb', 'ruh', 'sirr', 'khafi', 'akhfa', 'nafs', 'qalbia'];
     if (typeof m.restPause !== 'boolean') m.restPause = false;
     var parsedDefaultMin = Math.round(Number(m.muraqabaMin));
     if (!parsedDefaultMin || isNaN(parsedDefaultMin) || parsedDefaultMin < 1 || parsedDefaultMin > 240) {
@@ -906,17 +982,31 @@
       m.wuqufNextDue = m.wuqufIntervalMin > 0 ? (Date.now() + m.wuqufIntervalMin * 60000) : 0;
     }
     if (typeof m.privatePin !== 'string') m.privatePin = '';
-    if (!m.awradChecks || typeof m.awradChecks !== 'object') {
+    if (!m.awradChecks || typeof m.awradChecks !== 'object' || Array.isArray(m.awradChecks)) {
       m.awradChecks = { istighfar: false, durood: false, kalima: false, ikhlas: false };
     }
-    if (!m.awradCounts || typeof m.awradCounts !== 'object') m.awradCounts = {};
-    if (!m.tilawatSurahs || typeof m.tilawatSurahs !== 'object') m.tilawatSurahs = {};
+    if (!m.awradCounts || typeof m.awradCounts !== 'object' || Array.isArray(m.awradCounts)) m.awradCounts = {};
+    if (!m.tilawatSurahs || typeof m.tilawatSurahs !== 'object' || Array.isArray(m.tilawatSurahs)) m.tilawatSurahs = {};
     if (typeof m.dailyJuz !== 'number' || m.dailyJuz < 1 || m.dailyJuz > 30) m.dailyJuz = 1;
-    if (!m.khatmChecks || typeof m.khatmChecks !== 'object') m.khatmChecks = {};
-    if (!m.khatmCounts || typeof m.khatmCounts !== 'object') m.khatmCounts = {};
-    if (!Array.isArray(m.reflections)) m.reflections = [];
+    if (!m.khatmChecks || typeof m.khatmChecks !== 'object' || Array.isArray(m.khatmChecks)) m.khatmChecks = {};
+    if (!m.khatmCounts || typeof m.khatmCounts !== 'object' || Array.isArray(m.khatmCounts)) m.khatmCounts = {};
+    if (!Array.isArray(m.reflections)) {
+      m.reflections = [];
+    } else {
+      m.reflections = m.reflections.filter(function (r) {
+        return r && typeof r === 'object' && !Array.isArray(r) && typeof r.text === 'string' && r.text.trim();
+      }).map(function (r, idx) {
+        return {
+          id: typeof r.id === 'string' && r.id ? r.id : ('ref_' + idx),
+          date: typeof r.date === 'string' && r.date ? r.date : today,
+          time: typeof r.time === 'string' ? r.time : '',
+          mood: typeof r.mood === 'string' && r.mood ? r.mood : 'Peaceful',
+          text: String(r.text)
+        };
+      }).slice(0, 500);
+    }
 
-    var z = AE.state.zikr = AE.state.zikr || {};
+    var z = AE.state.zikr = (AE.state.zikr && typeof AE.state.zikr === 'object' && !Array.isArray(AE.state.zikr)) ? AE.state.zikr : {};
     if (!z.presetId) z.presetId = 'fatimah';
     if (typeof z.stepIdx !== 'number') z.stepIdx = 0;
     if (typeof z.count !== 'number') z.count = 0;
@@ -929,15 +1019,30 @@
     if (typeof z.soundClick !== 'boolean') z.soundClick = false;
     if (typeof z.volKey !== 'boolean') z.volKey = true;
     if (typeof z.autoAdvance !== 'boolean') z.autoAdvance = true;
-    if (!z.azkarDone || typeof z.azkarDone !== 'object' || (z.azkarDate && z.azkarDate !== today)) {
+    if (!z.azkarDone || typeof z.azkarDone !== 'object' || Array.isArray(z.azkarDone) || (z.azkarDate && z.azkarDate !== today)) {
       z.azkarDone = {};
       z.azkarDate = today;
       z.totalToday = 0;
     }
     if (!z.azkarDate) z.azkarDate = today;
-    if (z.returnSync && typeof z.returnSync !== 'object') z.returnSync = null;
-    if (!z.asmaCounts || typeof z.asmaCounts !== 'object') z.asmaCounts = {};
-    if (!Array.isArray(z.customWazifas)) z.customWazifas = [];
+    if (z.returnSync && (typeof z.returnSync !== 'object' || Array.isArray(z.returnSync))) z.returnSync = null;
+    if (!z.asmaCounts || typeof z.asmaCounts !== 'object' || Array.isArray(z.asmaCounts)) z.asmaCounts = {};
+    if (!Array.isArray(z.customWazifas)) {
+      z.customWazifas = [];
+    } else {
+      z.customWazifas = z.customWazifas.filter(function (w) {
+        return w && typeof w === 'object' && !Array.isArray(w) && typeof w.title === 'string' && w.title.trim();
+      }).map(function (w, idx) {
+        return {
+          id: typeof w.id === 'string' && w.id ? w.id : ('cw_' + idx),
+          title: String(w.title),
+          arabic: typeof w.arabic === 'string' ? w.arabic : '',
+          target: Math.max(1, parseInt(w.target, 10) || 100),
+          count: Math.max(0, parseInt(w.count, 10) || 0),
+          note: typeof w.note === 'string' ? w.note : ''
+        };
+      });
+    }
     if (z.customWazifas.length === 0 && !z._seededCustom) {
       z._seededCustom = true;
       z.customWazifas.push({
@@ -1011,6 +1116,7 @@
   function startWuqufGlobalMonitor() {
     if (wuqufGlobalTickerId) return;
     wuqufGlobalTickerId = setInterval(function () {
+      if (typeof document !== 'undefined' && document.hidden) return;
       var m = ensureState().mamulat;
       if (m.restPause) return;
       var mins = Number(m.wuqufIntervalMin) || 0;
@@ -1774,7 +1880,7 @@
         '@page{size:A4 portrait;margin:13mm 14mm;}' +
         '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
         '.num-ltr{direction:ltr;unicode-bidi:isolate;font-family:system-ui,-apple-system,sans-serif;}' +
-        'body{margin:0;background:#fff;color:#17221e;font-family:' + (rtl ? '"Jameel Noori Nastaleeq",serif' : 'system-ui,-apple-system,sans-serif') + ';font-size:' + (rtl ? '13.5px' : '11.5px') + ';line-height:1.5;}' +
+        'body{margin:0;background:#fff;color:#17221e;font-family:' + (rtl ? '"Jameel Noori Nastaleeq",serif' : 'system-ui,-apple-system,sans-serif') + ';font-size:' + (rtl ? '13.5px' : '11.5px') + ';line-height:' + (rtl ? '1.95' : '1.5') + ';}' +
         '.head{border:1.5px solid #0c4a38;border-radius:12px;padding:14px 18px;background:linear-gradient(180deg,#fbf8f0 0%,#fff 100%);text-align:center;margin-bottom:14px;}' +
         '.bism{font-family:"AlQuran Neo v5x1",serif;font-size:19px;color:#0c4a38;direction:rtl;}' +
         'h1{margin:2px 0;font-size:19px;font-weight:' + (rtl ? '400' : '800') + ';color:#0b3b2d;}' +
@@ -2142,7 +2248,7 @@
   function injectStyles() {
     if (document.getElementById('ae-mz-styles')) return;
     var css = [
-      '.ae-mz-wrap{width:100%;max-width:var(--ae-content-max,780px);margin:0 auto;padding:2px 0 24px;box-sizing:border-box;overflow-x:clip;}',
+      '.ae-mz-wrap{width:100%;max-width:var(--ae-content-max,780px);margin:0 auto;padding:2px 0 24px;box-sizing:border-box;overflow-x:hidden;overflow-x:clip;}',
       '.ae-mz-wrap.ae-rec-column{max-width:780px;}',
       '.ae-mz-wrap *,.ae-mz-sheet *{box-sizing:border-box;max-width:100%;}',
       '.ae-mz-wrap,.ae-mz-sheet{--mz-card:var(--surface,#fffdf8);--mz-card-2:var(--surface-alt,#f3ecdc);--mz-text:var(--text,#1c1914);--mz-muted:var(--text-muted,#575148);--mz-gold:var(--accent,#704904);--mz-emerald:var(--accent-emerald,#0c4a38);--mz-border:var(--border,rgba(112,73,4,0.22));--mz-shadow:var(--shadow-sm,0 2px 8px rgba(48,32,6,0.06));}',
@@ -2151,7 +2257,7 @@
 
       /* Luxury Editorial Art Banner Surfaces */
       '.ae-mz-art-hero{position:relative;overflow:hidden;border-radius:20px;padding:16px;margin-bottom:14px;border:1px solid rgba(229,184,99,0.34);color:#FBF7EE;background-size:cover;background-position:center;box-shadow:var(--shadow-md,0 8px 22px rgba(10,32,24,0.22));}',
-      '.ae-mz-art-hero::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(8,34,26,0.90) 0%,rgba(14,54,42,0.82) 58%,rgba(86,56,10,0.78) 100%);pointer-events:none;}',
+      '.ae-mz-art-hero::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;inset:0;background:linear-gradient(135deg,rgba(8,34,26,0.90) 0%,rgba(14,54,42,0.82) 58%,rgba(86,56,10,0.78) 100%);pointer-events:none;}',
       '.ae-mz-art-hero>*{position:relative;z-index:1;}',
       '.ae-mz-art-hero .ae-mz-banner-title{color:#FFFDF7;}',
       '.ae-mz-art-hero .ae-mz-banner-sub{color:rgba(247,240,224,0.86);}',
@@ -2165,7 +2271,7 @@
       '.ae-mz-banner-top{display:flex;align-items:center;gap:12px;width:100%;}',
       '.ae-mz-banner-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--mz-border);}',
       '.ae-mz-ring-box{position:relative;width:62px;height:62px;flex:0 0 62px;display:flex;align-items:center;justify-content:center;}',
-      '.ae-mz-ring-num{position:absolute;font-size:0.94rem;font-weight:700;color:var(--mz-text);}',
+      '.ae-mz-ring-num{position:absolute;font-size:0.94rem;font-weight:700;color:var(--mz-text);direction:ltr;unicode-bidi:isolate;}',
       '.ae-mz-banner-body{flex:1 1 0;min-width:0;}',
       '.ae-mz-banner-title{font-size:1.02rem;font-weight:700;color:var(--mz-text);margin:0 0 3px;line-height:1.3;overflow-wrap:break-word;}',
       '.ae-mz-banner-sub{font-size:0.82rem;color:var(--mz-muted);margin:0;line-height:1.38;}',
@@ -2175,7 +2281,7 @@
       '.ae-mz-pause-btn.active{background:var(--mz-emerald);color:#fff;border-color:var(--mz-emerald);}',
 
       '.ae-mz-rightnow{position:relative;overflow:hidden;width:100%;min-height:62px;border:1px solid rgba(229,184,99,0.34);border-radius:18px;padding:14px 16px;margin-bottom:14px;background-size:cover;background-position:center;color:#ffffff;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;text-align:start;box-shadow:var(--shadow-md,0 8px 20px rgba(12,74,56,0.2));}',
-      '.ae-mz-rightnow::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(10,56,42,0.92) 0%,rgba(19,82,63,0.86) 62%,rgba(112,73,4,0.84) 100%);pointer-events:none;}',
+      '.ae-mz-rightnow::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;inset:0;background:linear-gradient(135deg,rgba(10,56,42,0.92) 0%,rgba(19,82,63,0.86) 62%,rgba(112,73,4,0.84) 100%);pointer-events:none;}',
       '.ae-mz-rightnow>*{position:relative;z-index:1;}',
       '.ae-mz-rightnow-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1;}',
       '.ae-mz-rightnow-dot{width:10px;height:10px;border-radius:50%;background:#e5b863;flex:0 0 10px;box-shadow:0 0 0 4px rgba(229,184,99,0.28);}',
@@ -2228,7 +2334,7 @@
       '.ae-mz-mq-modebtn.active{background:var(--mz-emerald);color:#FFFFFF;box-shadow:0 3px 10px rgba(12,74,56,0.22);}',
       '.ae-mz-mq-modebadge{font-size:0.7rem;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--accent-soft,rgba(184,138,54,0.16));color:var(--mz-gold);font-variant-numeric:tabular-nums;flex-shrink:0;}',
       '.ae-mz-mq-modebtn.active .ae-mz-mq-modebadge{background:rgba(255,255,255,0.18);color:#FCE3A0;}',
-      '.ae-mz-mq-modebtn.ae-ur,.ae-mz-dash-range.ae-ur,.ae-mz-sabaq-bname .ae-ur,.ae-mz-sheet .ae-ur{font-size:0.98rem;line-height:1.5;}',
+      '.ae-mz-mq-modebtn.ae-ur,.ae-mz-dash-range.ae-ur,.ae-mz-sabaq-bname .ae-ur,.ae-mz-sheet .ae-ur{font-size:0.98rem;line-height:1.9;}',
       'html[lang="ur"] .ae-mz-wrap button,html[lang="ur"] .ae-mz-wrap .ae-mz-kpi-lbl,html[lang="ur"] .ae-mz-wrap h3{font-weight:400 !important;}',
       '[dir="rtl"] .ae-mz-chev-rtl{transform:rotate(180deg);}',
 
@@ -2239,14 +2345,14 @@
       '.ae-mz-sabaq-pill:hover{border-color:var(--border-strong,var(--mz-border));}',
       '.ae-mz-sabaq-pill.active{background:var(--mz-emerald);color:#FFFFFF;border-color:var(--mz-emerald);box-shadow:0 3px 10px rgba(12,74,56,0.22);}',
       '[data-theme="dark-luxury"] .ae-mz-sabaq-pill.active{background:#135443;border-color:rgba(229,184,99,0.52);color:#FFFDF6;}',
-      '.ae-mz-sabaq-pill .ae-ur{font-size:1rem;line-height:1.45;}',
+      '.ae-mz-sabaq-pill .ae-ur{font-size:1rem;line-height:1.9;}',
       '.ae-mz-sabaq-min{font-size:0.71rem;font-weight:700;opacity:0.72;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;}',
       '.ae-mz-sabaq-pill.active .ae-mz-sabaq-min{color:#FCE3A0;opacity:0.96;}',
       '.ae-mz-multi-btn{min-height:36px;padding:5px 12px;border-radius:999px;border:1px dashed var(--border-strong,var(--mz-border));background:transparent;color:var(--mz-muted);font-size:0.79rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;margin-inline-start:auto;flex-shrink:0;white-space:nowrap;transition:all 0.15s ease;}',
       '.ae-mz-multi-btn:hover{border-style:solid;border-color:var(--mz-gold);color:var(--mz-text);background:var(--accent-soft,rgba(184,138,54,0.1));}',
       '.ae-mz-multi-btn.active{border-style:solid;background:var(--accent-soft,rgba(184,138,54,0.16));border-color:var(--mz-gold);color:var(--mz-gold);}',
       '[data-theme="dark-luxury"] .ae-mz-multi-btn.active{color:#FCE3A0;border-color:#E5B863;background:rgba(229,184,99,0.16);}',
-      '.ae-mz-multi-btn.ae-ur{font-size:0.96rem;line-height:1.45;}',
+      '.ae-mz-multi-btn.ae-ur{font-size:0.96rem;line-height:1.9;}',
       'html.senior-mode .ae-mz-sabaq-pill,html.senior-mode .ae-mz-multi-btn{min-height:44px;padding:7px 13px;}',
 
       /* Balanced 2-Column Calm Workspace */
@@ -2255,7 +2361,7 @@
       '.ae-mz-mq-col-side{display:flex;flex-direction:column;gap:14px;}',
       '@media (min-width:900px){' +
         '.ae-mz-mq-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,0.9fr);gap:18px;align-items:start;}' +
-        '.ae-mz-mq-col-timer{position:sticky;top:calc(var(--topbar-h,56px) + env(safe-area-inset-top,0px) + 16px);}' +
+        '.ae-mz-mq-col-timer{position:sticky;top:calc(var(--topbar-h,56px) + env(safe-area-inset-top,0px) + 16px);max-height:calc(100vh - var(--topbar-h,56px) - 32px);max-height:calc(100dvh - var(--topbar-h,56px) - env(safe-area-inset-top,0px) - 32px);overflow-y:auto;overscroll-behavior:contain;}' +
       '}',
 
       /* Left Column: Serene Timer Focal Card (The ONLY deep sanctuary hero on screen) */
@@ -2265,9 +2371,9 @@
       '@media (max-width:480px){.ae-mz-timer-hero{padding:16px 14px 14px;border-radius:20px;}}',
       '.ae-mz-timer-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;margin-bottom:4px;}',
       '.ae-mz-timer-subj{display:inline-flex;align-items:center;gap:8px;min-width:0;font-size:0.98rem;font-weight:700;color:#FCF8EE;letter-spacing:0.01em;}',
-      '.ae-mz-timer-subj .ae-ur{font-size:1.18rem;line-height:1.45;}',
+      '.ae-mz-timer-subj .ae-ur{font-size:1.18rem;line-height:1.9;}',
       '.ae-mz-timer-subj-dot{width:10px;height:10px;border-radius:50%;flex:0 0 10px;}',
-      '.ae-mz-timer-step-tag{font-size:0.71rem;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(229,184,99,0.2);color:#FCE3A0;border:1px solid rgba(229,184,99,0.34);font-variant-numeric:tabular-nums;}',
+      '.ae-mz-timer-step-tag{font-size:0.71rem;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(229,184,99,0.2);color:#FCE3A0;border:1px solid rgba(229,184,99,0.34);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;}',
       '.ae-mz-mq-voice-grp{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;}',
       '.ae-mz-chime-btn{min-height:34px;padding:4px 11px;border-radius:999px;border:1px solid rgba(229,184,99,0.28);background:rgba(255,255,255,0.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#F3E6C8;font-size:0.76rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:background 0.16s ease,border-color 0.16s ease;}',
       '.ae-mz-chime-btn svg{width:15px;height:15px;}',
@@ -2605,7 +2711,7 @@
       /* Mashaikh Access Gating, Gold Badges & Warm Amber Ijazat Advisory */
       '.ae-mz-mashaikh-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:rgba(184,138,54,0.16);color:#9A6B19;border:1px solid rgba(229,184,99,0.52);font-size:0.68rem;font-weight:700;letter-spacing:0.02em;white-space:nowrap;vertical-align:middle;}',
       '[data-theme="dark-luxury"] .ae-mz-mashaikh-badge{background:rgba(229,184,99,0.18);color:#FCE3A0;border-color:rgba(229,184,99,0.48);}',
-      '.ae-mz-mashaikh-badge.ae-ur{font-size:0.86rem;line-height:1.5;padding:1px 9px;}',
+      '.ae-mz-mashaikh-badge.ae-ur{font-size:0.86rem;line-height:1.9;padding:1px 9px;}',
       '.ae-mz-tab .ae-mz-mashaikh-badge{margin-inline-start:6px;}',
       '.ae-mz-tab.active .ae-mz-mashaikh-badge{background:rgba(255,255,255,0.18);color:#FCE3A0;border-color:rgba(252,227,160,0.45);}',
       '.ae-mz-mashaikh-gate{background:var(--mz-card);border:1.5px solid rgba(229,184,99,0.55);border-radius:20px;padding:26px 18px;text-align:center;box-shadow:var(--mz-shadow);margin-bottom:14px;}',
@@ -2616,7 +2722,7 @@
       '[data-theme="dark-luxury"] .ae-mz-warning-ico{background:rgba(251,191,36,0.2);color:#FCD34D;}',
       '.ae-mz-warning-title{font-size:0.84rem;font-weight:800;color:#92400E;margin:0 0 4px;letter-spacing:0.01em;}',
       '[data-theme="dark-luxury"] .ae-mz-warning-title{color:#FDE68A;}',
-      '.ae-mz-warning-title.ae-ur{font-size:1.08rem;line-height:1.6;}',
+      '.ae-mz-warning-title.ae-ur{font-size:1.08rem;line-height:1.9;}',
       '.ae-mz-warning-body{font-size:0.86rem;line-height:1.58;margin:0;color:var(--mz-text);}',
       '.ae-mz-warning-body.ae-ur{font-size:1.12rem;line-height:2.05;direction:rtl;text-align:right;}',
 
@@ -2628,21 +2734,21 @@
       '.ae-mz-today-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;}',
       '.ae-mz-today-head-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;}',
       '.ae-mz-today-title{margin:0;font-size:0.94rem;font-weight:700;color:var(--mz-text);}',
-      '.ae-mz-today-title.ae-ur{font-size:1.14rem;line-height:1.5;}',
+      '.ae-mz-today-title.ae-ur{font-size:1.14rem;line-height:1.9;}',
       '.ae-mz-today-total-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:var(--emerald-soft,rgba(12,74,56,0.12));color:var(--mz-emerald);font-size:0.77rem;font-weight:800;font-variant-numeric:tabular-nums;}',
       '[data-theme="dark-luxury"] .ae-mz-today-total-pill{color:#FCE3A0;background:rgba(229,184,99,0.16);}',
       '.ae-mz-report-open-link{border:none;background:transparent;padding:4px 4px;color:var(--mz-emerald);font-size:0.79rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:2px;min-height:32px;white-space:nowrap;flex-shrink:0;border-radius:8px;}',
       '.ae-mz-report-open-link:hover{background:var(--emerald-soft,rgba(12,74,56,0.08));}',
       '[data-theme="dark-luxury"] .ae-mz-report-open-link{color:#8CE5C4;}',
-      '.ae-mz-report-open-link.ae-ur{font-size:0.98rem;line-height:1.45;}',
+      '.ae-mz-report-open-link.ae-ur{font-size:0.98rem;line-height:1.9;}',
       '.ae-mz-today-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:13px;background:var(--mz-card-2);border:1px solid var(--mz-border);margin-bottom:7px;}',
       '.ae-mz-today-row:last-child{margin-bottom:0;}',
       '.ae-mz-today-dot{width:10px;height:10px;border-radius:50%;flex:0 0 10px;margin-top:4px;}',
       '.ae-mz-today-empty{margin:0;padding:12px 10px;border-radius:12px;background:var(--mz-card-2);color:var(--mz-muted);font-size:0.82rem;line-height:1.5;text-align:center;}',
-      '.ae-mz-today-empty.ae-ur{font-size:1rem;line-height:1.7;}',
-      '.ae-mz-del-icon-btn{min-width:30px;min-height:30px;padding:4px;border-radius:8px;border:none;background:transparent;color:var(--mz-muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:color 0.15s ease,background 0.15s ease;}',
+      '.ae-mz-today-empty.ae-ur{font-size:1rem;line-height:1.9;}',
+      '.ae-mz-del-icon-btn{min-width:44px;min-height:44px;padding:4px;border-radius:8px;border:none;background:transparent;color:var(--mz-muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:color 0.15s ease,background 0.15s ease;}',
       '.ae-mz-del-icon-btn:hover{color:var(--danger,#9f1239);background:rgba(159,18,57,0.08);}',
-      '.ae-mz-lataif-svg-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;}',
+      '.ae-mz-lataif-svg-overlay{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;}',
       '@keyframes aeMzNafiFlow{0%{stroke-dashoffset:48;}100%{stroke-dashoffset:0;}}',
       '.ae-mz-nafi-flow{stroke-dasharray:7 5;animation:aeMzNafiFlow 2.1s linear infinite;}',
       '.ae-mz-dhikr-sep{display:inline-block;margin:0 0.45em;color:var(--mz-gold);opacity:0.85;font-family:system-ui,sans-serif;font-size:0.65em;vertical-align:middle;}',
@@ -2662,7 +2768,7 @@
       '.ae-mz-card-pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px;}',
       '@media (min-width:720px){.ae-mz-card-pills{grid-template-columns:repeat(4,minmax(0,1fr));}}',
       '.ae-mz-card-pill{min-height:46px;padding:8px 10px;border-radius:13px;border:1px solid var(--mz-border);background:var(--mz-card);color:var(--mz-text);font-size:0.82rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.35;transition:border-color 0.15s ease,background 0.15s ease;}',
-      '.ae-mz-card-pill.ae-ur{font-size:0.96rem;line-height:1.65;}',
+      '.ae-mz-card-pill.ae-ur{font-size:0.96rem;line-height:1.9;}',
       '.ae-mz-card-pill.active{background:var(--mz-emerald);color:#fff;border-color:var(--mz-emerald);}',
       '.ae-mz-card-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;}',
       '.ae-mz-card-zoom{display:inline-flex;align-items:center;gap:6px;}',
@@ -3757,6 +3863,7 @@
           customSabaqNo: cleanText(savedTimer.customSabaqNo || '').trim().slice(0, 60),
           plannedSec: restoredTotal,
           actualSec: restoredTotal,
+          date: dateKeyFromTs(savedTimer.endAt),
           startedAt: restoredStarted,
           endedAt: Number(savedTimer.endAt),
           status: 'completed'
@@ -3944,7 +4051,8 @@
           return;
         }
 
-        /* Live lightweight DOM update without full repaint */
+        /* Live lightweight DOM update without full repaint (skip while hidden to save battery) */
+        if (typeof document !== 'undefined' && document.hidden) return;
         var dEl = root.querySelector('#mz-mq-digits');
         if (dEl) {
           dEl.textContent = formatMMSS(remaining);
@@ -4083,18 +4191,18 @@
           '<div class="ae-mz-zoom-stage">' + buildLataifDiagramSVG(lat.id, isAshModal ? 'ashghaal' : 'lataif', ash.id) + '</div>' +
           '<div class="ae-mz-zoom-nav" role="group" aria-label="' + esc(isAshModal ? L('Ashghaal navigation', 'اشغال کی تبدیلی') : L('Sabaq navigation', 'اسباق کی تبدیلی')) + '">' +
             '<button type="button" id="ae-mz-zoom-prev" class="ae-mz-btn ae-mz-btn-sm' + (isUr() ? ' ae-ur' : '') + '" aria-label="' + esc(isAshModal ? L('Previous Ashghaal', 'پچھلا شغل') : L('Previous Sabaq', 'پچھلا سبق')) + '">' + esc(prevLabel) + '</button>' +
-            '<span id="ae-mz-zoom-step" class="ae-mz-zoom-step" role="status" aria-live="polite" aria-atomic="true">' + esc(stepText) + '</span>' +
+            '<span id="ae-mz-zoom-step" class="ae-mz-zoom-step" role="status" aria-live="polite" aria-atomic="true"><bdi dir="ltr">' + esc(stepText) + '</bdi></span>' +
             '<button type="button" id="ae-mz-zoom-next" class="ae-mz-btn ae-mz-btn-sm' + (isUr() ? ' ae-ur' : '') + '" aria-label="' + esc(isAshModal ? L('Next Ashghaal', 'اگلا شغل') : L('Next Sabaq', 'اگلا سبق')) + '">' + esc(nextLabel) + '</button>' +
           '</div>' +
           '<div style="width:min(92vw,470px);padding:12px 14px;border-radius:14px;background:rgba(255,253,248,0.1);border:1px solid rgba(229,184,99,0.4);color:#FFFDF7;text-align:center;">' +
             '<div style="font-weight:700;color:#FCE3A0;margin-bottom:4px;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(isAshModal ? L(ash.locEn, ash.locUr) : L(lat.locEn, lat.locUr)) + '</div>' +
-            '<div style="font-size:0.86rem;opacity:0.92;line-height:1.55;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(isAshModal ? L(ash.simpleEn, ash.simpleUr) : L(lat.simpleEn, lat.simpleUr)) + '</div>' +
+            '<div style="font-size:0.86rem;opacity:0.92;line-height:' + (isUr() ? '1.95' : '1.55') + ';" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(isAshModal ? L(ash.simpleEn, ash.simpleUr) : L(lat.simpleEn, lat.simpleUr)) + '</div>' +
           '</div>';
 
         var cb = ov.querySelector('#ae-mz-zoom-close');
         if (cb) cb.addEventListener('click', function () { closeActiveZoom(false); });
 
-        var stepZoom = function (delta) {
+        var stepZoom = function (delta, focusBtnId) {
           haptic('light');
           if (isAshModal) {
             var nextAshIdx = (ashIdx + delta + ASHGHAAL_GUIDE.length) % ASHGHAAL_GUIDE.length;
@@ -4114,12 +4222,16 @@
             }
             paintZoomModal();
           }
+          if (focusBtnId) {
+            var refocus = ov.querySelector('#' + focusBtnId);
+            if (refocus && typeof refocus.focus === 'function') { try { refocus.focus(); } catch (_) {} }
+          }
         };
 
         var zp = ov.querySelector('#ae-mz-zoom-prev');
         var zn = ov.querySelector('#ae-mz-zoom-next');
-        if (zp) zp.addEventListener('click', function () { stepZoom(-1); });
-        if (zn) zn.addEventListener('click', function () { stepZoom(1); });
+        if (zp) zp.addEventListener('click', function () { stepZoom(-1, 'ae-mz-zoom-prev'); });
+        if (zn) zn.addEventListener('click', function () { stepZoom(1, 'ae-mz-zoom-next'); });
 
         ov.querySelectorAll('[data-latifa]').forEach(function (dot) {
           dot.addEventListener('click', function () {
@@ -4158,6 +4270,22 @@
         if (ev.key === 'Escape') {
           ev.preventDefault();
           closeActiveZoom(false);
+          return;
+        }
+        if (ev.key === 'Tab' && activeZoomOverlay) {
+          var focusables = Array.prototype.slice.call(
+            activeZoomOverlay.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')
+          ).filter(function (el) { return el.offsetParent !== null; });
+          if (!focusables.length) return;
+          var first = focusables[0];
+          var last = focusables[focusables.length - 1];
+          if (ev.shiftKey && document.activeElement === first) {
+            ev.preventDefault();
+            last.focus();
+          } else if (!ev.shiftKey && document.activeElement === last) {
+            ev.preventDefault();
+            first.focus();
+          }
         }
       };
       if (typeof document !== 'undefined') {
@@ -4843,8 +4971,28 @@
         '</div>';
 
       if (AE.Sulooq && typeof AE.Sulooq.bindMemberSwitcherBar === 'function') {
+        var outgoingMemberId = getActiveMemberId();
         AE.Sulooq.bindMemberSwitcherBar(root, function () {
-          stopTimer(false);
+          if (isMuraqabaCycleActive()) {
+            var liveRemOut = (running && endAt > 0) ? Math.max(0, Math.ceil((endAt - Date.now()) / 1000)) : remaining;
+            persistMuraqabaTimerSnapshot({
+              sabaqId: m.muraqabaLatifa,
+              totalSec: totalSec,
+              startedAt: sessionStartedAt || Date.now(),
+              pausedRemaining: Math.max(0, Math.min(totalSec, liveRemOut)),
+              endAt: running ? endAt : 0,
+              running: Boolean(running),
+              hasStartedThisCycle: true,
+              multiQueue: multiQueue.slice(),
+              multiIdx: multiIdx,
+              customSabaqNo: getActiveCustomSabaqNo(),
+              savedAt: Date.now()
+            }, outgoingMemberId);
+          }
+          stopTimer(false, { keepPersisted: true });
+          stopMuraqabaVoice3x();
+          voicePreviewSlot = '';
+          lastCompletedBanner = null;
           m = ensureState().mamulat;
           loadActiveSabaqTime();
           paint();
@@ -7007,7 +7155,7 @@
           '@page{size:A4 portrait;margin:' + (rtl ? '10mm 13mm' : '13mm 14mm') + ';}' +
           '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
           '.num-ltr{direction:ltr;unicode-bidi:isolate;}span.num-ltr{display:inline-block;}' +
-          'body{margin:0;padding:0;background:#ffffff;color:#17221e;font-family:' + (rtl ? '"Jameel Noori Nastaleeq",serif' : 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif') + ';font-size:' + (rtl ? '13.5px' : '11.5px') + ';line-height:' + (rtl ? '1.62' : '1.48') + ';}' +
+          'body{margin:0;padding:0;background:#ffffff;color:#17221e;font-family:' + (rtl ? '"Jameel Noori Nastaleeq",serif' : 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif') + ';font-size:' + (rtl ? '13.5px' : '11.5px') + ';line-height:' + (rtl ? '1.95' : '1.48') + ';}' +
           '.page{max-width:760px;margin:0 auto;}' +
           '.header{border:1.5px solid #0c4a38;border-radius:12px;padding:' + (rtl ? '10px 16px 9px' : '14px 18px 12px') + ';background:linear-gradient(180deg,#fbf8f0 0%,#ffffff 100%);margin-bottom:' + (rtl ? '10px' : '14px') + ';position:relative;}' +
           '.header::after{content:"";position:absolute;inset:3px;border:0.75px solid rgba(154,110,31,0.45);border-radius:9px;pointer-events:none;}' +
@@ -7300,7 +7448,7 @@
                 return '<span class="ae-mz-pin-dot' + (i < pinEntry.length ? ' filled' : '') + '"></span>';
               }).join('') +
             '</div>' +
-            (pinErr ? '<div style="color:var(--danger,#9f1239);font-size:0.84rem;font-weight:600;margin-bottom:10px;">' + esc(pinErr) + '</div>' : '') +
+            (pinErr ? '<div role="alert" aria-live="assertive" style="color:var(--danger,#9f1239);font-size:0.84rem;font-weight:600;margin-bottom:10px;">' + esc(pinErr) + '</div>' : '') +
             '<div class="ae-mz-keypad">' +
               ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '←'].map(function (k) {
                 return '<button type="button" class="ae-mz-key" data-pin-key="' + k + '">' + k + '</button>';
@@ -7311,6 +7459,13 @@
 
       root.querySelectorAll('[data-pin-key]').forEach(function (b) {
         b.addEventListener('click', function () {
+          var nowMs = Date.now();
+          if (pinLockoutUntil > nowMs) {
+            var waitSec = Math.ceil((pinLockoutUntil - nowMs) / 1000);
+            pinErr = L('Too many attempts. Wait ' + waitSec + 's.', 'کئی غلط کوششیں۔ براہ کرم ' + waitSec + ' سیکنڈ انتظار کریں۔');
+            paintPinGate();
+            return;
+          }
           var k = b.getAttribute('data-pin-key');
           pinErr = '';
           if (k === 'C') pinEntry = '';
@@ -7319,13 +7474,22 @@
           haptic('light');
           if (pinEntry.length === 4) {
             if (pinEntry === m.privatePin) {
-              pinSessionUnlocked = true;
+              setPinUnlockedForCurrentMember(true);
+              pinFailedAttempts = 0;
+              pinLockoutUntil = 0;
               pinEntry = '';
               haptic('success', true);
               paintUnlocked();
               return;
             }
-            pinErr = L('Incorrect PIN. Please try again.', 'غلط پن۔ دوبارہ کوشش کریں۔');
+            pinFailedAttempts += 1;
+            if (pinFailedAttempts >= 5) {
+              var backoffMs = Math.min(300000, 15000 * Math.pow(2, pinFailedAttempts - 5));
+              pinLockoutUntil = Date.now() + backoffMs;
+              pinErr = L('Too many incorrect PINs. Locked for ' + Math.ceil(backoffMs / 1000) + 's.', 'کئی غلط کوششیں۔ ' + Math.ceil(backoffMs / 1000) + ' سیکنڈ کے لیے لاک۔');
+            } else {
+              pinErr = L('Incorrect PIN. Please try again.', 'غلط پن۔ دوبارہ کوشش کریں۔');
+            }
             pinEntry = '';
           }
           paintPinGate();
@@ -7530,8 +7694,12 @@
       if (AE.Sulooq && typeof AE.Sulooq.bindMemberSwitcherBar === 'function') {
         AE.Sulooq.bindMemberSwitcherBar(root, function () {
           m = ensureState().mamulat;
-          pinSessionUnlocked = false;
-          if (m.privatePin && !pinSessionUnlocked) paintPinGate();
+          setPinUnlockedForCurrentMember(false);
+          draftReflection = '';
+          pinEntry = '';
+          pinErr = '';
+          showAllReflections = false;
+          if (m.privatePin && !isPinUnlockedForCurrentMember()) paintPinGate();
           else paintUnlocked();
         });
       }
@@ -7584,6 +7752,7 @@
           var now = new Date();
           var hh = String(now.getHours());
           var mm = String(now.getMinutes());
+          m = ensureState().mamulat;
           m.reflections.unshift({
             id: 'ref_' + Date.now(),
             date: todayKey(),
@@ -7591,11 +7760,15 @@
             mood: selectedMood,
             text: val
           });
-          draftReflection = '';
           m.todayDone.report = true;
-          syncTodayHistory();
-          haptic('success', true);
-          toast('Reflection saved.', 'تاثرات محفوظ ہو گئے۔');
+          m.history[todayKey()] = Object.assign({}, m.todayDone);
+          if (saveState()) {
+            draftReflection = '';
+            haptic('success', true);
+            toast('Reflection saved.', 'تاثرات محفوظ ہو گئے۔');
+          } else {
+            m.reflections.shift();
+          }
           paintUnlocked();
         });
       }
@@ -7666,7 +7839,7 @@
             return;
           }
           m.privatePin = v;
-          pinSessionUnlocked = true;
+          setPinUnlockedForCurrentMember(true);
           saveState();
           haptic('success', true);
           toast('Private 4-digit PIN lock saved.', '4 ہندسوں کا نجی پن محفوظ ہو گیا۔');
@@ -7677,7 +7850,7 @@
       if (pinClr) {
         pinClr.addEventListener('click', function () {
           m.privatePin = '';
-          pinSessionUnlocked = false;
+          setPinUnlockedForCurrentMember(false);
           saveState();
           toast('Private PIN lock removed.', 'نجی پن ختم کر دیا گیا۔');
           paintUnlocked();
@@ -7685,7 +7858,7 @@
       }
     }
 
-    if (m.privatePin && !pinSessionUnlocked) paintPinGate();
+    if (m.privatePin && !isPinUnlockedForCurrentMember()) paintPinGate();
     else paintUnlocked();
   }
 
@@ -7879,7 +8052,13 @@
     }
 
     saveState();
-    if (currentTasbeehPainter) currentTasbeehPainter(true);
+    if (hitTarget && meta.isFatimah && z.autoAdvance && currentTasbeehPainter) {
+      currentTasbeehPainter(true);
+    } else if (currentTasbeehPatcher) {
+      currentTasbeehPatcher(true, milestone || hitTarget);
+    } else if (currentTasbeehPainter) {
+      currentTasbeehPainter(true);
+    }
     return true;
   }
 
@@ -7976,15 +8155,16 @@
                       '</radialGradient>' +
                     '</defs>' +
                     '<circle cx="135" cy="135" r="124" fill="none" stroke="var(--mz-border)" stroke-width="1" stroke-dasharray="2 4"/>' +
-                    beadElements +
+                    '<g id="mz-tb-beads-g">' + beadElements + '</g>' +
                     '<circle cx="135" cy="135" r="' + r + '" fill="none" stroke="var(--mz-border)" stroke-width="5"/>' +
-                    '<circle cx="135" cy="135" r="' + r + '" fill="none" stroke="var(--mz-emerald)" stroke-width="6.5" stroke-linecap="round" transform="rotate(-90 135 135)" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + dash.toFixed(1) + '"/>' +
+                    '<circle id="mz-tb-ring-prog" cx="135" cy="135" r="' + r + '" fill="none" stroke="var(--mz-emerald)" stroke-width="6.5" stroke-linecap="round" transform="rotate(-90 135 135)" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + dash.toFixed(1) + '"/>' +
                   '</svg>' +
-                  '<span class="ae-mz-bead-round">' + esc(L('Round ' + roundNum, 'دور ' + roundNum)) + '</span>' +
-                  '<span class="ae-mz-bead-count">' + countNow + '</span>' +
-                  '<span class="ae-mz-bead-target">/ ' + meta.target + '</span>' +
+                  '<span id="mz-tb-round" class="ae-mz-bead-round">' + esc(L('Round ' + roundNum, 'دور ' + roundNum)) + '</span>' +
+                  '<span id="mz-tb-count" class="ae-mz-bead-count">' + countNow + '</span>' +
+                  '<span id="mz-tb-target" class="ae-mz-bead-target">/ ' + meta.target + '</span>' +
                   '<span class="ae-mz-bead-hint' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Tap or Volume Down', 'ٹیپ کریں یا والیوم ڈاؤن دبائیں')) + '</span>' +
                 '</button>' +
+                '<span id="mz-tb-live" role="status" aria-live="polite" aria-atomic="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;"></span>' +
                 '<div class="ae-mz-tb-kbd-hint"><kbd>Space</kbd><span>' + esc(L('to count dhikr', 'تسبیح گننے کے لیے')) + '</span></div>' +
               '</div>' +
 
@@ -7999,7 +8179,7 @@
                 '</button>' +
               '</div>' +
 
-              '<div style="font-size:0.78rem;color:var(--mz-muted);text-align:center;">' +
+              '<div id="mz-tb-totals" style="font-size:0.78rem;color:var(--mz-muted);text-align:center;">' +
                 esc(L('Today: ' + (z.totalToday || 0) + ' · Lifetime: ' + (z.totalLifetime || 0), 'آج: ' + (z.totalToday || 0) + ' · کل: ' + (z.totalLifetime || 0))) +
               '</div>' +
             '</div>' +
@@ -8013,7 +8193,7 @@
           z.presetId = sel.value;
           z.stepIdx = 0;
           z.count = 0;
-          if (z.presetId !== 'custom') z.returnSync = null;
+          z.returnSync = null;
           z.target = getActiveTasbeehMeta().target;
           saveState();
           paint(false);
@@ -8112,13 +8292,93 @@
       }
     }
 
+    function patchTasbeehInPlace(didPulse, announce) {
+      var meta = getActiveTasbeehMeta();
+      var countNow = z.count || 0;
+      var pct = Math.min(1, countNow / meta.target);
+      var r = 109;
+      var circ = 2 * Math.PI * r;
+      var dash = circ * (1 - pct);
+      var roundNum = Math.floor(Math.max(0, countNow - 1) / 33) + 1;
+      var beadInRound = countNow === 0 ? 0 : (((countNow - 1) % 33) + 1);
+
+      var cntEl = root.querySelector('#mz-tb-count');
+      if (!cntEl) { paint(didPulse); return; }
+      cntEl.textContent = String(countNow);
+      var tgtEl = root.querySelector('#mz-tb-target');
+      if (tgtEl) tgtEl.textContent = '/ ' + meta.target;
+      var rndEl = root.querySelector('#mz-tb-round');
+      if (rndEl) rndEl.textContent = L('Round ' + roundNum, 'دور ' + roundNum);
+      var progEl = root.querySelector('#mz-tb-ring-prog');
+      if (progEl) progEl.setAttribute('stroke-dashoffset', dash.toFixed(1));
+
+      var beadsG = root.querySelector('#mz-tb-beads-g');
+      if (beadsG) {
+        var bHtml = '';
+        for (var bi = 0; bi < 33; bi++) {
+          var ang = (bi / 33) * Math.PI * 2 - Math.PI / 2;
+          var bx = 135 + Math.cos(ang) * 124;
+          var by = 135 + Math.sin(ang) * 124;
+          var isLit = bi < beadInRound;
+          var isActive = (beadInRound > 0 && bi === beadInRound - 1);
+          if (isActive) {
+            bHtml += '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="8.2" fill="rgba(229,184,99,0.34)"/>';
+          }
+          bHtml += '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="' + (isActive ? '5.4' : (isLit ? '4.4' : '3.6')) + '" fill="url(#' + (isLit ? 'mzGoldBead' : 'mzMatteBead') + ')" stroke="' + (isActive ? '#FFF5D1' : (isLit ? 'rgba(112,73,4,0.45)' : 'rgba(120,110,95,0.35)')) + '" stroke-width="' + (isActive ? '1.3' : '0.6') + '"/>';
+        }
+        beadsG.innerHTML = bHtml;
+      }
+
+      var tapBtn = root.querySelector('#mz-bead-tap');
+      if (tapBtn) {
+        tapBtn.setAttribute('aria-label', L('Tap to count dhikr: ' + countNow + ' of ' + meta.target, 'ذکر گننے کے لیے ٹیپ کریں: ' + countNow + ' از ' + meta.target));
+        if (didPulse) {
+          tapBtn.classList.remove('pulse');
+          void tapBtn.offsetWidth;
+          tapBtn.classList.add('pulse');
+          setTimeout(function () { try { tapBtn.classList.remove('pulse'); } catch (_) {} }, 110);
+        }
+      }
+
+      var undoEl = root.querySelector('#mz-tb-undo');
+      if (undoEl) {
+        undoEl.disabled = countNow <= 0;
+        undoEl.style.opacity = countNow <= 0 ? '0.48' : '';
+      }
+
+      var totEl = root.querySelector('#mz-tb-totals');
+      if (totEl) {
+        totEl.textContent = L('Today: ' + (z.totalToday || 0) + ' · Lifetime: ' + (z.totalLifetime || 0), 'آج: ' + (z.totalToday || 0) + ' · کل: ' + (z.totalLifetime || 0));
+      }
+
+      var liveEl = root.querySelector('#mz-tb-live');
+      if (liveEl && (announce || countNow % 10 === 0 || countNow === meta.target)) {
+        liveEl.textContent = L(countNow + ' of ' + meta.target, countNow + ' از ' + meta.target);
+      }
+    }
+
+    var onSpaceKeyDown = function (ev) {
+      if (ev.code !== 'Space' && ev.key !== ' ') return;
+      if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      var t = ev.target;
+      if (t && t.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      if (t && t.isContentEditable) return;
+      if (t && t.closest && t.closest('button:not(#mz-bead-tap), a, [role="dialog"]')) return;
+      ev.preventDefault();
+      tasbeehIncrement(false);
+    };
+    document.addEventListener('keydown', onSpaceKeyDown);
+
     var onAudioChange = function () { if (currentTasbeehPainter) paint(false); };
     document.addEventListener('ae:audio-change', onAudioChange);
 
     currentTasbeehPainter = paint;
+    currentTasbeehPatcher = patchTasbeehInPlace;
     activeCleanups.push(function () {
       currentTasbeehPainter = null;
+      currentTasbeehPatcher = null;
       setVolumeTasbeehBridge(false);
+      document.removeEventListener('keydown', onSpaceKeyDown);
       document.removeEventListener('ae:audio-change', onAudioChange);
       stopAudioSafe();
     });
@@ -9359,6 +9619,7 @@
           var item = z.customWazifas.filter(function (x) { return x.id === b.getAttribute('data-cw-tb'); })[0];
           if (!item) return;
           z.presetId = 'custom';
+          z.returnSync = null;
           z.customTitle = item.title;
           z.customArabic = item.arabic;
           z.customTarget = item.target;
@@ -9401,35 +9662,38 @@
       var printBtn = body.querySelector('#mz-cw-print');
       if (printBtn) {
         printBtn.addEventListener('click', function () {
-          var area = body.querySelector('#ae-mz-print-area');
-          if (area) {
-            area.style.display = 'block';
-            area.innerHTML =
-              '<h1 style="margin:0 0 8px;font-size:20px;border-bottom:2px solid #0c4a38;padding-bottom:6px;">' + esc(L('Al-Ehsan - Personal Wazifa Sheet', 'الاحسان - ذاتی وظائف شیٹ')) + '</h1>' +
-              '<div style="font-size:12px;color:#555;margin-bottom:14px;">' + esc(L('Printed: ', 'تاریخ: ') + todayKey()) + '</div>' +
-              (z.customWazifas || []).map(function (w, i) {
-                return '<div style="border:1px solid #ccc;border-radius:8px;padding:12px;margin-bottom:10px;page-break-inside:avoid;">' +
-                  '<div style="font-weight:700;font-size:15px;">' + (i + 1) + '. ' + escClean(w.title) + ' (' + w.target + 'x)</div>' +
-                  (w.arabic ? '<div class="ae-ar" lang="ar" dir="rtl" style="font-size:22px;margin:8px 0;text-align:right;">' + esc(w.arabic) + '</div>' : '') +
-                  (w.note ? '<div style="font-size:12px;color:#444;">' + escClean(w.note) + '</div>' : '') +
-                '</div>';
-              }).join('');
-          }
-          var cleanupPrint = function () {
-            try { if (document.body) document.body.classList.remove('aemz-printing'); } catch (_) {}
-            if (area) area.style.display = 'none';
-          };
-          try {
-            if (document.body) document.body.classList.add('aemz-printing');
-            if (typeof global.addEventListener === 'function') {
-              global.addEventListener('afterprint', cleanupPrint, { once: true });
-            }
-            global.print();
-          } catch (_) {
-            cleanupPrint();
-            toast('Print not available on this device - use Copy All.', 'پرنٹ دستیاب نہیں، کاپی استعمال کریں۔');
-          }
-          setTimeout(cleanupPrint, 500);
+          var rtl = isUr();
+          var baseHref = (typeof location !== 'undefined' && location.href) ? location.href.replace(/[^/]*$/, '') : '';
+          var arFontUrl = baseHref + 'fonts/AlQuranNeo-v5x1.woff2';
+          var urFontUrl = baseHref + 'fonts/JameelNooriNastaleeq.woff2';
+          var itemsHtml = (z.customWazifas || []).map(function (w, i) {
+            return '<div class="item">' +
+              '<div class="it-title">' + (i + 1) + '. ' + escClean(w.title) + ' (<span class="num-ltr">' + w.target + 'x</span>)</div>' +
+              (w.arabic ? '<div class="it-ar" lang="ar" dir="rtl">' + esc(w.arabic) + '</div>' : '') +
+              (w.note ? '<div class="it-note">' + escClean(w.note) + '</div>' : '') +
+            '</div>';
+          }).join('');
+          var htmlDoc = '<!DOCTYPE html><html lang="' + (rtl ? 'ur' : 'en') + '" dir="' + (rtl ? 'rtl' : 'ltr') + '"><head><meta charset="utf-8">' +
+            '<title>' + esc(L('Al-Ehsan - Personal Wazifa Sheet', 'الاحسان - ذاتی وظائف شیٹ')) + '</title>' +
+            '<style>' +
+              '@font-face{font-family:"AlQuran Neo v5x1";src:url("' + arFontUrl + '") format("woff2");font-weight:400;}' +
+              '@font-face{font-family:"Jameel Noori Nastaleeq";src:url("' + urFontUrl + '") format("woff2");font-weight:400;}' +
+              '@page{size:A4 portrait;margin:14mm;}' +
+              '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+              '.num-ltr{direction:ltr;unicode-bidi:isolate;font-family:system-ui,-apple-system,sans-serif;}' +
+              'body{margin:0;background:#fff;color:#17221e;font-family:' + (rtl ? '"Jameel Noori Nastaleeq",serif' : 'system-ui,-apple-system,sans-serif') + ';font-size:' + (rtl ? '14px' : '12px') + ';line-height:' + (rtl ? '1.95' : '1.5') + ';}' +
+              'h1{margin:0 0 6px;font-size:20px;font-weight:' + (rtl ? '400' : '800') + ';color:#0c4a38;border-bottom:2px solid #0c4a38;padding-bottom:6px;}' +
+              '.date{font-size:11.5px;color:#555;margin-bottom:14px;}' +
+              '.item{border:1px solid #d7cebc;border-radius:8px;padding:12px;margin-bottom:10px;page-break-inside:avoid;break-inside:avoid;}' +
+              '.it-title{font-weight:' + (rtl ? '400' : '700') + ';font-size:15px;color:#0b3b2d;}' +
+              '.it-ar{font-family:"AlQuran Neo v5x1",serif;font-weight:400;font-size:22px;line-height:2;margin:8px 0;text-align:right;direction:rtl;}' +
+              '.it-note{font-size:12px;color:#444;}' +
+            '</style></head><body>' +
+            '<h1>' + esc(L('Al-Ehsan - Personal Wazifa Sheet', 'الاحسان - ذاتی وظائف شیٹ')) + '</h1>' +
+            '<div class="date">' + esc(L('Printed: ', 'تاریخ: ') + todayKey()) + '</div>' +
+            itemsHtml +
+            '</body></html>';
+          printOrShareHtmlPdf(htmlDoc, 'al-ehsan-personal-wazaif-' + todayKey() + '.pdf');
         });
       }
     }
@@ -9688,7 +9952,7 @@
             return;
           }
           m.privatePin = newVal;
-          pinSessionUnlocked = true;
+          setPinUnlockedForCurrentMember(true);
           sheetPinPromptOpen = false;
           sheetPinErr = '';
           saveState();
@@ -9698,7 +9962,7 @@
           return;
         }
         m.privatePin = '';
-        pinSessionUnlocked = false;
+        setPinUnlockedForCurrentMember(false);
         sheetPinPromptOpen = false;
         sheetPinErr = '';
         saveState();
@@ -9763,6 +10027,7 @@
         var entry = names.filter(function (x) { return x[0] === aid; })[0];
         if (entry) {
           z.presetId = 'custom';
+          z.returnSync = null;
           z.customTitle = entry[2] + ' (' + entry[3] + ')';
           z.customArabic = 'يَا ' + String(entry[1] || '').replace(/^(?:اَلْ?|الْ?)/, '').replace(/^([\u0621-\u064A])\u0651/, '$1');
           z.customTarget = 99;
@@ -9797,6 +10062,13 @@
         var r = ev && ev.detail ? ev.detail.route : '';
         if (r !== 'zikr-tasbeeh') {
           setVolumeTasbeehBridge(false);
+        }
+        if (r !== 'mamulat-report') {
+          setPinUnlockedForCurrentMember(false);
+        }
+        if (r !== 'mamulat-muraqaba') {
+          var stray = document.getElementById('ae-mz-torso-zoom-modal');
+          if (stray && stray.parentNode) stray.parentNode.removeChild(stray);
         }
       });
     }

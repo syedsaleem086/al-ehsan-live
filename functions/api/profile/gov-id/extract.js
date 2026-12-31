@@ -12,12 +12,13 @@ import {
   mergeExtractedGovId,
   parseAadhaarQrXml,
   parseAddressFromRawText,
+  signGovIdExtractionToken,
   validateAndDecodeIdImage,
   validateClarityMetrics
 } from '../../../_lib/gov_id_parser.js';
 
 const ALLOW_METHODS = 'POST, OPTIONS';
-const MAX_JSON_BYTES = 900 * 1024;
+const MAX_JSON_BYTES = 1350 * 1024;
 
 function formatPublicExtracted(ext, isGovId, isClear) {
   const safe = createEmptyExtracted(ext || {});
@@ -94,13 +95,13 @@ export async function onRequestPost(context) {
     backImg = backRes;
   }
 
-  const clarity = validateClarityMetrics(body.clarityMetrics);
+  const clarity = validateClarityMetrics(body.clarityMetrics, { width: frontImg.width, height: frontImg.height });
   if (!clarity.ok) {
     return jsonResponse({ ok: false, error: clarity.error, message: clarity.message }, clarity.status, req, env, cors);
   }
 
-  if (body.backClarityMetrics && typeof body.backClarityMetrics === 'object') {
-    const backClarity = validateClarityMetrics(body.backClarityMetrics);
+  if (backImg && body.backClarityMetrics && typeof body.backClarityMetrics === 'object') {
+    const backClarity = validateClarityMetrics(body.backClarityMetrics, { width: backImg.width, height: backImg.height });
     if (!backClarity.ok) {
       return jsonResponse(
         { ok: false, error: backClarity.error, message: 'Back side: ' + backClarity.message },
@@ -114,16 +115,11 @@ export async function onRequestPost(context) {
 
   let method = 'clarity_only';
   let extracted = createEmptyExtracted();
+  let aiVerified = false;
 
-  // 1. Aadhaar QR XML instant high-confidence path
-  const qrPayload = typeof body.qrPayload === 'string' ? body.qrPayload.trim() : '';
-  const qrParsed = qrPayload ? parseAadhaarQrXml(qrPayload) : null;
-
-  if (qrParsed) {
-    method = 'qr';
-    extracted = qrParsed;
-  } else if (env && env.AI && typeof env.AI.run === 'function') {
-    // 2. Cloudflare Workers AI Vision path (run back + front when back is provided)
+  // Always run server-side Workers AI Vision verification when env.AI is bound
+  // (never allow unsigned client qrPayload or ocrText to skip document/clarity verification)
+  if (env && env.AI && typeof env.AI.run === 'function') {
     if (backImg) {
       const [backAi, frontAi] = await Promise.all([
         extractGovIdWithWorkersAI(env, backImg.bytes, backImg.mimeType),
@@ -154,8 +150,8 @@ export async function onRequestPost(context) {
       }
 
       if (backAi || frontAi) {
+        aiVerified = true;
         method = 'workers_ai';
-        // Back side typically carries the full residential address (Aadhaar/DL), front carries name/ID metadata
         const addressFirst = mergeExtractedGovId(backAi, frontAi);
         const identityFirst = mergeExtractedGovId(frontAi, backAi);
         extracted = createEmptyExtracted({
@@ -190,13 +186,22 @@ export async function onRequestPost(context) {
             cors
           );
         }
+        aiVerified = true;
         method = 'workers_ai';
         extracted = frontAi;
       }
     }
   }
 
-  // 3. Merge deterministic OCR parser if ocrText is provided
+  // Merge unsigned Aadhaar QR XML as unverified client-assisted hint (never skips AI above)
+  const qrPayload = typeof body.qrPayload === 'string' ? body.qrPayload.trim() : '';
+  const qrParsed = qrPayload ? parseAadhaarQrXml(qrPayload) : null;
+  if (qrParsed) {
+    extracted = aiVerified ? mergeExtractedGovId(extracted, qrParsed) : mergeExtractedGovId(qrParsed, extracted);
+    if (!aiVerified) method = 'qr_unverified';
+  }
+
+  // Merge deterministic OCR parser if ocrText is provided
   const ocrText = typeof body.ocrText === 'string' ? body.ocrText.trim() : '';
   if (ocrText) {
     const ocrParsed = parseAddressFromRawText(ocrText);
@@ -208,11 +213,21 @@ export async function onRequestPost(context) {
     }
   }
 
+  const extractionToken = await signGovIdExtractionToken(env, {
+    userId: auth.user.id,
+    frontSha256: frontImg.sha256,
+    backSha256: backImg ? backImg.sha256 : '',
+    aiVerified
+  });
+
   return jsonResponse(
     {
       ok: true,
       method,
+      serverAiVerified: aiVerified,
+      qrSignatureVerified: false,
       clarityScore: clarity.clarityScore,
+      extractionToken: extractionToken || undefined,
       extracted: formatPublicExtracted(extracted, true, true)
     },
     200,

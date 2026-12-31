@@ -14,7 +14,6 @@ import {
   resolveUserRbac,
   requireAuth,
   revokeUserSessions,
-  countActiveSuperAdmins,
   writeAuditLog,
   serializeUser,
   toSqliteUtc
@@ -167,17 +166,30 @@ export async function onRequestPut(context) {
   }
 
   try {
-    const currentUser = await db.prepare('SELECT * FROM users WHERE id = ?').bind(auth.user.id).first();
+    const currentUser = await db.prepare('SELECT id, email FROM users WHERE id = ?').bind(auth.user.id).first();
     if (!currentUser) {
       return jsonResponse({ ok: false, error: 'user_not_found' }, 404, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
     }
 
-    const govIdReady = Number(currentUser.gov_id_uploaded) === 1 && currentUser.gov_id_status !== 'rejected';
-    const profileCompleted = (Number(currentUser.avatar_verified) === 1 && govIdReady) ? 1 : 0;
     const nowStr = toSqliteUtc();
 
+    // Compute profile_completed atomically from live avatar_verified / gov_id_* columns in SQL
     await db.prepare(
-      'UPDATE users SET display_name = ?, address_line1 = ?, address_line2 = ?, city = ?, state = ?, postal_code = ?, country_code = ?, country_name = ?, phone = ?, profile_completed = ?, updated_at = ? WHERE id = ?'
+      `UPDATE users
+       SET display_name = ?,
+           address_line1 = ?,
+           address_line2 = ?,
+           city = ?,
+           state = ?,
+           postal_code = ?,
+           country_code = ?,
+           country_name = ?,
+           phone = ?,
+           profile_completed = CASE
+             WHEN avatar_verified = 1 AND gov_id_uploaded = 1 AND gov_id_status != 'rejected'
+             THEN 1 ELSE 0 END,
+           updated_at = ?
+       WHERE id = ?`
     ).bind(
       displayName.value,
       addressLine1.value,
@@ -188,10 +200,11 @@ export async function onRequestPut(context) {
       rawCountryCode,
       countryName.value,
       phone.value,
-      profileCompleted,
       nowStr,
       auth.user.id
     ).run();
+
+    const updatedRow = await db.prepare('SELECT * FROM users WHERE id = ?').bind(auth.user.id).first();
 
     await writeAuditLog(db, {
       actorUserId: auth.user.id,
@@ -202,12 +215,11 @@ export async function onRequestPut(context) {
       details: {
         countryCode: rawCountryCode,
         city: city.value,
-        profileCompleted: profileCompleted === 1
+        profileCompleted: Boolean(updatedRow && updatedRow.profile_completed)
       },
       ipHash: await getClientIpHash(req, env)
     });
 
-    const updatedRow = await db.prepare('SELECT * FROM users WHERE id = ?').bind(auth.user.id).first();
     const rbac = await resolveUserRbac(db, auth.user.id);
     return jsonResponse(
       { ok: true, user: serializeUser(updatedRow, rbac) },
@@ -260,9 +272,37 @@ export async function onRequestDelete(context) {
   }
 
   try {
-    if (auth.isSuperAdmin) {
-      const superAdmins = await countActiveSuperAdmins(db);
-      if (superAdmins <= 1) {
+    const userId = auth.user.id;
+    const ipHash = await getClientIpHash(req, env);
+
+    // Atomic Last Super Admin guard inside SQL DELETE prevents TOCTOU total admin lockout
+    const delRes = await db.prepare(
+      `DELETE FROM users
+       WHERE id = ?
+         AND (
+           NOT EXISTS (
+             SELECT 1 FROM user_roles ur
+             JOIN roles r ON r.id = ur.role_id
+             LEFT JOIN role_permissions rp ON rp.role_id = r.id AND rp.resource_id = 'AlEhsan::all'
+             WHERE ur.user_id = users.id
+               AND (r.resource_access = 'all' OR r.slug = 'super_admin' OR rp.resource_id IS NOT NULL)
+           )
+           OR (
+             SELECT COUNT(DISTINCT u2.id)
+             FROM users u2
+             JOIN user_roles ur2 ON ur2.user_id = u2.id
+             JOIN roles r2 ON r2.id = ur2.role_id
+             LEFT JOIN role_permissions rp2 ON rp2.role_id = r2.id AND rp2.resource_id = 'AlEhsan::all'
+             WHERE u2.status = 'active'
+               AND u2.id != users.id
+               AND (r2.resource_access = 'all' OR r2.slug = 'super_admin' OR rp2.resource_id IS NOT NULL)
+           ) >= 1
+         )`
+    ).bind(userId).run();
+
+    if (!delRes || !delRes.meta || Number(delRes.meta.changes) === 0) {
+      const stillThere = await db.prepare('SELECT id FROM users WHERE id = ?').bind(userId).first();
+      if (stillThere) {
         return jsonResponse(
           { ok: false, error: 'last_super_admin_protected', message: 'Cannot delete the last active Super Admin.' },
           409,
@@ -273,11 +313,7 @@ export async function onRequestDelete(context) {
       }
     }
 
-    const userId = auth.user.id;
-    const ipHash = await getClientIpHash(req, env);
-
     await revokeUserSessions(db, userId);
-    await db.prepare('DELETE FROM users WHERE id = ?').bind(userId).run();
 
     await writeAuditLog(db, {
       actorUserId: null,

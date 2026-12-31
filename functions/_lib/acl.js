@@ -282,7 +282,8 @@ export function expandPermissions(resourceAccess, rawResourceIds) {
     const id = list[i];
     if (typeof id !== 'string') continue;
     if (id === ACL_ROOT_ID) {
-      return new Set(ALL_RESOURCE_IDS);
+      // Custom roles must never implicitly expand to AlEhsan::all
+      continue;
     }
     if (!ALL_RESOURCE_IDS.has(id)) continue;
     const desc = descendantsMap.get(id);

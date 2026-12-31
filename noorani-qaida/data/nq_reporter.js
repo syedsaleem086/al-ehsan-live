@@ -71,7 +71,14 @@
     style.textContent = `
       .def-backdrop {
         position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
         inset: 0;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
         z-index: 12050;
         background: rgba(6, 10, 22, 0.72);
         backdrop-filter: blur(6px);
@@ -784,7 +791,7 @@
           if ((prop === 'min-width' || prop === 'min-height' || prop === 'max-width' || prop === 'max-height') && (val === 'auto' || val === 'none' || val === '0px')) continue;
           styleStr += `${prop}:${val};`;
         }
-        // Only pin explicit width/height on replaced elements, icons, badges, and absolute layers — NEVER on text spans/headings!
+        // Only pin explicit width/height on replaced elements, icons, badges, and absolute layers - NEVER on text spans/headings!
         if (isFixedBox) {
           const wv = cs.getPropertyValue('width');
           const hv = cs.getPropertyValue('height');
@@ -887,13 +894,15 @@
         await Promise.all(uniqueAbs.map(async (absUrl) => {
           if (_fontDataCache.has(absUrl)) return;
           const lower = absUrl.toLowerCase();
-          if (lower.includes('jameelnoori') && !useJameel) {
+          const isJameel = lower.includes('jameelnoori');
+          const isLowRam = Boolean(typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 2);
+          if (isJameel && (!useJameel || isLowRam)) {
             _fontDataCache.set(absUrl, '');
             return;
           }
           if (/\.(woff2?|ttf|otf|png|jpe?g|webp|svg)(\?|$)/i.test(lower)) {
             const du = await fetchAsDataUrl(absUrl, 2500);
-            if (!du && /\.(woff2?|ttf|otf)(\?|$)/i.test(lower)) hadBlockedFonts = true;
+            if (!du && /\.(woff2?|ttf|otf)(\?|$)/i.test(lower) && !isJameel) hadBlockedFonts = true;
             _fontDataCache.set(absUrl, du);
           } else {
             _fontDataCache.set(absUrl, '');
@@ -1471,8 +1480,12 @@
 
         // Tier 2: Upgraded DOM-to-Canvas (Full Page on APK + This View & Full Page on Web/PWA/file:// with hidden-node pruning & computed-style/glyph fallback!)
         if (!dataUrl) {
-          dataUrl = await captureDomScreenshot(mode, ctx);
-          source = 'dom';
+          try {
+            dataUrl = await captureDomScreenshot(mode, ctx);
+            source = 'dom';
+          } catch (_) {
+            dataUrl = '';
+          }
         }
 
         // Tier 3: Android Native fallback if Full Page DOM capture failed on APK
@@ -2276,20 +2289,21 @@
       st.readyToSend = false;
       const myCap = ++st.captureToken;
       renderModal(true);
-      const res = await captureScreenshot(mode, st.ctx || collectContext());
-      if (myCap !== st.captureToken || !st.open) {
-        st.capturing = false;
-        return;
+      try {
+        const res = await captureScreenshot(mode, st.ctx || collectContext());
+        if (myCap !== st.captureToken || !st.open) return;
+        st.shotSource = res.source;
+        const im = await loadImage(res.dataUrl);
+        if (myCap !== st.captureToken || !st.open) return;
+        st.baseImg = im;
+      } catch (_) {
+        // Keep modal interactive even if capture fails
+      } finally {
+        if (myCap === st.captureToken) {
+          st.capturing = false;
+          if (st.open) renderModal(false);
+        }
       }
-      st.shotSource = res.source;
-      const im = await loadImage(res.dataUrl);
-      if (myCap !== st.captureToken || !st.open) {
-        st.capturing = false;
-        return;
-      }
-      st.baseImg = im;
-      st.capturing = false;
-      renderModal(false);
     }
 
     function setExpanded(nextVal) {
@@ -2364,6 +2378,26 @@
               } else {
                 close();
               }
+              return;
+            }
+            if (ev.key !== 'Tab') return;
+            const modalEl = document.getElementById('def-modal');
+            if (!modalEl) return;
+            const focusables = Array.from(
+              modalEl.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')
+            ).filter((el) => !el.hidden && el.offsetParent !== null);
+            if (!focusables.length) { ev.preventDefault(); return; }
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            const active = document.activeElement;
+            if (ev.shiftKey) {
+              if (active === first || !modalEl.contains(active)) {
+                ev.preventDefault();
+                try { last.focus(); } catch (_) {}
+              }
+            } else if (active === last || !modalEl.contains(active)) {
+              ev.preventDefault();
+              try { first.focus(); } catch (_) {}
             }
           };
           document.addEventListener('keydown', st.trapHandler, true);
@@ -2387,6 +2421,13 @@
       st.expanded = false;
       st.curStroke = null;
       st.activePointerId = null;
+      st.baseImg = null;
+      const cv = getCanvasEl();
+      if (cv) { cv.width = 0; cv.height = 0; }
+      _imgDataCache.clear();
+      _glyphDataCache.clear();
+      _cssBaseCache = null;
+      if (_fontDataCache.size > 8) _fontDataCache.clear();
       const bd = document.getElementById('def-backdrop');
       if (bd) bd.hidden = true;
       document.body.style.overflow = st.prevBodyOverflow;

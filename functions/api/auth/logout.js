@@ -89,25 +89,29 @@ export async function onRequestPost(context) {
   const userEmail = ctx.authenticated ? ctx.user.email : (ctx.email || '');
 
   if (db && sessionId) {
-    const nowStr = toSqliteUtc();
-    if (allDevices && userId) {
-      await revokeUserSessions(db, userId);
-    } else {
-      await db
-        .prepare('UPDATE sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL')
-        .bind(nowStr, sessionId)
-        .run();
-    }
+    try {
+      const nowStr = toSqliteUtc();
+      if (allDevices && userId) {
+        await revokeUserSessions(db, userId);
+      } else {
+        await db
+          .prepare('UPDATE sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL')
+          .bind(nowStr, sessionId)
+          .run();
+      }
 
-    await writeAuditLog(db, {
-      actorUserId: userId,
-      actorEmail: userEmail,
-      action: 'auth.logout',
-      targetType: allDevices ? 'user' : 'session',
-      targetId: allDevices ? (userId || sessionId) : sessionId,
-      details: { allDevices },
-      ipHash: await getClientIpHash(req, env)
-    });
+      await writeAuditLog(db, {
+        actorUserId: userId,
+        actorEmail: userEmail,
+        action: 'auth.logout',
+        targetType: allDevices ? 'user' : 'session',
+        targetId: allDevices ? (userId || sessionId) : sessionId,
+        details: { allDevices },
+        ipHash: await getClientIpHash(req, env)
+      });
+    } catch {
+      // Always clear session cookie even if DB revocation fails transiently
+    }
   }
 
   const clearCookie = buildCookie(SESSION_COOKIE, '', {

@@ -240,13 +240,17 @@ export function buildCookie(name, value, opts = {}) {
     isSecure = opts.secure;
   } else if (opts.request && opts.request.url) {
     try {
-      isSecure = new URL(opts.request.url).protocol === 'https:';
+      const parsed = new URL(opts.request.url);
+      const host = parsed.hostname.toLowerCase();
+      isSecure = !(parsed.protocol === 'http:' && (host === 'localhost' || host === '127.0.0.1'));
     } catch {
       isSecure = true;
     }
   } else if (typeof opts.url === 'string' && opts.url) {
     try {
-      isSecure = new URL(opts.url).protocol === 'https:';
+      const parsed = new URL(opts.url);
+      const host = parsed.hostname.toLowerCase();
+      isSecure = !(parsed.protocol === 'http:' && (host === 'localhost' || host === '127.0.0.1'));
     } catch {
       isSecure = true;
     }
@@ -323,6 +327,20 @@ export async function sha256Hex(str) {
   }
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
   return bytesToHex(digest);
+}
+
+export async function hmacSha256Hex(secret, message) {
+  if (typeof secret !== 'string' || !secret) return '';
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(String(message ?? ''))));
+  return bytesToHex(sig);
 }
 
 export function randomHex(bytes = 32) {

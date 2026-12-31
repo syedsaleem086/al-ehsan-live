@@ -2,7 +2,7 @@
 // deterministic multi-country OCR address parser, and Workers AI Vision extraction.
 // Pure ESM with zero external dependencies, compatible with Cloudflare Pages Functions & Node 22.
 
-import { sanitizeText, sha256Hex } from './http.js';
+import { hmacSha256Hex, sanitizeText, sha256Hex, timingSafeEqualStr } from './http.js';
 
 export const VALID_GOV_ID_TYPES = Object.freeze([
   'aadhaar',
@@ -351,6 +351,123 @@ export function detectImageMimeFromBytes(bytes) {
   return null;
 }
 
+export function parseImageDimensions(mimeType, bytes) {
+  if (!bytes || bytes.byteLength < 16) return null;
+
+  if (mimeType === 'image/jpeg') {
+    if (bytes[0] !== 0xFF || bytes[1] !== 0xD8) return null;
+    let i = 2;
+    const len = bytes.byteLength;
+    while (i + 3 < len) {
+      if (bytes[i] !== 0xFF) {
+        i++;
+        continue;
+      }
+      while (i < len && bytes[i] === 0xFF) i++;
+      if (i >= len) break;
+      const marker = bytes[i++];
+      // Standalone markers without length
+      if (marker === 0xD8 || marker === 0xD9 || marker === 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
+        continue;
+      }
+      if (marker === 0xDA) break; // Start of Scan: SOF must precede SOS
+      if (i + 1 >= len) break;
+      const segLen = (bytes[i] << 8) | bytes[i + 1];
+      if (segLen < 2 || i + segLen > len) break;
+      // SOF0..SOF3, SOF5..SOF7, SOF9..SOF11, SOF13..SOF15
+      const isSof = (
+        (marker >= 0xC0 && marker <= 0xC3) ||
+        (marker >= 0xC5 && marker <= 0xC7) ||
+        (marker >= 0xC9 && marker <= 0xCB) ||
+        (marker >= 0xCD && marker <= 0xCF)
+      );
+      if (isSof && segLen >= 7 && i + 6 < len) {
+        const height = (bytes[i + 3] << 8) | bytes[i + 4];
+        const width = (bytes[i + 5] << 8) | bytes[i + 6];
+        if (width > 0 && height > 0) return { width, height };
+        return null;
+      }
+      i += segLen;
+    }
+    return null;
+  }
+
+  if (mimeType === 'image/webp') {
+    if (
+      bytes.byteLength < 30 ||
+      bytes[0] !== 0x52 || bytes[1] !== 0x49 || bytes[2] !== 0x46 || bytes[3] !== 0x46 ||
+      bytes[8] !== 0x57 || bytes[9] !== 0x45 || bytes[10] !== 0x42 || bytes[11] !== 0x50
+    ) {
+      return null;
+    }
+    const c0 = bytes[12], c1 = bytes[13], c2 = bytes[14], c3 = bytes[15];
+    // VP8X (extended format)
+    if (c0 === 0x56 && c1 === 0x50 && c2 === 0x38 && c3 === 0x58 && bytes.byteLength >= 30) {
+      const width = 1 + (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16));
+      const height = 1 + (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16));
+      return (width > 0 && height > 0) ? { width, height } : null;
+    }
+    // VP8L (lossless)
+    if (c0 === 0x56 && c1 === 0x50 && c2 === 0x38 && c3 === 0x4C && bytes.byteLength >= 25 && bytes[20] === 0x2F) {
+      const b0 = bytes[21], b1 = bytes[22], b2 = bytes[23], b3 = bytes[24];
+      const width = 1 + (((b1 & 0x3F) << 8) | b0);
+      const height = 1 + (((b3 & 0x0F) << 10) | (b2 << 2) | ((b1 & 0xC0) >> 6));
+      return (width > 0 && height > 0) ? { width, height } : null;
+    }
+    // VP8  (lossy)
+    if (c0 === 0x56 && c1 === 0x50 && c2 === 0x38 && c3 === 0x20 && bytes.byteLength >= 30) {
+      if (bytes[23] === 0x9D && bytes[24] === 0x01 && bytes[25] === 0x2A) {
+        const width = (bytes[26] | (bytes[27] << 8)) & 0x3FFF;
+        const height = (bytes[28] | (bytes[29] << 8)) & 0x3FFF;
+        return (width > 0 && height > 0) ? { width, height } : null;
+      }
+    }
+    return null;
+  }
+
+  return null;
+}
+
+function getGovIdAttestationSecret(env) {
+  if (!env || typeof env !== 'object') return '';
+  const candidates = [env.GOV_ID_HMAC_SECRET, env.RECEIPT_HMAC_SECRET, env.ADMIN_SECRET, env.RG_ADMIN_KEY];
+  for (let i = 0; i < candidates.length; i++) {
+    const v = typeof candidates[i] === 'string' ? candidates[i].trim() : '';
+    if (v) return v;
+  }
+  return '';
+}
+
+export async function signGovIdExtractionToken(env, { userId, frontSha256, backSha256 = '', aiVerified = false, expiresAtMs }) {
+  const secret = getGovIdAttestationSecret(env);
+  if (!secret || !userId || !frontSha256) return null;
+  const exp = Number.isFinite(expiresAtMs) ? Math.floor(expiresAtMs) : (Date.now() + 10 * 60 * 1000);
+  const flag = aiVerified ? '1' : '0';
+  const payload = [String(userId), String(frontSha256), String(backSha256 || ''), flag, String(exp)].join('|');
+  const sig = await hmacSha256Hex(secret, 'govid-extract-v1:' + payload);
+  if (!sig) return null;
+  return flag + '.' + exp + '.' + sig;
+}
+
+export async function verifyGovIdExtractionToken(env, token, { userId, frontSha256, backSha256 = '' }) {
+  const secret = getGovIdAttestationSecret(env);
+  if (!secret || typeof token !== 'string' || !token.trim() || !userId || !frontSha256) {
+    return { valid: false, aiVerified: false };
+  }
+  const parts = token.trim().split('.');
+  if (parts.length !== 3) return { valid: false, aiVerified: false };
+  const flag = parts[0];
+  const exp = Number(parts[1]);
+  const sig = parts[2];
+  if ((flag !== '0' && flag !== '1') || !Number.isFinite(exp) || exp <= Date.now() || !/^[0-9a-f]{64}$/i.test(sig)) {
+    return { valid: false, aiVerified: false };
+  }
+  const payload = [String(userId), String(frontSha256), String(backSha256 || ''), flag, String(Math.floor(exp))].join('|');
+  const expected = await hmacSha256Hex(secret, 'govid-extract-v1:' + payload);
+  const ok = expected ? await timingSafeEqualStr(sig.toLowerCase(), expected) : false;
+  return { valid: ok, aiVerified: ok && flag === '1' };
+}
+
 export async function validateAndDecodeIdImage(dataUrl, maxBytes = DEFAULT_MAX_ID_IMAGE_BYTES) {
   if (typeof dataUrl !== 'string' || !dataUrl.trim()) {
     return {
@@ -417,6 +534,16 @@ export async function validateAndDecodeIdImage(dataUrl, maxBytes = DEFAULT_MAX_I
     };
   }
 
+  const dimensions = parseImageDimensions(mimeType, bytes);
+  if (!dimensions || dimensions.width < 640 || dimensions.height < 400 || dimensions.width > 8000 || dimensions.height > 8000) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'gov_id_not_clear',
+      message: 'Government ID image dimensions are invalid or below minimum 640x400 resolution.'
+    };
+  }
+
   const sha256 = await sha256Hex(bytes);
   return {
     ok: true,
@@ -424,11 +551,13 @@ export async function validateAndDecodeIdImage(dataUrl, maxBytes = DEFAULT_MAX_I
     bytes,
     base64,
     byteSize: bytes.byteLength,
+    width: dimensions.width,
+    height: dimensions.height,
     sha256
   };
 }
 
-export function validateClarityMetrics(metrics) {
+export function validateClarityMetrics(metrics, actualDimensions = null) {
   if (!metrics || typeof metrics !== 'object' || Array.isArray(metrics)) {
     return {
       ok: false,
@@ -438,8 +567,10 @@ export function validateClarityMetrics(metrics) {
     };
   }
 
-  const width = Number(metrics.width);
-  const height = Number(metrics.height);
+  const rawWidth = Number(metrics.width);
+  const rawHeight = Number(metrics.height);
+  const width = actualDimensions && Number.isFinite(actualDimensions.width) ? actualDimensions.width : rawWidth;
+  const height = actualDimensions && Number.isFinite(actualDimensions.height) ? actualDimensions.height : rawHeight;
   const sharpness = Number(metrics.sharpness);
   const glareRatio = Number(metrics.glareRatio);
   const lumaMean = Number(metrics.lumaMean);
@@ -452,6 +583,20 @@ export function validateClarityMetrics(metrics) {
       status: 400,
       error: 'gov_id_not_clear',
       message: 'Government ID image resolution is too small (minimum 640x400 required).'
+    };
+  }
+  if (
+    actualDimensions &&
+    Number.isFinite(rawWidth) && Number.isFinite(rawHeight) &&
+    rawWidth > 0 && rawHeight > 0 &&
+    (Math.abs(rawWidth - actualDimensions.width) > Math.max(16, actualDimensions.width * 0.15) ||
+     Math.abs(rawHeight - actualDimensions.height) > Math.max(16, actualDimensions.height * 0.15))
+  ) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'gov_id_not_clear',
+      message: 'Reported image dimensions do not match the uploaded image.'
     };
   }
 

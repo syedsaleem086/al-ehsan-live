@@ -164,6 +164,7 @@
 .ae-rec-masthead-title {
   margin: 0 0 6px;
   font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.6rem;
   font-size: clamp(1.42rem, 4.4vw, 2rem);
   font-weight: 700;
   line-height: 1.24;
@@ -437,6 +438,10 @@
 .ae-rec-medallion::before {
   content: "";
   position: absolute;
+  top: 1.5px;
+  right: 1.5px;
+  bottom: 1.5px;
+  left: 1.5px;
   inset: 1.5px;
   z-index: -1;
   background: var(--rec-medallion-bg);
@@ -550,6 +555,7 @@ button.ae-rec-medallion:active {
   direction: rtl;
   unicode-bidi: isolate;
   font-family: 'AlQuran Neo v5x1', serif !important;
+  font-size: var(--arabic-fs, 32px);
   font-size: clamp(24px, calc(var(--arabic-fs, 32px) * 0.96), 54px);
   line-height: 2.18;
   font-weight: 400 !important;
@@ -746,6 +752,7 @@ html[data-rec-en="off"][data-rec-ur="off"][data-rec-tr="off"][data-rec-ro="off"]
 .ae-rec-note-ur {
   margin: 0;
   font-family: 'Jameel Noori Nastaleeq', serif !important;
+  font-size: 22px !important;
   font-size: clamp(19px, calc(var(--urdu-fs, 24px) * 0.9), 28px) !important;
   line-height: 2.15 !important;
   font-weight: 400 !important;
@@ -899,6 +906,9 @@ html[data-rec-en="off"][data-rec-ur="off"][data-rec-tr="off"][data-rec-ro="off"]
 .ae-rec-cnt-main::before {
   content: "";
   position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
   inset-block: 0;
   inset-inline-start: 0;
   width: var(--rec-pct, 0%);
@@ -912,6 +922,7 @@ html[data-rec-en="off"][data-rec-ur="off"][data-rec-tr="off"][data-rec-ro="off"]
   content: "";
   position: absolute;
   bottom: 0;
+  left: 0;
   inset-inline-start: 0;
   height: 3px;
   width: var(--rec-pct, 0%);
@@ -919,6 +930,12 @@ html[data-rec-en="off"][data-rec-ur="off"][data-rec-tr="off"][data-rec-ro="off"]
   transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
   pointer-events: none;
   z-index: 1;
+}
+
+html[dir="rtl"] .ae-rec-cnt-main::before,
+html[dir="rtl"] .ae-rec-cnt-main::after {
+  left: auto;
+  right: 0;
 }
 
 .ae-rec-cnt-main:hover:not(.is-done),
@@ -1263,6 +1280,7 @@ html[data-rec-en="off"][data-rec-ur="off"][data-rec-tr="off"][data-rec-ro="off"]
 
 .ae-rec-preview-ar {
   font-family: 'AlQuran Neo v5x1', serif !important;
+  font-size: var(--arabic-fs, 32px);
   font-size: clamp(22px, var(--arabic-fs, 32px), 48px);
   line-height: 1.95;
   font-weight: 400 !important;
@@ -1356,12 +1374,14 @@ html[lang="ur"] .ae-rec-sheet-lbl {
 
 html[lang="ur"] .ae-rec-seg-3 > button,
 html[data-lang="ur"] .ae-rec-seg-3 > button {
-  line-height: 1.8;
+  line-height: 1.9;
   padding-top: 4px;
   padding-bottom: 4px;
+  overflow: visible;
 }
 
 html[lang="ur"] .ae-rec-masthead-title {
+  font-size: 1.9rem;
   font-size: clamp(1.65rem, 5vw, 2.2rem);
   line-height: 1.85;
 }
@@ -1393,6 +1413,7 @@ html[data-senior="on"] .ae-rec-card {
 
 html.senior-mode .ae-rec-ar-well,
 html[data-senior="on"] .ae-rec-ar-well {
+  font-size: 38px;
   font-size: clamp(30px, calc(var(--arabic-fs, 32px) * 1.18), 58px);
   padding: 20px 16px;
 }

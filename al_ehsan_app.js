@@ -290,9 +290,18 @@
     return target;
   }
 
+  function getLocalStorageSafe() {
+    try {
+      return global.localStorage || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   function safeStorageGet(key) {
     try {
-      return global.localStorage ? global.localStorage.getItem(key) : null;
+      var ls = getLocalStorageSafe();
+      return ls ? ls.getItem(key) : null;
     } catch (_) {
       return null;
     }
@@ -307,7 +316,7 @@
 
   function pruneNonEssentialStorageCache() {
     var pruned = false;
-    var ls = global.localStorage;
+    var ls = getLocalStorageSafe();
     if (!ls) return false;
     var cacheKeys = ['ae_recent_searches_v1', 'ae_search_cache_v1', 'ae_bayanaat_cache_v1'];
     for (var i = 0; i < cacheKeys.length; i++) {
@@ -322,7 +331,7 @@
   }
 
   function safeStorageSet(key, val) {
-    var ls = global.localStorage;
+    var ls = getLocalStorageSafe();
     if (!ls) return false;
     try {
       ls.setItem(key, val);
@@ -875,12 +884,12 @@
             AE.esc(AE.t('Each family member maintains separate Ma\'mulat, Muraqaba Sabaq, Reflections & Rabta reports for Hazrat DB.', 'گھر کے ہر فرد کے معمولات، مراقبہ سبق، تاثرات اور حضرت دامت برکاتہم کے لیے ربط رپورٹ الگ الگ محفوظ رہتی ہے۔')) +
           '</div>' +
           list.map(function (m) {
-            return '<button type="button" class="ae-btn ' + (m.isActive ? 'ae-btn-emerald' : 'ae-btn-outline') + '" data-ae-pick-member="' + AE.esc(m.id) + '" style="width:100%;justify-content:space-between;min-height:52px;padding:10px 14px;">' +
-              '<span style="text-align:start;"><strong>' + AE.esc(m.name) + '</strong> <span style="opacity:0.82;font-size:0.82rem;">· ' + AE.esc(AE.Family.getRelationLabel(m.relation)) + '</span></span>' +
-              '<span style="font-size:0.78rem;font-weight:700;">' + (m.isActive ? AE.esc(AE.t('Active', 'فعال')) : (m.pin ? '🔒 ' : '') + AE.esc(AE.t('Switch', 'منتخب'))) + '</span>' +
+            return '<button type="button" class="ae-btn ' + (m.isActive ? 'ae-btn-emerald' : 'ae-btn-outline') + '" data-ae-pick-member="' + AE.esc(m.id) + '" style="width:100%;justify-content:space-between;min-height:52px;padding:10px 14px;gap:8px;">' +
+              '<span style="text-align:start;min-width:0;overflow:hidden;text-overflow:ellipsis;"><strong>' + AE.esc(m.name) + '</strong> <span style="opacity:0.82;font-size:0.82rem;">&middot; ' + AE.esc(AE.Family.getRelationLabel(m.relation)) + '</span></span>' +
+              '<span style="font-size:0.78rem;font-weight:700;flex-shrink:0;">' + (m.isActive ? AE.esc(AE.t('Active', 'فعال')) : (m.pin ? '🔒 ' : '') + AE.esc(AE.t('Switch', 'منتخب'))) + '</span>' +
             '</button>';
           }).join('') +
-          '<button type="button" class="ae-btn ae-btn-outline" id="ae-qs-manage-fam" style="width:100%;margin-top:6px;">' +
+          '<button type="button" class="ae-btn ae-btn-outline" id="ae-qs-manage-fam" style="width:100%;margin-top:6px;white-space:normal;text-align:center;">' +
             AE.esc(AE.t('+ Add or Manage Family Members', '+ خاندان کے افراد شامل یا منظم کریں')) +
           '</button>' +
         '</div>';
@@ -1618,15 +1627,19 @@
   // =========================================================================
   // SINGLETON AUDIO ENGINE
   // =========================================================================
+  var audioPlaybackGen = 0;
+
   function ensureAudio() {
     if (!audioEl) {
       audioEl = document.createElement('audio');
       audioEl.preload = 'none';
       audioEl.addEventListener('ended', function () {
+        if (audioEl._aeGen !== audioPlaybackGen) return;
         AE.audioState.playing = false;
         document.dispatchEvent(new CustomEvent('ae:audio-change', { detail: AE.audioState }));
       });
       audioEl.addEventListener('error', function () {
+        if (audioEl._aeGen !== audioPlaybackGen || !AE.audioState.playing) return;
         AE.audioState.playing = false;
         AE.toast(AE.t('Audio unavailable offline. Connect to stream reciter.', 'آڈیو آف لائن دستیاب نہیں، تلاوت سننے کے لیے انٹرنیٹ سے جڑیں۔'));
         document.dispatchEvent(new CustomEvent('ae:audio-change', { detail: AE.audioState }));
@@ -1638,6 +1651,8 @@
   AE.playAudio = function (url, label) {
     if (!url) return;
     var el = ensureAudio();
+    var gen = ++audioPlaybackGen;
+    el._aeGen = gen;
     try {
       el.pause();
       el.src = url;
@@ -1645,7 +1660,9 @@
       AE.audioState = { playing: true, url: url, label: label || '' };
       var p = el.play();
       if (p && typeof p.catch === 'function') {
-        p.catch(function () {
+        p.catch(function (err) {
+          if (gen !== audioPlaybackGen) return;
+          if (err && err.name === 'AbortError') return;
           AE.audioState.playing = false;
           AE.toast(AE.t('Could not start audio playback.', 'آڈیو چلانے میں دشواری پیش آئی۔'));
           document.dispatchEvent(new CustomEvent('ae:audio-change', { detail: AE.audioState }));
@@ -1656,14 +1673,17 @@
       }
       document.dispatchEvent(new CustomEvent('ae:audio-change', { detail: AE.audioState }));
     } catch (_) {
+      if (gen !== audioPlaybackGen) return;
       AE.audioState.playing = false;
       AE.toast(AE.t('Audio unavailable.', 'آڈیو دستیاب نہیں ہے۔'));
     }
   };
 
   AE.stopAudio = function () {
+    audioPlaybackGen++;
     if (audioEl) {
       try {
+        audioEl._aeGen = audioPlaybackGen;
         audioEl.pause();
         audioEl.currentTime = 0;
       } catch (_) {}
@@ -1908,8 +1928,10 @@
     if (route && typeof fn === 'function') {
       views[route] = fn;
       if (pendingStartRoute && pendingStartRoute === route) {
-        pendingStartRoute = null;
-        AE.navigate(route, {});
+        if (!(document.documentElement && document.documentElement.classList.contains('ae-auth-locked'))) {
+          pendingStartRoute = null;
+          AE.navigate(route, {});
+        }
       } else if (AE.session.booted && AE.navStack.length) {
         var top = AE.navStack[AE.navStack.length - 1];
         if (top && top.route === route && document.getElementById('ae-miss-back')) {
@@ -2041,6 +2063,10 @@
       hijriUr = '';
     }
 
+    var dateKey = (isUr ? 'ur' : 'en') + '|' + gregDate + '|' + hijriUr;
+    if (el.dataset && el.dataset.aeDateKey === dateKey) return;
+    if (el.dataset) el.dataset.aeDateKey = dateKey;
+
     el.innerHTML =
       '<span class="ae-dt-en' + (isUr ? ' ae-ur' : '') + '"' + (isUr ? ' lang="ur" dir="rtl"' : ' dir="ltr"') + '>' +
         '<span>' + AE.esc(gregDate) + '</span>' +
@@ -2081,7 +2107,8 @@
     var rawName = AE.state.profile && typeof AE.state.profile.name === 'string' ? AE.state.profile.name.trim() : '';
     var displayName = (rawName && rawName !== 'Seeker of Ihsan') ? rawName : '';
     return {
-      en: displayName ? ('Assalamu Alaikum, ' + displayName) : 'Assalamu Alaikum'
+      en: displayName ? ('Assalamu Alaikum, ' + displayName) : 'Assalamu Alaikum',
+      ur: displayName ? ('السلام علیکم، ' + displayName) : 'السلام علیکم'
     };
   }
 
@@ -2691,18 +2718,64 @@
   // =========================================================================
   function isOverlayOpen(id) {
     var el = document.getElementById(id);
-    return Boolean(el && !el.hidden);
+    return Boolean(el && !el.hidden && !(el.dataset && el.dataset.closing === '1'));
   }
 
   var drawerOpenerEl = null;
   var drawerTrapHandler = null;
   var sheetOpenerEl = null;
+  var sheetTrapHandler = null;
+  var wuduOpenerEl = null;
+  var wuduTrapHandler = null;
+  var brandMenuOpenerEl = null;
+  var brandMenuTrapHandler = null;
+  var splashOpenerEl = null;
+  var splashTrapHandler = null;
   var splashAutoTimer = null;
   var splashExitTimer = null;
   var splashBackdropBound = false;
   var splashDismissFn = null;
   var scrollLockSources = Object.create(null);
   var scrollLockGuardBound = false;
+
+  function getFocusableChildren(root) {
+    if (!root) return [];
+    return Array.prototype.slice.call(
+      root.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')
+    ).filter(function (el) {
+      return !el.hidden && el.offsetParent !== null;
+    });
+  }
+
+  function makeTabTrapHandler(containerEl, onEscape) {
+    return function (e) {
+      if (!containerEl || containerEl.hidden) return;
+      if (e.key === 'Escape' && typeof onEscape === 'function') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        onEscape();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      var focusables = getFocusableChildren(containerEl);
+      if (!focusables.length) {
+        e.preventDefault();
+        return;
+      }
+      var first = focusables[0];
+      var last = focusables[focusables.length - 1];
+      var active = document.activeElement;
+      if (e.shiftKey) {
+        if (active === first || !containerEl.contains(active)) {
+          e.preventDefault();
+          try { last.focus(); } catch (_) {}
+        }
+      } else if (active === last || !containerEl.contains(active)) {
+        e.preventDefault();
+        try { first.focus(); } catch (_) {}
+      }
+    };
+  }
 
   function isAnyModalActive() {
     if (Object.keys(scrollLockSources).length > 0) return true;
@@ -2806,9 +2879,18 @@
     if (!overlay || overlay.hidden) return false;
     if (splashAutoTimer) { clearTimeout(splashAutoTimer); splashAutoTimer = null; }
     if (splashExitTimer) { clearTimeout(splashExitTimer); splashExitTimer = null; }
+    if (splashTrapHandler) {
+      document.removeEventListener('keydown', splashTrapHandler, true);
+      splashTrapHandler = null;
+    }
+    delete overlay.dataset.closing;
     overlay.hidden = true;
     overlay.classList.remove('is-exiting');
     AE.unlockBodyScroll('splash');
+    if (splashOpenerEl && document.contains(splashOpenerEl) && typeof splashOpenerEl.focus === 'function') {
+      try { splashOpenerEl.focus(); } catch (_) {}
+    }
+    splashOpenerEl = null;
     return true;
   };
 
@@ -2819,14 +2901,23 @@
     var overlay = document.getElementById('ae-splash-overlay');
     if (!overlay) return false;
     try {
-      if (!force && global.sessionStorage && global.sessionStorage.getItem('ae_splash_shown_v1') === '1') {
+      var ss = global.sessionStorage;
+      if (!force && ss && ss.getItem('ae_splash_shown_v1') === '1') {
         return false;
       }
-      if (global.sessionStorage) global.sessionStorage.setItem('ae_splash_shown_v1', '1');
+      if (ss) ss.setItem('ae_splash_shown_v1', '1');
     } catch (_) {}
 
     if (splashAutoTimer) { clearTimeout(splashAutoTimer); splashAutoTimer = null; }
     if (splashExitTimer) { clearTimeout(splashExitTimer); splashExitTimer = null; }
+    if (splashTrapHandler) {
+      document.removeEventListener('keydown', splashTrapHandler, true);
+      splashTrapHandler = null;
+    }
+
+    splashOpenerEl = (document.activeElement instanceof HTMLElement && document.activeElement !== document.body)
+      ? document.activeElement
+      : null;
 
     var gr = getHomeGreeting();
     var urCls = AE.isUr() ? ' ae-ur' : '';
@@ -2834,13 +2925,14 @@
       '<div class="ae-splash-card">' +
         '<div class="ae-splash-emblem"><img src="icons/icon-192.png" alt="Al-Ehsan" width="72" height="72"></div>' +
         '<div class="ae-splash-salam-ar ae-ar" lang="ar" dir="rtl">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ</div>' +
-        '<h2 class="ae-splash-salam-en">' + AE.esc(gr.en) + '</h2>' +
+        '<h2 class="ae-splash-salam-en' + urCls + '">' + AE.esc(AE.isUr() ? gr.ur : gr.en) + '</h2>' +
         '<button type="button" class="ae-btn ae-btn-emerald ae-splash-enter' + urCls + '" id="ae-splash-enter-btn">' +
           AE.esc(AE.t('Continue', 'جاری رکھیں')) +
         '</button>' +
         '<div class="ae-splash-bar" aria-hidden="true"><div class="ae-splash-bar-fill"></div></div>' +
       '</div>';
 
+    delete overlay.dataset.closing;
     overlay.classList.remove('is-exiting');
     overlay.hidden = false;
     AE.lockBodyScroll('splash');
@@ -2852,18 +2944,34 @@
       splashDismissFn = null;
       if (splashAutoTimer) { clearTimeout(splashAutoTimer); splashAutoTimer = null; }
       if (splashExitTimer) { clearTimeout(splashExitTimer); splashExitTimer = null; }
+      if (splashTrapHandler) {
+        document.removeEventListener('keydown', splashTrapHandler, true);
+        splashTrapHandler = null;
+      }
+      overlay.dataset.closing = '1';
       overlay.classList.add('is-exiting');
+      AE.unlockBodyScroll('splash');
       splashExitTimer = setTimeout(function () {
         splashExitTimer = null;
+        delete overlay.dataset.closing;
         overlay.hidden = true;
         overlay.classList.remove('is-exiting');
-        AE.unlockBodyScroll('splash');
+        if (splashOpenerEl && document.contains(splashOpenerEl) && typeof splashOpenerEl.focus === 'function') {
+          try { splashOpenerEl.focus(); } catch (_) {}
+        }
+        splashOpenerEl = null;
       }, 280);
     }
     splashDismissFn = dismissSplash;
 
+    splashTrapHandler = makeTabTrapHandler(overlay, dismissSplash);
+    document.addEventListener('keydown', splashTrapHandler, true);
+
     var enterBtn = document.getElementById('ae-splash-enter-btn');
-    if (enterBtn) enterBtn.addEventListener('click', dismissSplash);
+    if (enterBtn) {
+      enterBtn.addEventListener('click', dismissSplash);
+      try { enterBtn.focus(); } catch (_) {}
+    }
     if (!splashBackdropBound) {
       splashBackdropBound = true;
       overlay.addEventListener('click', function (e) {
@@ -2888,11 +2996,18 @@
     overlay.hidden = false;
     syncScrollLock();
     if (!wasOpen) AE.pushHistoryStep('sheet');
+    if (sheetTrapHandler) {
+      document.removeEventListener('keydown', sheetTrapHandler, true);
+      sheetTrapHandler = null;
+    }
+    var sheetDialog = document.getElementById('ae-sheet') || overlay;
+    sheetTrapHandler = makeTabTrapHandler(sheetDialog, function () { AE.closeSheet(); });
+    document.addEventListener('keydown', sheetTrapHandler, true);
     if (typeof onMount === 'function') {
       try { onMount(bodyEl, overlay); } catch (_) {}
     }
     var sheetClose = document.getElementById('ae-sheet-close');
-    if (sheetClose) {
+    if (sheetClose && (!sheetDialog.contains(document.activeElement) || document.activeElement === document.body)) {
       try { sheetClose.focus(); } catch (_) {}
     }
   };
@@ -2901,6 +3016,10 @@
     var overlay = document.getElementById('ae-sheet-overlay');
     if (!overlay || overlay.hidden) return false;
     overlay.hidden = true;
+    if (sheetTrapHandler) {
+      document.removeEventListener('keydown', sheetTrapHandler, true);
+      sheetTrapHandler = null;
+    }
     syncScrollLock();
     if (!(opts && opts.silentHistory)) AE.popHistoryStep(1);
     if (sheetOpenerEl && document.contains(sheetOpenerEl) && typeof sheetOpenerEl.focus === 'function') {
@@ -2994,7 +3113,7 @@
           '</div>' +
         '</div>';
     } else {
-      var drawerSub = customProfName ? ('Assalamu Alaikum, ' + customProfName) : '';
+      var drawerSub = customProfName ? AE.t('Assalamu Alaikum, ' + customProfName, 'السلام علیکم، ' + customProfName) : '';
       drawerHeaderHtml =
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
           '<img src="icons/icon-192.png" alt="" width="36" height="36" style="width:36px;height:36px;border-radius:10px;object-fit:cover;flex:0 0 auto;box-shadow:0 2px 6px rgba(0,0,0,0.28),0 0 0 1px rgba(212,169,77,0.45);" aria-hidden="true">' +
@@ -3049,7 +3168,7 @@
       backdrop.id = 'ae-drawer-backdrop';
       backdrop.className = 'ae-drawer-backdrop';
       backdrop.setAttribute('aria-hidden', 'true');
-      backdrop.style.cssText = 'position:fixed;inset:0;z-index:0;background:var(--scrim,rgba(0,0,0,0.48));';
+      backdrop.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:0;background:var(--scrim,rgba(0,0,0,0.48));';
       overlay.insertBefore(backdrop, drawer);
     }
     overlay.style.background = 'transparent';
@@ -3181,15 +3300,19 @@
     }
 
     var isDark = AE.state.theme === 'dark-luxury';
-    var jamiaFullLogo = isDark ? 'icons/jamia_logo_full_white.png' : 'icons/jamia_logo_full_dark.png';
+    var jamiaLogo = isDark ? 'icons/jamia_logo_emblem_white.png' : 'icons/jamia_logo_emblem_dark.png';
+
+    brandMenuOpenerEl = (document.activeElement instanceof HTMLElement && document.activeElement !== document.body)
+      ? document.activeElement
+      : document.getElementById('ae-brand-trigger');
 
     menu.innerHTML =
       '<div style="display:flex;align-items:center;justify-content:space-between;padding:4px 8px 6px;">' +
         '<span style="font-size:0.86rem;font-weight:700;color:var(--accent);">' + AE.esc(AE.t('Al-Ehsan', 'الاحسان')) + '</span>' +
-        '<button type="button" class="ae-icon-btn" id="ae-bm-close" style="min-width:40px;min-height:40px;" aria-label="' + AE.esc(AE.t('Close', 'بند کریں')) + '">✕</button>' +
+        '<button type="button" class="ae-icon-btn" id="ae-bm-close" style="min-width:44px;min-height:44px;" aria-label="' + AE.esc(AE.t('Close', 'بند کریں')) + '">✕</button>' +
       '</div>' +
-      '<button type="button" class="ae-brand-menu-item" data-bm="home">' + ICONS.star8 + '<span>' + AE.esc(AE.t('Home', 'ہوم')) + '</span></button>' +
-      '<button type="button" class="ae-brand-menu-item" data-bm="lang">' +
+      '<button type="button" class="ae-brand-menu-item" role="menuitem" data-bm="home">' + ICONS.star8 + '<span>' + AE.esc(AE.t('Home', 'ہوم')) + '</span></button>' +
+      '<button type="button" class="ae-brand-menu-item" role="menuitem" data-bm="lang">' +
         '<span class="ae-badge ae-badge-gold">' + (AE.isUr() ? 'EN' : 'اردو') + '</span>' +
         '<span>' + AE.esc(AE.t('Switch to Urdu (اردو)', 'انگریزی میں تبدیل کریں')) + '</span>' +
       '</button>' +
@@ -3197,16 +3320,16 @@
       '<div style="padding:2px 6px 6px;display:flex;gap:6px;flex-wrap:wrap;">' +
         VALID_THEMES.map(function (th) {
           var active = AE.state.theme === th ? ' active' : '';
-          return '<button type="button" class="ae-chip' + active + '" style="min-height:38px;padding:0 10px;font-size:0.76rem;" data-ae-theme-pick="' + th + '">' + AE.esc(AE.t(THEME_META[th].en, THEME_META[th].ur)) + '</button>';
+          return '<button type="button" class="ae-chip' + active + '" style="min-height:40px;padding:0 10px;font-size:0.76rem;" data-ae-theme-pick="' + th + '">' + AE.esc(AE.t(THEME_META[th].en, THEME_META[th].ur)) + '</button>';
         }).join('') +
       '</div>' +
-      '<button type="button" class="ae-brand-menu-item" data-bm="senior">' +
+      '<button type="button" class="ae-brand-menu-item" role="menuitem" data-bm="senior">' +
         '<span class="ae-badge ' + (AE.state.seniorMode ? 'ae-badge-emerald' : 'ae-badge-gold') + '">' + (AE.state.seniorMode ? AE.t('ON', 'آن') : AE.t('OFF', 'آف')) + '</span>' +
         '<span>' + AE.esc(AE.t('Large Text', 'بڑی تحریر')) + '</span>' +
       '</button>' +
-      '<button type="button" class="ae-brand-menu-item" data-bm="help">' + ICONS.help + '<span>' + AE.esc(AE.t('Help', 'مدد')) + '</span></button>' +
-      '<button type="button" class="ae-brand-menu-item" data-bm="flag">' + ICONS.flag + '<span>' + AE.esc(AE.t('Report Issue', 'غلطی بتائیں')) + '</span></button>' +
-      '<button type="button" class="ae-brand-menu-item" data-bm="settings">' + ICONS.settings + '<span>' + AE.esc(AE.t('Settings', 'ترتیبات')) + '</span></button>' +
+      '<button type="button" class="ae-brand-menu-item" role="menuitem" data-bm="help">' + ICONS.help + '<span>' + AE.esc(AE.t('Help', 'مدد')) + '</span></button>' +
+      '<button type="button" class="ae-brand-menu-item" role="menuitem" data-bm="flag">' + ICONS.flag + '<span>' + AE.esc(AE.t('Report Issue', 'غلطی بتائیں')) + '</span></button>' +
+      '<button type="button" class="ae-brand-menu-item" role="menuitem" data-bm="settings">' + ICONS.settings + '<span>' + AE.esc(AE.t('Settings', 'ترتیبات')) + '</span></button>' +
       '<div class="ae-drawer-divider"></div>' +
       '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;font-size:0.76rem;color:var(--text-muted);">' +
         '<img src="' + jamiaLogo + '" alt="Jamia Abi Hurairah" width="24" height="24" loading="lazy">' +
@@ -3219,8 +3342,18 @@
     var trigger = document.getElementById('ae-brand-trigger');
     if (trigger) trigger.setAttribute('aria-expanded', 'true');
 
+    if (brandMenuTrapHandler) {
+      document.removeEventListener('keydown', brandMenuTrapHandler, true);
+      brandMenuTrapHandler = null;
+    }
+    brandMenuTrapHandler = makeTabTrapHandler(menu, function () { AE.closeBrandMenu(); });
+    document.addEventListener('keydown', brandMenuTrapHandler, true);
+
     var cBtn = document.getElementById('ae-bm-close');
-    if (cBtn) cBtn.addEventListener('click', AE.closeBrandMenu);
+    if (cBtn) {
+      cBtn.addEventListener('click', AE.closeBrandMenu);
+      try { cBtn.focus(); } catch (_) {}
+    }
 
     menu.querySelectorAll('[data-ae-theme-pick]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -3247,10 +3380,19 @@
     var menu = document.getElementById('ae-brand-menu');
     if (!menu || menu.hidden) return false;
     menu.hidden = true;
+    if (brandMenuTrapHandler) {
+      document.removeEventListener('keydown', brandMenuTrapHandler, true);
+      brandMenuTrapHandler = null;
+    }
     AE.unlockBodyScroll('brand-menu');
     var trigger = document.getElementById('ae-brand-trigger');
     if (trigger) trigger.setAttribute('aria-expanded', 'false');
     if (!(opts && opts.silentHistory)) AE.popHistoryStep(1);
+    var restoreEl = (brandMenuOpenerEl && document.contains(brandMenuOpenerEl)) ? brandMenuOpenerEl : trigger;
+    if (restoreEl && typeof restoreEl.focus === 'function') {
+      try { restoreEl.focus(); } catch (_) {}
+    }
+    brandMenuOpenerEl = null;
     return true;
   };
 
@@ -3298,6 +3440,8 @@
         langBtn.addEventListener('click', function () {
           AE.setLang(AE.isUr() ? 'en' : 'ur', { rerender: false });
           renderGate();
+          var nextLang = document.getElementById('ae-wudu-lang');
+          if (nextLang) { try { nextLang.focus(); } catch (_) {} }
         });
       }
       var skipBtn = document.getElementById('ae-wudu-skip');
@@ -3324,19 +3468,40 @@
     };
 
     var wasOpen = !modal.hidden;
+    if (!wasOpen) {
+      wuduOpenerEl = (document.activeElement instanceof HTMLElement && document.activeElement !== document.body)
+        ? document.activeElement
+        : null;
+    }
     renderGate();
     modal.hidden = false;
     syncScrollLock();
     if (!wasOpen) AE.pushHistoryStep('wudu-gate');
+    if (wuduTrapHandler) {
+      document.removeEventListener('keydown', wuduTrapHandler, true);
+      wuduTrapHandler = null;
+    }
+    wuduTrapHandler = makeTabTrapHandler(modal, function () { AE.closeWuduGate(); });
+    document.addEventListener('keydown', wuduTrapHandler, true);
+    var firstYes = document.getElementById('ae-wudu-yes');
+    if (firstYes) { try { firstYes.focus(); } catch (_) {} }
   };
 
   AE.closeWuduGate = function (opts) {
     var modal = document.getElementById('ae-wudu-modal');
     if (!modal || modal.hidden) return false;
     modal.hidden = true;
+    if (wuduTrapHandler) {
+      document.removeEventListener('keydown', wuduTrapHandler, true);
+      wuduTrapHandler = null;
+    }
     syncScrollLock();
     wuduCallback = null;
     if (!(opts && opts.silentHistory)) AE.popHistoryStep(1);
+    if (wuduOpenerEl && document.contains(wuduOpenerEl) && typeof wuduOpenerEl.focus === 'function') {
+      try { wuduOpenerEl.focus(); } catch (_) {}
+    }
+    wuduOpenerEl = null;
     return true;
   };
 
@@ -3869,6 +4034,7 @@
     });
 
     homeRefreshTimer = setInterval(function () {
+      if (document.hidden) return;
       var nextEl = document.getElementById('ae-ctx-next-txt');
       if (!nextEl) return;
       var p = AE.getNextPrayerSummary();
@@ -4662,6 +4828,12 @@
 
     var fontSlider = document.getElementById('ae-adv-font-slider');
     if (fontSlider) {
+      var fontSaveTimer = null;
+      var commitFontSize = function () {
+        if (fontSaveTimer) { clearTimeout(fontSaveTimer); fontSaveTimer = null; }
+        AE.applyQuranVisualVars();
+        AE.save();
+      };
       fontSlider.addEventListener('input', function () {
         var sz = Math.max(22, Math.min(64, parseInt(fontSlider.value, 10) || 32));
         AE.state.quran.fontSize = sz;
@@ -4669,9 +4841,10 @@
         if (valEl) valEl.textContent = String(sz);
         var prevEl = document.getElementById('ae-adv-font-preview');
         if (prevEl) prevEl.style.fontSize = sz + 'px';
-        AE.applyQuranVisualVars();
-        AE.save();
+        if (fontSaveTimer) clearTimeout(fontSaveTimer);
+        fontSaveTimer = setTimeout(commitFontSize, 180);
       });
+      fontSlider.addEventListener('change', commitFontSize);
     }
 
     container.querySelectorAll('#ae-adv-fw-seg [data-arabic-fw]').forEach(function (b) {
@@ -4927,8 +5100,15 @@
             var parsed = JSON.parse(String(reader.result || '{}'));
             var incoming = (parsed && isPlainObject(parsed.state)) ? parsed.state : parsed;
             if (!isPlainObject(incoming)) throw new Error('Invalid JSON');
+            var sanitizedIncoming = Object.assign({}, incoming);
+            delete sanitizedIncoming.mashaikhAccess;
+            delete sanitizedIncoming.mashaikhPasscode;
+            delete sanitizedIncoming.mashaikhPasscodeHash;
             var fresh = getDefaultState();
-            deepMerge(fresh, incoming);
+            deepMerge(fresh, sanitizedIncoming);
+            fresh.mashaikhAccess = Boolean(AE.state && AE.state.mashaikhAccess);
+            fresh.mashaikhPasscode = '';
+            fresh.mashaikhPasscodeHash = (AE.state && typeof AE.state.mashaikhPasscodeHash === 'string') ? AE.state.mashaikhPasscodeHash : '';
 
             // Strict validation & coercion of imported backup fields
             fresh.theme = sanitizeTheme(fresh.theme);
@@ -5359,6 +5539,7 @@
         var total = allUrls.length;
         var done = 0;
         var cachedOk = 0;
+        var quotaHit = false;
 
         caches.open('al-ehsan-offline-packs-v1').then(function (cache) {
           var cursor = 0;
@@ -5367,20 +5548,35 @@
               downloading = false;
               return;
             }
+            if (quotaHit) {
+              downloading = false;
+              if (dlBtn) {
+                dlBtn.disabled = false;
+                dlBtn.textContent = AE.t('Retry Save Offline', 'دوبارہ محفوظ کریں');
+              }
+              if (progLbl) progLbl.textContent = AE.t('Storage full (' + cachedOk + '/' + total + ' saved)', 'اسٹوریج بھر گیا (' + cachedOk + '/' + total + ' محفوظ)');
+              updateStorageEstimate();
+              auditCaches();
+              AE.toast(AE.t('Device storage is full. Free space and retry offline download.', 'ڈیوائس اسٹوریج بھر گیا ہے۔ جگہ خالی کر کے دوبارہ کوشش کریں۔'));
+              return;
+            }
             var slice = allUrls.slice(cursor, cursor + 8);
             cursor += 8;
             if (!slice.length) {
               downloading = false;
+              var allComplete = cachedOk >= total;
               if (dlBtn) {
                 dlBtn.disabled = false;
-                dlBtn.textContent = AE.t('All Saved', 'سب محفوظ');
+                dlBtn.textContent = allComplete ? AE.t('All Saved', 'سب محفوظ') : AE.t('Saved (' + cachedOk + '/' + total + ')', 'محفوظ (' + cachedOk + '/' + total + ')');
               }
               if (progLbl) progLbl.textContent = AE.t('Saved offline (' + cachedOk + '/' + total + ')', 'آف لائن محفوظ ہو گیا (' + cachedOk + '/' + total + ')');
               if (progPct) progPct.textContent = '100%';
               if (progFill) progFill.style.width = '100%';
               updateStorageEstimate();
               auditCaches();
-              AE.toast(AE.t('All offline content saved.', 'آف لائن مواد محفوظ ہو گیا۔'));
+              AE.toast(allComplete
+                ? AE.t('All offline content saved.', 'آف لائن مواد محفوظ ہو گیا۔')
+                : AE.t('Saved ' + cachedOk + ' of ' + total + ' files offline.', total + ' میں سے ' + cachedOk + ' فائلیں آف لائن محفوظ ہو گئیں۔'));
               return;
             }
             Promise.all(slice.map(function (u) {
@@ -5392,8 +5588,11 @@
                 var expectHtml = (u === './' || u.slice(-1) === '/' || /\.html?$/i.test(u));
                 return fetch(u, { credentials: 'same-origin' }).then(function (res) {
                   if (res && res.ok && res.status === 200 && (expectHtml || !isHtmlResponse(res))) {
-                    cachedOk++;
-                    return cache.put(u, res);
+                    return cache.put(u, res).then(function () {
+                      cachedOk++;
+                    }, function (putErr) {
+                      if (isQuotaError(putErr)) quotaHit = true;
+                    });
                   }
                 }).catch(function () {});
               }).finally(function () {
@@ -6448,10 +6647,31 @@
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        if (document.querySelector('#ae-help-modal.open, #ae-wz-sheet-overlay.open, #ae-wz-sheet-overlay.is-open, #ae-wz-theater.open, #ae-wz-theater.is-open')) {
+        if (document.querySelector('#ae-help-modal.open, #ae-wz-sheet-overlay.open, #ae-wz-sheet-overlay.is-open, #ae-wz-theater.open, #ae-wz-theater.is-open, .ae-hundi-modal-overlay:not([hidden]), .ae-ha-modal-overlay:not([hidden])')) {
           return;
         }
-        if (global.handleAndroidBack()) {
+        var closedOverlay = false;
+        if (global.AE_REPORTER && typeof global.AE_REPORTER.isOpen === 'function' && global.AE_REPORTER.isOpen()) {
+          if (typeof global.AE_REPORTER.handleBack === 'function') global.AE_REPORTER.handleBack(false);
+          else if (typeof global.AE_REPORTER.close === 'function') global.AE_REPORTER.close();
+          closedOverlay = true;
+        } else if (isOverlayOpen('ae-splash-overlay')) {
+          AE.closeSplash();
+          closedOverlay = true;
+        } else if (isOverlayOpen('ae-wudu-modal')) {
+          AE.closeWuduGate();
+          closedOverlay = true;
+        } else if (isOverlayOpen('ae-sheet-overlay')) {
+          AE.closeSheet();
+          closedOverlay = true;
+        } else if (isOverlayOpen('ae-brand-menu')) {
+          AE.closeBrandMenu();
+          closedOverlay = true;
+        } else if (isOverlayOpen('ae-drawer-overlay')) {
+          AE.closeDrawer();
+          closedOverlay = true;
+        }
+        if (closedOverlay) {
           e.preventDefault();
           e.stopImmediatePropagation();
         }
@@ -6595,17 +6815,40 @@
 
     if (!aeAuthListenerBound) {
       aeAuthListenerBound = true;
+      var startupGateShown = false;
       global.addEventListener('ae-auth-changed', function () {
         AE.renderDesktopRail();
         var currentRoute = AE.currentRoute;
         if (currentRoute === 'profile' || currentRoute === 'admin') {
           AE.rerender(true);
         }
-        if (document.documentElement && document.documentElement.classList.contains('ae-auth-locked')) {
+        var isLocked = Boolean(document.documentElement && document.documentElement.classList.contains('ae-auth-locked'));
+        if (isLocked) {
           AE.closeSplash();
+        } else {
+          if (pendingStartRoute && typeof views[pendingStartRoute] === 'function') {
+            var targetRoute = pendingStartRoute;
+            pendingStartRoute = null;
+            AE.navigate(targetRoute, {});
+          }
+          if (!startupGateShown) {
+            startupGateShown = true;
+            if (AE.state.wuduGate === 'on-start' || AE.state.wuduGate === 'every-reopen') {
+              AE.openWuduGate(AE.state.wuduGate);
+            } else {
+              AE.showLaunchSplash(false);
+            }
+          }
         }
       });
     }
+
+    // Ensure AlQuran Neo Arabic font loads cleanly on boot even if login gate is English
+    try {
+      if (document.fonts && typeof document.fonts.load === 'function') {
+        document.fonts.load('400 24px "AlQuran Neo v5x1"', 'ا').catch(function () {});
+      }
+    } catch (_) {}
 
     if (global.AEAuth && typeof global.AEAuth.init === 'function') {
       AE.bootAuth();
@@ -6633,7 +6876,9 @@
     bindShellEvents();
     AE.updateTopbarDateTime();
     if (!topbarClockTimer) {
-      topbarClockTimer = setInterval(AE.updateTopbarDateTime, 60000);
+      topbarClockTimer = setInterval(function () {
+        if (!document.hidden) AE.updateTopbarDateTime();
+      }, 60000);
     }
 
     AE.navigate('home', {}, { skipWuduGate: true });
@@ -6641,7 +6886,8 @@
       var sp = new URLSearchParams(global.location.search || '');
       var startRoute = sp.get('route');
       if (startRoute && startRoute !== 'home') {
-        if (typeof views[startRoute] === 'function') {
+        var lockedNow = Boolean(document.documentElement && document.documentElement.classList.contains('ae-auth-locked'));
+        if (!lockedNow && typeof views[startRoute] === 'function') {
           AE.navigate(startRoute, {});
         } else {
           pendingStartRoute = startRoute;

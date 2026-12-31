@@ -29,11 +29,11 @@ export async function onRequestGet(context) {
 
   const ctx = await resolveAuthContext(req, env);
   if (!ctx.authenticated) {
-    if (ctx.error === 'db_not_configured') {
+    if (ctx.error === 'db_not_configured' || ctx.error === 'db_error') {
       return jsonResponse({
         ok: false,
         authenticated: false,
-        error: 'db_not_configured'
+        error: ctx.error
       }, 503, req, env);
     }
     if (ctx.suspended || ctx.error === 'account_suspended') {

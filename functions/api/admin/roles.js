@@ -1,4 +1,5 @@
 import {
+  ACL_ROOT_ID,
   ACL_TREE,
   ALL_RESOURCE_IDS,
   expandPermissions,
@@ -67,7 +68,7 @@ function validatePermissionsInput(resourceAccess, rawPermissions) {
       return { ok: false, error: 'invalid_permissions' };
     }
     const id = item.trim();
-    if (!id || !ALL_RESOURCE_IDS.has(id)) {
+    if (!id || id === ACL_ROOT_ID || !ALL_RESOURCE_IDS.has(id)) {
       return { ok: false, error: 'invalid_permissions' };
     }
     if (!seen.has(id)) {
@@ -402,11 +403,16 @@ export async function onRequestPut(context) {
     }
 
     const isSuperAdminRole = targetRole.slug === 'super_admin' || targetRole.id === 'super_admin';
+    const isFullAccessRole = (
+      isSuperAdminRole ||
+      targetRole.resource_access === 'all' ||
+      existingPerms.includes(ACL_ROOT_ID)
+    );
     const isMemberRole = targetRole.slug === 'member' || targetRole.id === 'member';
 
-    if (isSuperAdminRole && !auth.isSuperAdmin) {
+    if (isFullAccessRole && !auth.isSuperAdmin) {
       return jsonResponse(
-        { ok: false, error: 'cannot_edit_higher_or_equal_role', message: 'Only a Super Admin can update the Super Admin role.' },
+        { ok: false, error: 'cannot_edit_higher_or_equal_role', message: 'Only a Super Admin can update a full-access role.' },
         403,
         req,
         env,
@@ -477,9 +483,42 @@ export async function onRequestPut(context) {
           return jsonResponse({ ok: false, error: 'invalid_priority', message: 'Priority must be an integer between 20 and 999.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
         }
       }
+      // Prevent downgrading resource_access from 'all' to 'custom' from inheriting AlEhsan::all
+      if (isFullAccessRole && nextResourceAccess === 'custom') {
+        if (body.permissions === undefined) {
+          return jsonResponse(
+            { ok: false, error: 'permissions_required', message: 'Explicit permissions array is required when downgrading a full-access role.' },
+            400,
+            req,
+            env,
+            getCorsHeaders(req, env, ALLOW_METHODS)
+          );
+        }
+        // Prevent super-admin lockout if no other role provides an active Super Admin
+        const otherSuperRow = await db.prepare(
+          `SELECT COUNT(DISTINCT u.id) AS cnt
+           FROM users u
+           JOIN user_roles ur ON ur.user_id = u.id
+           JOIN roles r ON r.id = ur.role_id
+           LEFT JOIN role_permissions rp ON rp.role_id = r.id AND rp.resource_id = 'AlEhsan::all'
+           WHERE u.status = 'active'
+             AND r.id != ?
+             AND (r.resource_access = 'all' OR r.slug = 'super_admin' OR rp.resource_id IS NOT NULL)`
+        ).bind(roleId).first();
+        if ((Number(otherSuperRow && otherSuperRow.cnt) || 0) < 1) {
+          return jsonResponse(
+            { ok: false, error: 'last_super_admin_protected', message: 'Cannot downgrade this role because no other active Super Admin would remain.' },
+            409,
+            req,
+            env,
+            getCorsHeaders(req, env, ALLOW_METHODS)
+          );
+        }
+      }
+
       const permCheck = body.permissions !== undefined || nextResourceAccess === 'all'
         ? validatePermissionsInput(nextResourceAccess, body.permissions)
-        : validatePermissionsInput(nextResourceAccess, existingPerms);
+        : validatePermissionsInput(nextResourceAccess, existingPerms.filter((p) => p !== ACL_ROOT_ID));
       if (!permCheck.ok) {
         return jsonResponse({ ok: false, error: permCheck.error }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
       }
@@ -614,6 +653,23 @@ export async function onRequestDelete(context) {
       );
     }
 
+    const delPermRes = await db
+      .prepare('SELECT resource_id FROM role_permissions WHERE role_id = ?')
+      .bind(roleId)
+      .all();
+    const delPerms = (delPermRes && Array.isArray(delPermRes.results) ? delPermRes.results : []).map((r) => r.resource_id);
+    const isFullAccessRole = targetRole.resource_access === 'all' || delPerms.includes(ACL_ROOT_ID);
+
+    if (isFullAccessRole && !auth.isSuperAdmin) {
+      return jsonResponse(
+        { ok: false, error: 'cannot_edit_higher_or_equal_role', message: 'Only a Super Admin can delete a full-access role.' },
+        403,
+        req,
+        env,
+        getCorsHeaders(req, env, ALLOW_METHODS)
+      );
+    }
+
     if (!auth.isSuperAdmin && (Number(targetRole.priority) || 0) >= (Number(auth.maxPriority) || 0)) {
       return jsonResponse(
         { ok: false, error: 'cannot_edit_higher_or_equal_role', message: 'You cannot delete a role with higher or equal priority.' },
@@ -624,44 +680,52 @@ export async function onRequestDelete(context) {
       );
     }
 
-    const affectedRes = await db
-      .prepare('SELECT user_id FROM user_roles WHERE role_id = ?')
-      .bind(roleId)
-      .all();
-    const affectedUserIds = (affectedRes && Array.isArray(affectedRes.results) ? affectedRes.results : []).map(
-      (r) => r.user_id
-    );
+    if (isFullAccessRole) {
+      const otherSuperRow = await db.prepare(
+        `SELECT COUNT(DISTINCT u.id) AS cnt
+         FROM users u
+         JOIN user_roles ur ON ur.user_id = u.id
+         JOIN roles r ON r.id = ur.role_id
+         LEFT JOIN role_permissions rp ON rp.role_id = r.id AND rp.resource_id = 'AlEhsan::all'
+         WHERE u.status = 'active'
+           AND r.id != ?
+           AND (r.resource_access = 'all' OR r.slug = 'super_admin' OR rp.resource_id IS NOT NULL)`
+      ).bind(roleId).first();
+      if ((Number(otherSuperRow && otherSuperRow.cnt) || 0) < 1) {
+        return jsonResponse(
+          { ok: false, error: 'last_super_admin_protected', message: 'Cannot delete this role because no other active Super Admin would remain.' },
+          409,
+          req,
+          env,
+          getCorsHeaders(req, env, ALLOW_METHODS)
+        );
+      }
+    }
 
-    const memberRole = await db
-      .prepare("SELECT id FROM roles WHERE slug = 'member' OR id = 'member' LIMIT 1")
-      .first();
+    const [affectedCntRow, memberRole] = await Promise.all([
+      db.prepare('SELECT COUNT(*) AS cnt FROM user_roles WHERE role_id = ?').bind(roleId).first(),
+      db.prepare("SELECT id FROM roles WHERE slug = 'member' OR id = 'member' LIMIT 1").first()
+    ]);
+    const affectedUsersCount = Number(affectedCntRow && affectedCntRow.cnt) || 0;
+    const nowStr = toSqliteUtc();
 
-    await db.batch([
+    // Atomic delete + set-based member fallback inside a single db.batch (no N+1 loop, no zero-role race)
+    const batchStmts = [
       db.prepare('DELETE FROM role_permissions WHERE role_id = ?').bind(roleId),
       db.prepare('DELETE FROM user_roles WHERE role_id = ?').bind(roleId),
       db.prepare('DELETE FROM roles WHERE id = ?').bind(roleId)
-    ]);
-
-    if (memberRole && affectedUserIds.length > 0) {
-      const nowStr = toSqliteUtc();
-      const fallbackStmts = [];
-      for (let i = 0; i < affectedUserIds.length; i++) {
-        const uid = affectedUserIds[i];
-        const remaining = await db
-          .prepare('SELECT COUNT(*) AS cnt FROM user_roles WHERE user_id = ?')
-          .bind(uid)
-          .first();
-        if (!remaining || Number(remaining.cnt) === 0) {
-          fallbackStmts.push(
-            db.prepare('INSERT OR IGNORE INTO user_roles (user_id, role_id, assigned_by, assigned_at) VALUES (?, ?, ?, ?)')
-              .bind(uid, memberRole.id, 'system_fallback', nowStr)
-          );
-        }
-      }
-      if (fallbackStmts.length > 0) {
-        await db.batch(fallbackStmts);
-      }
+    ];
+    if (memberRole && memberRole.id) {
+      batchStmts.push(
+        db.prepare(
+          `INSERT OR IGNORE INTO user_roles (user_id, role_id, assigned_by, assigned_at)
+           SELECT u.id, ?, 'system_fallback', ?
+           FROM users u
+           WHERE NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id)`
+        ).bind(memberRole.id, nowStr)
+      );
     }
+    await db.batch(batchStmts);
 
     await writeAuditLog(db, {
       actorUserId: auth.user ? auth.user.id : null,
@@ -672,7 +736,7 @@ export async function onRequestDelete(context) {
       details: {
         slug: targetRole.slug,
         name: targetRole.name,
-        affectedUsersCount: affectedUserIds.length
+        affectedUsersCount
       },
       ipHash: await getClientIpHash(req, env)
     });

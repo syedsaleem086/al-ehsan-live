@@ -23,31 +23,12 @@ import {
   parseAddressFromRawText,
   sanitizeIdLast4,
   validateAndDecodeIdImage,
-  validateClarityMetrics
+  validateClarityMetrics,
+  verifyGovIdExtractionToken
 } from '../../../_lib/gov_id_parser.js';
 
 const ALLOW_METHODS = 'GET, POST, DELETE, OPTIONS';
-const MAX_JSON_BYTES = 950 * 1024;
-const POSTAL_CODE_RE = /^[A-Za-z0-9][A-Za-z0-9\s\-]{1,14}[A-Za-z0-9]$/;
-const COUNTRY_CODE_RE = /^[A-Z]{2}$/;
-
-function hasValidRequiredAddressFields(userRow) {
-  if (!userRow) return false;
-  const dn = String(userRow.display_name || '').trim();
-  const a1 = String(userRow.address_line1 || '').trim();
-  const city = String(userRow.city || '').trim();
-  const state = String(userRow.state || '').trim();
-  const pc = String(userRow.postal_code || '').trim();
-  const cc = String(userRow.country_code || '').trim().toUpperCase();
-  return (
-    dn.length >= 2 && dn.length <= 80 &&
-    a1.length >= 3 && a1.length <= 160 &&
-    city.length >= 2 && city.length <= 80 &&
-    state.length >= 2 && state.length <= 80 &&
-    pc.length >= 3 && pc.length <= 16 && POSTAL_CODE_RE.test(pc) &&
-    COUNTRY_CODE_RE.test(cc)
-  );
-}
+const MAX_JSON_BYTES = 1350 * 1024;
 
 function safeParseJson(str) {
   if (typeof str !== 'string' || !str.trim()) return {};
@@ -128,7 +109,8 @@ export async function onRequestGet(context) {
     const hasBackImage = Boolean(row.has_back_image);
     const frontImageUrl = buildGovIdImageUrl(row.user_id, 'front', row.updated_at);
     const backImageUrl = hasBackImage ? buildGovIdImageUrl(row.user_id, 'back', row.updated_at) : null;
-    const extracted = createEmptyExtracted(safeParseJson(row.extracted_json));
+    const rawStored = safeParseJson(row.extracted_json);
+    const extracted = createEmptyExtracted(rawStored);
 
     return jsonResponse(
       {
@@ -202,13 +184,14 @@ export async function onRequestPost(context) {
     backImg = backRes;
   }
 
-  const clarity = validateClarityMetrics(body.clarityMetrics);
+  // Validate clarity metrics cross-checked against actual server-parsed JPEG/WebP pixel dimensions
+  const clarity = validateClarityMetrics(body.clarityMetrics, { width: frontImg.width, height: frontImg.height });
   if (!clarity.ok) {
     return jsonResponse({ ok: false, error: clarity.error, message: clarity.message }, clarity.status, req, env, cors);
   }
 
-  if (body.backClarityMetrics && typeof body.backClarityMetrics === 'object') {
-    const backClarity = validateClarityMetrics(body.backClarityMetrics);
+  if (backImg && body.backClarityMetrics && typeof body.backClarityMetrics === 'object') {
+    const backClarity = validateClarityMetrics(body.backClarityMetrics, { width: backImg.width, height: backImg.height });
     if (!backClarity.ok) {
       return jsonResponse(
         { ok: false, error: backClarity.error, message: 'Back side: ' + backClarity.message },
@@ -220,33 +203,26 @@ export async function onRequestPost(context) {
     }
   }
 
-  // Build sanitized extracted payload from passed extracted + qrPayload + ocrText + optional Workers AI
-  const passedExtracted = (body.extracted && typeof body.extracted === 'object' && !Array.isArray(body.extracted))
-    ? createEmptyExtracted(body.extracted)
-    : null;
-  let extracted = passedExtracted ? passedExtracted : createEmptyExtracted();
+  // Check optional server-signed extraction attestation token bound to (userId, frontSha256, backSha256)
+  const tokenCheck = await verifyGovIdExtractionToken(env, body.extractionToken, {
+    userId: auth.user.id,
+    frontSha256: frontImg.sha256,
+    backSha256: backImg ? backImg.sha256 : ''
+  });
 
-  const qrPayload = typeof body.qrPayload === 'string' ? body.qrPayload.trim() : '';
-  if (qrPayload) {
-    const qrParsed = parseAadhaarQrXml(qrPayload);
-    if (qrParsed) {
-      extracted = mergeExtractedGovId(qrParsed, extracted);
-    }
-  }
+  // Never allow client-supplied body.extracted, ocrText, or unsigned qrPayload to bypass server-side AI verification
+  let serverAiExtracted = null;
+  let serverAiVerified = tokenCheck.aiVerified;
 
-  const ocrText = typeof body.ocrText === 'string' ? body.ocrText.trim() : '';
-  if (ocrText) {
-    const ocrParsed = parseAddressFromRawText(ocrText);
-    if (ocrParsed && ocrParsed.parsedFieldsCount > 0) {
-      extracted = mergeExtractedGovId(extracted, ocrParsed);
-    }
-  }
-
-  if (!passedExtracted && extracted.parsedFieldsCount === 0 && env && env.AI && typeof env.AI.run === 'function') {
-    const aiTarget = backImg || frontImg;
-    const aiRes = await extractGovIdWithWorkersAI(env, aiTarget.bytes, aiTarget.mimeType);
-    if (aiRes) {
-      if (aiRes.isGovId === false) {
+  if (!serverAiVerified && env && env.AI && typeof env.AI.run === 'function') {
+    if (backImg) {
+      const [backAi, frontAi] = await Promise.all([
+        extractGovIdWithWorkersAI(env, backImg.bytes, backImg.mimeType),
+        extractGovIdWithWorkersAI(env, frontImg.bytes, frontImg.mimeType)
+      ]);
+      const frontNotId = frontAi && frontAi.isGovId === false;
+      const backNotId = backAi && backAi.isGovId === false;
+      if (frontNotId && (!backAi || backNotId)) {
         return jsonResponse(
           { ok: false, error: 'not_a_government_id', message: 'Image does not appear to be a valid Government ID.' },
           400,
@@ -255,30 +231,101 @@ export async function onRequestPost(context) {
           cors
         );
       }
-      if (aiRes.isClear === false) {
+      if ((frontAi && frontAi.isClear === false) || (backAi && backAi.isClear === false)) {
+        const issue = (frontAi && frontAi.clarityIssue) || (backAi && backAi.clarityIssue) ||
+          'Government ID image is not clear enough to read.';
         return jsonResponse(
-          {
-            ok: false,
-            error: 'gov_id_not_clear',
-            message: aiRes.clarityIssue || 'Government ID image is not clear enough to read.'
-          },
+          { ok: false, error: 'gov_id_not_clear', message: issue },
           400,
           req,
           env,
           cors
         );
       }
-      extracted = mergeExtractedGovId(extracted, aiRes);
+      if (backAi || frontAi) {
+        serverAiVerified = true;
+        const addressFirst = mergeExtractedGovId(backAi, frontAi);
+        const identityFirst = mergeExtractedGovId(frontAi, backAi);
+        serverAiExtracted = createEmptyExtracted({
+          ...addressFirst,
+          idType: identityFirst.idType !== 'other_gov_id' ? identityFirst.idType : addressFirst.idType,
+          idLast4: identityFirst.idLast4 || addressFirst.idLast4,
+          fullName: identityFirst.fullName || addressFirst.fullName
+        });
+      }
+    } else {
+      const frontAi = await extractGovIdWithWorkersAI(env, frontImg.bytes, frontImg.mimeType);
+      if (frontAi) {
+        if (frontAi.isGovId === false) {
+          return jsonResponse(
+            { ok: false, error: 'not_a_government_id', message: 'Image does not appear to be a valid Government ID.' },
+            400,
+            req,
+            env,
+            cors
+          );
+        }
+        if (frontAi.isClear === false) {
+          return jsonResponse(
+            {
+              ok: false,
+              error: 'gov_id_not_clear',
+              message: frontAi.clarityIssue || 'Government ID image is not clear enough to read.'
+            },
+            400,
+            req,
+            env,
+            cors
+          );
+        }
+        serverAiVerified = true;
+        serverAiExtracted = frontAi;
+      }
+    }
+  }
+
+  // Server-extracted fields take strict precedence; unsigned QR / OCR / client-supplied extracted are strictly sanitized unverified hints
+  let extracted = serverAiExtracted ? createEmptyExtracted(serverAiExtracted) : createEmptyExtracted();
+  let clientAssisted = false;
+
+  const qrPayload = typeof body.qrPayload === 'string' ? body.qrPayload.trim() : '';
+  if (qrPayload) {
+    const qrParsed = parseAadhaarQrXml(qrPayload);
+    if (qrParsed) {
+      extracted = mergeExtractedGovId(extracted, qrParsed);
+      clientAssisted = true;
+    }
+  }
+
+  const ocrText = typeof body.ocrText === 'string' ? body.ocrText.trim() : '';
+  if (ocrText) {
+    const ocrParsed = parseAddressFromRawText(ocrText);
+    if (ocrParsed && ocrParsed.parsedFieldsCount > 0) {
+      extracted = mergeExtractedGovId(extracted, ocrParsed);
+      clientAssisted = true;
+    }
+  }
+
+  if (body.extracted && typeof body.extracted === 'object' && !Array.isArray(body.extracted)) {
+    const sanitizedClientHint = createEmptyExtracted(body.extracted);
+    if (sanitizedClientHint.parsedFieldsCount > 0) {
+      // Only fill fields not already extracted by server AI/parsers
+      extracted = mergeExtractedGovId(extracted, sanitizedClientHint);
+      clientAssisted = true;
     }
   }
 
   const idType = normalizeGovIdType(
-    (typeof body.idType === 'string' && body.idType.trim()) ? body.idType : extracted.idType
+    (serverAiExtracted && serverAiExtracted.idType !== 'other_gov_id')
+      ? serverAiExtracted.idType
+      : ((typeof body.idType === 'string' && body.idType.trim()) ? body.idType : extracted.idType)
   );
   const idLast4 = sanitizeIdLast4(
-    (body.idLast4 !== undefined && body.idLast4 !== null && String(body.idLast4).trim() !== '')
-      ? body.idLast4
-      : extracted.idLast4
+    (serverAiExtracted && serverAiExtracted.idLast4)
+      ? serverAiExtracted.idLast4
+      : ((body.idLast4 !== undefined && body.idLast4 !== null && String(body.idLast4).trim() !== '')
+          ? body.idLast4
+          : extracted.idLast4)
   );
   extracted = createEmptyExtracted({
     ...extracted,
@@ -286,25 +333,38 @@ export async function onRequestPost(context) {
     idLast4
   });
 
+  // Record explicit provenance in stored extracted_json so human reviewers see verification source clearly
+  const storedExtracted = {
+    ...extracted,
+    serverAiVerified,
+    clientAssisted,
+    qrSignatureVerified: false,
+    claritySource: 'client_metrics_server_dims_verified',
+    serverDimensions: {
+      front: { width: frontImg.width, height: frontImg.height },
+      back: backImg ? { width: backImg.width, height: backImg.height } : null
+    },
+    verificationSource: serverAiVerified
+      ? 'workers_ai_pending_admin_review'
+      : 'client_assisted_unverified_pending_admin_review'
+  };
+
   const db = getDb(env);
   if (!db) {
     return jsonResponse({ ok: false, error: 'db_not_configured' }, 503, req, env, cors);
   }
 
   try {
-    const currentUser = await db.prepare('SELECT * FROM users WHERE id = ?').bind(auth.user.id).first();
+    const currentUser = await db.prepare('SELECT id, email FROM users WHERE id = ?').bind(auth.user.id).first();
     if (!currentUser) {
       return jsonResponse({ ok: false, error: 'user_not_found' }, 404, req, env, cors);
     }
 
     const nowStr = toSqliteUtc();
     const totalByteSize = frontImg.byteSize + (backImg ? backImg.byteSize : 0);
-    const extractedJson = JSON.stringify(extracted);
-    const profileCompleted = (
-      Number(currentUser.avatar_verified) === 1 &&
-      hasValidRequiredAddressFields(currentUser)
-    ) ? 1 : 0;
+    const extractedJson = JSON.stringify(storedExtracted);
 
+    // Atomic batch + SQL-computed profile_completed eliminates TOCTOU races across concurrent profile/selfie/gov-id writes
     await db.batch([
       db.prepare(
         `INSERT INTO user_gov_ids (
@@ -347,14 +407,21 @@ export async function onRequestPost(context) {
              gov_id_type = ?,
              gov_id_last4 = ?,
              gov_id_updated_at = ?,
-             profile_completed = ?,
+             profile_completed = CASE
+               WHEN avatar_verified = 1
+                 AND length(trim(display_name)) BETWEEN 2 AND 80
+                 AND length(trim(address_line1)) BETWEEN 3 AND 160
+                 AND length(trim(city)) BETWEEN 2 AND 80
+                 AND length(trim(state)) BETWEEN 2 AND 80
+                 AND length(trim(postal_code)) BETWEEN 3 AND 16
+                 AND length(trim(country_code)) = 2
+               THEN 1 ELSE 0 END,
              updated_at = ?
          WHERE id = ?`
       ).bind(
         idType,
         idLast4,
         nowStr,
-        profileCompleted,
         nowStr,
         auth.user.id
       )
@@ -371,7 +438,10 @@ export async function onRequestPost(context) {
         idLast4,
         hasBackImage: Boolean(backImg),
         byteSize: totalByteSize,
+        frontDimensions: { width: frontImg.width, height: frontImg.height },
         clarityScore: clarity.clarityScore,
+        serverAiVerified,
+        clientAssisted,
         sha256: frontImg.sha256,
         parsedFieldsCount: extracted.parsedFieldsCount
       },
@@ -393,6 +463,7 @@ export async function onRequestPost(context) {
           idLast4,
           status: 'pending_review',
           verificationStatus: 'pending_review',
+          serverAiVerified,
           clarityScore: clarity.clarityScore,
           hasBackImage: Boolean(backImg),
           frontImageUrl,
@@ -433,7 +504,7 @@ export async function onRequestDelete(context) {
   }
 
   try {
-    const currentUser = await db.prepare('SELECT * FROM users WHERE id = ?').bind(auth.user.id).first();
+    const currentUser = await db.prepare('SELECT id, email FROM users WHERE id = ?').bind(auth.user.id).first();
     if (!currentUser) {
       return jsonResponse({ ok: false, error: 'user_not_found' }, 404, req, env, cors);
     }

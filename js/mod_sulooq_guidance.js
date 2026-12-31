@@ -21,7 +21,63 @@
     return isUr() && ur ? ur : en;
   }
   function esc(s) {
-    return typeof AE.esc === 'function' ? AE.esc(s) : String(s == null ? '' : s);
+    if (typeof AE.esc === 'function') return AE.esc(s);
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function normSearchText(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/[ىيیئ]/g, 'ی')
+      .replace(/[كک]/g, 'ک')
+      .replace(/[ةهہھ]/g, 'ہ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  var DRAFT_STORAGE_PREFIX = 'ae_sulooq_draft_v1_';
+  function draftStorageKey(memberId) {
+    return DRAFT_STORAGE_PREFIX + String(memberId || 'self');
+  }
+  function loadSavedDraft(memberId) {
+    try {
+      var raw = global.sessionStorage && global.sessionStorage.getItem(draftStorageKey(memberId));
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        return {
+          topic: typeof parsed.topic === 'string' ? parsed.topic : '',
+          text: typeof parsed.text === 'string' ? parsed.text : ''
+        };
+      }
+    } catch (_) {}
+    return null;
+  }
+  function persistDraft(memberId, topic, text) {
+    try {
+      if (!global.sessionStorage) return;
+      if (!String(text || '').trim()) {
+        global.sessionStorage.removeItem(draftStorageKey(memberId));
+      } else {
+        global.sessionStorage.setItem(draftStorageKey(memberId), JSON.stringify({
+          topic: String(topic || 'muraqaba'),
+          text: String(text || ''),
+          updatedAt: Date.now()
+        }));
+      }
+    } catch (_) {}
+  }
+  function clearSavedDraft(memberId) {
+    try {
+      if (global.sessionStorage) global.sessionStorage.removeItem(draftStorageKey(memberId));
+    } catch (_) {}
   }
   function urCls() {
     return isUr() ? ' ae-ur' : '';
@@ -217,56 +273,68 @@
       '.ae-sq-wrap{width:100%;max-width:780px;margin:0 auto;padding:2px 0 28px;box-sizing:border-box;}',
       '.ae-sq-hero{background:linear-gradient(135deg,#093f30 0%,#0f5a44 62%,#6e4808 100%);color:#fffdf6;border-radius:18px;padding:14px 16px 13px;margin-bottom:10px;border:1px solid rgba(229,184,99,0.38);box-shadow:0 10px 26px rgba(9,42,32,0.2);}',
       '.ae-sq-hero h1{margin:0 0 4px;font-size:1.14rem;color:#fffdf6;line-height:1.28;}',
-      '.ae-sq-hero h1.ae-ur{font-size:1.42rem;line-height:1.68;font-weight:400;}',
+      '.ae-sq-hero h1.ae-ur{font-size:1.42rem;line-height:1.95;font-weight:400;}',
       '.ae-sq-hero p{margin:0;font-size:0.83rem;color:rgba(255,248,232,0.9);line-height:1.44;}',
-      '.ae-sq-hero p.ae-ur{font-size:1.02rem;line-height:1.85;}',
-      '.ae-sq-guard{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(217,119,6,0.11);border:1.5px solid rgba(217,119,6,0.42);border-inline-start:4px solid #d97706;margin-bottom:10px;color:var(--text,#1c1914);}',
+      '.ae-sq-hero p.ae-ur{font-size:1.02rem;line-height:1.95;font-weight:400;}',
+      '.ae-sq-guard{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(217,119,6,0.11);border:1.5px solid rgba(217,119,6,0.42);border-left:4px solid #d97706;border-inline-start:4px solid #d97706;margin-bottom:10px;color:var(--text,#1c1914);}',
       '[data-theme="dark-luxury"] .ae-sq-guard{background:rgba(245,158,11,0.16);border-color:rgba(251,191,36,0.4);}',
       '.ae-sq-card{background:var(--surface,#fffdf8);border:1px solid var(--border,rgba(112,73,4,0.22));border-radius:16px;padding:13px 14px;margin-bottom:10px;box-shadow:var(--shadow-sm,0 2px 8px rgba(48,32,6,0.06));}',
-      '.ae-sq-chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px;}',
+      '.ae-sq-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;}',
       '.ae-sq-faq-chips::-webkit-scrollbar{display:none;}',
-      '.ae-sq-chip{flex:0 0 auto;min-height:34px;padding:5px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface-alt,#f3ecdc);color:var(--text);font-size:0.79rem;font-weight:600;line-height:1.25;white-space:nowrap;cursor:pointer;}',
-      '.ae-sq-chip.ae-ur{font-size:0.94rem;line-height:1.5;font-weight:400;padding:3px 11px;}',
+      '.ae-sq-chip{flex:0 0 auto;min-height:44px;padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface-alt,#f3ecdc);color:var(--text);font-size:0.79rem;font-weight:600;line-height:1.25;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;}',
+      '.ae-sq-chip.ae-ur{font-size:0.95rem;line-height:1.9;font-weight:400;padding:4px 12px;}',
       '.ae-sq-chip.active{background:var(--accent-emerald,#0c4a38);color:#fff;border-color:var(--accent-emerald,#0c4a38);}',
       '[data-theme="dark-luxury"] .ae-sq-chip.active{background:#e5b863;color:#071012;border-color:#e5b863;}',
       '.ae-sq-faq-item{background:var(--surface,#fffdf8);border:1px solid var(--border);border-radius:15px;margin-bottom:9px;overflow:hidden;box-shadow:var(--shadow-sm);}',
       '.ae-sq-faq-item summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:700;font-size:0.92rem;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;}',
       '.ae-sq-faq-item summary::-webkit-details-marker{display:none;}',
-      '.ae-sq-faq-item summary.ae-ur{font-size:1.14rem;line-height:1.78;font-weight:400;}',
+      '.ae-sq-faq-item summary.ae-ur{font-size:1.14rem;line-height:1.95;font-weight:400;}',
       '.ae-sq-faq-toggle{color:var(--accent);font-weight:800;font-size:1.1rem;flex:0 0 auto;line-height:1;}',
       '.ae-sq-faq-toggle::after{content:"+";}',
       'details.ae-sq-faq-item[open] .ae-sq-faq-toggle::after{content:"\\2212";}',
       '.ae-sq-faq-body{padding:0 14px 13px;border-top:1px solid var(--border);padding-top:10px;font-size:0.89rem;color:var(--text);line-height:1.62;}',
-      '.ae-sq-faq-body.ae-ur{font-size:1.12rem;line-height:2.05;}',
+      '.ae-sq-faq-body.ae-ur{font-size:1.12rem;line-height:2.05;font-weight:400;}',
       '.ae-sq-deflect{background:var(--emerald-soft,rgba(12,74,56,0.09));border:1px solid var(--accent-emerald,#0c4a38);border-radius:14px;padding:11px 12px;margin:9px 0 10px;}',
-      '.ae-fam-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap;padding:7px 10px;border-radius:13px;background:var(--surface,#fffdf8);border:1.5px solid var(--accent,#704904);margin-bottom:8px;box-shadow:var(--shadow-sm);}',
-      '.ae-fam-pill{display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;}',
+      '.ae-fam-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:13px;background:var(--surface,#fffdf8);border:1.5px solid var(--accent,#704904);margin-bottom:8px;box-shadow:var(--shadow-sm);}',
+      '.ae-fam-pill{display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1 1 160px;}',
       '.ae-fam-avatar{width:29px;height:29px;border-radius:50%;background:var(--accent-emerald,#0c4a38);color:#fce3a0;font-weight:800;font-size:0.78rem;display:inline-flex;align-items:center;justify-content:center;flex:0 0 29px;}',
       '.ae-fam-meta{min-width:0;overflow:hidden;}',
       '.ae-fam-lbl{font-size:0.66rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.03em;line-height:1.15;}',
-      '.ae-fam-lbl.ae-ur{font-size:0.8rem;font-weight:400;text-transform:none;letter-spacing:0;}',
+      '.ae-fam-lbl.ae-ur{font-size:0.8rem;font-weight:400;text-transform:none;letter-spacing:0;line-height:1.9;}',
       '.ae-fam-name{font-weight:700;font-size:0.86rem;color:var(--text);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-      '.ae-fam-name.ae-ur{font-size:0.98rem;font-weight:400;line-height:1.45;}',
-      '.ae-fam-actions{display:inline-flex;align-items:center;gap:5px;flex-wrap:nowrap;flex:0 0 auto;}',
+      '.ae-fam-name.ae-ur{font-size:0.98rem;font-weight:400;line-height:1.9;overflow:visible;white-space:normal;}',
+      '.ae-fam-actions{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;flex:0 0 auto;}',
       '.ae-sq-btn{min-height:44px;padding:8px 14px;border-radius:13px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font-size:0.87rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;}',
+      '.ae-sq-btn.ae-ur{line-height:1.9;font-weight:400;}',
       '.ae-sq-btn-primary{background:var(--accent-emerald,#0c4a38);color:#fff;border-color:var(--accent-emerald,#0c4a38);}',
       '.ae-sq-btn-gold{background:var(--accent,#704904);color:#fff;border-color:var(--accent,#704904);}',
-      '.ae-sq-btn-sm{min-height:32px;padding:4px 10px;font-size:0.76rem;border-radius:9px;white-space:nowrap;}',
+      '.ae-sq-btn-sm{min-height:44px;padding:6px 12px;font-size:0.78rem;border-radius:10px;white-space:nowrap;}',
+      '.ae-sq-del-btn{border:none;background:transparent;color:var(--danger,#9f1239);font-weight:700;cursor:pointer;min-height:44px;min-width:44px;padding:4px 8px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;}',
+      '.ae-sq-ur-copy{font-weight:400;line-height:1.95;}',
       '.ae-sq-input,.ae-sq-textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font-size:0.92rem;font-family:inherit;box-sizing:border-box;}',
       '.ae-sq-textarea{min-height:92px;resize:vertical;line-height:1.5;}',
+      '.ae-sq-status-live{font-size:0.78rem;color:var(--text-muted);margin:0 0 8px;}',
+      '.ae-sq-status-live.ae-ur{font-size:0.92rem;line-height:1.9;font-weight:400;}',
+      '@supports not (gap: 1px){',
+      '  .ae-sq-chips{margin-left:-3px;margin-right:-3px;}',
+      '  .ae-sq-chips > *{margin:3px;}',
+      '  .ae-fam-actions > * + *{margin-left:6px;}',
+      '}',
       '@media (max-width:600px){',
-      '  .ae-sq-hero{padding:11px 13px;margin-bottom:8px;border-radius:15px;}',
-      '  .ae-sq-hero h1{font-size:1.05rem;margin-bottom:2px;}',
-      '  .ae-sq-hero h1.ae-ur{font-size:1.28rem;line-height:1.55;}',
-      '  .ae-sq-hero p{font-size:0.77rem;line-height:1.36;}',
-      '  .ae-sq-hero p.ae-ur{font-size:0.92rem;line-height:1.65;}',
-      '  .ae-sq-guard{padding:8px 10px;gap:8px;margin-bottom:8px;border-radius:12px;}',
-      '  .ae-sq-card{padding:11px 12px;margin-bottom:9px;border-radius:14px;}',
-      '  .ae-sq-faq-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:4px;margin:6px -2px 9px;padding-inline:2px;}',
-      '  .ae-sq-chip{min-height:32px;padding:4px 10px;font-size:0.77rem;}',
+      '  .ae-sq-hero{padding:9px 12px;margin-bottom:6px;border-radius:14px;}',
+      '  .ae-sq-hero h1{font-size:1.02rem;margin-bottom:2px;}',
+      '  .ae-sq-hero h1.ae-ur{font-size:1.24rem;line-height:1.9;font-weight:400;}',
+      '  .ae-sq-hero p{font-size:0.76rem;line-height:1.34;}',
+      '  .ae-sq-hero p.ae-ur{font-size:0.92rem;line-height:1.9;font-weight:400;}',
+      '  .ae-sq-guard{padding:7px 10px;gap:8px;margin-bottom:6px;border-radius:12px;}',
+      '  .ae-sq-card{padding:10px 11px;margin-bottom:8px;border-radius:14px;}',
+      '  .ae-sq-chips{flex-wrap:wrap;gap:6px;margin:4px 0 8px;}',
+      '  .ae-sq-faq-chips{flex-wrap:wrap;padding:0 2px 4px;margin:6px -2px 9px;}',
+      '  .ae-sq-chip{min-height:44px;padding:5px 10px;font-size:0.76rem;}',
       '  .ae-sq-textarea{min-height:84px;}',
-      '  .ae-sq-faq-item summary{padding:11px 12px;min-height:42px;font-size:0.89rem;}',
-      '}'
+      '  .ae-sq-faq-item summary{padding:11px 12px;min-height:44px;font-size:0.89rem;}',
+      '}',
+      'html.senior-mode .ae-fam-bar,html[data-senior="on"] .ae-fam-bar{flex-wrap:wrap;}'
     ].join('\n');
     var st = document.createElement('style');
     st.id = 'ae-sulooq-styles';
@@ -344,16 +412,39 @@
     }
   }
 
+  function matchesFaqSmart(faq, queryRaw) {
+    var q = String(queryRaw || '').trim();
+    if (!q) return true;
+    var hayRaw = faq.qEn + ' ' + faq.qUr + ' ' + faq.aEn + ' ' + faq.aUr + ' ' + faq.kw;
+    if (global.AESearchEngine && typeof global.AESearchEngine.matchesSmartOffline === 'function') {
+      try {
+        if (global.AESearchEngine.matchesSmartOffline(hayRaw, q)) return true;
+      } catch (_) {}
+    }
+    var nq = normSearchText(q);
+    var nh = normSearchText(hayRaw);
+    return !nq || nh.indexOf(nq) !== -1;
+  }
+
   function findDeflectionMatches(topicId, text) {
-    var q = String(text || '').trim().toLowerCase();
-    var words = q.split(/\s+/).filter(function (w) { return w.length >= 3; });
+    var raw = String(text || '').trim();
+    var q = normSearchText(raw);
+    var words = q ? q.split(/\s+/).filter(function (w) {
+      return /[\u0600-\u06FF]/.test(w) ? w.length >= 2 : w.length >= 3;
+    }) : [];
     var scored = [];
     for (var i = 0; i < SAALIK_FAQS.length; i++) {
       var item = SAALIK_FAQS[i];
       var score = 0;
       if (topicId && item.cat === topicId) score += 2;
       if (words.length) {
-        var hay = (item.qEn + ' ' + item.qUr + ' ' + item.aEn + ' ' + item.kw).toLowerCase();
+        var hayRaw = item.qEn + ' ' + item.qUr + ' ' + item.aEn + ' ' + item.aUr + ' ' + item.kw;
+        var hay = normSearchText(hayRaw);
+        if (global.AESearchEngine && typeof global.AESearchEngine.matchesSmartOffline === 'function') {
+          try {
+            if (global.AESearchEngine.matchesSmartOffline(hayRaw, raw)) score += 5;
+          } catch (_) {}
+        }
         for (var j = 0; j < words.length; j++) {
           if (hay.indexOf(words[j]) !== -1) score += 3;
         }
@@ -364,12 +455,40 @@
     return scored.slice(0, 3).map(function (x) { return x.item; });
   }
 
+  function resolveTopicLabel(topicId, fallback) {
+    for (var i = 0; i < ASK_TOPICS.length; i++) {
+      if (ASK_TOPICS[i].id === topicId) return t(ASK_TOPICS[i].en, ASK_TOPICS[i].ur);
+    }
+    return fallback || t(ASK_TOPICS[0].en, ASK_TOPICS[0].ur);
+  }
+
   function ensureQuestionsArray() {
-    if (!AE.state.mamulat || typeof AE.state.mamulat !== 'object') AE.state.mamulat = {};
+    if (!AE.state.mamulat || typeof AE.state.mamulat !== 'object' || Array.isArray(AE.state.mamulat)) {
+      AE.state.mamulat = {};
+    }
     if (!Array.isArray(AE.state.mamulat.sulooqQuestions)) {
       AE.state.mamulat.sulooqQuestions = [];
     }
-    return AE.state.mamulat.sulooqQuestions;
+    var clean = [];
+    for (var i = 0; i < AE.state.mamulat.sulooqQuestions.length; i++) {
+      var q = AE.state.mamulat.sulooqQuestions[i];
+      if (!q || typeof q !== 'object' || Array.isArray(q)) continue;
+      var txt = typeof q.text === 'string' ? q.text.trim() : '';
+      if (!txt) continue;
+      clean.push({
+        id: typeof q.id === 'string' && q.id ? q.id : ('sq_san_' + i + '_' + Date.now()),
+        date: typeof q.date === 'string' && q.date ? q.date : '',
+        topic: typeof q.topic === 'string' && q.topic ? q.topic : 'muraqaba',
+        topicLabel: typeof q.topicLabel === 'string' ? q.topicLabel : '',
+        memberId: typeof q.memberId === 'string' && q.memberId ? q.memberId : 'self',
+        memberName: typeof q.memberName === 'string' && q.memberName ? q.memberName : t('Primary Saaliq', 'بنیادی سالک'),
+        relation: typeof q.relation === 'string' ? q.relation : '',
+        sabaq: typeof q.sabaq === 'string' ? q.sabaq : 'qalb',
+        text: txt
+      });
+    }
+    AE.state.mamulat.sulooqQuestions = clean;
+    return clean;
   }
 
   // =========================================================================
@@ -383,15 +502,43 @@
       showSearch: false
     });
 
-    var selectedTopic = (params && params.topic) || 'muraqaba';
-    var draftText = '';
+    var initActive = getActiveMemberMeta();
+    var restoredDraft = loadSavedDraft(initActive.id);
+    var selectedTopic = (params && params.topic) || (restoredDraft && restoredDraft.topic) || 'muraqaba';
+    var draftText = (restoredDraft && restoredDraft.text) || '';
+    var currentMemberId = initActive.id;
+    var draftSaveTimer = null;
+
+    function flushDraftNow() {
+      if (draftSaveTimer) {
+        clearTimeout(draftSaveTimer);
+        draftSaveTimer = null;
+      }
+      persistDraft(currentMemberId, selectedTopic, draftText);
+    }
+    function onPageHideOrHidden() {
+      flushDraftNow();
+    }
+    if (typeof global.addEventListener === 'function') {
+      global.addEventListener('pagehide', onPageHideOrHidden);
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onPageHideOrHidden);
+    }
 
     function paint() {
       var active = getActiveMemberMeta();
+      if (active.id !== currentMemberId) {
+        flushDraftNow();
+        currentMemberId = active.id;
+        var nextDraft = loadSavedDraft(currentMemberId);
+        draftText = (nextDraft && nextDraft.text) || '';
+        if (nextDraft && nextDraft.topic) selectedTopic = nextDraft.topic;
+      }
       var primary = (AE.Family && typeof AE.Family.getPrimaryMember === 'function') ? AE.Family.getPrimaryMember() : active;
       var relLabel = (AE.Family && typeof AE.Family.getRelationLabel === 'function') ? AE.Family.getRelationLabel(active.relation) : t('Self', 'خود');
       var curSabaq = (AE.state.mamulat && AE.state.mamulat.muraqabaLatifa) || 'qalb';
-      var savedQs = ensureQuestionsArray();
+      var savedQs = ensureQuestionsArray().filter(function (q) { return q.memberId === active.id; });
       var matches = findDeflectionMatches(selectedTopic, draftText);
 
       root.innerHTML =
@@ -406,12 +553,12 @@
           '</section>' +
 
           '<aside class="ae-sq-guard" role="note">' +
-            '<div style="font-size:1.25rem;line-height:1;">!</div>' +
+            '<div style="font-size:1.25rem;line-height:1;" aria-hidden="true">!</div>' +
             '<div style="min-width:0;flex:1;">' +
-              '<div style="font-weight:800;font-size:0.86rem;margin-bottom:3px;" class="' + urCls().trim() + '">' +
+              '<div style="font-size:0.86rem;margin-bottom:3px;' + (isUr() ? 'font-weight:400;line-height:1.9;' : 'font-weight:800;') + '" class="' + urCls().trim() + '">' +
                 esc(t('Strictly for Sulooq & Ma\'mulat Questions Only', 'صرف سلوک اور معمولات کے سوالات کے لیے')) +
               '</div>' +
-              '<div style="font-size:0.83rem;line-height:1.52;color:var(--text-muted);" class="' + urCls().trim() + '">' +
+              '<div style="font-size:0.83rem;color:var(--text-muted);' + (isUr() ? 'line-height:1.95;font-weight:400;' : 'line-height:1.52;') + '" class="' + urCls().trim() + '">' +
                 esc(t(
                   'Please do not send general Fiqh/Fatwa questions (Talaq, inheritance, business rulings) or app bug reports here. Use Saalik FAQs below for common how-tos, or Report Issue in the menu for app bugs.',
                   'براہِ کرم یہاں عمومی فقہی فتاویٰ (طلاق، وراثت، کاروباری مسائل) یا ایپ کی تکنیکی شکایات نہ بھیجیں۔ عام سوالات کے لیے نیچے سالکین کے سوالات (FAQs) دیکھیں۔'
@@ -421,28 +568,28 @@
           '</aside>' +
 
           '<section class="ae-sq-card">' +
-            '<div style="font-weight:700;font-size:0.9rem;margin-bottom:4px;" class="' + urCls().trim() + '">' +
+            '<div style="font-size:0.9rem;margin-bottom:4px;' + (isUr() ? 'font-weight:400;line-height:1.9;' : 'font-weight:700;') + '" class="' + urCls().trim() + '">' +
               esc(t('1. Select Sulooq Topic', '1۔ سلوک کا موضوع منتخب کریں')) +
             '</div>' +
-            '<div class="ae-sq-chips">' +
+            '<div class="ae-sq-chips" role="group" aria-label="' + esc(t('Sulooq Topics', 'سلوک کے موضوعات')) + '">' +
               ASK_TOPICS.map(function (tp) {
-                return '<button type="button" class="ae-sq-chip' + (tp.id === selectedTopic ? ' active' : '') + urCls() + '" data-sq-topic="' + tp.id + '">' +
+                return '<button type="button" class="ae-sq-chip' + (tp.id === selectedTopic ? ' active' : '') + urCls() + '" data-sq-topic="' + tp.id + '" aria-pressed="' + (tp.id === selectedTopic ? 'true' : 'false') + '">' +
                   esc(t(tp.en, tp.ur)) +
                 '</button>';
               }).join('') +
             '</div>' +
 
-            '<div style="font-weight:700;font-size:0.9rem;margin-bottom:6px;" class="' + urCls().trim() + '">' +
+            '<label for="ae-sq-input" style="display:block;font-size:0.9rem;margin-bottom:6px;' + (isUr() ? 'font-weight:400;line-height:1.9;' : 'font-weight:700;') + '" class="' + urCls().trim() + '">' +
               esc(t('2. Write Your Sulooq Question (Keep Brief & Clear)', '2۔ اپنا سلوک سے متعلق سوال مختصر اور واضح لکھیں')) +
-            '</div>' +
+            '</label>' +
             '<textarea id="ae-sq-input" class="ae-sq-textarea" maxlength="800" placeholder="' + esc(t(
               'Example: During Muraqaba on Latifah-e-Qalb, worldly thoughts keep interrupting. How should I handle this?',
               'مثال: لطیفۂ قلب پر مراقبہ کے دوران دنیاوی خیالات آتے رہتے ہیں، اس میں کیا طریقہ اختیار کروں؟'
-            )) + '">' + esc(draftText) + '</textarea>' +
+            )) + '"></textarea>' +
 
-            '<div id="ae-sq-deflect-slot">' + buildDeflectHtml(matches) + '</div>' +
+            '<div id="ae-sq-deflect-slot" aria-live="polite">' + buildDeflectHtml(matches) + '</div>' +
 
-            '<div style="font-size:0.78rem;color:var(--text-muted);margin:8px 0 12px;" class="' + urCls().trim() + '">' +
+            '<div style="font-size:0.78rem;color:var(--text-muted);margin:8px 0 12px;' + (isUr() ? 'line-height:1.9;font-weight:400;' : '') + '" class="' + urCls().trim() + '">' +
               esc(t(
                 'Asking as: ' + active.name + ' (' + relLabel + ') · Current Sabaq: ' + curSabaq.toUpperCase() + (active.id !== 'self' ? (' · Via ' + primary.name) : ''),
                 'سائل: ' + active.name + ' (' + relLabel + ') · موجودہ سبق: ' + curSabaq.toUpperCase()
@@ -464,14 +611,15 @@
 
           (savedQs.length
             ? '<section class="ae-sq-card">' +
-                '<div style="font-weight:700;font-size:0.94rem;margin-bottom:8px;" class="' + urCls().trim() + '">' +
+                '<div style="font-size:0.94rem;margin-bottom:8px;' + (isUr() ? 'font-weight:400;line-height:1.9;' : 'font-weight:700;') + '" class="' + urCls().trim() + '">' +
                   esc(t('My Saved Sulooq Questions (' + savedQs.length + ')', 'میرے محفوظ کردہ سلوک سوالات (' + savedQs.length + ')')) +
                 '</div>' +
                 savedQs.slice(0, 15).map(function (q) {
+                  var dynTopic = resolveTopicLabel(q.topic, q.topicLabel);
                   return '<div style="padding:10px 12px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--border);margin-bottom:8px;">' +
                     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.75rem;color:var(--text-muted);margin-bottom:4px;">' +
-                      '<span>' + esc(q.date + ' · ' + q.topicLabel + ' · ' + q.memberName) + '</span>' +
-                      '<button type="button" data-sq-del="' + esc(q.id) + '" style="border:none;background:transparent;color:var(--danger,#9f1239);font-weight:700;cursor:pointer;">' + esc(t('Delete', 'حذف')) + '</button>' +
+                      '<span>' + esc((q.date ? (q.date + ' · ') : '') + dynTopic + ' · ' + q.memberName) + '</span>' +
+                      '<button type="button" class="ae-sq-del-btn" data-sq-del="' + esc(q.id) + '" aria-label="' + esc(t('Delete saved question', 'محفوظ سوال حذف کریں')) + '">' + esc(t('Delete', 'حذف')) + '</button>' +
                     '</div>' +
                     '<div style="font-size:0.9rem;white-space:pre-wrap;line-height:1.5;">' + esc(q.text) + '</div>' +
                   '</div>';
@@ -485,6 +633,7 @@
       root.querySelectorAll('[data-sq-topic]').forEach(function (b) {
         b.addEventListener('click', function () {
           selectedTopic = b.getAttribute('data-sq-topic') || 'muraqaba';
+          persistDraft(currentMemberId, selectedTopic, draftText);
           paint();
         });
       });
@@ -492,8 +641,13 @@
       var ta = root.querySelector('#ae-sq-input');
       var defSlot = root.querySelector('#ae-sq-deflect-slot');
       if (ta) {
+        ta.value = draftText;
         ta.addEventListener('input', function () {
           draftText = ta.value;
+          if (draftSaveTimer) clearTimeout(draftSaveTimer);
+          draftSaveTimer = setTimeout(function () {
+            persistDraft(currentMemberId, selectedTopic, draftText);
+          }, 250);
           if (defSlot) defSlot.innerHTML = buildDeflectHtml(findDeflectionMatches(selectedTopic, draftText));
         });
       }
@@ -506,7 +660,7 @@
         }
         var tpObj = ASK_TOPICS.filter(function (x) { return x.id === selectedTopic; })[0] || ASK_TOPICS[0];
         var rec = {
-          id: 'sq_' + Date.now(),
+          id: 'sq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           date: typeof AE.todayIso === 'function' ? AE.todayIso() : new Date().toISOString().slice(0, 10),
           topic: selectedTopic,
           topicLabel: t(tpObj.en, tpObj.ur),
@@ -516,12 +670,6 @@
           sabaq: curSabaq,
           text: txt
         };
-        var arr = ensureQuestionsArray();
-        arr.unshift(rec);
-        if (arr.length > 100) arr.length = 100;
-        AE.save();
-        draftText = '';
-
         var lines = [
           'Assalamu Alaikum Hazrat DB - Sulooq Question',
           'Profile: ' + active.name + ' (' + relLabel + ')' + (active.id !== 'self' ? (' | Via: ' + primary.name) : ''),
@@ -530,34 +678,58 @@
           'Question:',
           txt
         ];
-        return lines.join('\n');
+        var formatted = lines.join('\n');
+
+        var arr = ensureQuestionsArray();
+        var prevSnapshot = arr.slice();
+        arr.unshift(rec);
+        if (arr.length > 100) arr.length = 100;
+        var savedOk = true;
+        try {
+          if (AE.save() === false) savedOk = false;
+        } catch (_) {
+          savedOk = false;
+        }
+        if (!savedOk) {
+          AE.state.mamulat.sulooqQuestions = prevSnapshot;
+          if (typeof AE.copyText === 'function') AE.copyText(formatted, t('Sulooq Question', 'سلوک سوال'));
+          AE.toast(t('Device storage is full; copied question to clipboard instead.', 'ڈیوائس اسٹوریج بھر گیا ہے؛ سوال کلپ بورڈ پر کاپی کر دیا گیا ہے۔'));
+          return { formatted: formatted, saved: false };
+        }
+        draftText = '';
+        clearSavedDraft(active.id);
+        return { formatted: formatted, saved: true };
       }
 
       var waBtn = root.querySelector('#ae-sq-send-wa');
       if (waBtn) {
         waBtn.addEventListener('click', function () {
-          var formatted = saveAndFormatQuestion();
-          if (!formatted) return;
-          paint();
-          var waUrl = 'https://wa.me/?text=' + encodeURIComponent(formatted);
+          var res = saveAndFormatQuestion();
+          if (!res) return;
+          if (res.saved) paint();
+          var waUrl = 'https://wa.me/?text=' + encodeURIComponent(res.formatted);
           try {
             global.open(waUrl, '_blank', 'noopener');
           } catch (_) {
-            if (typeof AE.copyText === 'function') AE.copyText(formatted, 'Sulooq Question');
+            if (typeof AE.copyText === 'function') AE.copyText(res.formatted, 'Sulooq Question');
           }
-          AE.toast(t('Question saved and ready to send via WhatsApp.', 'سوال محفوظ ہو گیا اور واٹس ایپ کے لیے تیار ہے۔'));
+          if (res.saved) {
+            AE.toast(t('Question saved and ready to send via WhatsApp.', 'سوال محفوظ ہو گیا اور واٹس ایپ کے لیے تیار ہے۔'));
+          }
         });
       }
 
       var cpBtn = root.querySelector('#ae-sq-copy');
       if (cpBtn) {
         cpBtn.addEventListener('click', function () {
-          var formatted = saveAndFormatQuestion();
-          if (!formatted) return;
-          if (typeof AE.copyText === 'function') {
-            AE.copyText(formatted, t('Sulooq Question', 'سلوک سوال'));
+          var res = saveAndFormatQuestion();
+          if (!res) return;
+          if (res.saved) {
+            if (typeof AE.copyText === 'function') {
+              AE.copyText(res.formatted, t('Sulooq Question', 'سلوک سوال'));
+            }
+            paint();
           }
-          paint();
         });
       }
 
@@ -572,8 +744,21 @@
         db.addEventListener('click', function () {
           var id = db.getAttribute('data-sq-del');
           var arr = ensureQuestionsArray();
-          AE.state.mamulat.sulooqQuestions = arr.filter(function (x) { return x.id !== id; });
-          AE.save();
+          var prevSnapshot = arr.slice();
+          AE.state.mamulat.sulooqQuestions = arr.filter(function (x) {
+            return !(x.id === id && x.memberId === active.id);
+          });
+          var ok = true;
+          try {
+            if (AE.save() === false) ok = false;
+          } catch (_) {
+            ok = false;
+          }
+          if (!ok) {
+            AE.state.mamulat.sulooqQuestions = prevSnapshot;
+            AE.toast(t('Could not update storage.', 'اسٹوریج اپ ڈیٹ نہیں ہو سکی۔'));
+            return;
+          }
           paint();
         });
       });
@@ -582,19 +767,28 @@
     function buildDeflectHtml(matches) {
       if (!matches || !matches.length) return '';
       return '<div class="ae-sq-deflect">' +
-        '<div style="font-size:0.78rem;font-weight:800;color:var(--accent-emerald,#0c4a38);margin-bottom:6px;" class="' + urCls().trim() + '">' +
-          esc(t('Quick Check - Related Saalik FAQs:', 'فوری رہنمائی - متعلقہ عام سوالات:')) +
+        '<div style="font-size:0.78rem;color:var(--accent-emerald,#0c4a38);margin-bottom:6px;' + (isUr() ? 'font-weight:400;line-height:1.9;' : 'font-weight:800;') + '" class="' + urCls().trim() + '">' +
+          esc(t('Quick Check - Related Saalik FAQs (' + matches.length + '):', 'فوری رہنمائی - متعلقہ عام سوالات (' + matches.length + '):')) +
         '</div>' +
         matches.map(function (m) {
           return '<details style="margin-bottom:6px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:7px 10px;">' +
-            '<summary style="cursor:pointer;font-weight:700;font-size:0.84rem;" class="' + urCls().trim() + '">' + esc(t(m.qEn, m.qUr)) + '</summary>' +
-            '<div style="margin-top:6px;font-size:0.83rem;line-height:1.55;color:var(--text-muted);" class="' + urCls().trim() + '">' + esc(t(m.aEn, m.aUr)) + '</div>' +
+            '<summary style="cursor:pointer;font-size:0.84rem;min-height:36px;' + (isUr() ? 'font-weight:400;line-height:1.9;' : 'font-weight:700;') + '" class="' + urCls().trim() + '">' + esc(t(m.qEn, m.qUr)) + '</summary>' +
+            '<div style="margin-top:6px;font-size:0.83rem;color:var(--text-muted);' + (isUr() ? 'line-height:1.95;font-weight:400;' : 'line-height:1.55;') + '" class="' + urCls().trim() + '">' + esc(t(m.aEn, m.aUr)) + '</div>' +
           '</details>';
         }).join('') +
       '</div>';
     }
 
     paint();
+    return function cleanupSulooqAsk() {
+      flushDraftNow();
+      if (typeof global.removeEventListener === 'function') {
+        global.removeEventListener('pagehide', onPageHideOrHidden);
+      }
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onPageHideOrHidden);
+      }
+    };
   }
 
   // =========================================================================
@@ -611,13 +805,15 @@
     var activeCat = (params && params.cat) || 'all';
     var searchQ = '';
 
-    function paint() {
-      var q = searchQ.trim().toLowerCase();
-      var list = SAALIK_FAQS.filter(function (f) {
+    function filterFaqList(query) {
+      return SAALIK_FAQS.filter(function (f) {
         if (activeCat !== 'all' && f.cat !== activeCat) return false;
-        if (!q) return true;
-        return (f.qEn + ' ' + f.qUr + ' ' + f.aEn + ' ' + f.aUr + ' ' + f.kw).toLowerCase().indexOf(q) !== -1;
+        return matchesFaqSmart(f, query);
       });
+    }
+
+    function paint() {
+      var list = filterFaqList(searchQ);
 
       root.innerHTML =
         '<div class="ae-sq-wrap">' +
@@ -630,24 +826,28 @@
           '</section>' +
 
           '<div style="margin-bottom:10px;">' +
-            '<input id="ae-sfaq-search" type="search" class="ae-sq-input" value="' + esc(searchQ) + '" placeholder="' + esc(t(
+            '<input id="ae-sfaq-search" type="search" class="ae-sq-input" aria-label="' + esc(t('Search Saalik FAQs', 'سالکین کے سوالات تلاش کریں')) + '" value="' + esc(searchQ) + '" placeholder="' + esc(t(
               'Search FAQs (e.g. Pas-e-Anfas, chair, family)',
               'سوالات تلاش کریں (مثلاً پاسِ انفاس، کرسی، خاندان)'
             )) + '">' +
           '</div>' +
 
-          '<div class="ae-sq-chips ae-sq-faq-chips">' +
+          '<div class="ae-sq-chips ae-sq-faq-chips" role="group" aria-label="' + esc(t('FAQ Categories', 'سوالات کے زمروں کا انتخاب')) + '">' +
             SULOOQ_CATS.map(function (c) {
-              return '<button type="button" class="ae-sq-chip' + (c.id === activeCat ? ' active' : '') + urCls() + '" data-sfaq-cat="' + c.id + '">' +
+              return '<button type="button" class="ae-sq-chip' + (c.id === activeCat ? ' active' : '') + urCls() + '" data-sfaq-cat="' + c.id + '" aria-pressed="' + (c.id === activeCat ? 'true' : 'false') + '">' +
                 esc(t(c.en, c.ur)) +
               '</button>';
             }).join('') +
           '</div>' +
 
+          '<div id="ae-sfaq-status" class="ae-sq-status-live' + urCls() + '" role="status" aria-live="polite">' +
+            esc(t(list.length + ' FAQ' + (list.length === 1 ? '' : 's') + ' shown', list.length + ' سوالات دستیاب')) +
+          '</div>' +
+
           '<div id="ae-sfaq-list">' + buildFaqListHtml(list) + '</div>' +
 
           '<section class="ae-sq-card" style="text-align:center;">' +
-            '<div style="font-weight:700;font-size:0.95rem;margin-bottom:6px;" class="' + urCls().trim() + '">' +
+            '<div style="font-size:0.95rem;margin-bottom:6px;' + (isUr() ? 'font-weight:400;line-height:1.9;' : 'font-weight:700;') + '" class="' + urCls().trim() + '">' +
               esc(t('Still have a personal Sulooq doubt?', 'کیا آپ کا سلوک سے متعلق کوئی اور سوال ہے؟')) +
             '</div>' +
             '<button type="button" class="ae-sq-btn ae-sq-btn-primary' + urCls() + '" id="ae-sfaq-goto-ask">' +
@@ -665,16 +865,17 @@
 
       var sInp = root.querySelector('#ae-sfaq-search');
       var listEl = root.querySelector('#ae-sfaq-list');
+      var statusEl = root.querySelector('#ae-sfaq-status');
       if (sInp && listEl) {
         sInp.addEventListener('input', function () {
           searchQ = sInp.value;
-          var qq = searchQ.trim().toLowerCase();
-          var filtered = SAALIK_FAQS.filter(function (f) {
-            if (activeCat !== 'all' && f.cat !== activeCat) return false;
-            if (!qq) return true;
-            return (f.qEn + ' ' + f.qUr + ' ' + f.aEn + ' ' + f.aUr + ' ' + f.kw).toLowerCase().indexOf(qq) !== -1;
-          });
+          var filtered = filterFaqList(searchQ);
           listEl.innerHTML = buildFaqListHtml(filtered);
+          if (statusEl) {
+            statusEl.textContent = filtered.length
+              ? t(filtered.length + ' FAQ' + (filtered.length === 1 ? '' : 's') + ' shown', filtered.length + ' سوالات دستیاب')
+              : t('No matching FAQ found', 'کوئی مطابق سوال نہیں ملا');
+          }
         });
       }
 

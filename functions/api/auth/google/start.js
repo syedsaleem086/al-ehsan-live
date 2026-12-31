@@ -13,6 +13,8 @@ import {
 
 const ALLOW_METHODS = 'GET, OPTIONS';
 const OAUTH_STATE_TTL_MS = 5 * 60 * 1000;
+const PKCE_CHALLENGE_RE = /^[A-Za-z0-9_-]{43,128}$/;
+const CLIENT_STATE_RE = /^[A-Za-z0-9._-]{16,128}$/;
 
 export async function onRequestOptions(context) {
   const req = context && context.request;
@@ -54,12 +56,36 @@ export async function onRequestGet(context) {
     return jsonResponse({ ok: false, error: 'invalid_platform' }, 400, req, env);
   }
   const platform = rawPlatform;
-  const returnTo = sanitizeReturnTo(url.searchParams.get('return_to') || '/');
+
+  let storedReturnTo = sanitizeReturnTo(url.searchParams.get('return_to') || '/');
+
+  // Optional RFC 7636 PKCE + client state binding for Android native exchange protection
+  if (platform === 'android') {
+    const rawChallenge = (url.searchParams.get('code_challenge') || '').trim();
+    const rawMethod = (url.searchParams.get('code_challenge_method') || 'S256').trim().toUpperCase();
+    const rawClientState = (url.searchParams.get('client_state') || '').trim();
+
+    if (rawChallenge) {
+      if (!PKCE_CHALLENGE_RE.test(rawChallenge) || rawMethod !== 'S256') {
+        return jsonResponse({ ok: false, error: 'invalid_code_challenge' }, 400, req, env);
+      }
+    }
+    if (rawClientState && !CLIENT_STATE_RE.test(rawClientState)) {
+      return jsonResponse({ ok: false, error: 'invalid_client_state' }, 400, req, env);
+    }
+    if (rawChallenge || rawClientState) {
+      storedReturnTo = 'android_pkce:' + JSON.stringify({
+        cc: rawChallenge || '',
+        cs: rawClientState || ''
+      });
+    }
+  }
 
   // Prune expired OAuth state records before inserting a fresh flow
   await db.prepare("DELETE FROM oauth_states WHERE expires_at <= datetime('now')").run();
 
-  const state = randomBase64Url(32);
+  // Prefix platform tag so callback always knows platform even if state was already consumed/replayed
+  const state = (platform === 'android' ? 'a.' : 'w.') + randomBase64Url(32);
   const stateHash = await sha256Hex(state);
   const codeVerifier = randomBase64Url(48);
   const codeChallenge = await pkceChallengeS256(codeVerifier);
@@ -77,7 +103,7 @@ export async function onRequestGet(context) {
          state_hash, code_verifier, nonce, bind_hash, platform, return_to, expires_at, created_at
        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .bind(stateHash, codeVerifier, nonce, bindHash, platform, returnTo, expiresAt, createdAt)
+    .bind(stateHash, codeVerifier, nonce, bindHash, platform, storedReturnTo, expiresAt, createdAt)
     .run();
 
   const redirectUri = (
@@ -94,7 +120,9 @@ export async function onRequestGet(context) {
     codeChallenge
   });
 
-  const bindCookie = buildCookie(OAUTH_BIND_COOKIE, bindToken, {
+  // Key bind cookie per OAuth attempt so concurrent tabs/restarts never clobber each other
+  const bindCookieName = OAUTH_BIND_COOKIE + '_' + stateHash.slice(0, 12);
+  const bindCookie = buildCookie(bindCookieName, bindToken, {
     maxAge: Math.floor(OAUTH_STATE_TTL_MS / 1000),
     httpOnly: true,
     sameSite: 'Lax',

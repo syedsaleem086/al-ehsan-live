@@ -973,6 +973,22 @@ body.has-audio-bar {
   padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 106px);
 }
 
+html.nq-modal-open,
+body.nq-modal-open,
+body.nq-modal-open #nq-main {
+  overflow: hidden !important;
+}
+
+button,
+a,
+[role="button"],
+[role="tab"],
+[role="switch"],
+summary,
+select {
+  touch-action: manipulation;
+}
+
 img, svg, canvas {
   max-width: 100%;
   display: block;
@@ -4966,12 +4982,21 @@ html[data-lang="ur"] #nq-ab-speed {
   bottom: 0;
   left: 0;
   z-index: 90;
-  background: rgba(4, 10, 12, 0.64);
+  background: rgba(4, 10, 12, 0.78);
   display: flex;
   align-items: flex-end;
   justify-content: center;
   padding: 0;
+  overscroll-behavior: contain;
   animation: nqFadeIn 0.18s ease;
+}
+#nq-settings-modal.nq-modal-backdrop {
+  background: var(--bg);
+}
+@media (min-width: 600px) {
+  #nq-settings-modal.nq-modal-backdrop {
+    background: rgba(4, 10, 12, 0.68);
+  }
 }
 @keyframes nqFadeIn {
   from { opacity: 0; }
@@ -4990,6 +5015,7 @@ html[data-lang="ur"] #nq-ab-speed {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overscroll-behavior: contain;
   animation: nqSheetUp 0.26s var(--ease);
 }
 @keyframes nqSheetUp {
@@ -5028,6 +5054,7 @@ html[data-lang="ur"] .nq-modal-head h3 {
 .nq-modal-body {
   padding: 14px 16px calc(18px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -5405,14 +5432,14 @@ html[data-lang="ur"] .nq-contact-act {
   }
 }
 
-/* Toast Notification: Cleanly Positioned at Bottom (Never Covers Header, Subbar, or Toolbar!) */
+/* Toast Notification: Mounted in AXTree at rest, revealed via class toggle */
 #nq-toast,
 .nq-toast {
   position: fixed;
   top: auto;
   bottom: calc(var(--nav-h) + var(--safe-bottom) + 14px);
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, 12px);
   z-index: 120;
   max-width: calc(100vw - 24px);
   padding: 9px 18px;
@@ -5421,7 +5448,16 @@ html[data-lang="ur"] .nq-contact-act {
   color: var(--bg);
   box-shadow: var(--shadow-lg);
   text-align: center;
-  animation: nqToastIn 0.24s var(--ease);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
+}
+#nq-toast.is-visible,
+.nq-toast.is-visible,
+#nq-toast.show,
+.nq-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 body.has-audio-bar #nq-toast,
 body.has-audio-bar .nq-toast {
@@ -7427,6 +7463,7 @@ html[data-lang="ur"] .nq-ls-act-btn {
   align-items: flex-start;
   justify-content: center;
   padding: 0;
+  background: var(--surface-solid);
 }
 #nq-search-modal .nq-search-sheet {
   width: 100%;
@@ -7438,6 +7475,7 @@ html[data-lang="ur"] .nq-ls-act-btn {
   border-left: 0;
   border-right: 0;
   padding-top: env(safe-area-inset-top, 0px);
+  background: var(--surface-solid);
   animation: nqSearchDropIn 0.16s var(--ease);
 }
 .nq-search-head {
@@ -7512,6 +7550,7 @@ html[data-lang="ur"] .nq-search-input {
   #nq-search-modal.nq-modal-backdrop {
     align-items: flex-start;
     padding: 48px 20px 20px;
+    background: rgba(4, 10, 12, 0.68);
   }
   #nq-search-modal .nq-search-sheet {
     height: auto;
@@ -9448,10 +9487,86 @@ html[data-lang="ur"] .nq-tspot-body .nq-ctx-tip-copy {
   }
 }
 
+@supports not (aspect-ratio: 1 / 1) {
+  .nq-vid-aspect-wide,
+  .nq-theater-viewport.is-wide,
+  .nq-vid-thumb-btn {
+    height: 0;
+    padding-top: 56.25%;
+    position: relative;
+  }
+  .nq-vid-aspect-short,
+  .nq-theater-viewport.is-portrait {
+    height: 0;
+    padding-top: 133%;
+    position: relative;
+  }
+  .nq-vid-aspect > iframe,
+  .nq-theater-viewport > iframe {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+
 @media print {
+  :root,
+  html,
+  html[class*="theme-"],
+  html[data-theme],
+  html[data-scheme] {
+    color-scheme: light !important;
+    --bg: #ffffff !important;
+    --bg-2: #ffffff !important;
+    --bg-glow: none !important;
+    --surface: #ffffff !important;
+    --surface-solid: #ffffff !important;
+    --surface-2: #ffffff !important;
+    --card: #ffffff !important;
+    --card-elev: #ffffff !important;
+    --border: #cbd5e1 !important;
+    --border-strong: #94a3b8 !important;
+    --shadow: none !important;
+    --shadow-lg: none !important;
+    --text: #111111 !important;
+    --english: #111111 !important;
+    --muted: #3f3f46 !important;
+    --arabic: #111111 !important;
+    --urdu: #111111 !important;
+    --accent: #111111 !important;
+    --accent-2: #111111 !important;
+    --accent-text: #111111 !important;
+    --gold: #111111 !important;
+    --gold-text: #111111 !important;
+    --hero-bg: #ffffff !important;
+    --hero-border: #cbd5e1 !important;
+    --hero-text: #111111 !important;
+    --hero-sub: #3f3f46 !important;
+    --hero-accent: #111111 !important;
+    --hero-kicker-bg: transparent !important;
+    --hero-kicker-text: #111111 !important;
+    --hero-pill-bg: transparent !important;
+    --hero-pill-text: #111111 !important;
+    --hero-cta-bg: transparent !important;
+    --hero-cta-text: #111111 !important;
+    --hero-cta-sec-bg: transparent !important;
+    --hero-cta-sec-text: #111111 !important;
+    --paper-bg: #ffffff !important;
+    --paper-ink: #111111 !important;
+    --paper-urdu: #111111 !important;
+    --paper-muted: #3f3f46 !important;
+    --paper-border: #333333 !important;
+    --paper-line: #cbd5e1 !important;
+    --paper-tint: transparent !important;
+  }
   .nq-header,
   .nq-subbar,
   #nq-progress-wrap,
+  #nq-nav,
   .nq-nav,
   .nq-drawer-backdrop,
   .nq-lesson-sheet-backdrop,
@@ -9465,14 +9580,31 @@ html[data-lang="ur"] .nq-tspot-body .nq-ctx-tip-copy {
   #nq-audio-bar,
   .nq-audio-bar,
   .nq-modal-backdrop,
+  #nq-cell-menu,
+  .nq-cell-menu,
   #nq-toast,
+  .nq-toast,
   .nq-skip-link {
     display: none !important;
   }
+  html,
   body {
     background: #ffffff !important;
-    color: #000000 !important;
+    background-image: none !important;
+    color: #111111 !important;
     padding: 0 !important;
+  }
+  #nq-main,
+  #nq-main * {
+    background-color: transparent !important;
+    background-image: none !important;
+    color: #111111 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  .nq-scan-img {
+    filter: none !important;
+    max-height: none !important;
   }
   body.nq-rail-docked .nq-main {
     width: 100% !important;
@@ -9480,11 +9612,12 @@ html[data-lang="ur"] .nq-tspot-body .nq-ctx-tip-copy {
     margin: 0 !important;
     padding: 0 !important;
   }
-  .nq-page-frame {
+  .nq-page-frame,
+  .nq-card {
     box-shadow: none !important;
     border-color: #333333 !important;
     background: #ffffff !important;
-    color: #000000 !important;
+    color: #111111 !important;
     break-inside: avoid;
   }
 }
@@ -9495,8 +9628,8 @@ html[data-lang="ur"] .nq-tspot-body .nq-ctx-tip-copy {
   align-items: center;
   gap: 4px;
   width: auto !important;
-  min-width: 38px;
-  min-height: 38px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 10px 0 8px;
   border-radius: 999px;
   border: 1px solid var(--border, rgba(184, 134, 11, 0.28));
@@ -9518,7 +9651,8 @@ html[data-lang="ur"] .nq-tspot-body .nq-ctx-tip-copy {
   font-family: 'Jameel Noori Nastaleeq', serif;
   font-weight: 400;
   font-size: 0.96rem;
-  line-height: 1.6;
+  line-height: 1.85;
+  overflow: visible;
 }
 @media (max-width: 440px) {
   .nq-ae-back-btn {

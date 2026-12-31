@@ -994,7 +994,7 @@
                                 <button type="button" class="aeh-mini-btn" data-aeh-demo-tasbeeh="next">${esc(t('Switch Zikr', 'ذکر بدلیں'))}</button>
                                 <button type="button" class="aeh-mini-btn" data-aeh-demo-tasbeeh="reset">${esc(t('Reset', 'ری سیٹ'))}</button>
                             </div>
-                            <div class="aeh-demo-note">${esc(t(`${ph.en} (${ph.target}x) · Moves automatically through Tasbeeh-e-Fatimah (33-33-34).`, `${ph.ur} (${ph.target} مرتبہ) · تسبیحِ فاطمہ (33-33-34) خودکار اگلے ذکر پر منتقل ہوتی ہے۔`))}</div>
+                            <div class="aeh-demo-note" role="status" aria-live="polite">${esc(t(`${ph.en}: ${state.demoTasbeehCount} of ${ph.target} · Moves automatically through Tasbeeh-e-Fatimah (33-33-34).`, `${ph.ur}: ${state.demoTasbeehCount} / ${ph.target} · تسبیحِ فاطمہ (33-33-34) خودکار اگلے ذکر پر منتقل ہوتی ہے۔`))}</div>
                         </div>
                     </div>
                 </div>`;
@@ -1036,7 +1036,13 @@
                     </div>
                     <div class="aeh-sandbox-stage">
                         <div class="aeh-shortcut-grid">
-                            ${SEARCH_SHORTCUTS.map((s) => `<button type="button" class="aeh-shortcut-chip${s.q === activeObj.q ? ' active' : ''}" data-aeh-demo-shortcut="${esc(s.q)}">${esc(t(s.q, s.labelUr))}</button>`).join('')}
+                            ${SEARCH_SHORTCUTS.map((s) => {
+                                const isQuranicUr = isUr() && s.q === 'Yaseen';
+                                const lblHtml = isQuranicUr
+                                    ? `<span class="ae-ar" lang="ar" dir="rtl">${esc(s.labelUr)}</span>`
+                                    : esc(t(s.q, s.labelUr));
+                                return `<button type="button" class="aeh-shortcut-chip${s.q === activeObj.q ? ' active' : ''}" data-aeh-demo-shortcut="${esc(s.q)}" aria-pressed="${s.q === activeObj.q ? 'true' : 'false'}">${lblHtml}</button>`;
+                            }).join('')}
                         </div>
                         <div class="aeh-shortcut-out">${esc(t(activeObj.desc, activeObj.descUr))}</div>
                         <div class="aeh-try-row" style="justify-content:center; margin-top:10px;">
@@ -1242,7 +1248,7 @@
             ? t('Quick Guide', 'مختصر گائیڈ')
             : (state.view === 'tour'
                 ? t('Tap Next to explore Al-Ehsan', 'اہم خصوصیات دیکھنے کے لیے آگے بڑھیں')
-                : t(activeCat.sub, activeCat.subUr));
+                : (activeCat ? t(activeCat.sub, activeCat.subUr) : t('Quick Guide', 'مختصر گائیڈ')));
 
         bar.innerHTML = `
             <div class="aeh-topbar-left">
@@ -1367,7 +1373,7 @@
                     <span class="material-symbols-rounded" style="font-size:18px;" aria-hidden="true">close</span>
                 </button>
             </div>
-            <div id="aeh-home-dynamic">${mainContent}</div>
+            <div id="aeh-home-dynamic" aria-live="polite">${mainContent}</div>
             ${renderSupportCardHtml()}`;
         if (!(opts && opts.keepScroll)) body.scrollTop = 0;
     }
@@ -1417,10 +1423,19 @@
                     state.histDepth = 2;
                 }
             }
-        } else if (state.view !== 'home' && state.histDepth < 2) {
-            state.histDepth = 2;
-            if (global.AE && typeof global.AE.pushHistoryStep === 'function') {
-                global.AE.pushHistoryStep('help-' + state.view);
+        } else if (state.view !== 'home') {
+            if (state.histDepth < 2) {
+                state.histDepth = 2;
+                if (global.AE && typeof global.AE.pushHistoryStep === 'function') {
+                    global.AE.pushHistoryStep('help-' + state.view);
+                }
+            } else if (global.AE && typeof global.AE.replaceHistoryStep === 'function') {
+                global.AE.replaceHistoryStep('help-' + state.view);
+            }
+        } else if (state.view === 'home' && state.histDepth > 1) {
+            state.histDepth = 1;
+            if (global.AE && typeof global.AE.popHistoryStep === 'function') {
+                global.AE.popHistoryStep(1);
             }
         }
         state.open = true;
@@ -1610,6 +1625,8 @@
                     }
                 }
                 renderBody({ keepScroll: true });
+                const refoc = document.querySelector(`[data-aeh-demo-tasbeeh="${dTasbeeh}"]`);
+                if (refoc && refoc.focus) { try { refoc.focus({ preventScroll: true }); } catch (_) {} }
                 return;
             }
 
@@ -1647,6 +1664,24 @@
         });
 
         document.addEventListener('keydown', (e) => {
+            if (e.key === 'Tab' && isOpen()) {
+                const modal = document.getElementById(MODAL_ID);
+                if (modal) {
+                    const focusables = modal.querySelectorAll('button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])');
+                    if (focusables.length) {
+                        const first = focusables[0];
+                        const last = focusables[focusables.length - 1];
+                        if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+                            e.preventDefault();
+                            last.focus();
+                        } else if (!e.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) {
+                            e.preventDefault();
+                            first.focus();
+                        }
+                    }
+                }
+                return;
+            }
             if (e.key === 'Escape' && isOpen()) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -1658,14 +1693,15 @@
                 const tag = e.target && e.target.tagName;
                 if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
                 if (isOpen()) return;
+                if (document.documentElement && document.documentElement.classList.contains('ae-auth-locked')) return;
                 if (global.AE_REPORTER && typeof global.AE_REPORTER.isOpen === 'function' && global.AE_REPORTER.isOpen()) return;
                 if (global.AEWazifaStudio && typeof global.AEWazifaStudio.isOpen === 'function' && global.AEWazifaStudio.isOpen()) return;
-                const overlayIds = ['ae-splash-overlay', 'ae-wudu-modal', 'ae-sheet-overlay', 'ae-drawer-overlay', 'ae-brand-menu'];
+                const overlayIds = ['ae-auth-gate', 'ae-onboarding-gate', 'ae-selfie-modal', 'ae-splash-overlay', 'ae-wudu-modal', 'ae-sheet-overlay', 'ae-drawer-overlay', 'ae-brand-menu'];
                 for (let i = 0; i < overlayIds.length; i++) {
                     const ov = document.getElementById(overlayIds[i]);
-                    if (ov && !ov.hidden) return;
+                    if (ov && !ov.hidden && global.getComputedStyle(ov).display !== 'none') return;
                 }
-                if (document.querySelector('.ae-hundi-modal-overlay, .ae-ha-modal-overlay')) return;
+                if (document.querySelector('.ae-hundi-modal-overlay:not([hidden]), .ae-ha-modal-overlay:not([hidden])')) return;
                 e.preventDefault();
                 openHelp();
             }

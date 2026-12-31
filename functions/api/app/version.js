@@ -5,6 +5,7 @@ import {
   jsonResponse,
   readJsonBody,
   sanitizeText,
+  sha256Hex,
   verifyCsrf
 } from '../../_lib/http.js';
 import {
@@ -16,7 +17,14 @@ import {
 
 const ALLOW_METHODS = 'GET, PUT, OPTIONS';
 const SEMVER_RE = /^\d+\.\d+\.\d+$/;
+const SHA256_HEX_RE = /^[a-f0-9]{64}$/i;
 const MAX_BODY_BYTES = 8192;
+const DEFAULT_ALLOWED_DOWNLOAD_HOSTS = Object.freeze([
+  'al-ehsan-live.pages.dev',
+  'play.google.com',
+  'al-ehsan.org',
+  'www.al-ehsan.org'
+]);
 
 const DEFAULT_RELEASE = Object.freeze({
   latestWebVersion: '1.1.0',
@@ -28,22 +36,80 @@ const DEFAULT_RELEASE = Object.freeze({
   minAndroidCode: 2,
   forceUpdate: true,
   androidDownloadUrl: 'https://al-ehsan-live.pages.dev/',
+  androidApkSha256: '',
   releaseNotesEn: '',
   releaseNotesUr: '',
-  updatedAt: null,
-  updatedBy: ''
+  updatedAt: null
 });
 
-function serializeRelease(row) {
+function getAllowedDownloadHosts(env) {
+  const allowed = new Set(DEFAULT_ALLOWED_DOWNLOAD_HOSTS);
+  const extra = env && typeof env.ALLOWED_DOWNLOAD_HOSTS === 'string' ? env.ALLOWED_DOWNLOAD_HOSTS : '';
+  if (extra) {
+    const parts = extra.split(',');
+    for (let i = 0; i < parts.length; i++) {
+      const h = parts[i].trim().toLowerCase();
+      if (h && /^[a-z0-9.-]+$/.test(h) && !h.startsWith('.') && !h.endsWith('.')) {
+        allowed.add(h);
+      }
+    }
+  }
+  return allowed;
+}
+
+function compareSemver(a, b) {
+  const pa = String(a || '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+    if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+  }
+  return 0;
+}
+
+function validateHttpsUrl(raw, fallback, env = null) {
+  if (raw === undefined) return { ok: true, value: fallback };
+  if (typeof raw !== 'string') return { ok: false };
+  const s = raw.trim();
+  if (!s || s.length > 512 || /[\s\u0000-\u001F\u007F]/.test(s)) return { ok: false };
+  try {
+    const parsed = new URL(s);
+    if (parsed.protocol !== 'https:' || !parsed.hostname) return { ok: false };
+    if (parsed.username || parsed.password) return { ok: false };
+    const allowedHosts = getAllowedDownloadHosts(env);
+    if (!allowedHosts.has(parsed.hostname.toLowerCase())) return { ok: false };
+    return { ok: true, value: parsed.toString() };
+  } catch {
+    return { ok: false };
+  }
+}
+
+function normalizeSha256(raw) {
+  if (typeof raw !== 'string') return '';
+  const s = raw.trim().toLowerCase();
+  return SHA256_HEX_RE.test(s) ? s : '';
+}
+
+function serializeRelease(row, env = null, { includeAdminMeta = false } = {}) {
+  const envApkSha = normalizeSha256(env && env.ANDROID_APK_SHA256);
   if (!row || typeof row !== 'object') {
-    return { ...DEFAULT_RELEASE };
+    return { ...DEFAULT_RELEASE, androidApkSha256: envApkSha };
   }
   const latestWebBuild = Number(row.latest_web_build);
   const minWebBuild = Number(row.min_web_build);
   const latestAndroidCode = Number(row.latest_android_code);
   const minAndroidCode = Number(row.min_android_code);
 
-  return {
+  // Re-validate android_download_url on read against HTTPS + pinned hostname allowlist
+  const safeUrlCheck = validateHttpsUrl(
+    typeof row.android_download_url === 'string' ? row.android_download_url : '',
+    DEFAULT_RELEASE.androidDownloadUrl,
+    env
+  );
+  const safeDownloadUrl = safeUrlCheck.ok ? safeUrlCheck.value : DEFAULT_RELEASE.androidDownloadUrl;
+  const apkSha = normalizeSha256(row.android_apk_sha256) || envApkSha;
+
+  const out = {
     latestWebVersion: typeof row.latest_web_version === 'string' && SEMVER_RE.test(row.latest_web_version.trim())
       ? row.latest_web_version.trim()
       : DEFAULT_RELEASE.latestWebVersion,
@@ -68,14 +134,18 @@ function serializeRelease(row) {
     forceUpdate: row.force_update === undefined || row.force_update === null
       ? DEFAULT_RELEASE.forceUpdate
       : Boolean(Number(row.force_update)),
-    androidDownloadUrl: typeof row.android_download_url === 'string' && row.android_download_url.trim()
-      ? row.android_download_url.trim()
-      : DEFAULT_RELEASE.androidDownloadUrl,
+    androidDownloadUrl: safeDownloadUrl,
+    androidApkSha256: apkSha,
     releaseNotesEn: typeof row.release_notes_en === 'string' ? row.release_notes_en : '',
     releaseNotesUr: typeof row.release_notes_ur === 'string' ? row.release_notes_ur : '',
-    updatedAt: row.updated_at || null,
-    updatedBy: row.updated_by || ''
+    updatedAt: row.updated_at || null
   };
+
+  // Never expose admin email/updatedBy PII on public unauthenticated GET
+  if (includeAdminMeta) {
+    out.updatedBy = row.updated_by || '';
+  }
+  return out;
 }
 
 function validateSemver(raw, fallback) {
@@ -96,26 +166,19 @@ function validatePositiveInt(raw, fallback) {
   return { ok: true, value: n };
 }
 
-function validateHttpsUrl(raw, fallback) {
-  if (raw === undefined) return { ok: true, value: fallback };
-  if (typeof raw !== 'string') return { ok: false };
-  const s = raw.trim();
-  if (!s || s.length > 512 || /[\s\u0000-\u001F\u007F]/.test(s)) return { ok: false };
-  try {
-    const parsed = new URL(s);
-    if (parsed.protocol !== 'https:' || !parsed.hostname) return { ok: false };
-    if (parsed.username || parsed.password) return { ok: false };
-    return { ok: true, value: parsed.toString() };
-  } catch {
-    return { ok: false };
-  }
-}
-
 function validateReleaseNotes(raw, maxLen, fallback) {
   if (raw === undefined) return { ok: true, value: fallback };
   if (raw === null) return { ok: true, value: '' };
   if (typeof raw !== 'string') return { ok: false };
   return { ok: true, value: sanitizeText(raw, maxLen, true) };
+}
+
+function getVersionCacheKey(req) {
+  try {
+    return new Request(new URL(req.url).origin + '/api/app/version?_cache=v2', { method: 'GET' });
+  } catch {
+    return null;
+  }
 }
 
 export async function onRequestOptions(context) {
@@ -137,11 +200,46 @@ export async function onRequestOptions(context) {
 export async function onRequestGet(context) {
   const req = context.request;
   const env = context.env;
+  const cors = getCorsHeaders(req, env, ALLOW_METHODS);
   if (isDisallowedOrigin(req, env)) {
     return jsonResponse({ ok: false, error: 'origin_not_allowed' }, 403, req, env);
   }
 
-  let release = { ...DEFAULT_RELEASE };
+  const cache = (typeof caches !== 'undefined' && caches.default) ? caches.default : null;
+  const cacheKey = cache ? getVersionCacheKey(req) : null;
+  const reqCacheControl = (req.headers.get('Cache-Control') || '').toLowerCase();
+  const bypassEdgeCache = reqCacheControl.includes('no-cache') || reqCacheControl.includes('no-store');
+
+  if (cache && cacheKey && !bypassEdgeCache) {
+    try {
+      const cached = await cache.match(cacheKey);
+      if (cached) {
+        const cachedEtag = cached.headers.get('ETag') || '';
+        const inm = (req.headers.get('If-None-Match') || '').trim();
+        if (cachedEtag && inm) {
+          const tags = inm.split(',').map((s) => s.trim());
+          if (tags.includes(cachedEtag) || tags.includes(cachedEtag.replace(/^W\//, '')) || tags.includes('*')) {
+            return new Response(null, {
+              status: 304,
+              headers: {
+                ETag: cachedEtag,
+                'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
+                'X-Content-Type-Options': 'nosniff',
+                ...cors
+              }
+            });
+          }
+        }
+        const headers = new Headers(cached.headers);
+        Object.entries(cors).forEach(([k, v]) => headers.set(k, v));
+        return new Response(cached.body, { status: cached.status, headers });
+      }
+    } catch {
+      // Fall through to D1 read
+    }
+  }
+
+  let release = serializeRelease(null, env, { includeAdminMeta: false });
   const db = getDb(env);
   if (db) {
     try {
@@ -149,28 +247,60 @@ export async function onRequestGet(context) {
         .prepare("SELECT * FROM app_releases WHERE id = 'current' LIMIT 1")
         .first();
       if (row) {
-        release = serializeRelease(row);
+        release = serializeRelease(row, env, { includeAdminMeta: false });
       }
     } catch {
       // Fallback to default release if table is not yet migrated or DB is temporarily unavailable
     }
   }
 
-  return jsonResponse(
-    { ok: true, release },
+  const payload = { ok: true, release };
+  const payloadStr = JSON.stringify(payload);
+  const etag = 'W/"' + (await sha256Hex(payloadStr)).slice(0, 16) + '"';
+  const cacheControl = 'public, max-age=60, s-maxage=300, stale-while-revalidate=600';
+
+  const inm = (req.headers.get('If-None-Match') || '').trim();
+  if (inm) {
+    const tags = inm.split(',').map((s) => s.trim());
+    if (tags.includes(etag) || tags.includes(etag.replace(/^W\//, '')) || tags.includes('*')) {
+      return new Response(null, {
+        status: 304,
+        headers: {
+          ETag: etag,
+          'Cache-Control': cacheControl,
+          'X-Content-Type-Options': 'nosniff',
+          ...cors
+        }
+      });
+    }
+  }
+
+  const response = jsonResponse(
+    payload,
     200,
     req,
     env,
     {
-      'Cache-Control': 'no-store',
-      ...getCorsHeaders(req, env, ALLOW_METHODS)
+      ETag: etag,
+      'Cache-Control': cacheControl,
+      ...cors
     }
   );
+
+  if (cache && cacheKey) {
+    const putPromise = cache.put(cacheKey, response.clone()).catch(() => {});
+    if (context && typeof context.waitUntil === 'function') {
+      context.waitUntil(putPromise);
+    }
+  }
+
+  return response;
 }
 
 export async function onRequestPut(context) {
   const req = context.request;
   const env = context.env;
+  const cors = getCorsHeaders(req, env, ALLOW_METHODS);
   if (isDisallowedOrigin(req, env)) {
     return jsonResponse({ ok: false, error: 'origin_not_allowed' }, 403, req, env);
   }
@@ -185,49 +315,31 @@ export async function onRequestPut(context) {
       csrf.status || 403,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
   const parsed = await readJsonBody(req, MAX_BODY_BYTES);
   if (!parsed.ok) {
-    return jsonResponse(
-      { ok: false, error: parsed.error },
-      parsed.status,
-      req,
-      env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
-    );
+    return jsonResponse({ ok: false, error: parsed.error }, parsed.status, req, env, cors);
   }
   const body = parsed.data;
 
   const db = getDb(env);
   if (!db) {
-    return jsonResponse(
-      { ok: false, error: 'db_not_configured' },
-      503,
-      req,
-      env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
-    );
+    return jsonResponse({ ok: false, error: 'db_not_configured' }, 503, req, env, cors);
   }
 
-  let currentRelease = { ...DEFAULT_RELEASE };
+  let currentRelease = serializeRelease(null, env, { includeAdminMeta: true });
   try {
     const existingRow = await db
       .prepare("SELECT * FROM app_releases WHERE id = 'current' LIMIT 1")
       .first();
     if (existingRow) {
-      currentRelease = serializeRelease(existingRow);
+      currentRelease = serializeRelease(existingRow, env, { includeAdminMeta: true });
     }
   } catch {
-    return jsonResponse(
-      { ok: false, error: 'database_error' },
-      500,
-      req,
-      env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
-    );
+    return jsonResponse({ ok: false, error: 'database_error' }, 500, req, env, cors);
   }
 
   const latestWebVersion = validateSemver(body.latestWebVersion, currentRelease.latestWebVersion);
@@ -237,7 +349,7 @@ export async function onRequestPut(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -248,7 +360,7 @@ export async function onRequestPut(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -259,7 +371,7 @@ export async function onRequestPut(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -270,7 +382,7 @@ export async function onRequestPut(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -281,7 +393,7 @@ export async function onRequestPut(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -292,7 +404,7 @@ export async function onRequestPut(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -303,7 +415,36 @@ export async function onRequestPut(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
+    );
+  }
+
+  // Enforce server-side monotonicity invariants so an inverted policy can never lock clients in an endless update loop
+  if (compareSemver(minWebVersion.value, latestWebVersion.value) > 0) {
+    return jsonResponse(
+      { ok: false, error: 'invalid_version_range', message: 'minWebVersion cannot exceed latestWebVersion.' },
+      400,
+      req,
+      env,
+      cors
+    );
+  }
+  if (minWebBuild.value > latestWebBuild.value) {
+    return jsonResponse(
+      { ok: false, error: 'invalid_build_range', message: 'minWebBuild cannot exceed latestWebBuild.' },
+      400,
+      req,
+      env,
+      cors
+    );
+  }
+  if (minAndroidCode.value > latestAndroidCode.value) {
+    return jsonResponse(
+      { ok: false, error: 'invalid_android_code_range', message: 'minAndroidCode cannot exceed latestAndroidCode.' },
+      400,
+      req,
+      env,
+      cors
     );
   }
 
@@ -315,21 +456,37 @@ export async function onRequestPut(context) {
         400,
         req,
         env,
-        getCorsHeaders(req, env, ALLOW_METHODS)
+        cors
       );
     }
     forceUpdate = body.forceUpdate;
   }
 
-  const androidDownloadUrl = validateHttpsUrl(body.androidDownloadUrl, currentRelease.androidDownloadUrl);
+  const androidDownloadUrl = validateHttpsUrl(body.androidDownloadUrl, currentRelease.androidDownloadUrl, env);
   if (!androidDownloadUrl.ok) {
     return jsonResponse(
-      { ok: false, error: 'invalid_android_download_url', message: 'androidDownloadUrl must be a valid HTTPS URL.' },
+      {
+        ok: false,
+        error: 'invalid_android_download_url',
+        message: 'androidDownloadUrl must be an HTTPS URL on an allowed release domain.'
+      },
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
+  }
+
+  if (body.androidApkSha256 !== undefined && body.androidApkSha256 !== null && body.androidApkSha256 !== '') {
+    if (typeof body.androidApkSha256 !== 'string' || !SHA256_HEX_RE.test(body.androidApkSha256.trim())) {
+      return jsonResponse(
+        { ok: false, error: 'invalid_apk_sha256', message: 'androidApkSha256 must be a 64-character SHA-256 hex digest.' },
+        400,
+        req,
+        env,
+        cors
+      );
+    }
   }
 
   const releaseNotesEn = validateReleaseNotes(body.releaseNotesEn, 500, currentRelease.releaseNotesEn);
@@ -339,7 +496,7 @@ export async function onRequestPut(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -350,14 +507,12 @@ export async function onRequestPut(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
-  const updatedBy = sanitizeText(
-    (auth.user && (auth.user.email || auth.user.displayName || auth.user.id)) || '',
-    160
-  );
+  // Store non-PII user ID in public-facing release table (admin email is recorded only in private audit_logs)
+  const updatedBy = sanitizeText((auth.user && auth.user.id) || 'admin', 128);
   const updatedAt = toSqliteUtc();
 
   try {
@@ -411,10 +566,21 @@ export async function onRequestPut(context) {
       )
       .run();
 
+    // Immediately purge cached public GET /api/app/version entry
+    const cache = (typeof caches !== 'undefined' && caches.default) ? caches.default : null;
+    const cacheKey = cache ? getVersionCacheKey(req) : null;
+    if (cache && cacheKey) {
+      try {
+        await cache.delete(cacheKey);
+      } catch {
+        // Non-fatal cache purge failure
+      }
+    }
+
     const savedRow = await db
       .prepare("SELECT * FROM app_releases WHERE id = 'current' LIMIT 1")
       .first();
-    const release = serializeRelease(savedRow);
+    const release = serializeRelease(savedRow, env, { includeAdminMeta: true });
 
     await writeAuditLog(db, {
       actorUserId: auth.user ? auth.user.id : null,
@@ -436,16 +602,10 @@ export async function onRequestPut(context) {
       env,
       {
         'Cache-Control': 'no-store',
-        ...getCorsHeaders(req, env, ALLOW_METHODS)
+        ...cors
       }
     );
   } catch {
-    return jsonResponse(
-      { ok: false, error: 'database_error' },
-      500,
-      req,
-      env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
-    );
+    return jsonResponse({ ok: false, error: 'database_error' }, 500, req, env, cors);
   }
 }

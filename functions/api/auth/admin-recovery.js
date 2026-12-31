@@ -48,26 +48,31 @@ async function verifyPbkdf2Hash(password, encoded) {
   const parts = String(encoded || '').split('$');
   if (parts.length !== 4 || parts[0] !== 'pbkdf2_sha256') return false;
   const iterations = parseInt(parts[1], 10);
-  if (!Number.isFinite(iterations) || iterations < 10000 || iterations > 600000) return false;
+  // Cloudflare Workers WebCrypto PBKDF2 enforces a hard 100,000 iteration ceiling
+  if (!Number.isFinite(iterations) || iterations < 10000 || iterations > 100000) return false;
   const saltBytes = hexToBytes(parts[2]);
   const expectedHex = parts[3].toLowerCase();
   if (!saltBytes || saltBytes.length < 8 || expectedHex.length !== 64) return false;
 
-  const enc = new TextEncoder();
-  const keyMat = await crypto.subtle.importKey(
-    'raw',
-    enc.encode(password),
-    { name: 'PBKDF2' },
-    false,
-    ['deriveBits']
-  );
-  const derived = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' },
-    keyMat,
-    256
-  );
-  const actualHex = bytesToHex(new Uint8Array(derived));
-  return timingSafeEqualStr(actualHex, expectedHex);
+  try {
+    const enc = new TextEncoder();
+    const keyMat = await crypto.subtle.importKey(
+      'raw',
+      enc.encode(password),
+      { name: 'PBKDF2' },
+      false,
+      ['deriveBits']
+    );
+    const derived = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' },
+      keyMat,
+      256
+    );
+    const actualHex = bytesToHex(new Uint8Array(derived));
+    return timingSafeEqualStr(actualHex, expectedHex);
+  } catch {
+    return false;
+  }
 }
 
 async function verifyRecoverySecret(password, env) {
@@ -245,7 +250,10 @@ export async function onRequestPost(context) {
   if (platform === 'web') {
     extraHeaders['Set-Cookie'] = buildCookie(SESSION_COOKIE, session.token, {
       request: req,
-      maxAge: RECOVERY_SESSION_TTL_SEC
+      maxAge: RECOVERY_SESSION_TTL_SEC,
+      httpOnly: true,
+      sameSite: 'Lax',
+      path: '/'
     });
   }
 

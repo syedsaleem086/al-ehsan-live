@@ -100,7 +100,7 @@
     // Lossless Uthmani/IndoPak (with U+0670 dagger alif & U+0640+U+0654 tatweel-hamza) -> Modern Standard Arabic (Imlaei) normalizer.
     // Bridges "يا أيها الذين آمنوا", "الصلاة والزكاة", "العالمين", "الكتاب", "السماوات", "سبحانك", "آيات", "مسؤول"/"مسئول"
     // WITHOUT ever stripping real Alifs (so لا/ما/إلا/قال/آيات/إيمان NEVER collapse to 1-char noise!).
-    function normArRasm(s) {
+    function normArRasm(s, isIndexText) {
         if (!s) return '';
         let t = expandAlQuranNeoLigatures(s)
             // Normalize Tatweel-Hamza (ـٔ) & medial hamza-seat equivalents (ـٔو / ؤو / ئو / ءو -> وو, يئ -> ي) so BOTH مسؤول & مسئول match 17:34 مَسْـُٔوْلًا with zero false hits on رسول
@@ -167,17 +167,19 @@
             if (w === 'يارب') { out.push('يا', 'رب'); continue; }
             if (w === 'ياالله') { out.push('يا', 'الله'); continue; }
             if (w === 'يبني' || w === 'يابني') { out.push('يا', 'بني'); continue; }
-            w = w
-                .replace(/^(و|ف|ب|ل|ك)?(ال)?(صل|زك|حي|مشك|غد|نج)وه$/, '$1$2$3اه')
-                .replace(/^(و|ف|ب|ل|ك)?(ال)?سموات$/, '$1$2سماوات')
-                .replace(/^(و|ف|ب|ل|ك)?(ال)?رحمان$/, '$1$2رحمن')
-                .replace(/^(و|ف|ب|ل|ك)?لاكن$/, '$1لكن')
-                .replace(/^(و|ف|ب|ل|ك)?هاذا$/, '$1هذا')
-                .replace(/^(و|ف|ب|ل|ك)?هاذه$/, '$1هذه')
-                .replace(/^(و|ف|ب|ل|ك)?ذالك$/, '$1ذلك')
-                .replace(/^(و|ف|ب|ل|ك)?اولائك$/, '$1اوليك')
-                .replace(/^(و|ف|ب|ل|ك)?الاه$/, '$1اله')
-                .replace(/^شي$/, 'شي');
+            if (!isIndexText) {
+                w = w
+                    .replace(/^(و|ف|ب|ل|ك)?(ال)?(صل|زك|حي|مشك|غد|نج)وه$/, '$1$2$3اه')
+                    .replace(/^(و|ف|ب|ل|ك)?(ال)?سموات$/, '$1$2سماوات')
+                    .replace(/^(و|ف|ب|ل|ك)?(ال)?رحمان$/, '$1$2رحمن')
+                    .replace(/^(و|ف|ب|ل|ك)?لاكن$/, '$1لكن')
+                    .replace(/^(و|ف|ب|ل|ك)?هاذا$/, '$1هذا')
+                    .replace(/^(و|ف|ب|ل|ك)?هاذه$/, '$1هذه')
+                    .replace(/^(و|ف|ب|ل|ك)?ذالك$/, '$1ذلك')
+                    .replace(/^(و|ف|ب|ل|ك)?اولائك$/, '$1اوليك')
+                    .replace(/^(و|ف|ب|ل|ك)?الاه$/, '$1اله')
+                    .replace(/^شي$/, 'شي');
+            }
             if (w) out.push(w);
         }
         return out.join(' ');
@@ -185,6 +187,7 @@
 
     function stripArPrefix(w) {
         if (!w || w.length < 4) return w || '';
+        if (w.startsWith('والد')) return w;
         const p3 = w.replace(/^(?:وال|فال|بال|كال|لل)/, '');
         if (p3 !== w && p3.length >= 3) return p3;
         const p2 = w.replace(/^ال/, '');
@@ -562,7 +565,7 @@
             const rawAr = v.ar || v.arc || '';
             const ex = normArExact(rawAr);
             const hz = normArHamza(rawAr);
-            const rm = normArRasm(rawAr);
+            const rm = normArRasm(rawAr, true);
             const enRaw = v.en || '';
             const enClean = enRaw.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
             const enPadded = enClean ? (' ' + enClean + ' ') : '';
@@ -3224,12 +3227,15 @@
         return hitSet;
     }
 
-    let liveVoiceState = { transcript: '', alts: [], finalized: false, silenceTimer: null, startWatchdog: null, finishTimer: null, retryLangUsed: false, targetInputId: '' };
+    let liveVoiceState = { transcript: '', alts: [], finalized: false, silenceTimer: null, startWatchdog: null, finishTimer: null, maxSessionTimer: null, retryLangUsed: false, targetInputId: '' };
+    let voicePrevFocus = null;
+    let voiceKeyHandler = null;
 
     function clearLiveVoiceTimers() {
         if (liveVoiceState.silenceTimer) { clearTimeout(liveVoiceState.silenceTimer); liveVoiceState.silenceTimer = null; }
         if (liveVoiceState.startWatchdog) { clearTimeout(liveVoiceState.startWatchdog); liveVoiceState.startWatchdog = null; }
         if (liveVoiceState.finishTimer) { clearTimeout(liveVoiceState.finishTimer); liveVoiceState.finishTimer = null; }
+        if (liveVoiceState.maxSessionTimer) { clearTimeout(liveVoiceState.maxSessionTimer); liveVoiceState.maxSessionTimer = null; }
     }
 
     function armNativeVoiceWatchdog() {
@@ -3241,6 +3247,13 @@
                 toast('No speech detected - tap the mic to try again');
             }
         }, 11000);
+        if (liveVoiceState.maxSessionTimer) clearTimeout(liveVoiceState.maxSessionTimer);
+        liveVoiceState.maxSessionTimer = setTimeout(() => {
+            liveVoiceState.maxSessionTimer = null;
+            if (activeNativeVoice && !liveVoiceState.finalized) {
+                stopActiveVoiceRecognition(!!liveVoiceState.transcript);
+            }
+        }, 30000);
     }
 
     function getNativeListeningPrompt(lang) {
@@ -3329,15 +3342,16 @@
         bar = document.createElement('div');
         bar.id = 'ds-voice-live-bar';
         bar.className = 'ds-voice-live-bar';
-        bar.setAttribute('role', 'status');
-        bar.setAttribute('aria-live', 'polite');
+        bar.setAttribute('role', 'region');
+        bar.setAttribute('aria-label', trUi('Voice Search', 'صوتی تلاش'));
+        bar.setAttribute('tabindex', '-1');
         bar.innerHTML = `
-            <div class="ds-vlb-top">
-                <span class="ds-vlb-status" style="display:inline-flex; align-items:center; gap:8px; min-width:0;"><span class="ds-vlb-dot" aria-hidden="true" style="position:static; flex-shrink:0; margin-inline-end:8px; display:inline-block;"></span><span id="ds-vlb-status-txt" style="min-width:0;">${trUi('Listening...', 'سن رہا ہے...')}</span></span>
-                <div style="display:inline-flex; align-items:center; gap:4px; flex-shrink:0;">
-                    <button type="button" class="ds-mini-btn" data-ds-voice-lang="ar-SA" style="margin-inline-start:4px;">عربي</button>
-                    <button type="button" class="ds-mini-btn" data-ds-voice-lang="en-US" style="margin-inline-start:4px;">EN</button>
-                    <button type="button" class="ds-mini-btn" data-ds-voice-lang="ur-PK" style="margin-inline-start:4px;">اردو</button>
+            <div class="ds-vlb-top" style="flex-wrap:wrap;">
+                <span class="ds-vlb-status" style="display:inline-flex; align-items:center; min-width:0;"><span class="ds-vlb-dot" aria-hidden="true" style="position:static; flex-shrink:0; margin-right:8px; display:inline-block;"></span><span id="ds-vlb-status-txt" role="status" aria-live="polite" style="min-width:0;">${trUi('Listening...', 'سن رہا ہے...')}</span></span>
+                <div class="ds-vlb-lang-grp" style="display:inline-flex; align-items:center; flex-shrink:0;">
+                    <button type="button" class="ds-mini-btn" data-ds-voice-lang="ar-SA" aria-pressed="false" style="margin-left:4px;">عربي</button>
+                    <button type="button" class="ds-mini-btn" data-ds-voice-lang="en-US" aria-pressed="false" style="margin-left:4px;">EN</button>
+                    <button type="button" class="ds-mini-btn" data-ds-voice-lang="ur-PK" aria-pressed="false" style="margin-left:4px;">اردو</button>
                 </div>
             </div>
             <div id="ds-vlb-transcript" class="ds-vlb-transcript is-ar">${trUi('Recite any part of an Ayah...', 'کسی بھی آیت کا حصہ تلاوت کریں...')}</div>
@@ -3357,10 +3371,48 @@
         return bar;
     }
 
+    function detachVoiceKeyHandler() {
+        if (voiceKeyHandler) {
+            document.removeEventListener('keydown', voiceKeyHandler);
+            voiceKeyHandler = null;
+        }
+    }
+
     function updateVoiceLiveBar(open, statusTxt, transcriptTxt) {
         const bar = ensureVoiceLiveBar();
+        const wasOpen = bar.classList.contains('open');
         bar.classList.toggle('open', !!open);
-        if (!open) return;
+        if (document.body) document.body.classList.toggle('ae-has-voice-bar', !!open);
+        if (!open) {
+            detachVoiceKeyHandler();
+            if (wasOpen && voicePrevFocus && typeof voicePrevFocus.focus === 'function' && document.contains(voicePrevFocus)) {
+                try { voicePrevFocus.focus(); } catch (_) {}
+            }
+            voicePrevFocus = null;
+            return;
+        }
+        if (!wasOpen) {
+            voicePrevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            detachVoiceKeyHandler();
+            voiceKeyHandler = (ev) => {
+                if (!bar.classList.contains('open')) { detachVoiceKeyHandler(); return; }
+                if (ev.key === 'Escape') {
+                    ev.preventDefault();
+                    stopActiveVoiceRecognition(false);
+                    return;
+                }
+                if (ev.key === 'Tab') {
+                    const list = bar.querySelectorAll('button:not([disabled]),[tabindex]:not([tabindex="-1"])');
+                    if (!list.length) return;
+                    const first = list[0], last = list[list.length - 1];
+                    if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+                    else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+                }
+            };
+            document.addEventListener('keydown', voiceKeyHandler);
+            const focusInit = bar.querySelector('#ds-vlb-cancel') || bar;
+            try { focusInit.focus(); } catch (_) {}
+        }
         const cancelBtn = document.getElementById('ds-vlb-cancel');
         const searchNowBtn = document.getElementById('ds-vlb-search-now');
         if (cancelBtn) cancelBtn.textContent = trUi('Cancel', 'منسوخ');
@@ -3369,7 +3421,8 @@
         const st = document.getElementById('ds-vlb-status-txt');
         const tr = document.getElementById('ds-vlb-transcript');
         if (st && statusTxt) {
-            st.textContent = String(statusTxt).replace(/^[\u{1F399}\uFE0F\s]+/u, '');
+            const cleanSt = String(statusTxt).replace(/^[\u{1F399}\uFE0F\s]+/u, '');
+            if (st.textContent !== cleanSt) st.textContent = cleanSt;
         }
         if (tr) {
             const hasTranscript = !!String(transcriptTxt || '').trim();
@@ -3394,7 +3447,9 @@
             }
         }
         bar.querySelectorAll('[data-ds-voice-lang]').forEach((b) => {
-            b.classList.toggle('active', b.getAttribute('data-ds-voice-lang') === voiceLang);
+            const act = b.getAttribute('data-ds-voice-lang') === voiceLang;
+            b.classList.toggle('active', act);
+            b.setAttribute('aria-pressed', act ? 'true' : 'false');
         });
     }
 
@@ -3678,7 +3733,16 @@
         }
         liveVoiceState.transcript = t;
         liveVoiceState.alts = [t];
-        updateVoiceLiveBar(true, 'Hearing recitation…', t);
+        updateVoiceLiveBar(true, trUi('Hearing recitation…', 'آواز سنی جا رہی ہے...'), t);
+        if (activeNativeVoice) {
+            if (liveVoiceState.silenceTimer) clearTimeout(liveVoiceState.silenceTimer);
+            liveVoiceState.silenceTimer = setTimeout(() => {
+                liveVoiceState.silenceTimer = null;
+                if (activeNativeVoice && !liveVoiceState.finalized && liveVoiceState.transcript) {
+                    stopActiveVoiceRecognition(true);
+                }
+            }, 2500);
+        }
     }
 
     function onVoiceSearchResults(candidatesArr) {

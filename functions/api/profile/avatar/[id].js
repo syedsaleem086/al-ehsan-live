@@ -8,6 +8,10 @@ import {
   getDb,
   requireAuth
 } from '../../../_lib/auth.js';
+import {
+  decodeBase64ToBytes,
+  detectImageMimeFromBytes
+} from '../../../_lib/gov_id_parser.js';
 
 const ALLOW_METHODS = 'GET, OPTIONS';
 const ALLOWED_MIMES = new Set(['image/jpeg', 'image/webp']);
@@ -28,15 +32,6 @@ function unwrapAuth(res, req, env) {
     };
   }
   return { ok: true, auth: res.auth || res };
-}
-
-function decodeBase64ToBytes(b64) {
-  const binStr = atob(b64);
-  const bytes = new Uint8Array(binStr.length);
-  for (let i = 0; i < binStr.length; i++) {
-    bytes[i] = binStr.charCodeAt(i);
-  }
-  return bytes;
 }
 
 export async function onRequestOptions(context) {
@@ -67,7 +62,7 @@ export async function onRequestGet(context) {
   const auth = authCheck.auth;
 
   const targetId = String((context.params && context.params.id) || '').trim();
-  if (!VALID_ID_RE.test(targetId)) {
+  if (!VALID_ID_RE.test(targetId) || targetId.includes('..') || targetId.includes('/') || targetId.includes('\\')) {
     return jsonResponse({ ok: false, error: 'invalid_user_id' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
 
@@ -91,7 +86,6 @@ export async function onRequestGet(context) {
       return jsonResponse({ ok: false, error: 'avatar_not_found' }, 404, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
     }
 
-    const safeMime = ALLOWED_MIMES.has(row.mime_type) ? row.mime_type : 'image/jpeg';
     const etag = '"' + String(row.sha256 || '') + '"';
     const cors = getCorsHeaders(req, env, ALLOW_METHODS);
 
@@ -119,10 +113,15 @@ export async function onRequestGet(context) {
       return jsonResponse({ ok: false, error: 'avatar_corrupted' }, 500, req, env, cors);
     }
 
+    const detectedMime = detectImageMimeFromBytes(bytes);
+    if (!detectedMime || !ALLOWED_MIMES.has(detectedMime)) {
+      return jsonResponse({ ok: false, error: 'avatar_corrupted' }, 500, req, env, cors);
+    }
+
     return new Response(bytes, {
       status: 200,
       headers: {
-        'Content-Type': safeMime,
+        'Content-Type': detectedMime,
         ETag: etag,
         'Cache-Control': 'private, max-age=300',
         'X-Content-Type-Options': 'nosniff',

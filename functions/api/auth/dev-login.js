@@ -190,9 +190,10 @@ export async function onRequestPost(context) {
   }
 
   if (Array.isArray(body.assignRoles)) {
+    const rolesList = body.assignRoles.slice(0, 10);
     await db.prepare('DELETE FROM user_roles WHERE user_id = ?').bind(userId).run();
-    for (let i = 0; i < body.assignRoles.length; i++) {
-      const roleKey = sanitizeText(body.assignRoles[i], 64);
+    for (let i = 0; i < rolesList.length; i++) {
+      const roleKey = sanitizeText(rolesList[i], 64);
       if (!roleKey) continue;
       const roleRow = await db
         .prepare('SELECT id FROM roles WHERE id = ? OR slug = ? LIMIT 1')

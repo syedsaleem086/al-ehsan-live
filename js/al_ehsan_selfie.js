@@ -1062,8 +1062,7 @@
       prevGray: null,
       consecutiveValid: 0,
       recentMotions: [],
-      livenessObserved: Boolean(options.allowStaticForTest),
-      allowStaticForTest: Boolean(options.allowStaticForTest),
+      livenessObserved: false,
       lastValidResult: null,
       captured: null,
       saving: false,
@@ -1089,7 +1088,7 @@
         '<div class="ae-selfie-body">' +
           '<div id="ae-selfie-stage-loading" class="ae-selfie-loading">' +
             '<div class="ae-selfie-spinner" aria-hidden="true"></div>' +
-            '<div id="ae-selfie-loading-msg" class="ae-selfie-loading-msg' + uCls + '">' + esc(t('Starting front camera & on-device face check...', 'فرنٹ کیمرہ اور چہرے کی تصدیق شروع ہو رہی ہے...')) + '</div>' +
+            '<div id="ae-selfie-loading-msg" class="ae-selfie-loading-msg' + uCls + '" role="status" aria-live="polite">' + esc(t('Starting front camera & on-device face check...', 'فرنٹ کیمرہ اور چہرے کی تصدیق شروع ہو رہی ہے...')) + '</div>' +
           '</div>' +
 
           '<div id="ae-selfie-stage-live" class="ae-selfie-stage-live" hidden>' +
@@ -1139,7 +1138,7 @@
             '<p id="ae-selfie-preview-note" class="ae-selfie-preview-note' + uCls + '">' +
               esc(t('This photo will be saved as your Al-Ehsan profile portrait.', 'یہ تصویر آپ کے الاحسان پروفائل کے لیے محفوظ کی جائے گی۔')) +
             '</p>' +
-            '<div id="ae-selfie-save-err" class="ae-auth-alert is-danger' + uCls + '" hidden></div>' +
+            '<div id="ae-selfie-save-err" class="ae-auth-alert is-danger' + uCls + '" role="alert" hidden></div>' +
             '<div class="ae-selfie-actions">' +
               '<button type="button" id="ae-selfie-use" class="ae-btn ae-btn-emerald ae-selfie-cta' + uCls + '">' +
                 esc(t('Use This Selfie', 'یہ سیلفی محفوظ کریں')) +
@@ -1150,7 +1149,7 @@
             '</div>' +
           '</div>' +
 
-          '<div id="ae-selfie-stage-error" class="ae-selfie-stage-error" hidden>' +
+          '<div id="ae-selfie-stage-error" class="ae-selfie-stage-error" role="alert" hidden>' +
             '<div class="ae-selfie-err-icon" aria-hidden="true">' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('videocam_off', 20) + '</div>' +
             '<h3 id="ae-selfie-err-title" class="ae-selfie-err-title' + uCls + '"></h3>' +
             '<p id="ae-selfie-err-body" class="ae-selfie-err-body' + uCls + '"></p>' +
@@ -1213,6 +1212,9 @@
       elErrTitle.textContent = t(titleEn, titleUr);
       elErrBody.textContent = t(bodyEn, bodyUr);
       setStage('error');
+      if (btnRetry && typeof btnRetry.focus === 'function') {
+        try { btnRetry.focus(); } catch (_) {}
+      }
     }
 
     function updateLiveUi(stateKind, msgEn, msgUr, dotsCount, readyToCapture, scorePct) {
@@ -1251,7 +1253,7 @@
       st.prevGray = null;
       st.consecutiveValid = 0;
       st.recentMotions = [];
-      st.livenessObserved = Boolean(st.allowStaticForTest);
+      st.livenessObserved = false;
       st.lastValidResult = null;
       updateLiveUi(
         'scanning',
@@ -1298,7 +1300,7 @@
           }
 
           var isFrozenStream = false;
-          if (!st.allowStaticForTest && !st.livenessObserved && st.recentMotions.length >= LIVENESS_WINDOW_SIZE) {
+          if (!st.livenessObserved && st.recentMotions.length >= LIVENESS_WINDOW_SIZE) {
             var maxMot = 0;
             for (var m = 0; m < st.recentMotions.length; m++) {
               if (st.recentMotions[m] > maxMot) maxMot = st.recentMotions[m];
@@ -1311,7 +1313,7 @@
           var scorePct = Math.round((res.score || 0) * 100);
           var hasNaturalNoise = st.recentMotions.length > 0 && st.recentMotions[st.recentMotions.length - 1] >= 0.05;
           var ready = (st.consecutiveValid >= REQUIRED_CONSECUTIVE_FRAMES) &&
-            (st.livenessObserved || st.allowStaticForTest || (!isFrozenStream && hasNaturalNoise));
+            (st.livenessObserved || (!isFrozenStream && hasNaturalNoise));
 
           if (isFrozenStream) {
             updateLiveUi(
@@ -1475,6 +1477,15 @@
           clearTimeout(st.loopTimer);
           st.loopTimer = null;
         }
+        // Release front camera hardware immediately while user previews or uploads
+        if (videoEl) {
+          try { videoEl.pause(); } catch (_) {}
+          try { videoEl.srcObject = null; } catch (_) {}
+        }
+        if (st.stream) {
+          stopStream(st.stream);
+          st.stream = null;
+        }
         imgPreview.src = cropped.dataUrl;
         elSaveErr.hidden = true;
         elSaveErr.textContent = '';
@@ -1576,10 +1587,24 @@
     };
     document.addEventListener('keydown', st.keyHandler, true);
 
-    // Stop camera hardware immediately if tab/app backgrounds
+    // Suspend camera hardware when backgrounded without discarding captured selfie or in-flight upload
     st.visHandler = function () {
-      if (document.hidden && modalState === st) {
-        stopActiveSession('cancel');
+      if (modalState !== st) return;
+      if (document.hidden) {
+        if (st.loopTimer) {
+          clearTimeout(st.loopTimer);
+          st.loopTimer = null;
+        }
+        if (videoEl) {
+          try { videoEl.pause(); } catch (_) {}
+          try { videoEl.srcObject = null; } catch (_) {}
+        }
+        if (st.stream) {
+          stopStream(st.stream);
+          st.stream = null;
+        }
+      } else if (st.stage === 'live' && !st.stream && !st.destroyed) {
+        startCameraAndModel();
       }
     };
     document.addEventListener('visibilitychange', st.visHandler);

@@ -526,10 +526,12 @@
           if (pRc) pRc.hidden = !st.reciteOnly;
         }
 
-        bodyEl.addEventListener('click', function (e) {
+        var sheetRoot = bodyEl.querySelector('[data-rec-settings-root]') || bodyEl;
+
+        sheetRoot.addEventListener('click', function (e) {
           var target = e.target;
           var btn = target && target.closest ? target.closest('button') : null;
-          if (!btn || !bodyEl.contains(btn)) return;
+          if (!btn || !sheetRoot.contains(btn)) return;
 
           var preset = btn.getAttribute('data-rec-preset');
           if (preset) {
@@ -564,7 +566,7 @@
           }
         });
 
-        bodyEl.addEventListener('change', function (e) {
+        sheetRoot.addEventListener('change', function (e) {
           var target = e.target;
           if (!target) return;
           var toggleKey = target.getAttribute('data-rec-toggle');
@@ -1331,7 +1333,7 @@
       parts.push(
         '<div class="ae-rec-progress" data-rec-progress="1">' +
           '<div class="ae-rec-progress-track"><div class="ae-rec-progress-fill" style="width:' + pct + '%;"></div></div>' +
-          '<div class="ae-rec-progress-label">' + done + ' / ' + total + ' ' + esc(unitLbl) + '</div>' +
+          '<div class="ae-rec-progress-label"><bdi dir="ltr">' + done + ' / ' + total + '</bdi> ' + esc(unitLbl) + '</div>' +
         '</div>'
       );
     }
@@ -1359,7 +1361,7 @@
     var lbl = wrap.querySelector('.ae-rec-progress-label');
     if (lbl) {
       var unit = L(labelEn || 'steps completed', labelUr || '\u0645\u0631\u0627\u062d\u0644 \u0645\u06a9\u0645\u0644');
-      lbl.textContent = safeDone + ' / ' + safeTotal + ' ' + unit;
+      lbl.innerHTML = '<bdi dir="ltr">' + safeDone + ' / ' + safeTotal + '</bdi> ' + esc(unit);
     }
   }
 

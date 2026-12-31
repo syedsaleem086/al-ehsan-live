@@ -3,60 +3,29 @@ import {
   BLOCKED_KEYS,
   getCorsHeaders,
   isDisallowedOrigin,
-  jsonResponse,
-  timingSafeEqualStr
+  jsonResponse
 } from '../_lib/http.js';
 import {
   getDb,
   isAdminSecretMatch,
-  resolveAuthContext
+  requireAuth
 } from '../_lib/auth.js';
 
-const VALID_RECEIPT_ID_RE = /^RG-\d{8}-[A-HJ-NP-Z2-9]{4,12}$/;
+const VALID_RECEIPT_ID_RE = /^RG-\d{8}-[A-HJ-NP-Z2-9]{4,24}$/;
 const ALLOW_METHODS = 'GET, OPTIONS';
-const UNAUTH_ERROR = 'Authentication or valid receipt access token required';
-
-async function isAdminRequest(request, env) {
-  if (await isAdminSecretMatch(request, env)) {
-    return true;
-  }
-  const authCtx = await resolveAuthContext(request, env);
-  return Boolean(authCtx.authenticated && hasPermission(authCtx, 'AlEhsan::hundi_view'));
-}
-
-function getHmacSecret(env) {
-  if (!env || typeof env !== 'object') return '';
-  const candidates = [env.RECEIPT_HMAC_SECRET, env.ADMIN_SECRET, env.RG_ADMIN_KEY];
-  for (let i = 0; i < candidates.length; i++) {
-    const val = typeof candidates[i] === 'string' ? candidates[i].trim() : '';
-    if (val) return val;
-  }
-  return '';
-}
-
-async function verifyReceiptToken(env, receiptId, token) {
-  const secret = getHmacSecret(env);
-  if (!secret || !receiptId || typeof token !== 'string') return false;
-  const cleaned = token.trim();
-  if (!cleaned) return false;
-  const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    'raw',
-    enc.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode('receipt:' + receiptId)));
-  let expected = '';
-  for (let i = 0; i < sig.length; i++) {
-    expected += sig[i].toString(16).padStart(2, '0');
-  }
-  return timingSafeEqualStr(cleaned, expected);
-}
 
 function getReceiptsKv(env) {
   return (env && (env.RECEIPTS_KV || env.AE_KV)) || null;
+}
+
+function isReceiptOwnedByUser(receipt, user) {
+  if (!receipt || typeof receipt !== 'object' || !user) return false;
+  if (receipt.userId && user.id) {
+    return String(receipt.userId) === String(user.id);
+  }
+  const rEmail = typeof receipt.donorEmail === 'string' ? receipt.donorEmail.trim().toLowerCase() : '';
+  const uEmail = typeof user.email === 'string' ? user.email.trim().toLowerCase() : '';
+  return Boolean(rEmail && uEmail && rEmail === uEmail);
 }
 
 function parseD1ReceiptRows(rows) {
@@ -75,23 +44,13 @@ function parseD1ReceiptRows(rows) {
   return out;
 }
 
-function mergeReceipts(d1Rows, kvRows) {
-  const map = new Map();
-  for (let i = 0; i < kvRows.length; i++) {
-    const r = kvRows[i];
-    if (r && r.receiptId) map.set(r.receiptId, r);
-  }
-  for (let i = 0; i < d1Rows.length; i++) {
-    const r = d1Rows[i];
-    if (r && r.receiptId) map.set(r.receiptId, r);
-  }
-  const merged = Array.from(map.values());
-  merged.sort((a, b) => {
+function sortReceiptsDesc(list) {
+  list.sort((a, b) => {
     const am = Number(a.createdAtMs) || Date.parse(a.createdAt || '') || 0;
     const bm = Number(b.createdAtMs) || Date.parse(b.createdAt || '') || 0;
     return bm - am;
   });
-  return merged;
+  return list;
 }
 
 function summarizeReceipts(receipts) {
@@ -103,6 +62,8 @@ function summarizeReceipts(receipts) {
   byCategory.khankah = Object.create(null);
   byCategory.madrasa = Object.create(null);
   const totalsByCurrency = Object.create(null);
+  const verifiedTotalsByCurrency = Object.create(null);
+  let verifiedCount = 0;
 
   for (let i = 0; i < receipts.length; i++) {
     const r = receipts[i];
@@ -110,6 +71,10 @@ function summarizeReceipts(receipts) {
     const cur = typeof r.currency === 'string' && !BLOCKED_KEYS.has(r.currency) ? r.currency : 'INR';
     const amt = Number(r.amount) || 0;
     totalsByCurrency[cur] = Math.round(((totalsByCurrency[cur] || 0) + amt) * 100) / 100;
+    if (r.verified === true) {
+      verifiedCount++;
+      verifiedTotalsByCurrency[cur] = Math.round(((verifiedTotalsByCurrency[cur] || 0) + amt) * 100) / 100;
+    }
 
     const fb = r.fundBreakdown && typeof r.fundBreakdown === 'object' && Object.keys(r.fundBreakdown).length
       ? r.fundBreakdown
@@ -127,7 +92,9 @@ function summarizeReceipts(receipts) {
 
   return {
     count: receipts.length,
+    verifiedCount,
     totalsByCurrency,
+    verifiedTotalsByCurrency,
     byCategory
   };
 }
@@ -151,136 +118,252 @@ export async function onRequestOptions(context) {
 export async function onRequestGet(context) {
   const req = context.request;
   const env = context.env;
+  const cors = getCorsHeaders(req, env, ALLOW_METHODS);
 
   if (isDisallowedOrigin(req, env)) {
     return jsonResponse({ ok: false, error: 'origin_not_allowed' }, 403, req, env);
+  }
+
+  // Strictly enforce authentication on all receipt reads (no unauthenticated IDOR)
+  const viaAdminSecret = await isAdminSecretMatch(req, env);
+  let auth = null;
+  let isHundiAdmin = viaAdminSecret;
+
+  if (!viaAdminSecret) {
+    auth = await requireAuth(req, env);
+    if (!auth.ok) return auth.response;
+    isHundiAdmin = hasPermission(auth, 'AlEhsan::hundi_view');
   }
 
   const url = new URL(req.url);
   const id = (url.searchParams.get('id') || '').trim();
   const email = (url.searchParams.get('email') || '').trim().toLowerCase();
   const mode = (url.searchParams.get('mode') || '').trim().toLowerCase();
-  const token = (url.searchParams.get('token') || req.headers.get('X-Receipt-Token') || '').trim();
-  const isAdmin = await isAdminRequest(req, env);
+  const summaryOnly = url.searchParams.get('summaryOnly') === '1' || url.searchParams.get('summaryOnly') === 'true';
+  const verifiedOnly = url.searchParams.get('verifiedOnly') === '1' || url.searchParams.get('verifiedOnly') === 'true';
+  const limit = Math.max(1, Math.min(200, parseInt(url.searchParams.get('limit') || '50', 10) || 50));
+  const offset = Math.max(0, parseInt(url.searchParams.get('offset') || '0', 10) || 0);
+
   const db = getDb(env);
   const kv = getReceiptsKv(env);
 
-  try {
-    if (id) {
-      if (!isAdmin) {
-        const tokenOk = VALID_RECEIPT_ID_RE.test(id) && token ? await verifyReceiptToken(env, id, token) : false;
-        if (!tokenOk) {
-          return jsonResponse({ ok: false, error: UNAUTH_ERROR }, 401, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
-        }
-      } else if (!VALID_RECEIPT_ID_RE.test(id)) {
-        return jsonResponse({ ok: false, error: 'invalid_receipt_id' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
-      }
+  // 1. Single receipt lookup by ID
+  if (id) {
+    if (!VALID_RECEIPT_ID_RE.test(id)) {
+      return jsonResponse({ ok: false, error: 'invalid_receipt_id' }, 400, req, env, cors);
+    }
+    if (!db && !kv) {
+      return jsonResponse({ ok: false, error: 'receipt_not_found' }, 404, req, env, cors);
+    }
 
-      if (!db && !kv) {
-        return jsonResponse({
-          ok: true,
-          storage: 'client_local',
-          receipts: [],
-          summary: summarizeReceipts([])
-        }, 200, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
-      }
+    let one = null;
+    let foundStorage = 'kv';
+    let d1Failed = false;
+    let kvFailed = false;
 
-      let one = null;
-      let foundStorage = 'kv';
-
-      if (db) {
+    if (db) {
+      try {
         const row = await db.prepare('SELECT payload_json FROM receipts_store WHERE id = ?').bind(id).first();
         if (row && row.payload_json) {
-          one = JSON.parse(row.payload_json);
-          foundStorage = 'd1';
+          try {
+            const parsed = JSON.parse(row.payload_json);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              one = parsed;
+              foundStorage = 'd1';
+            }
+          } catch {
+            d1Failed = true;
+          }
         }
+      } catch {
+        d1Failed = true;
       }
-      if (!one && kv) {
-        one = await kv.get('rcpt:' + id, 'json');
-        foundStorage = 'kv';
-      }
-
-      if (!one || typeof one !== 'object' || Array.isArray(one) || one.receiptId !== id) {
-        return jsonResponse({ ok: false, error: 'receipt_not_found' }, 404, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
-      }
-      return jsonResponse({
-        ok: true,
-        storage: foundStorage,
-        receipt: one,
-        receipts: [one]
-      }, 200, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
     }
 
-    // Email enumeration, full ledger, and default reads strictly require admin authentication
-    if (!isAdmin) {
-      return jsonResponse({ ok: false, error: UNAUTH_ERROR }, 401, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    if (!one && kv) {
+      try {
+        const kvVal = await kv.get('rcpt:' + id, 'json');
+        if (kvVal && typeof kvVal === 'object' && !Array.isArray(kvVal)) {
+          one = kvVal;
+          foundStorage = 'kv';
+        }
+      } catch {
+        kvFailed = true;
+      }
     }
 
+    if (!one && (db ? d1Failed : true) && (kv ? kvFailed : true)) {
+      return jsonResponse({ ok: false, error: 'storage_error' }, 500, req, env, cors);
+    }
+
+    if (!one || one.receiptId !== id) {
+      return jsonResponse({ ok: false, error: 'receipt_not_found' }, 404, req, env, cors);
+    }
+
+    // Strict ownership enforcement: non-admin users may only access their own receipts
+    if (!isHundiAdmin && !isReceiptOwnedByUser(one, auth && auth.user)) {
+      return jsonResponse({ ok: false, error: 'forbidden' }, 403, req, env, cors);
+    }
+
+    return jsonResponse({
+      ok: true,
+      storage: foundStorage,
+      receipt: one,
+      receipts: [one]
+    }, 200, req, env, cors);
+  }
+
+  // 2. Full global ledger requires AlEhsan::hundi_view permission
+  if (mode === 'ledger') {
+    if (!isHundiAdmin) {
+      return jsonResponse({ ok: false, error: 'forbidden', requiredPermission: 'AlEhsan::hundi_view' }, 403, req, env, cors);
+    }
     if (!db && !kv) {
       return jsonResponse({
         ok: true,
         storage: 'client_local',
         receipts: [],
-        summary: summarizeReceipts([])
-      }, 200, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+        summary: summarizeReceipts([]),
+        limit,
+        offset
+      }, 200, req, env, cors);
     }
 
-    if (email) {
-      let d1Rows = [];
-      let kvRows = [];
-      if (db) {
-        const res = await db
-          .prepare('SELECT payload_json FROM receipts_store WHERE donor_email = ? ORDER BY created_at DESC LIMIT 100')
-          .bind(email)
-          .all();
-        d1Rows = parseD1ReceiptRows(res && res.results);
+    let rows = null;
+    let usedStorage = 'd1';
+    let d1Failed = false;
+
+    if (db) {
+      try {
+        const sql = verifiedOnly
+          ? 'SELECT payload_json FROM receipts_store WHERE verified = 1 ORDER BY created_at DESC LIMIT ? OFFSET ?'
+          : 'SELECT payload_json FROM receipts_store ORDER BY created_at DESC LIMIT ? OFFSET ?';
+        const res = await db.prepare(sql).bind(limit, offset).all();
+        rows = parseD1ReceiptRows(res && res.results);
+      } catch {
+        d1Failed = true;
       }
-      if (kv) {
-        const emIds = await kv.get('rcpt:email:' + email, 'json');
-        const ids = Array.isArray(emIds) ? emIds.filter((rid) => typeof rid === 'string' && VALID_RECEIPT_ID_RE.test(rid)).slice(0, 100) : [];
-        kvRows = (await Promise.all(ids.map((rid) => kv.get('rcpt:' + rid, 'json').catch(() => null))))
-          .filter((r) => r && typeof r === 'object' && !Array.isArray(r));
-      }
-      const rows = mergeReceipts(d1Rows, kvRows).slice(0, 100);
-      return jsonResponse({
-        ok: true,
-        storage: db ? 'd1' : 'kv',
-        receipts: rows,
-        summary: summarizeReceipts(rows)
-      }, 200, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
     }
 
-    if (mode === 'ledger') {
-      let d1Rows = [];
-      let kvRows = [];
-      if (db) {
-        const res = await db
-          .prepare('SELECT payload_json FROM receipts_store ORDER BY created_at DESC LIMIT 200')
-          .all();
-        d1Rows = parseD1ReceiptRows(res && res.results);
-      }
-      if (kv) {
+    // Only fall back to KV when D1 is unavailable or failed (eliminates unconditional N+1 KV fan-out)
+    if (rows === null && kv) {
+      usedStorage = 'kv';
+      try {
         const ledgerIds = await kv.get('rcpt:ledger', 'json');
-        const ids = Array.isArray(ledgerIds) ? ledgerIds.filter((rid) => typeof rid === 'string' && VALID_RECEIPT_ID_RE.test(rid)).slice(0, 200) : [];
-        kvRows = (await Promise.all(ids.map((rid) => kv.get('rcpt:' + rid, 'json').catch(() => null))))
+        const ids = Array.isArray(ledgerIds)
+          ? ledgerIds.filter((rid) => typeof rid === 'string' && VALID_RECEIPT_ID_RE.test(rid)).slice(offset, offset + limit)
+          : [];
+        const fetched = (await Promise.all(ids.map((rid) => kv.get('rcpt:' + rid, 'json').catch(() => null))))
           .filter((r) => r && typeof r === 'object' && !Array.isArray(r));
+        rows = sortReceiptsDesc(verifiedOnly ? fetched.filter((r) => r.verified === true) : fetched);
+      } catch {
+        if (d1Failed || !db) {
+          return jsonResponse({ ok: false, error: 'storage_error' }, 500, req, env, cors);
+        }
+        rows = [];
       }
-      const rows = mergeReceipts(d1Rows, kvRows).slice(0, 200);
-      return jsonResponse({
-        ok: true,
-        storage: db ? 'd1' : 'kv',
-        receipts: rows,
-        summary: summarizeReceipts(rows)
-      }, 200, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
     }
 
+    if (rows === null) {
+      return jsonResponse({ ok: false, error: 'storage_error' }, 500, req, env, cors);
+    }
+
+    const summary = summarizeReceipts(rows);
     return jsonResponse({
       ok: true,
-      storage: db ? 'd1' : 'kv',
-      receipts: [],
-      summary: summarizeReceipts([])
-    }, 200, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
-  } catch {
-    return jsonResponse({ ok: false, error: 'storage_error' }, 500, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+      storage: usedStorage,
+      receipts: summaryOnly ? [] : rows,
+      summary,
+      limit,
+      offset
+    }, 200, req, env, cors);
   }
+
+  // 3. Per-donor email lookup (or default own receipts for authenticated users)
+  const sessionEmail = auth && auth.user && typeof auth.user.email === 'string'
+    ? auth.user.email.trim().toLowerCase()
+    : '';
+  let targetEmail = email;
+
+  if (!isHundiAdmin) {
+    if (targetEmail && targetEmail !== sessionEmail) {
+      return jsonResponse({ ok: false, error: 'forbidden', requiredPermission: 'AlEhsan::hundi_view' }, 403, req, env, cors);
+    }
+    targetEmail = sessionEmail;
+  }
+
+  if (!targetEmail) {
+    return jsonResponse({
+      ok: true,
+      storage: db ? 'd1' : (kv ? 'kv' : 'client_local'),
+      receipts: [],
+      summary: summarizeReceipts([]),
+      limit,
+      offset
+    }, 200, req, env, cors);
+  }
+
+  if (!db && !kv) {
+    return jsonResponse({
+      ok: true,
+      storage: 'client_local',
+      receipts: [],
+      summary: summarizeReceipts([]),
+      limit,
+      offset
+    }, 200, req, env, cors);
+  }
+
+  let rows = null;
+  let usedStorage = 'd1';
+  let d1Failed = false;
+
+  if (db) {
+    try {
+      const sql = verifiedOnly
+        ? 'SELECT payload_json FROM receipts_store WHERE donor_email = ? AND verified = 1 ORDER BY created_at DESC LIMIT ? OFFSET ?'
+        : 'SELECT payload_json FROM receipts_store WHERE donor_email = ? ORDER BY created_at DESC LIMIT ? OFFSET ?';
+      const res = await db.prepare(sql).bind(targetEmail, limit, offset).all();
+      rows = parseD1ReceiptRows(res && res.results);
+    } catch {
+      d1Failed = true;
+    }
+  }
+
+  if (rows === null && kv) {
+    usedStorage = 'kv';
+    try {
+      const emIds = await kv.get('rcpt:email:' + targetEmail, 'json');
+      const ids = Array.isArray(emIds)
+        ? emIds.filter((rid) => typeof rid === 'string' && VALID_RECEIPT_ID_RE.test(rid)).slice(offset, offset + limit)
+        : [];
+      const fetched = (await Promise.all(ids.map((rid) => kv.get('rcpt:' + rid, 'json').catch(() => null))))
+        .filter((r) => r && typeof r === 'object' && !Array.isArray(r));
+      rows = sortReceiptsDesc(verifiedOnly ? fetched.filter((r) => r.verified === true) : fetched);
+    } catch {
+      if (d1Failed || !db) {
+        return jsonResponse({ ok: false, error: 'storage_error' }, 500, req, env, cors);
+      }
+      rows = [];
+    }
+  }
+
+  if (rows === null) {
+    return jsonResponse({ ok: false, error: 'storage_error' }, 500, req, env, cors);
+  }
+
+  // Defense in depth: filter non-admin results strictly to rows owned by auth.user
+  if (!isHundiAdmin) {
+    rows = rows.filter((r) => isReceiptOwnedByUser(r, auth && auth.user));
+  }
+
+  const summary = summarizeReceipts(rows);
+  return jsonResponse({
+    ok: true,
+    storage: usedStorage,
+    receipts: summaryOnly ? [] : rows,
+    summary,
+    limit,
+    offset
+  }, 200, req, env, cors);
 }

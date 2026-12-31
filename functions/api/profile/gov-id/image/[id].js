@@ -48,7 +48,7 @@ export async function onRequestGet(context) {
   if (!auth.ok) return auth.response;
 
   const targetId = String((context.params && context.params.id) || '').trim();
-  if (!VALID_ID_RE.test(targetId)) {
+  if (!VALID_ID_RE.test(targetId) || targetId.includes('..') || targetId.includes('/') || targetId.includes('\\')) {
     return jsonResponse({ ok: false, error: 'invalid_user_id' }, 400, req, env, cors);
   }
 
@@ -88,7 +88,10 @@ export async function onRequestGet(context) {
     }
 
     const detectedMime = detectImageMimeFromBytes(bytes);
-    const safeMime = detectedMime || (ALLOWED_MIMES.has(row.mime_type) ? row.mime_type : 'image/jpeg');
+    if (!detectedMime || !ALLOWED_MIMES.has(detectedMime)) {
+      return jsonResponse({ ok: false, error: 'gov_id_corrupted' }, 500, req, env, cors);
+    }
+    const safeMime = detectedMime;
 
     if (!isSelf) {
       await writeAuditLog(db, {

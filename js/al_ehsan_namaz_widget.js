@@ -34,6 +34,12 @@
     'رمضان', 'شوال', 'ذوالقعدہ', 'ذوالحجہ'
   ];
 
+  var HIJRI_MONTHS_SHORT_UR = [
+    'محرم', 'صفر', 'ربیع ۱', 'ربیع ۲',
+    'جمادی ۱', 'جمادی ۲', 'رجب', 'شعبان',
+    'رمضان', 'شوال', 'ذوالقعدہ', 'ذوالحجہ'
+  ];
+
   var PRAYER_META = {
     fajr:    { en: 'Fajr',    ur: 'فجر' },
     sunrise: { en: 'Sunrise', ur: 'طلوع' },
@@ -56,7 +62,11 @@
   var cachedDayKey = '';
   var cachedDayObj = null;
   var cachedYdayObj = null;
+  var cachedSnapKey = '';
+  var cachedSnapBase = null;
   var cachedCdNode = null;
+  var cachedStatusNode = null;
+  var lastAnnouncedPhase = '';
 
   // =========================================================================
   // UTILITIES
@@ -81,11 +91,15 @@
     return n < 10 ? '0' + n : '' + n;
   }
 
-  function formatCountdown(deltaMs) {
+  function formatCountdown(deltaMs, isUr) {
     var sec = Math.max(0, Math.floor((Number(deltaMs) || 0) / 1000));
     var h = Math.floor(sec / 3600);
     var m = Math.floor((sec % 3600) / 60);
     var s = sec % 60;
+    if (isUr) {
+      if (h > 0) return toUrduDigits(h) + ' گھنٹے ' + toUrduDigits(pad2(m)) + ' منٹ ' + toUrduDigits(pad2(s)) + ' سیکنڈ';
+      return toUrduDigits(pad2(m)) + ' منٹ ' + toUrduDigits(pad2(s)) + ' سیکنڈ';
+    }
     if (h > 0) return h + 'h ' + pad2(m) + 'm ' + pad2(s) + 's';
     return pad2(m) + 'm ' + pad2(s) + 's';
   }
@@ -283,6 +297,7 @@
     var monEn = HIJRI_MONTHS_EN[idx];
     var monShortEn = HIJRI_MONTHS_SHORT_EN[idx];
     var monUr = HIJRI_MONTHS_UR[idx];
+    var monShortUr = HIJRI_MONTHS_SHORT_UR[idx];
 
     var hDayUr = toUrduDigits(hDay);
     var hYearUr = toUrduDigits(hYear);
@@ -296,6 +311,7 @@
       enShort: hDay + ' ' + monShortEn,
       ur: hDayUr + ' ' + monUr + ' ' + hYearUr,
       urFull: hDayUr + ' ' + monUr,
+      urShort: hDayUr + ' ' + monShortUr,
       yearStr: String(hYear),
       yearStrUr: hYearUr
     };
@@ -360,38 +376,48 @@
     };
   }
 
-  function formatTimeInTz(epochMs, tz, use24h) {
+  function formatTimeInTz(epochMs, tz, use24h, isUr) {
     if (!Number.isFinite(epochMs)) return '--:--';
+    var out = '';
     try {
       if (global.MQCities && typeof global.MQCities.formatWallTime === 'function') {
-        return global.MQCities.formatWallTime(epochMs, tz, Boolean(use24h));
+        out = global.MQCities.formatWallTime(epochMs, tz, Boolean(use24h));
       }
     } catch (_) {}
 
-    try {
-      var dtf = new Intl.DateTimeFormat('en-US', {
-        timeZone: tz,
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23'
-      });
-      var parts = dtf.formatToParts(new Date(epochMs));
-      var hr = 0;
-      var mn = 0;
-      for (var i = 0; i < parts.length; i++) {
-        if (parts[i].type === 'hour') hr = parseInt(parts[i].value, 10) % 24;
-        else if (parts[i].type === 'minute') mn = parseInt(parts[i].value, 10);
+    if (!out) {
+      try {
+        var dtf = new Intl.DateTimeFormat('en-US', {
+          timeZone: tz,
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23'
+        });
+        var parts = dtf.formatToParts(new Date(epochMs));
+        var hr = 0;
+        var mn = 0;
+        for (var i = 0; i < parts.length; i++) {
+          if (parts[i].type === 'hour') hr = parseInt(parts[i].value, 10) % 24;
+          else if (parts[i].type === 'minute') mn = parseInt(parts[i].value, 10);
+        }
+        if (use24h) out = pad2(hr) + ':' + pad2(mn);
+        else {
+          var suffix = hr >= 12 ? 'PM' : 'AM';
+          out = ((hr % 12) || 12) + ':' + pad2(mn) + ' ' + suffix;
+        }
+      } catch (_) {
+        var dt = new Date(epochMs);
+        var h = dt.getHours();
+        var m = pad2(dt.getMinutes());
+        if (use24h) out = pad2(h) + ':' + m;
+        else out = ((h % 12) || 12) + ':' + m + (h >= 12 ? ' PM' : ' AM');
       }
-      if (use24h) return pad2(hr) + ':' + pad2(mn);
-      var suffix = hr >= 12 ? 'PM' : 'AM';
-      return ((hr % 12) || 12) + ':' + pad2(mn) + ' ' + suffix;
-    } catch (_) {
-      var dt = new Date(epochMs);
-      var h = dt.getHours();
-      var m = pad2(dt.getMinutes());
-      if (use24h) return pad2(h) + ':' + m;
-      return ((h % 12) || 12) + ':' + m + (h >= 12 ? ' PM' : ' AM');
     }
+
+    if (isUr) {
+      return toUrduDigits(out).replace(/\bAM\b/g, 'صبح').replace(/\bPM\b/g, 'شام');
+    }
+    return out;
   }
 
   // =========================================================================
@@ -439,7 +465,7 @@
     return { today: cachedDayObj, yesterday: cachedYdayObj };
   }
 
-  function computeSolarState(nowMs, prayers, byKey, tomorrowFajrMs, ydayObj, isFriday, cfg) {
+  function computeSolarState(nowMs, prayers, byKey, tomorrowFajrMs, ydayObj, isFriday, cfg, todayObj, isUr) {
     var fajr = byKey.fajr.epochMs;
     var sunrise = byKey.sunrise.epochMs;
     var dhuhr = byKey.dhuhr.epochMs;
@@ -448,16 +474,28 @@
     var isha = byKey.isha.epochMs;
     var tomFajr = Number.isFinite(tomorrowFajrMs) && tomorrowFajrMs > isha ? tomorrowFajrMs : (fajr + MS_PER_DAY);
 
-    var sunriseMakruhEnd = sunrise + 15 * MS_PER_MIN;
-    var zawalStart = dhuhr - 10 * MS_PER_MIN;
-    var sunsetMakruhStart = maghrib - 15 * MS_PER_MIN;
+    var mk = todayObj && todayObj.makruh;
+    var sunriseMakruhStart = (mk && Array.isArray(mk.sunrise) && Number.isFinite(mk.sunrise[0])) ? mk.sunrise[0] : sunrise;
+    var sunriseMakruhEnd = (mk && Array.isArray(mk.sunrise) && Number.isFinite(mk.sunrise[1])) ? mk.sunrise[1] : (sunrise + 15 * MS_PER_MIN);
+    var zawalStart = (mk && Array.isArray(mk.istiwa) && Number.isFinite(mk.istiwa[0]))
+      ? mk.istiwa[0]
+      : (todayObj && Number.isFinite(todayObj.transit) ? (todayObj.transit - 5 * MS_PER_MIN) : (dhuhr - 10 * MS_PER_MIN));
+    var zawalEnd = (mk && Array.isArray(mk.istiwa) && Number.isFinite(mk.istiwa[1]))
+      ? mk.istiwa[1]
+      : (todayObj && Number.isFinite(todayObj.transit) ? todayObj.transit : dhuhr);
+    var sunsetMakruhStart = (mk && Array.isArray(mk.sunset) && Number.isFinite(mk.sunset[0]))
+      ? mk.sunset[0]
+      : (todayObj && Number.isFinite(todayObj.sunset) ? (todayObj.sunset - 15 * MS_PER_MIN) : (maghrib - 15 * MS_PER_MIN));
+    var sunsetMakruhEnd = (mk && Array.isArray(mk.sunset) && Number.isFinite(mk.sunset[1]))
+      ? mk.sunset[1]
+      : (todayObj && Number.isFinite(todayObj.sunset) ? todayObj.sunset : maghrib);
 
     var phase = 'ISHA';
     var makruh = null;
 
     if (nowMs < fajr) {
       phase = 'ISHA';
-    } else if (nowMs < sunrise) {
+    } else if (nowMs < sunriseMakruhStart) {
       phase = 'FAJR';
     } else if (nowMs < sunriseMakruhEnd) {
       phase = 'SUNRISE_MAKRUH';
@@ -471,7 +509,7 @@
       };
     } else if (nowMs < zawalStart) {
       phase = 'ISHRAQ_DUHA';
-    } else if (nowMs < dhuhr) {
+    } else if (nowMs < zawalEnd) {
       phase = 'ZAWAL_MAKRUH';
       makruh = {
         kind: 'zawal',
@@ -479,13 +517,15 @@
         noteEn: isFriday ? "Wait for Jumu'ah." : 'Wait for Dhuhr.',
         titleUr: 'مکروہ وقت: زوالِ آفتاب',
         noteUr: isFriday ? 'زوال کا وقت ہے، نمازِ جمعہ تک انتظار کریں۔' : 'زوال کا وقت ہے، نمازِ ظہر تک انتظار کریں۔',
-        endMs: dhuhr
+        endMs: Math.max(zawalEnd, dhuhr)
       };
+    } else if (nowMs < dhuhr) {
+      phase = 'ISHRAQ_DUHA';
     } else if (nowMs < asr) {
       phase = 'DHUHR';
     } else if (nowMs < sunsetMakruhStart) {
       phase = 'ASR';
-    } else if (nowMs < maghrib) {
+    } else if (nowMs < sunsetMakruhEnd) {
       phase = 'SUNSET_MAKRUH';
       makruh = {
         kind: 'sunset',
@@ -497,8 +537,10 @@
         noteUr: cfg.madhab === 'hanafi'
           ? 'غروب سے 15 منٹ پہلے نفل نماز مکروہ ہے (صرف آج کی فرض عصر ادا کی جا سکتی ہے)۔'
           : 'غروبِ آفتاب سے 15 منٹ پہلے نفل نماز مکروہ ہے۔',
-        endMs: maghrib
+        endMs: Math.max(sunsetMakruhEnd, maghrib)
       };
+    } else if (nowMs < maghrib) {
+      phase = 'ASR';
     } else if (nowMs < isha) {
       phase = 'MAGHRIB';
     } else {
@@ -517,7 +559,7 @@
         nameEn: PRAYER_META.maghrib.en,
         nameUr: PRAYER_META.maghrib.ur,
         epochMs: ydayObj.maghrib,
-        timeStr: formatTimeInTz(ydayObj.maghrib, cfg.tz, cfg.use24h),
+        timeStr: formatTimeInTz(ydayObj.maghrib, cfg.tz, cfg.use24h, isUr),
         isFard: true
       };
       currentEndMs = ydayObj.isha;
@@ -527,7 +569,7 @@
         nameEn: PRAYER_META.isha.en,
         nameUr: PRAYER_META.isha.ur,
         epochMs: ydayObj.isha,
-        timeStr: formatTimeInTz(ydayObj.isha, cfg.tz, cfg.use24h),
+        timeStr: formatTimeInTz(ydayObj.isha, cfg.tz, cfg.use24h, isUr),
         isFard: true
       };
       phase = 'MAGHRIB';
@@ -572,7 +614,7 @@
         nameEn: PRAYER_META.fajr.en,
         nameUr: PRAYER_META.fajr.ur,
         epochMs: tomFajr,
-        timeStr: formatTimeInTz(tomFajr, cfg.tz, cfg.use24h),
+        timeStr: formatTimeInTz(tomFajr, cfg.tz, cfg.use24h, isUr),
         isFard: true
       };
     }
@@ -597,96 +639,119 @@
     var theme = getActiveTheme();
     var isUr = isUrduLang();
     var civil = getCityCivilDate(dt, cfg.tz);
-    var bangaloreTz = (global.AE && global.AE.BANGALORE_TZ) || 'Asia/Kolkata';
-    var bangaloreCivil = getCityCivilDate(dt, bangaloreTz);
-    var aeHijri = null;
-    if (global.AE && typeof global.AE.getCurrentHijriDate === 'function') {
-      try { aeHijri = global.AE.getCurrentHijriDate(dt, { timeZone: bangaloreTz, offsetDays: cfg.hijriOffset }); } catch (_) {}
-    } else if (global.AE && typeof global.AE.getHijriDate === 'function') {
-      try { aeHijri = global.AE.getHijriDate(dt, { timeZone: bangaloreTz, offsetDays: cfg.hijriOffset }); } catch (_) {}
-    }
-    var hijri = (aeHijri && aeHijri.year > 1300 && aeHijri.month >= 1 && aeHijri.month <= 12 && aeHijri.day >= 1)
-      ? (function () {
-          var hIdx = Math.max(0, Math.min(11, aeHijri.month - 1));
-          var hDayUr = toUrduDigits(aeHijri.day);
-          var hYearUr = toUrduDigits(aeHijri.year);
-          return {
-            day: aeHijri.day,
-            month: aeHijri.month,
-            year: aeHijri.year,
-            en: aeHijri.en || (aeHijri.day + ' ' + HIJRI_MONTHS_EN[hIdx] + ' ' + aeHijri.year),
-            enFull: aeHijri.day + ' ' + HIJRI_MONTHS_EN[hIdx],
-            enShort: aeHijri.day + ' ' + HIJRI_MONTHS_SHORT_EN[hIdx],
-            ur: aeHijri.ur || (hDayUr + ' ' + HIJRI_MONTHS_UR[hIdx] + ' ' + hYearUr),
-            urFull: hDayUr + ' ' + HIJRI_MONTHS_UR[hIdx],
-            yearStr: String(aeHijri.year),
-            yearStrUr: hYearUr
-          };
-        })()
-      : computeHijri(bangaloreCivil, cfg.hijriOffset);
-    var qibla = computeQiblaInfo(cfg.lat, cfg.lon);
     var days = getCachedPrayerDays(dt, cfg, civil);
+    var hasAstro = Boolean(days && days.today);
+    var snapKey = civil.dateKey + '|' + cfg.sig + '|' + (isUr ? 'ur' : 'en') + '|astro:' + (hasAstro ? 1 : 0);
 
-    var order = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
-    var prayers = [];
-    var byKey = Object.create(null);
-    var tomorrowFajrMs = null;
+    var base = cachedSnapKey === snapKey ? cachedSnapBase : null;
+    if (!base) {
+      var bangaloreTz = (global.AE && global.AE.BANGALORE_TZ) || 'Asia/Kolkata';
+      var bangaloreCivil = getCityCivilDate(dt, bangaloreTz);
+      var aeHijri = null;
+      if (global.AE && typeof global.AE.getHijriDate === 'function') {
+        try { aeHijri = global.AE.getHijriDate(dt, { timeZone: bangaloreTz, offsetDays: cfg.hijriOffset }); } catch (_) {}
+      } else if (global.AE && typeof global.AE.getCurrentHijriDate === 'function') {
+        try { aeHijri = global.AE.getCurrentHijriDate('obj'); } catch (_) {}
+      }
+      var hijri = (aeHijri && aeHijri.year > 1300 && aeHijri.month >= 1 && aeHijri.month <= 12 && aeHijri.day >= 1)
+        ? (function () {
+            var hIdx = Math.max(0, Math.min(11, aeHijri.month - 1));
+            var hDayUr = toUrduDigits(aeHijri.day);
+            var hYearUr = toUrduDigits(aeHijri.year);
+            return {
+              day: aeHijri.day,
+              month: aeHijri.month,
+              year: aeHijri.year,
+              en: aeHijri.en || (aeHijri.day + ' ' + HIJRI_MONTHS_EN[hIdx] + ' ' + aeHijri.year),
+              enFull: aeHijri.day + ' ' + HIJRI_MONTHS_EN[hIdx],
+              enShort: aeHijri.day + ' ' + HIJRI_MONTHS_SHORT_EN[hIdx],
+              ur: aeHijri.ur || (hDayUr + ' ' + HIJRI_MONTHS_UR[hIdx] + ' ' + hYearUr),
+              urFull: hDayUr + ' ' + HIJRI_MONTHS_UR[hIdx],
+              urShort: hDayUr + ' ' + HIJRI_MONTHS_SHORT_UR[hIdx],
+              yearStr: String(aeHijri.year),
+              yearStrUr: hYearUr
+            };
+          })()
+        : computeHijri(bangaloreCivil, cfg.hijriOffset);
+      var qibla = computeQiblaInfo(cfg.lat, cfg.lon);
 
-    if (days && days.today) {
-      for (var i = 0; i < order.length; i++) {
-        var k = order[i];
-        var ms = days.today[k];
-        var meta = (k === 'dhuhr' && civil.isFriday) ? PRAYER_META.jumuah : PRAYER_META[k];
-        var item = {
-          key: k,
-          name: isUr ? meta.ur : meta.en,
-          nameEn: meta.en,
-          nameUr: meta.ur,
-          epochMs: ms,
-          timeStr: formatTimeInTz(ms, cfg.tz, cfg.use24h),
-          isFard: k !== 'sunrise'
-        };
-        prayers.push(item);
-        byKey[k] = item;
+      var order = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+      var prayers = [];
+      var byKey = Object.create(null);
+      var tomorrowFajrMs = null;
+
+      if (hasAstro) {
+        for (var i = 0; i < order.length; i++) {
+          var k = order[i];
+          var ms = days.today[k];
+          var meta = (k === 'dhuhr' && civil.isFriday) ? PRAYER_META.jumuah : PRAYER_META[k];
+          var item = {
+            key: k,
+            name: isUr ? meta.ur : meta.en,
+            nameEn: meta.en,
+            nameUr: meta.ur,
+            epochMs: ms,
+            timeStr: formatTimeInTz(ms, cfg.tz, cfg.use24h, isUr),
+            isFard: k !== 'sunrise'
+          };
+          prayers.push(item);
+          byKey[k] = item;
+        }
+        tomorrowFajrMs = days.today.tomorrowFajr;
+      } else {
+        // Graceful fallback if astro engine is temporarily absent
+        var baseMs = Date.UTC(civil.year, civil.month - 1, civil.day, 0, 0, 0);
+        var fallbackHrs = { fajr: 5.25, sunrise: 6.5, dhuhr: 12.5, asr: 16.5, maghrib: 18.25, isha: 19.75 };
+        for (var j = 0; j < order.length; j++) {
+          var fk = order[j];
+          var fms = baseMs + Math.round(fallbackHrs[fk] * 3600000);
+          var fmeta = (fk === 'dhuhr' && civil.isFriday) ? PRAYER_META.jumuah : PRAYER_META[fk];
+          var fitem = {
+            key: fk,
+            name: isUr ? fmeta.ur : fmeta.en,
+            nameEn: fmeta.en,
+            nameUr: fmeta.ur,
+            epochMs: fms,
+            timeStr: '--:--',
+            isFard: fk !== 'sunrise'
+          };
+          prayers.push(fitem);
+          byKey[fk] = fitem;
+        }
+        tomorrowFajrMs = byKey.fajr.epochMs + MS_PER_DAY;
       }
-      tomorrowFajrMs = days.today.tomorrowFajr;
-    } else {
-      // Graceful fallback if astro engine is temporarily absent
-      var baseMs = Date.UTC(civil.year, civil.month - 1, civil.day, 0, 0, 0);
-      var fallbackHrs = { fajr: 5.25, sunrise: 6.5, dhuhr: 12.5, asr: 16.5, maghrib: 18.25, isha: 19.75 };
-      for (var j = 0; j < order.length; j++) {
-        var fk = order[j];
-        var fms = baseMs + Math.round(fallbackHrs[fk] * 3600000);
-        var fmeta = (fk === 'dhuhr' && civil.isFriday) ? PRAYER_META.jumuah : PRAYER_META[fk];
-        var fitem = {
-          key: fk,
-          name: isUr ? fmeta.ur : fmeta.en,
-          nameEn: fmeta.en,
-          nameUr: fmeta.ur,
-          epochMs: fms,
-          timeStr: '--:--',
-          isFard: fk !== 'sunrise'
-        };
-        prayers.push(fitem);
-        byKey[fk] = fitem;
-      }
-      tomorrowFajrMs = byKey.fajr.epochMs + MS_PER_DAY;
+
+      base = {
+        hijri: hijri,
+        qibla: qibla,
+        prayers: prayers,
+        byKey: byKey,
+        tomorrowFajrMs: tomorrowFajrMs,
+        hasAstro: hasAstro,
+        timesSig: prayers.map(function (p) { return p.timeStr; }).join(',')
+      };
+      cachedSnapKey = snapKey;
+      cachedSnapBase = base;
     }
 
     var solar = computeSolarState(
       nowMs,
-      prayers,
-      byKey,
-      tomorrowFajrMs,
+      base.prayers,
+      base.byKey,
+      base.tomorrowFajrMs,
       days ? days.yesterday : null,
       civil.isFriday,
-      cfg
+      cfg,
+      days ? days.today : null,
+      isUr
     );
 
     var docSig = theme + '|' + (isUr ? 'ur' : 'en');
     var renderSig = [
       civil.dateKey,
-      hijri.en,
+      base.hijri.en,
+      'astro:' + (base.hasAstro ? 1 : 0),
+      base.timesSig,
       solar.phase,
       solar.currentPrayer ? solar.currentPrayer.key : '',
       solar.nextPrayer ? solar.nextPrayer.key : '',
@@ -705,10 +770,10 @@
       timeFormat: cfg.timeFormat,
       dateKey: civil.dateKey,
       isFriday: civil.isFriday,
-      hijri: hijri,
-      qibla: qibla,
-      prayers: prayers,
-      tomorrowFajrMs: tomorrowFajrMs,
+      hijri: base.hijri,
+      qibla: base.qibla,
+      prayers: base.prayers,
+      tomorrowFajrMs: base.tomorrowFajrMs,
       solar: solar,
       theme: theme,
       lang: isUr ? 'ur' : 'en',
@@ -742,19 +807,19 @@
       : (snap.cityName + ' - change city and prayer school');
 
     var hijriFull = isUr ? snap.hijri.urFull : snap.hijri.enFull;
-    var hijriShort = isUr ? snap.hijri.urFull : snap.hijri.enShort;
+    var hijriShort = isUr ? (snap.hijri.urShort || snap.hijri.urFull) : snap.hijri.enShort;
     var hijriTitle = isUr ? snap.hijri.ur : snap.hijri.en;
 
     var qiblaHtml = '';
     if (snap.qibla) {
       var qTitle = isUr
-        ? ('قبلہ ' + snap.qibla.roundedDeg + '° - قبلہ کمپاس کھولیں (' + snap.qibla.cardinal + ')')
+        ? ('قبلہ ' + toUrduDigits(snap.qibla.roundedDeg) + '° - قبلہ کمپاس کھولیں (' + snap.qibla.cardinal + ')')
         : ('Qibla ' + snap.qibla.roundedDeg + '° ' + snap.qibla.cardinal + ' - Open Qibla Compass');
       qiblaHtml =
         '<span class="aenw-meta-dot aenw-qibla-dot" aria-hidden="true">&middot;</span>' +
         '<button type="button" class="aenw-qibla-btn" data-aenw-action="qibla" dir="' + (isUr ? 'rtl' : 'ltr') + '"' + (isUr ? ' lang="ur"' : '') + ' title="' + esc(qTitle) + '" aria-label="' + esc(qTitle) + '">' +
           (isUr
-            ? '<span class="aenw-qibla-lbl ae-ur" lang="ur" dir="rtl">قبلہ</span> <bdi dir="ltr">' + snap.qibla.roundedDeg + '&deg;</bdi>'
+            ? '<span class="aenw-qibla-lbl ae-ur" lang="ur" dir="rtl">قبلہ</span> <bdi dir="ltr">' + esc(toUrduDigits(snap.qibla.roundedDeg)) + '&deg;</bdi>'
             : '<bdi dir="ltr">Qibla ' + snap.qibla.roundedDeg + '&deg;</bdi> <span class="aenw-qibla-card" dir="ltr">' + esc(snap.qibla.cardinal) + '</span>') +
         '</button>';
     }
@@ -762,7 +827,7 @@
     var nextLabelEn = solar.isFajrActive ? 'Fajr Ends' : (nextP ? nextP.nameEn : 'Salah');
     var nextLabelUr = solar.isFajrActive ? 'اختتامِ فجر' : (nextP ? nextP.nameUr : 'نماز');
     var nextLabel = isUr ? nextLabelUr : nextLabelEn;
-    var cdText = formatCountdown(solar.nextDeltaMs);
+    var cdText = formatCountdown(solar.nextDeltaMs, isUr);
     var cdTitle = solar.isFajrActive
       ? (isUr
           ? ('اختتامِ فجر (طلوعِ آفتاب): ' + (nextP ? nextP.timeStr : ''))
@@ -772,10 +837,10 @@
           : (nextLabelEn + ' at ' + (nextP ? nextP.timeStr : '')));
 
     var cdPillHtml =
-      '<button type="button" class="aenw-cd-pill" data-aenw-action="timings" dir="' + (isUr ? 'rtl' : 'ltr') + '"' + (isUr ? ' lang="ur"' : '') + ' title="' + esc(cdTitle) + '">' +
+      '<button type="button" class="aenw-cd-pill" data-aenw-action="timings" dir="' + (isUr ? 'rtl' : 'ltr') + '"' + (isUr ? ' lang="ur"' : '') + ' title="' + esc(cdTitle) + '" aria-label="' + esc(cdTitle) + '">' +
         (isUr
           ? '<span class="aenw-cd-name ae-ur" lang="ur" dir="rtl">' + esc(nextLabel) + '</span> ' +
-            '<bdi class="aenw-cd-val" data-aenw-cd="1" dir="ltr">' + esc(cdText) + '</bdi> ' +
+            '<bdi class="aenw-cd-val ae-ur" data-aenw-cd="1" dir="rtl">' + esc(cdText) + '</bdi> ' +
             '<span class="aenw-cd-in ae-ur" lang="ur" dir="rtl">باقی</span>'
           : '<span class="aenw-cd-name">' + esc(nextLabel) + '</span> ' +
             '<span class="aenw-cd-in">in</span> ' +
@@ -808,12 +873,14 @@
         ? (isUr ? ' (اگلی نماز)' : ' (Next)')
         : (isCur ? (isUr ? ' (موجودہ وقت)' : ' (Current)') : '');
       var btnTitle = lbl + ' ' + p.timeStr + statusNote;
-      var stateAttr = isNext ? ' data-aenw-state="next"' : (isCur ? ' data-aenw-state="current"' : '');
+      var stateAttr = isNext ? ' data-aenw-state="next"' : (isCur ? ' data-aenw-state="current" aria-current="time"' : '');
       fardButtons.push(
-        '<button type="button" class="' + cls + '" role="listitem" data-aenw-action="timings" data-aenw-prayer="' + esc(p.key) + '"' + stateAttr + ' dir="' + (isUr ? 'rtl' : 'ltr') + '"' + (isUr ? ' lang="ur"' : '') + ' title="' + esc(btnTitle) + '" aria-label="' + esc(btnTitle) + '">' +
-          '<span class="aenw-p-name' + (isUr ? ' ae-ur' : '') + '"' + (isUr ? ' lang="ur" dir="rtl"' : '') + '>' + esc(lbl) + '</span> ' +
-          '<bdi class="aenw-p-time" dir="ltr">' + esc(p.timeStr) + '</bdi>' +
-        '</button>'
+        '<div class="aenw-p-item" role="listitem">' +
+          '<button type="button" class="' + cls + '" data-aenw-action="timings" data-aenw-prayer="' + esc(p.key) + '"' + stateAttr + ' dir="' + (isUr ? 'rtl' : 'ltr') + '"' + (isUr ? ' lang="ur"' : '') + ' title="' + esc(btnTitle) + '" aria-label="' + esc(btnTitle) + '">' +
+            '<span class="aenw-p-name' + (isUr ? ' ae-ur' : '') + '"' + (isUr ? ' lang="ur" dir="rtl"' : '') + '>' + esc(lbl) + '</span> ' +
+            '<bdi class="aenw-p-time" dir="' + (isUr ? 'rtl' : 'ltr') + '">' + esc(p.timeStr) + '</bdi>' +
+          '</button>' +
+        '</div>'
       );
     }
 
@@ -856,12 +923,62 @@
     );
   }
 
+  function ensureLiveStatusNode() {
+    if (!mountEl || typeof document === 'undefined') return null;
+    if (cachedStatusNode && mountEl.contains(cachedStatusNode)) return cachedStatusNode;
+    var node = mountEl.querySelector('[data-aenw-live]');
+    if (!node) {
+      node = document.createElement('div');
+      node.setAttribute('data-aenw-live', '1');
+      node.setAttribute('role', 'status');
+      node.setAttribute('aria-live', 'polite');
+      node.setAttribute('aria-atomic', 'true');
+      node.className = 'aenw-sr-only';
+      mountEl.appendChild(node);
+    }
+    cachedStatusNode = node;
+    return node;
+  }
+
   function renderIntoMount(snap) {
     if (!mountEl || typeof document === 'undefined' || !document.contains(mountEl)) return false;
+    var focusSel = '';
+    var active = document.activeElement;
+    if (active && mountEl.contains(active)) {
+      var act = active.getAttribute('data-aenw-action');
+      var pr = active.getAttribute('data-aenw-prayer');
+      if (pr) focusSel = '[data-aenw-prayer="' + pr + '"]';
+      else if (act) focusSel = '[data-aenw-action="' + act + '"]';
+    }
+
     mountEl.classList.add('aenw-root');
-    mountEl.innerHTML = renderWidgetHtml(snap);
+    var cardWrap = mountEl.querySelector('[data-aenw-card-wrap]');
+    if (!cardWrap) {
+      mountEl.innerHTML = '<div data-aenw-card-wrap="1"></div>';
+      cardWrap = mountEl.querySelector('[data-aenw-card-wrap]');
+    }
+    cardWrap.innerHTML = renderWidgetHtml(snap);
+    var liveNode = ensureLiveStatusNode();
+    if (liveNode) {
+      var phaseSig = snap.solar.phase + '|' + (snap.solar.makruh ? snap.solar.makruh.kind : '');
+      if (lastAnnouncedPhase && lastAnnouncedPhase !== phaseSig) {
+        var nextP = snap.solar.nextPrayer;
+        var msg = snap.solar.makruh
+          ? (snap.isUr ? snap.solar.makruh.titleUr : snap.solar.makruh.titleEn)
+          : (nextP ? (snap.isUr ? ('اگلی نماز: ' + nextP.nameUr + ' ' + nextP.timeStr) : ('Next prayer: ' + nextP.nameEn + ' at ' + nextP.timeStr)) : '');
+        liveNode.textContent = msg;
+      }
+      lastAnnouncedPhase = phaseSig;
+    }
+
     lastRenderSig = snap.renderSig;
     cachedCdNode = mountEl.querySelector('[data-aenw-cd]');
+    if (focusSel) {
+      var toFocus = mountEl.querySelector(focusSel);
+      if (toFocus && typeof toFocus.focus === 'function') {
+        try { toFocus.focus({ preventScroll: true }); } catch (_) { try { toFocus.focus(); } catch (__) {} }
+      }
+    }
     return true;
   }
 
@@ -880,12 +997,19 @@
     if (!ae) return;
 
     if (action === 'city' || action === 'madhab') {
+      var triggerSelector = '[data-aenw-action="' + action + '"]';
       if (typeof ae.openCitySchoolSheet === 'function') {
         ae.openCitySchoolSheet(function () {
           if (typeof ae.rerender === 'function') {
             try { ae.rerender(); } catch (_) {}
           }
           refresh();
+          if (mountEl) {
+            var restored = mountEl.querySelector(triggerSelector);
+            if (restored && typeof restored.focus === 'function') {
+              try { restored.focus({ preventScroll: true }); } catch (_) {}
+            }
+          }
         });
       }
     } else if (action === 'qibla') {
@@ -924,7 +1048,7 @@
       cachedCdNode = mountEl.querySelector('[data-aenw-cd]');
     }
     if (cachedCdNode) {
-      var nextText = formatCountdown(snap.solar.nextDeltaMs);
+      var nextText = formatCountdown(snap.solar.nextDeltaMs, snap.isUr);
       if (cachedCdNode.textContent !== nextText) {
         cachedCdNode.textContent = nextText;
       }
@@ -1051,10 +1175,14 @@
       mountEl = null;
     }
     cachedCdNode = null;
+    cachedStatusNode = null;
+    lastAnnouncedPhase = '';
     lastRenderSig = '';
     cachedDayKey = '';
     cachedDayObj = null;
     cachedYdayObj = null;
+    cachedSnapKey = '';
+    cachedSnapBase = null;
   }
 
   function getSnapshot() {

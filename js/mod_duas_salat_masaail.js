@@ -23,6 +23,8 @@
   var _qazaSessionUnlocked = false;
   var _fallbackAudio = null;
   var _audioPlayingId = null;
+  var _audioGen = 0;
+  var _activeChimeCtx = null;
   var _loadedTopicCache = {};
   var _scriptPromises = {};
   var _audioMapIndex = null;
@@ -85,6 +87,8 @@
     }
     var el = document.getElementById('ae-toast');
     if (el) {
+      if (!el.getAttribute('role')) el.setAttribute('role', 'status');
+      if (!el.getAttribute('aria-live')) el.setAttribute('aria-live', 'polite');
       el.textContent = m;
       el.hidden = false;
       clearTimeout(el._aeT);
@@ -193,10 +197,51 @@
     var titleEl = document.getElementById('ae-sheet-title');
     var bodyEl = document.getElementById('ae-sheet-body');
     if (overlay && bodyEl) {
+      var prevFocus = document.activeElement;
       if (titleEl) titleEl.textContent = cleanDash(title);
       bodyEl.innerHTML = html;
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      if (titleEl) overlay.setAttribute('aria-labelledby', 'ae-sheet-title');
+      if (!overlay.hasAttribute('tabindex')) overlay.setAttribute('tabindex', '-1');
       overlay.hidden = false;
       wrappedMount(bodyEl);
+      var focusSel = 'button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+      var focusables = overlay.querySelectorAll(focusSel);
+      if (focusables.length && focusables[0].focus) {
+        try { focusables[0].focus(); } catch (_) {}
+      } else {
+        try { overlay.focus(); } catch (_) {}
+      }
+      var onKey = function (ev) {
+        if (overlay.hidden) {
+          document.removeEventListener('keydown', onKey);
+          return;
+        }
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          overlay.hidden = true;
+          document.removeEventListener('keydown', onKey);
+          if (prevFocus && typeof prevFocus.focus === 'function') {
+            try { prevFocus.focus(); } catch (_) {}
+          }
+          return;
+        }
+        if (ev.key === 'Tab') {
+          var list = overlay.querySelectorAll(focusSel);
+          if (!list.length) return;
+          var first = list[0];
+          var last = list[list.length - 1];
+          if (ev.shiftKey && document.activeElement === first) {
+            ev.preventDefault();
+            last.focus();
+          } else if (!ev.shiftKey && document.activeElement === last) {
+            ev.preventDefault();
+            first.focus();
+          }
+        }
+      };
+      document.addEventListener('keydown', onKey);
     }
   }
 
@@ -444,18 +489,103 @@
     return '';
   }
 
+  function acquireScreenWakeLock() {
+    var sentinel = null;
+    var released = false;
+    function requestNow() {
+      if (released || (typeof document !== 'undefined' && document.hidden)) return;
+      try {
+        if (global.AndroidBridge && typeof global.AndroidBridge.setKeepScreenOn === 'function') {
+          global.AndroidBridge.setKeepScreenOn(true);
+        }
+      } catch (_) {}
+      if (navigator && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+        navigator.wakeLock.request('screen').then(function (s) {
+          if (released) {
+            try { s.release(); } catch (_) {}
+            return;
+          }
+          sentinel = s;
+          if (sentinel && sentinel.addEventListener) {
+            sentinel.addEventListener('release', function () {
+              if (sentinel === s) sentinel = null;
+            });
+          }
+        }).catch(function () {});
+      }
+    }
+    function onVis() {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        requestNow();
+      }
+    }
+    requestNow();
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVis);
+    addCleanup(function () {
+      released = true;
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVis);
+      if (sentinel) {
+        try { sentinel.release(); } catch (_) {}
+        sentinel = null;
+      }
+      try {
+        if (global.AndroidBridge && typeof global.AndroidBridge.setKeepScreenOn === 'function') {
+          global.AndroidBridge.setKeepScreenOn(false);
+        }
+      } catch (_) {}
+    });
+  }
+
   function stopAnyAudio(forceShell) {
     var hadDsmAudio = _audioPlayingId !== null;
+    _audioGen++;
     _audioPlayingId = null;
     if ((hadDsmAudio || forceShell) && AE && typeof AE.stopAudio === 'function') {
       try { AE.stopAudio(); } catch (_) {}
     }
     if (_fallbackAudio) {
-      try { _fallbackAudio.pause(); _fallbackAudio.currentTime = 0; } catch (_) {}
+      try {
+        _fallbackAudio.onended = null;
+        _fallbackAudio.onerror = null;
+        _fallbackAudio.pause();
+        _fallbackAudio.currentTime = 0;
+      } catch (_) {}
+    }
+    if (_activeChimeCtx) {
+      try { _activeChimeCtx.close(); } catch (_) {}
+      _activeChimeCtx = null;
     }
     if (global.speechSynthesis && typeof global.speechSynthesis.cancel === 'function') {
       try { global.speechSynthesis.cancel(); } catch (_) {}
     }
+  }
+
+  function speakArabicFallback(id, myGen, ar, onDone) {
+    if (global.speechSynthesis && typeof global.SpeechSynthesisUtterance === 'function' && ar) {
+      try {
+        var utt = new global.SpeechSynthesisUtterance(stripPua(ar));
+        utt.lang = 'ar-SA';
+        utt.rate = 0.84;
+        utt.onend = function () {
+          if (myGen !== _audioGen) return;
+          if (_audioPlayingId === id) {
+            _audioPlayingId = null;
+            if (onDone) onDone(false);
+          }
+        };
+        utt.onerror = function () {
+          if (myGen !== _audioGen) return;
+          if (_audioPlayingId === id) {
+            _audioPlayingId = null;
+            if (onDone) onDone(false);
+          }
+        };
+        global.speechSynthesis.speak(utt);
+        if (onDone) onDone(true);
+        return true;
+      } catch (_) {}
+    }
+    return false;
   }
 
   function playArabicSnippet(id, ar, label, explicitUrl, onDone) {
@@ -465,6 +595,7 @@
       return;
     }
     stopAnyAudio(true);
+    var myGen = ++_audioGen;
     _audioPlayingId = id;
     var src = resolveAuthenticAudioByAr(ar, explicitUrl, id);
     if (src) {
@@ -479,16 +610,21 @@
         if (!_fallbackAudio) _fallbackAudio = new Audio();
         _fallbackAudio.src = src;
         _fallbackAudio.onended = function () {
+          if (myGen !== _audioGen) return;
           _audioPlayingId = null;
           if (onDone) onDone(false);
         };
         _fallbackAudio.onerror = function () {
+          if (myGen !== _audioGen) return;
+          if (speakArabicFallback(id, myGen, ar, onDone)) return;
           _audioPlayingId = null;
           if (onDone) onDone(false);
           toast(tr('Audio not available for this dua', 'اس دعا کی آڈیو دستیاب نہیں'));
         };
         var p = _fallbackAudio.play();
         if (p && p.catch) p.catch(function () {
+          if (myGen !== _audioGen) return;
+          if (speakArabicFallback(id, myGen, ar, onDone)) return;
           _audioPlayingId = null;
           if (onDone) onDone(false);
         });
@@ -498,28 +634,7 @@
     }
 
     // Graceful offline Web Speech API fallback (NEVER play wrong bogus MP3!)
-    if (global.speechSynthesis && typeof global.SpeechSynthesisUtterance === 'function' && ar) {
-      try {
-        var utt = new global.SpeechSynthesisUtterance(stripPua(ar));
-        utt.lang = 'ar-SA';
-        utt.rate = 0.84;
-        utt.onend = function () {
-          if (_audioPlayingId === id) {
-            _audioPlayingId = null;
-            if (onDone) onDone(false);
-          }
-        };
-        utt.onerror = function () {
-          if (_audioPlayingId === id) {
-            _audioPlayingId = null;
-            if (onDone) onDone(false);
-          }
-        };
-        global.speechSynthesis.speak(utt);
-        if (onDone) onDone(true);
-        return;
-      } catch (_) {}
-    }
+    if (speakArabicFallback(id, myGen, ar, onDone)) return;
 
     _audioPlayingId = null;
     toast(tr('Audio not available for this dua', 'اس دعا کی آڈیو دستیاب نہیں'));
@@ -536,7 +651,12 @@
     var AudioCtx = global.AudioContext || global.webkitAudioContext;
     if (!AudioCtx) return false;
     try {
+      if (_activeChimeCtx) {
+        try { _activeChimeCtx.close(); } catch (_) {}
+        _activeChimeCtx = null;
+      }
       var ctx = new AudioCtx();
+      _activeChimeCtx = ctx;
       var notes = [392.0, 440.0, 493.88, 587.33, 493.88, 440.0]; // Gentle Hijaz/pentatonic cadence
       var t0 = ctx.currentTime + 0.03;
       notes.forEach(function (freq, i) {
@@ -552,7 +672,10 @@
         osc.start(t0 + i * 0.22);
         osc.stop(t0 + i * 0.22 + 0.42);
       });
-      setTimeout(function () { try { ctx.close(); } catch (_) {} }, 2200);
+      setTimeout(function () {
+        if (_activeChimeCtx === ctx) _activeChimeCtx = null;
+        try { ctx.close(); } catch (_) {}
+      }, 2200);
       return true;
     } catch (_) {
       return false;
@@ -560,6 +683,7 @@
   }
 
   function playPrayerAlertSound(prayerName, preferFullAdhan) {
+    stopAnyAudio(true);
     var idx = getAudioMapIndex();
     var src = '';
     if (idx) {
@@ -577,6 +701,8 @@
       }
       try {
         if (!_fallbackAudio) _fallbackAudio = new Audio();
+        _fallbackAudio.onended = null;
+        _fallbackAudio.onerror = function () { playHarmonicAdhanChime(); };
         _fallbackAudio.src = src;
         var p = _fallbackAudio.play();
         if (p && p.catch) p.catch(function () { playHarmonicAdhanChime(); });
@@ -781,6 +907,7 @@
       '  --dsm-text: var(--text, #1c1914);',
       '  --dsm-muted: var(--text-muted, #575148);',
       '  --dsm-gold: var(--accent, #704904);',
+      '  --dsm-gold-ink: #ffffff;',
       '  --dsm-gold-soft: var(--accent-soft, rgba(112, 73, 4, 0.10));',
       '  --dsm-emerald: var(--accent-emerald, #0c4a38);',
       '  --dsm-emerald-deep: #084436;',
@@ -798,6 +925,7 @@
       '  --dsm-text: var(--text, #fffdf6);',
       '  --dsm-muted: var(--text-muted, #a6b4b0);',
       '  --dsm-gold: var(--accent, #e5b863);',
+      '  --dsm-gold-ink: #16140d;',
       '  --dsm-gold-soft: var(--accent-soft, rgba(229, 184, 99, 0.14));',
       '  --dsm-emerald: var(--accent-emerald, #135443);',
       '  --dsm-emerald-deep: #0b3a2e;',
@@ -812,13 +940,14 @@
       '  --dsm-text: var(--text, #0f1b19);',
       '  --dsm-muted: var(--text-muted, #455652);',
       '  --dsm-gold: var(--accent, #0f5249);',
+      '  --dsm-gold-ink: #ffffff;',
       '  --dsm-gold-soft: var(--accent-soft, rgba(15, 82, 73, 0.10));',
       '  --dsm-emerald: var(--accent-emerald, #0f5249);',
       '  --dsm-emerald-soft: var(--emerald-soft, rgba(15, 82, 73, 0.11));',
       '  --dsm-border: var(--border, #c5d1cd);',
       '}',
       '.dsm-wrap, .dsm-wrap * { box-sizing: border-box; }',
-      '.dsm-wrap { width: 100%; max-width: var(--ae-content-max, 760px); margin: 0 auto; padding: 0 0 28px; color: var(--dsm-text); overflow-x: clip; }',
+      '.dsm-wrap { width: 100%; max-width: var(--ae-content-max, 760px); margin: 0 auto; padding: 0 0 28px; color: var(--dsm-text); overflow-x: hidden; overflow-x: clip; }',
       '.dsm-wrap.dsm-read-wrap { max-width: var(--ae-read-max, 820px); }',
       '.dsm-wrap .ae-ar { font-family: "AlQuran Neo v5x1", serif !important; direction: rtl; unicode-bidi: isolate; line-height: 2.15; font-weight: var(--arabic-fw, 400) !important; -webkit-text-stroke: var(--arabic-stroke, 0em) currentColor; paint-order: stroke fill; }',
       '.dsm-wrap .ae-ur { font-family: "Jameel Noori Nastaleeq", serif !important; font-weight: 400 !important; direction: rtl; unicode-bidi: isolate; line-height: 2.05; }',
@@ -851,9 +980,10 @@
       '.dsm-tile-icon { width: 44px; height: 44px; border-radius: 13px; background: var(--dsm-gold-soft); color: var(--dsm-gold); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }',
       '.dsm-tile-title { font-size: 0.96rem; font-weight: 700; line-height: 1.25; color: var(--dsm-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; width: 100%; }',
       '.dsm-tile-sub { font-size: 0.78rem; color: var(--dsm-muted); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; width: 100%; }',
-      '.dsm-tile-title.ae-ur { white-space: normal; overflow: visible; text-overflow: clip; font-size: 1.18rem; line-height: 1.9; overflow-wrap: break-word; padding-block: 2px; }',
+      '.dsm-tile-title.ae-ur { white-space: normal; overflow: visible; text-overflow: clip; font-size: 1.18rem; line-height: 1.9; overflow-wrap: break-word; padding: 2px 0; padding-block: 2px; }',
       '.dsm-tile-sub.ae-ur { white-space: normal; overflow: visible; text-overflow: clip; font-size: 0.98rem; line-height: 1.9; overflow-wrap: break-word; }',
-      '.dsm-tile-badge { position: absolute; top: 8px; inset-inline-end: 8px; font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--dsm-emerald-soft); color: var(--dsm-emerald); }',
+      '.dsm-tile-badge { position: absolute; top: 8px; right: 8px; inset-inline-end: 8px; font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--dsm-emerald-soft); color: var(--dsm-emerald); }',
+      'html[dir="rtl"] .dsm-tile-badge { right: auto; left: 8px; }',
       '[data-theme="dark-luxury"] .dsm-tile-badge { color: var(--dsm-gold); }',
       /* Cards & Banners */
       '.dsm-card { background: var(--dsm-surface); border: 1.25px solid var(--dsm-border); border-radius: var(--dsm-radius); padding: 16px; box-shadow: var(--dsm-shadow); margin-bottom: 12px; max-width: 100%; min-width: 0; }',
@@ -863,7 +993,7 @@
       /* Buttons */
       '.dsm-btn { min-height: 48px; padding: 10px 14px; border-radius: 14px; border: 1.25px solid var(--dsm-border); background: var(--dsm-surface); color: var(--dsm-text); font-size: 0.9rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none; max-width: 100%; }',
       '.dsm-btn-primary { background: var(--dsm-emerald); border-color: var(--dsm-emerald); color: #ffffff; }',
-      '.dsm-btn-gold { background: var(--dsm-gold); border-color: var(--dsm-gold); color: #16140d; }',
+      '.dsm-btn-gold { background: var(--dsm-gold); border-color: var(--dsm-gold); color: var(--dsm-gold-ink, #ffffff); }',
       '.dsm-btn-sm { min-height: 44px; padding: 7px 11px; font-size: 0.83rem; border-radius: 12px; }',
       '.dsm-icon-btn { min-width: 48px; min-height: 48px; border-radius: 14px; border: 1px solid var(--dsm-border); background: var(--dsm-surface); color: var(--dsm-text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }',
       '.dsm-icon-btn.is-active { background: var(--dsm-gold-soft); border-color: var(--dsm-gold); color: var(--dsm-gold); }',
@@ -887,10 +1017,11 @@
       '.dsm-solar-hero { background: linear-gradient(160deg, #0b1f2a 0%, #123c42 46%, #2a3444 100%); color: #f8f5ec; border-radius: 22px; padding: 16px; margin-bottom: 14px; border: 1px solid rgba(217, 181, 97, 0.36); position: relative; overflow: hidden; }',
       '.dsm-solar-countdown { font-size: 1.75rem; font-weight: 800; letter-spacing: 0.02em; color: #f2d282; font-variant-numeric: tabular-nums; }',
       '.dsm-prayer-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; min-height: 58px; border-radius: 15px; background: var(--dsm-surface); border: 1.25px solid var(--dsm-border); margin-bottom: 8px; transition: border-color 0.15s; }',
-      '.dsm-prayer-row.is-past { opacity: 0.56; }',
+      '.dsm-prayer-row.is-past { background: var(--dsm-surface-2); border-color: var(--dsm-border); }',
+      '.dsm-prayer-row.is-past .dsm-prayer-time, .dsm-prayer-row.is-past strong { color: var(--dsm-muted); }',
       '.dsm-prayer-row.is-current { border: 2px solid var(--dsm-gold); background: var(--dsm-gold-soft); opacity: 1; }',
       '.dsm-prayer-time { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }',
-      '.dsm-now-tag { font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: var(--dsm-gold); color: #16140d; text-transform: uppercase; }',
+      '.dsm-now-tag { font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: var(--dsm-gold); color: var(--dsm-gold-ink, #ffffff); text-transform: uppercase; }',
       /* Scrollable Tables (Timetable & Rakaat Matrix) */
       '.dsm-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 14px; border: 1px solid var(--dsm-border); background: var(--dsm-surface); }',
       '.dsm-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; min-width: 460px; font-variant-numeric: tabular-nums; }',
@@ -920,7 +1051,7 @@
       '.dsm-triple-lbl { font-size: 0.68rem; color: var(--dsm-muted); text-transform: uppercase; letter-spacing: 0.03em; }',
       '.dsm-triple-val { font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }',
       /* Qibla Multi-Style Neon & Luxury Dial + High-Contrast Glass Pill */
-      '.dsm-qibla-stage { background: radial-gradient(circle at 50% 34%, #0b2625 0%, #051314 58%, #02080a 100%); color: #f6f3ea; border-radius: 26px; padding: 16px 14px 16px; text-align: center; border: 1.5px solid rgba(52, 211, 153, 0.36); box-shadow: 0 14px 36px rgba(2, 10, 12, 0.38), inset 0 1px 0 rgba(110, 231, 183, 0.14); margin-bottom: 12px; transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease; }',
+      '.dsm-qibla-stage { background: radial-gradient(circle at 50% 34%, #0b2625 0%, #051314 58%, #02080a 100%); color: #f6f3ea; border-radius: 26px; padding: 16px 14px 16px; text-align: center; border: 1.5px solid rgba(52, 211, 153, 0.36); box-shadow: 0 14px 36px rgba(2, 10, 12, 0.38), inset 0 1px 0 rgba(110, 231, 183, 0.14); margin-bottom: 12px; overflow: hidden; transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease; }',
       '.dsm-qibla-stage[data-qstyle="gold-cyber-neon"] { background: radial-gradient(circle at 50% 34%, #0d1730 0%, #060b18 60%, #02040a 100%); border-color: rgba(255, 207, 92, 0.42); }',
       '.dsm-qibla-stage[data-qstyle="royal-astrolabe"] { background: radial-gradient(circle at 50% 34%, #143635 0%, #091d1f 58%, #040d10 100%); border-color: rgba(223, 180, 88, 0.46); }',
       '.dsm-qibla-stage[data-qstyle="luminous-halo"] { background: radial-gradient(circle at 50% 38%, #091f1d 0%, #040e0f 62%, #010506 100%); border-color: rgba(0, 255, 170, 0.32); }',
@@ -935,7 +1066,7 @@
       '.dsm-qibla-sensor-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); color: rgba(246, 243, 234, 0.92); font-size: 0.74rem; font-weight: 600; margin-top: 8px; max-width: 100%; }',
       '.dsm-qibla-legend { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 0.73rem; color: rgba(246, 243, 234, 0.82); }',
       '.dsm-qibla-legend span { display: inline-flex; align-items: center; gap: 4px; }',
-      '.dsm-qibla-svg { width: min(308px, 85vw); height: min(308px, 85vw); display: block; margin: 2px auto 6px; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5)); }',
+      '.dsm-qibla-svg { width: 100%; max-width: 308px; height: auto; aspect-ratio: 1 / 1; display: block; margin: 2px auto 6px; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5)); }',
       '.dsm-qibla-zone-wedge { fill: url(#dsm-ast-zone-idle); transition: opacity 0.22s ease; }',
       '.dsm-qibla-stage.is-locked .dsm-qibla-zone-wedge { fill: url(#dsm-ast-zone-locked); }',
       '.dsm-qibla-kaaba-halo { opacity: 0.56; transition: opacity 0.22s ease; }',
@@ -973,7 +1104,7 @@
       '[data-theme="dark-luxury"] .dsm-hukm-aqidah { color: #9bc4ff; border-color: rgba(155, 196, 255, 0.35); }',
       '.dsm-hukm-ruling { background: var(--dsm-surface-2); color: var(--dsm-muted); border: 1px solid var(--dsm-border); }',
       '.dsm-cat-banner { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--dsm-border); margin-bottom: 10px; min-height: 0; display: flex; align-items: center; background: linear-gradient(135deg, #0b4a3a 0%, #072d24 100%); }',
-      '.dsm-cat-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.36; }',
+      '.dsm-cat-banner img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.36; }',
       '.dsm-cat-banner-inner { position: relative; z-index: 1; padding: 9px 14px; width: 100%; background: linear-gradient(90deg, rgba(6,24,20,0.78) 0%, rgba(6,24,20,0.42) 100%); color: #f8f5ec; }',
       '.dsm-plate-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }',
       '.dsm-plate-card { border-radius: 16px; overflow: hidden; border: 1px solid var(--dsm-border); background: var(--dsm-surface); box-shadow: var(--dsm-shadow); }',
@@ -991,9 +1122,10 @@
       'html[data-rec-mode="recite"] .dsm-ms-prose .ae-rec-layers, html[data-rec-en="off"][data-rec-ur="off"] .dsm-ms-prose .ae-rec-layers { display: flex !important; }',
       'html[data-rec-mode="recite"]:not([lang="ur"]) .dsm-ms-prose .ae-rec-layer-en, html[data-rec-en="off"][data-rec-ur="off"]:not([lang="ur"]) .dsm-ms-prose .ae-rec-layer-en { display: block !important; }',
       'html[data-rec-mode="recite"][lang="ur"] .dsm-ms-prose .ae-rec-layer-ur, html[data-rec-en="off"][data-rec-ur="off"][lang="ur"] .dsm-ms-prose .ae-rec-layer-ur { display: block !important; }',
-      '.dsm-footnote-box { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--dsm-surface-2); border-inline-start: 3px solid var(--dsm-gold); font-size: 0.82rem; color: var(--dsm-muted); }',
+      '.dsm-footnote-box { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--dsm-surface-2); border-left: 3px solid var(--dsm-gold); border-inline-start: 3px solid var(--dsm-gold); font-size: 0.82rem; color: var(--dsm-muted); }',
+      'html[dir="rtl"] .dsm-footnote-box { border-left: 0; border-right: 3px solid var(--dsm-gold); border-inline-start: 3px solid var(--dsm-gold); }',
       /* Inputs & Selects */
-      '.dsm-input, .dsm-select { width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 13px; border: 1.25px solid var(--dsm-border); background: var(--dsm-surface); color: var(--dsm-text); font-size: 0.94rem; }',
+      '.dsm-input, .dsm-select { width: 100%; min-width: 0; min-height: 48px; padding: 10px 12px; border-radius: 13px; border: 1.25px solid var(--dsm-border); background: var(--dsm-surface); color: var(--dsm-text); font-size: 0.94rem; }',
       '.dsm-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 4px; background: var(--dsm-surface-2); border-radius: 14px; border: 1px solid var(--dsm-border); }',
       '.dsm-seg-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }',
       '.dsm-seg button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--dsm-muted); font-weight: 700; cursor: pointer; font-size: 0.85rem; }',
@@ -1022,16 +1154,16 @@
       '@media (min-width: 960px) {',
       '  .dsm-timings-wrap { display: block; }',
       '  .dsm-timings-deck { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; align-items: start; margin-bottom: 14px; }',
-      '  .dsm-timings-hero-col { position: sticky; top: calc(var(--topbar-h, 56px) + 18px); order: 0; max-height: calc(100dvh - var(--topbar-h, 56px) - 32px); overflow-y: auto; overscroll-behavior: contain; }',
+      '  .dsm-timings-hero-col { position: sticky; top: calc(var(--topbar-h, 56px) + env(safe-area-inset-top, 0px) + 18px); order: 0; max-height: calc(100vh - var(--topbar-h, 56px) - env(safe-area-inset-top, 0px) - 32px); max-height: calc(100dvh - var(--topbar-h, 56px) - env(safe-area-inset-top, 0px) - 32px); overflow-y: auto; overscroll-behavior: contain; }',
       '  .dsm-timings-hero-col .dsm-solar-hero { margin-bottom: 0; }',
       '  .dsm-timings-today-col { order: 0; }',
       '  .dsm-timings-today-col.is-tab-hidden { display: block; }',
       '  .dsm-timings-tabs, .dsm-timings-schedule, .dsm-timings-footer { order: 0; }',
       '  .dsm-inflight-deck { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); gap: 18px; align-items: start; }',
-      '  .dsm-if-map-col { position: sticky; top: calc(var(--topbar-h, 56px) + 18px); max-height: calc(100dvh - var(--topbar-h, 56px) - 32px); overflow-y: auto; overscroll-behavior: contain; }',
+      '  .dsm-if-map-col { position: sticky; top: calc(var(--topbar-h, 56px) + env(safe-area-inset-top, 0px) + 18px); max-height: calc(100vh - var(--topbar-h, 56px) - env(safe-area-inset-top, 0px) - 32px); max-height: calc(100dvh - var(--topbar-h, 56px) - env(safe-area-inset-top, 0px) - 32px); overflow-y: auto; overscroll-behavior: contain; }',
       '  .dsm-fmap-host { max-height: 460px; }',
       '  .dsm-qibla-deck { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; align-items: start; }',
-      '  .dsm-qibla-dial-col { position: sticky; top: calc(var(--topbar-h, 56px) + 18px); max-height: calc(100dvh - var(--topbar-h, 56px) - 32px); overflow-y: auto; overscroll-behavior: contain; }',
+      '  .dsm-qibla-dial-col { position: sticky; top: calc(var(--topbar-h, 56px) + env(safe-area-inset-top, 0px) + 18px); max-height: calc(100vh - var(--topbar-h, 56px) - env(safe-area-inset-top, 0px) - 32px); max-height: calc(100dvh - var(--topbar-h, 56px) - env(safe-area-inset-top, 0px) - 32px); overflow-y: auto; overscroll-behavior: contain; }',
       '  .dsm-qibla-dial-col .dsm-qibla-stage { margin-bottom: 0; }',
       '  .dsm-qibla-svg { width: 344px; height: 344px; }',
       '  .dsm-qibla-sim-desktop { display: block; }',
@@ -1812,7 +1944,7 @@
       var item = Object.assign({}, d);
       item.audio = resolveAuthenticAudioByAr(item.ar, item.audio || '', item.id);
       list.push(item);
-      var k = normAudioKey(item.ar).slice(0, 36);
+      var k = normAudioKey(item.ar);
       if (k) seenAr[k] = true;
     });
 
@@ -1820,7 +1952,7 @@
     for (var i = 0; i < td.length; i++) {
       var raw = td[i];
       if (!raw || !raw.ar) continue;
-      var k2 = normAudioKey(raw.ar).slice(0, 36);
+      var k2 = normAudioKey(raw.ar);
       if (k2 && seenAr[k2]) continue;
       if (k2) seenAr[k2] = true;
       var cat = classifyTaleemDua(raw);
@@ -1859,14 +1991,14 @@
     var seenAr = {};
     list.forEach(function (d) {
       seenIds[d.id] = d;
-      var k = normAudioKey(d.ar).slice(0, 36);
+      var k = normAudioKey(d.ar);
       if (k) seenAr[k] = d;
     });
     var added = 0;
     topicData.verses.forEach(function (v, idx) {
       if (!v || !v.arabic) return;
       var id = 'top_' + slug + '_' + (v.index || idx);
-      var k = normAudioKey(v.arabic).slice(0, 36);
+      var k = normAudioKey(v.arabic);
       var existing = seenIds[id] || (k ? seenAr[k] : null);
       if (existing) {
         if (slug) {
@@ -1938,20 +2070,25 @@
       ensureTaleemAudioMap(),
       Promise.all(ALL_DUA_TOPIC_MAP.map(function (entry) {
         return loadTopic(entry.slug).then(function (data) {
-          return mergeTopicIntoDuas(data, entry.cat);
+          return { ok: Boolean(data), added: mergeTopicIntoDuas(data, entry.cat) };
         });
       }))
     ]).then(function (res) {
-      _duaTopicsPreloaded = true;
+      var results = res[1] || [];
+      var allOk = results.length === ALL_DUA_TOPIC_MAP.length && results.every(function (r) { return r && r.ok; });
+      if (allOk) _duaTopicsPreloaded = true;
+      else _duaTopicsPreloadPromise = null;
       // Re-resolve authentic Qari audio for all cached Duas now that TALEEM_AUDIO_MAP is guaranteed loaded
       var all = buildAllDuas();
       all.forEach(function (d) {
         var resolved = resolveAuthenticAudioByAr(d.ar, d.audio || '', d.id);
         if (resolved) d.audio = resolved;
       });
-      var counts = res[1] || [];
-      return counts.reduce(function (a, b) { return a + (b || 0); }, 0);
-    }).catch(function () { return 0; });
+      return results.reduce(function (a, b) { return a + ((b && b.added) || 0); }, 0);
+    }).catch(function () {
+      _duaTopicsPreloadPromise = null;
+      return 0;
+    });
     return _duaTopicsPreloadPromise;
   }
 
@@ -2004,7 +2141,7 @@
     if (!qRaw) {
       if (!chipObj) return all;
       return all.filter(function (d) {
-        var hayLow = (d.titleEn + ' ' + d.titleUr + ' ' + d.tags + ' ' + d.en + ' ' + d.ur + ' ' + d.tr + ' ' + d.source).toLowerCase();
+        var hayLow = (d.titleEn + ' ' + d.titleUr + ' ' + d.tags + ' ' + d.en + ' ' + d.ur + ' ' + d.tr + ' ' + (d.ar || '') + ' ' + d.source).toLowerCase();
         for (var j = 0; j < chipObj.terms.length; j++) {
           if (hayLow.indexOf(chipObj.terms[j]) !== -1) return true;
         }
@@ -2014,7 +2151,7 @@
     var scored = [];
     for (var k = 0; k < all.length; k++) {
       var d = all[k];
-      var hay = d.titleEn + ' ' + d.titleUr + ' ' + d.tags + ' ' + d.en + ' ' + d.ur + ' ' + d.tr + ' ' + d.source;
+      var hay = d.titleEn + ' ' + d.titleUr + ' ' + d.tags + ' ' + d.en + ' ' + d.ur + ' ' + d.tr + ' ' + (d.ar || '') + ' ' + d.source;
       if (chipObj) {
         var hayLow2 = hay.toLowerCase();
         var okC = false;
@@ -2278,6 +2415,7 @@
     function goBackToDuasHub() {
       cancelAutoAdvance();
       stopAnyAudio();
+      if (listOpen || listHistPushed) setListOpen(false);
       var stack = AE && Array.isArray(AE.navStack) ? AE.navStack : [];
       var prev = stack.length >= 2 ? stack[stack.length - 2] : null;
       if (prev && prev.route === 'duas' && AE && typeof AE.back === 'function') {
@@ -2367,10 +2505,21 @@
         if (!disposed && document.body.contains(root)) draw();
       }
     };
+    acquireScreenWakeLock();
+    var onVisAudioStop = function () {
+      if (document.hidden && _audioPlayingId !== null) {
+        stopAnyAudio(true);
+        if (!disposed && document.body.contains(root)) draw();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisAudioStop);
+    global.addEventListener('pagehide', onVisAudioStop);
     document.addEventListener('ae:audio-change', onAudioChange);
     addCleanup(function () {
       disposed = true;
       cancelAutoAdvance();
+      document.removeEventListener('visibilitychange', onVisAudioStop);
+      global.removeEventListener('pagehide', onVisAudioStop);
       document.removeEventListener('ae:audio-change', onAudioChange);
       stopAnyAudio();
     });
@@ -2411,6 +2560,7 @@
       saveState();
       cancelAutoAdvance();
       stopAnyAudio();
+      if (listOpen || listHistPushed) setListOpen(false);
       navigate('zikr-tasbeeh');
     }
 
@@ -2888,24 +3038,24 @@
     return new Date();
   }
 
-  function formatHijriStr(dateObj, offsetDays) {
+  function formatHijriStr(dateObj, offsetDays, tzOverride) {
     var off = (typeof offsetDays === 'number' && Number.isFinite(offsetDays))
       ? offsetDays
       : ((AE && typeof AE.getEffectiveHijriOffset === 'function') ? AE.getEffectiveHijriOffset() : -1);
-    var tz = (AE && AE.BANGALORE_TZ) || 'Asia/Kolkata';
+    var tz = tzOverride || (AE && AE.BANGALORE_TZ) || 'Asia/Kolkata';
     var refDate = dateObj || new Date();
     var sharedH = null;
-    if (AE && typeof AE.getCurrentHijriDate === 'function') {
-      try { sharedH = AE.getCurrentHijriDate(refDate, { timeZone: tz, offsetDays: off }); } catch (_) {}
-    } else if (AE && typeof AE.getHijriDate === 'function') {
+    if (AE && typeof AE.getHijriDate === 'function') {
       try { sharedH = AE.getHijriDate(refDate, { timeZone: tz, offsetDays: off }); } catch (_) {}
+    } else if (!dateObj && AE && typeof AE.getCurrentHijriDate === 'function') {
+      try { sharedH = AE.getCurrentHijriDate('obj'); } catch (_) {}
     }
     if (sharedH && sharedH.year > 1300 && sharedH.month >= 1 && sharedH.month <= 12 && sharedH.day >= 1) {
       if (isUr()) return sharedH.ur || (sharedH.day + ' ' + (HIJRI_MONTHS_UR[sharedH.month] || '') + ' ' + sharedH.year);
       return sharedH.en || (sharedH.day + ' ' + (HIJRI_MONTHS_EN[sharedH.month] || '') + ' ' + sharedH.year);
     }
-    var d = dateObj || getBangaloreTodayDate();
-    var h = gregorianToHijri(d.getFullYear(), d.getMonth() + 1, d.getDate(), off);
+    var cd = getCivilDateInTz(refDate, tz);
+    var h = gregorianToHijri(cd.year, cd.month, cd.day, off);
     var mName = isUr() ? (HIJRI_MONTHS_UR[h.month] || '') : (HIJRI_MONTHS_EN[h.month] || '');
     return h.day + ' ' + mName + ' ' + h.year;
   }
@@ -3109,7 +3259,7 @@
   // 6. PRODUCT 5: SALAT CONTEXTUAL SHEET & HUB ('salat')
   // =========================================================================
 
-  function renderSalatSettingsSheet(bodyEl) {
+  function renderSalatSettingsSheet(bodyEl, onUpdated) {
     var st = ensureState();
     ensureTaleemAudioMap();
     var cityQ = '';
@@ -3185,8 +3335,11 @@
 
       function refreshView() {
         saveState();
+        if (!document.body.contains(target)) return;
         drawSheet(target);
-        if (AE && typeof AE.rerender === 'function') {
+        if (typeof onUpdated === 'function') {
+          try { onUpdated(); } catch (_) {}
+        } else if (AE && typeof AE.rerender === 'function') {
           try { AE.rerender(true); } catch (_) {}
         }
       }
@@ -3250,6 +3403,7 @@
           toast(tr('Finding your location...', 'مقام تلاش کیا جا رہا ہے...'));
 
           function handleGpsFix(pos) {
+            if (!document.body.contains(target)) return;
             gpsBtn.disabled = false;
             var lat = pos && pos.coords ? Number(pos.coords.latitude) : NaN;
             var lon = pos && pos.coords ? Number(pos.coords.longitude) : NaN;
@@ -3278,6 +3432,7 @@
           }
 
           function handleGpsErr(err, canRetryCoarse) {
+            if (!document.body.contains(target)) return;
             var code = err && typeof err.code === 'number' ? err.code : 0;
             if (canRetryCoarse && code !== 1) {
               navigator.geolocation.getCurrentPosition(
@@ -3378,7 +3533,7 @@
       html += '<div class="dsm-banner-emerald">';
       html += '<div class="dsm-row-between">';
       html += '<div style="min-width:0;flex:1;">';
-      html += '<div style="font-size:1.02rem;font-weight:700;">' + esc(tr('Next', 'اگلی نماز')) + ': <span class="dsm-banner-gold">' + esc(nextName) + '</span> · ' + esc(nextTime) + ' (' + esc(tr('in ', '')) + esc(remStr) + (isUr() ? ' باقی' : '') + ')</div>';
+      html += '<div style="font-size:1.02rem;font-weight:700;">' + esc(tr('Next', 'اگلی نماز')) + ': <span class="dsm-banner-gold">' + esc(nextName) + '</span> · ' + esc(nextTime) + ' (' + (isUr() ? '' : 'in ') + esc(remStr) + (isUr() ? ' باقی' : '') + ')</div>';
       html += '<div class="dsm-banner-sub" style="margin-top:4px;">' + esc(sl.city.name) + ' · ' + esc(madhabLbl) + ' · ' + esc(hijriStr) + '</div>';
       html += '</div>';
       html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-salat-gear" style="background:rgba(255,255,255,0.12);border-color:rgba(240,207,125,0.42);color:#f6f3ea;border-radius:999px;padding:6px 12px;min-height:44px;white-space:nowrap;" aria-label="' + esc(tr('Salat Settings', 'اوقاتِ نماز کی ترتیبات')) + '">' + ICONS.gear + ' <span>' + esc(tr('City', 'شہر')) + '</span></button>';
@@ -3406,14 +3561,32 @@
     }
 
     draw();
-    var timer = setInterval(function () {
-      if (!root || !document.body.contains(root) || root.dataset.route !== 'salat') {
-        clearInterval(timer);
-        return;
-      }
-      draw();
-    }, 30000);
-    addCleanup(function () { clearInterval(timer); });
+    var timer = null;
+    function startHubTimer() {
+      if (timer !== null || document.hidden) return;
+      timer = setInterval(function () {
+        if (document.hidden) return;
+        if (!root || !document.body.contains(root) || root.dataset.route !== 'salat') {
+          clearInterval(timer);
+          timer = null;
+          return;
+        }
+        draw();
+      }, 30000);
+    }
+    function stopHubTimer() {
+      if (timer !== null) { clearInterval(timer); timer = null; }
+    }
+    function onHubVis() {
+      if (document.hidden) stopHubTimer();
+      else if (root && document.body.contains(root) && root.dataset.route === 'salat') { draw(); startHubTimer(); }
+    }
+    document.addEventListener('visibilitychange', onHubVis);
+    startHubTimer();
+    addCleanup(function () {
+      document.removeEventListener('visibilitychange', onHubVis);
+      stopHubTimer();
+    });
     return function () { runCleanups(); };
   }
 
@@ -3703,9 +3876,11 @@
     }
 
     draw();
-    var secTimer = setInterval(function () {
+    var secTimer = null;
+    function tickSalatTimings() {
+      if (document.hidden) return;
       if (!root || !document.body.contains(root) || root.dataset.route !== 'salat-timings') {
-        clearInterval(secTimer);
+        stopSecTimer();
         return;
       }
       var info = computeTodayLive();
@@ -3714,8 +3889,27 @@
         if (cdEl) cdEl.textContent = formatDurationHMS(info.live.remainingMs);
         checkForegroundPrayerAlert(info);
       }
-    }, 1000);
-    addCleanup(function () { clearInterval(secTimer); });
+    }
+    function startSecTimer() {
+      if (secTimer !== null || document.hidden) return;
+      secTimer = setInterval(tickSalatTimings, 1000);
+    }
+    function stopSecTimer() {
+      if (secTimer !== null) { clearInterval(secTimer); secTimer = null; }
+    }
+    function onTimingsVis() {
+      if (document.hidden) stopSecTimer();
+      else if (root && document.body.contains(root) && root.dataset.route === 'salat-timings') {
+        tickSalatTimings();
+        startSecTimer();
+      }
+    }
+    document.addEventListener('visibilitychange', onTimingsVis);
+    startSecTimer();
+    addCleanup(function () {
+      document.removeEventListener('visibilitychange', onTimingsVis);
+      stopSecTimer();
+    });
     return function () { runCleanups(); };
   }
 
@@ -4531,12 +4725,19 @@
             if (disposed) return;
             if (r === 'granted') {
               hasIosPermApi = false;
+              sensorWarning = '';
               attachSensors();
+              updateDialDom(false);
             } else {
               iosPermRequested = false;
+              sensorWarning = tr('Compass permission denied - tap dial or check Safari settings', 'کمپاس کی اجازت مسترد کر دی گئی');
+              updateDialDom(false);
             }
           }).catch(function () {
+            if (disposed) return;
             iosPermRequested = false;
+            sensorWarning = tr('Tap the compass dial to enable live orientation', 'لائیو کمپاس چلانے کے لیے ڈائل پر ٹیپ کریں');
+            updateDialDom(false);
           });
         }
       } catch (_) {
@@ -4544,10 +4745,12 @@
       }
     }
 
-    // Always start compass sensors automatically ONLY while on salat-qibla (no "Enable Compass" button)
-    attachSensors();
-    if (hasIosPermApi) {
-      tryIosAutoPermission();
+    // Start compass sensors on non-iOS immediately; on iOS 13+, requestPermission requires a user gesture
+    acquireScreenWakeLock();
+    if (!hasIosPermApi) {
+      attachSensors();
+    } else {
+      sensorWarning = tr('Tap compass dial to allow live orientation', 'لائیو کمپاس کے لیے ڈائل پر ٹیپ کریں');
     }
 
     function onVisibilityChange() {
@@ -5008,6 +5211,7 @@
       }
       if (btnEl) btnEl.disabled = true;
       navigator.geolocation.getCurrentPosition(function (pos) {
+        if (disposed || !document.body.contains(root) || root.dataset.route !== 'salat-qibla') return;
         var lat = pos.coords.latitude;
         var lon = pos.coords.longitude;
         if (!isFinite(lat) || !isFinite(lon) || (Math.abs(lat) < 0.01 && Math.abs(lon) < 0.01)) {
@@ -5030,8 +5234,11 @@
         }
         saveState();
         toast(tr('Qibla updated for ' + AE.state.cityName, 'قبلہ اپڈیٹ ہو گیا: ' + AE.state.cityName));
-        renderSalatQibla(root);
+        if (!disposed && document.body.contains(root) && root.dataset.route === 'salat-qibla') {
+          renderSalatQibla(root);
+        }
       }, function () {
+        if (disposed || !document.body.contains(root) || root.dataset.route !== 'salat-qibla') return;
         if (btnEl) btnEl.disabled = false;
         toast(tr('Could not detect location. Select a city below.', 'مقام معلوم نہیں ہو سکا۔ نیچے شہر منتخب کریں۔'));
       }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 });
@@ -5456,7 +5663,9 @@
     if (!root) return;
     setTopbar(tr('Islamic Calendar', 'اسلامی کیلنڈر'), { back: 'salat', product: 'salat', showSearch: false });
 
-    var today = getBangaloreTodayDate();
+    var slInit = getSalatCfg();
+    var cityCivilToday = getCivilDateInTz(new Date(), slInit.city.tz);
+    var today = new Date(cityCivilToday.year, cityCivilToday.month - 1, cityCivilToday.day, 12, 0, 0);
     var todayKey = today.getFullYear() + '-' + pad2(today.getMonth() + 1) + '-' + pad2(today.getDate());
     var effOff0 = (AE && typeof AE.getEffectiveHijriOffset === 'function') ? AE.getEffectiveHijriOffset() : (typeof st.hijriOffset === 'number' ? st.hijriOffset : -1);
     var todayH = gregorianToHijri(today.getFullYear(), today.getMonth() + 1, today.getDate(), effOff0);
@@ -5483,7 +5692,7 @@
       // Current Date Hero Card
       html += '<div class="dsm-banner-emerald">';
       html += '<div class="dsm-row-between">';
-      html += '<div><div style="font-size:1.12rem;font-weight:800;color:#f2d282;">' + esc(formatHijriStr(new Date(), off)) + '</div>';
+      html += '<div><div style="font-size:1.12rem;font-weight:800;color:#f2d282;">' + esc(formatHijriStr(today, off, c.tz)) + '</div>';
       html += '<div class="dsm-banner-sub">' + esc(today.toLocaleDateString(isUr() ? 'ur-PK' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</div></div>';
       html += '<span class="dsm-source-pill" style="background:rgba(255,255,255,0.14);color:#f6f3ea;">' + esc(tr('Fasted: ', 'روزے: ')) + fastedTotal + '</span>';
       html += '</div>';
@@ -5650,7 +5859,8 @@
         if (!dInp.value) return;
         selectedKey = dInp.value;
         var p = dInp.value.split('-');
-        var nh = gregorianToHijri(+p[0], +p[1], +p[2], st.hijriOffset || 0);
+        var curOff = (AE && typeof AE.getEffectiveHijriOffset === 'function') ? AE.getEffectiveHijriOffset() : (st.hijriOffset || 0);
+        var nh = gregorianToHijri(+p[0], +p[1], +p[2], curOff);
         viewYear = nh.year; viewMonth = nh.month;
         draw();
       });
@@ -5747,8 +5957,8 @@
         html += '<div class="dsm-card">';
         html += '<div class="dsm-row-between" style="margin-bottom:8px;"><strong>' + esc(tr('PIN Lock', 'پن لاک')) + '</strong>';
         html += '<button type="button" class="dsm-clear-btn" id="dsm-pin-close" aria-label="' + esc(tr('Close', 'بند کریں')) + '">✕</button></div>';
-        html += '<div class="dsm-row">';
-        html += '<input type="password" inputmode="numeric" maxlength="6" id="dsm-pin-new" class="dsm-input" placeholder="' + esc(tr('4-digit PIN (blank to remove)', '۴ ہندسوں کا پن')) + '" value="' + esc(qz.pin) + '">';
+        html += '<div class="dsm-row" style="flex-wrap:wrap;">';
+        html += '<input type="password" inputmode="numeric" maxlength="6" id="dsm-pin-new" class="dsm-input" style="flex:1 1 160px;min-width:0;" placeholder="' + esc(tr('4-digit PIN (blank to remove)', '۴ ہندسوں کا پن')) + '" value="' + esc(qz.pin) + '">';
         html += '<button type="button" class="dsm-btn dsm-btn-primary" id="dsm-pin-save">' + esc(tr('Save', 'محفوظ')) + '</button>';
         html += '</div>';
         if (qz.pin) {
@@ -6400,14 +6610,14 @@
       var scoredMs = [];
       for (var mi = 0; mi < allItems.length; mi++) {
         var mit = allItems[mi];
-        var mHay = mit.qEn + ' ' + mit.qUr + ' ' + mit.aEn + ' ' + mit.aUr + ' ' + mit.chapterEn + ' ' + mit.chapterUr + ' ' + mit.source;
+        var mHay = mit.qEn + ' ' + mit.qUr + ' ' + mit.aEn + ' ' + mit.aUr + ' ' + (Array.isArray(mit.arBlocks) ? mit.arBlocks.join(' ') : '') + ' ' + mit.chapterEn + ' ' + mit.chapterUr + ' ' + mit.source;
         var mSc = smartScore(mHay, qRaw);
         if (mSc > 0) scoredMs.push({ it: mit, s: mSc });
       }
       scoredMs.sort(function (a, b) { return b.s - a.s; });
       var matches = scoredMs.map(function (x) { return x.it; });
       var rHtml = '<div class="dsm-card" style="padding:12px;">';
-      rHtml += '<div class="dsm-row-between" style="margin-bottom:8px;"><strong>' + esc(tr('Matching Rulings', 'متعلقہ مسائل')) + ' (' + matches.length + ')</strong></div>';
+      rHtml += '<div class="dsm-row-between" style="margin-bottom:8px;"><strong role="status" aria-live="polite">' + esc(tr('Matching Rulings', 'متعلقہ مسائل')) + ' (' + matches.length + ')</strong></div>';
       if (!matches.length) {
         rHtml += '<p class="dsm-muted" style="margin:4px 0;">' + esc(tr('No rulings matched your search. Try Wudu, Riba, Qasr, Hajj, Nikah, or Zakat.', 'کوئی مسئلہ نہیں ملا۔ وضو، نماز، سود، حج، نکاح یا زکوٰۃ تلاش کریں۔')) + '</p>';
       } else {
@@ -6423,7 +6633,7 @@
           rHtml += '</button>';
           if (isOpen) {
             rHtml += '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--dsm-border);">';
-            rHtml += '<div class="' + (isUr() ? 'ae-ur' : '') + '" style="white-space:pre-line;line-height:1.7;font-size:' + (isUr() ? '1.22rem' : '0.92rem') + ';">' + esc(tr(it.aEn, it.aUr)) + '</div>';
+            rHtml += '<div class="' + (isUr() ? 'ae-ur' : '') + '" style="white-space:pre-line;line-height:' + (isUr() ? '2.05' : '1.7') + ';font-size:' + (isUr() ? '1.22rem' : '0.92rem') + ';">' + esc(tr(it.aEn, it.aUr)) + '</div>';
             rHtml += '<button type="button" class="dsm-btn dsm-btn-sm" data-ms-open-cat="' + esc(it.cat) + '" data-ms-open-id="' + esc(it.id) + '" style="margin-top:8px;">' + esc(tr('Open in Category →', 'زمرے میں دیکھیں')) + '</button>';
             rHtml += '</div>';
           }
@@ -6533,9 +6743,20 @@
         if (!disposed && document.body.contains(root)) draw();
       }
     };
+    acquireScreenWakeLock();
+    var onMsVisStop = function () {
+      if (document.hidden && _audioPlayingId !== null) {
+        stopAnyAudio(true);
+        if (!disposed && document.body.contains(root)) draw();
+      }
+    };
+    document.addEventListener('visibilitychange', onMsVisStop);
+    global.addEventListener('pagehide', onMsVisStop);
     document.addEventListener('ae:audio-change', onAudioChange);
     addCleanup(function () {
       disposed = true;
+      document.removeEventListener('visibilitychange', onMsVisStop);
+      global.removeEventListener('pagehide', onMsVisStop);
       document.removeEventListener('ae:audio-change', onAudioChange);
       stopAnyAudio();
     });
@@ -6651,7 +6872,7 @@
           h += '<article class="dsm-salah-plate">';
           h += '<img src="' + esc(step.img) + '" alt="' + esc(tr(step.titleEn, step.titleUr)) + '" class="dsm-salah-plate-img" loading="lazy" onerror="this.style.display=\'none\'">';
           h += '<div style="padding:14px;">';
-          h += '<div class="dsm-row-between" style="margin-bottom:6px;">' + hukmBadgeHtml(step.hukm) + '<span class="dsm-source-pill">' + esc(tr('Step ', 'مرحلہ ')) + step.num + ' / 8</span></div>';
+          h += '<div class="dsm-row-between" style="margin-bottom:6px;">' + hukmBadgeHtml(step.hukm) + '<span class="dsm-source-pill">' + esc(tr('Step ', 'مرحلہ ')) + '<bdi dir="ltr">' + step.num + ' / 8</bdi></span></div>';
           h += renderStepDualText(step.titleEn, step.titleUr, step.descEn, step.descUr);
           h += '<div class="ae-rec-ar-well is-centered ae-ar" dir="rtl" lang="ar" style="margin-top:10px;">' + esc(step.ar) + '</div>';
           h += '<button type="button" class="dsm-btn dsm-btn-sm' + (isPlay ? ' dsm-btn-gold' : '') + '" data-vis-play="' + esc(audId) + '" data-vis-ar="' + esc(step.ar) + '" data-vis-lbl="' + esc(tr(step.titleEn, step.titleUr)) + '" style="margin-top:8px;">' + (isPlay ? ICONS.stop + ' ' + esc(tr('Stop', 'روکیں')) : ICONS.play + ' ' + esc(tr('Listen', 'سنیں'))) + '</button>';
@@ -6688,7 +6909,7 @@
 
         h += '<div class="dsm-banner-emerald" style="margin-bottom:12px;">';
         h += '<div class="dsm-row-between"><strong>' + esc(tr('51 Sunnahs of Salah', 'نماز کی ۵۱ سنتیں')) + '</strong>';
-        h += '<span class="dsm-banner-gold">' + doneCount + ' / ' + s51.length + ' ' + esc(tr('Practiced', 'معمول')) + '</span></div>';
+        h += '<span class="dsm-banner-gold"><bdi dir="ltr">' + doneCount + ' / ' + s51.length + '</bdi> ' + esc(tr('Practiced', 'معمول')) + '</span></div>';
         h += '<div class="dsm-banner-sub" style="margin-top:4px;">' + esc(tr('Grouped by posture from Takbir-e-Tahrimah to Salam. Tap any Sunnah to check it off.', 'تکبیر تحریمہ سے سلام تک ترتیب وار۔ عمل میں لانے پر چیک لگائیں۔')) + '</div>';
         h += '</div>';
 
@@ -6729,7 +6950,7 @@
         var okF = activeFilter === 'all' || it.hukm === activeFilter;
         var okP = !partFilter || it.part === partFilter;
         var okCh = !chapterFilter || it.chapterEn === chapterFilter;
-        var okQ = smartMatch(it.qEn + ' ' + it.qUr + ' ' + it.aEn + ' ' + it.aUr + ' ' + it.chapterEn + ' ' + it.chapterUr, innerQ);
+        var okQ = smartMatch(it.qEn + ' ' + it.qUr + ' ' + it.aEn + ' ' + it.aUr + ' ' + (Array.isArray(it.arBlocks) ? it.arBlocks.join(' ') : '') + ' ' + it.chapterEn + ' ' + it.chapterUr, innerQ);
         return okF && okP && okCh && okQ;
       });
       if (!filtered.length) {

@@ -75,10 +75,14 @@ async function fetchJwksKeyByKid(kid, doFetch) {
 
   let res;
   try {
-    res = await doFetch(GOOGLE_JWKS_URL, {
+    const fetchOpts = {
       method: 'GET',
       headers: { Accept: 'application/json' }
-    });
+    };
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      fetchOpts.signal = AbortSignal.timeout(8000);
+    }
+    res = await doFetch(GOOGLE_JWKS_URL, fetchOpts);
   } catch {
     return null;
   }
@@ -160,14 +164,18 @@ export async function exchangeGoogleCode({
 
   let res;
   try {
-    res = await doFetch(GOOGLE_TOKEN_URL, {
+    const fetchOpts = {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
         Accept: 'application/json'
       },
       body: form.toString()
-    });
+    };
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      fetchOpts.signal = AbortSignal.timeout(8000);
+    }
+    res = await doFetch(GOOGLE_TOKEN_URL, fetchOpts);
   } catch {
     return { ok: false, error: 'google_token_network_error', status: 502 };
   }

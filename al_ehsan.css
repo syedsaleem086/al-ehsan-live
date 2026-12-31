@@ -461,7 +461,7 @@ html[lang="ur"] .ae-daily-kicker {
 :root,
 html[data-theme="golden-glint"],
 html[data-theme="classic-light"] {
-  --tj-ghunnah: #b45309;
+  --tj-ghunnah: #92400e;
   --tj-idgham: #6d28d9;
   --tj-ikhfa: #be185d;
   --tj-iqlab: #047857;
@@ -839,8 +839,10 @@ html[dir="rtl"] #ae-btn-back svg {
     order: 10;
     flex: 1 0 100%;
     width: 100%;
-    margin: 2px -10px 0;
-    padding: 5px 12px;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin: 2px 0 0;
+    padding: 5px calc(10px + env(safe-area-inset-right, 0px)) 5px calc(10px + env(safe-area-inset-left, 0px));
     border-radius: 0;
     border-left: 0;
     border-right: 0;
@@ -848,14 +850,24 @@ html[dir="rtl"] #ae-btn-back svg {
     border-top: 1px solid var(--border);
     background: var(--surface-alt);
     justify-content: space-between;
+    flex-wrap: wrap;
     font-size: 0.69rem;
-    gap: 6px;
-    overflow: visible;
+    gap: 4px 6px;
+    overflow: hidden;
+  }
+
+  .ae-dt-en,
+  .ae-dt-ur {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .ae-dt-ur {
     font-size: 0.86rem;
-    line-height: 1.55;
+    line-height: 1.85;
+    overflow: visible;
   }
 
   .ae-dt-sep {
@@ -1080,6 +1092,15 @@ html[dir="rtl"] #ae-btn-back svg {
   position: relative;
   white-space: nowrap;
   transition: transform 0.12s ease;
+}
+
+.ae-lang-pill [lang="ur"] {
+  font-family: 'Jameel Noori Nastaleeq', serif;
+  font-size: 1.24em;
+  font-weight: 400;
+  line-height: 1.45;
+  display: inline-block;
+  vertical-align: middle;
 }
 
 .ae-lang-pill:active {
@@ -1702,8 +1723,13 @@ html[lang="ur"] .ae-hub-banner-eyebrow {
 .ae-input:focus,
 .ae-select:focus {
   border-color: var(--accent);
-  outline: none;
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.ae-input:focus-visible,
+.ae-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .ae-search-bar {
@@ -2145,7 +2171,14 @@ html[lang="ur"] .ae-hub-banner-eyebrow {
 }
 
 .ae-prayer-row.is-past {
-  opacity: 0.62;
+  background: var(--surface-alt);
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+.ae-prayer-row.is-past .ae-prayer-name,
+.ae-prayer-row.is-past .ae-prayer-time {
+  color: var(--text-muted);
 }
 
 .ae-prayer-row.is-current {
@@ -2411,6 +2444,11 @@ html[dir="rtl"] .ae-drawer-overlay[hidden] .ae-drawer {
   z-index: 85;
   width: 280px;
   max-width: calc(100vw - 24px);
+  max-height: calc(100vh - var(--topbar-h, 56px) - 20px);
+  max-height: calc(100dvh - var(--topbar-h, 56px) - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: 16px;
@@ -2717,7 +2755,8 @@ html[dir="rtl"] .ae-brand-menu {
   align-items: center;
   flex: 0 0 auto;
   width: 52px;
-  height: 30px;
+  min-height: 44px;
+  height: 44px;
   cursor: pointer;
 }
 
@@ -2728,6 +2767,27 @@ html[dir="rtl"] .ae-brand-menu {
   height: 100%;
   margin: 0;
   cursor: pointer;
+}
+
+.ae-switch input:focus-visible + .ae-switch-track {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  .ae-switch-track {
+    border: 2px solid CanvasText;
+  }
+  .ae-switch-track::after {
+    background: CanvasText;
+  }
+  .ae-switch input:checked + .ae-switch-track {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  .ae-switch input:focus-visible + .ae-switch-track {
+    outline: 2px solid Highlight;
+  }
 }
 
 .ae-switch-track {
@@ -2768,7 +2828,7 @@ html[dir="rtl"] .ae-brand-menu {
   left: calc(50% + var(--ae-rail-shift, 0px));
   transform: translate(-50%, 10px);
   bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  z-index: 1500;
+  z-index: 10100;
   max-width: calc(100vw - var(--ae-rail-w, 0px) - 32px);
   padding: 12px 18px;
   border-radius: 999px;
@@ -4885,7 +4945,12 @@ html[lang="ur"] #ae-main .ae-sq-chip {
   }
 
   html,
-  body {
+  body,
+  html.ae-m15-fullscreen,
+  html.ae-m15-fullscreen body,
+  html.ae-scroll-lock,
+  body.ae-scroll-lock {
+    position: static !important;
     background: #ffffff !important;
     background-image: none !important;
     color: #111111 !important;
@@ -4904,6 +4969,11 @@ html[lang="ur"] #ae-main .ae-sq-chip {
   body:not(.aewz-printing):not(.aemz-printing) #ae-brand-menu,
   body:not(.aewz-printing):not(.aemz-printing) #ae-sheet-overlay,
   body:not(.aewz-printing):not(.aemz-printing) #ae-wudu-modal,
+  body:not(.aewz-printing):not(.aemz-printing) #ae-splash-overlay,
+  body:not(.aewz-printing):not(.aemz-printing) .ae-splash-overlay,
+  body:not(.aewz-printing):not(.aemz-printing) .ae-mushaf-dock,
+  body:not(.aewz-printing):not(.aemz-printing) .ae-m15-dock,
+  body:not(.aewz-printing):not(.aemz-printing) .ds-voice-live-bar,
   body:not(.aewz-printing):not(.aemz-printing) #ae-toast,
   body:not(.aewz-printing):not(.aemz-printing) .ae-footer-credo,
   body:not(.aewz-printing):not(.aemz-printing) .ae-bay-mini-player,

@@ -957,12 +957,14 @@
   }
 
   function normalizeStepItem(raw) {
-    if (!raw || typeof raw !== 'object') return null;
-    var sid = Number(raw.surah) || 0;
-    var a1 = Number(raw.ayah_start) || 0;
-    var a2 = Number(raw.ayah_end || a1) || 0;
-    var rep = clampInt(raw.repeat, 1, MAX_CUSTOM_REPEAT, 1);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    var rawSid = parseInt(raw.surah, 10) || 0;
+    var sid = rawSid > 0 ? Math.max(1, Math.min(114, rawSid)) : 0;
     var meta = sid > 0 ? getSurahMeta(sid) : null;
+    var maxAyah = meta ? (meta.total || 286) : 0;
+    var a1 = sid > 0 ? Math.max(1, Math.min(maxAyah, parseInt(raw.ayah_start, 10) || 1)) : 0;
+    var a2 = sid > 0 ? Math.max(a1, Math.min(maxAyah, parseInt(raw.ayah_end || a1, 10) || a1)) : 0;
+    var rep = clampInt(raw.repeat, 1, MAX_CUSTOM_REPEAT, 1);
     var isFullSurah = Boolean(meta && a1 === 1 && a2 === meta.total);
     var stepKind = raw.stepKind || (sid > 0 ? (isFullSurah ? 'surah' : 'ayah_range') : 'dua');
     var repeatMode = raw.repeatMode === 'per_ayah' ? 'per_ayah' : 'whole_cycle';
@@ -1377,7 +1379,8 @@
 
   function migrateLegacyCustomWazifas() {
     if (store.migratedLegacy) return;
-    var legacyList = global.AE && global.AE.state && global.AE.state.zikr && Array.isArray(global.AE.state.zikr.customWazifas)
+    if (!global.AE || !global.AE.state || !global.AE.state.zikr) return;
+    var legacyList = Array.isArray(global.AE.state.zikr.customWazifas)
       ? global.AE.state.zikr.customWazifas
       : [];
     if (!legacyList.length) {
@@ -2410,6 +2413,27 @@
     if (runtime.guidedTickInterval) { clearInterval(runtime.guidedTickInterval); runtime.guidedTickInterval = null; }
   }
 
+  function broadcastAudioChange(playingNow) {
+    if (!isBrowser()) return;
+    suppressingAEStop = true;
+    try {
+      document.dispatchEvent(new CustomEvent('ae:audio-change', {
+        detail: { playing: Boolean(playingNow), source: 'wazifa_studio' }
+      }));
+    } catch (_) {
+    } finally {
+      suppressingAEStop = false;
+    }
+  }
+
+  function suspendChimeCtx() {
+    try {
+      if (chimeCtx && chimeCtx.state === 'running' && typeof chimeCtx.suspend === 'function') {
+        chimeCtx.suspend().catch(function () {});
+      }
+    } catch (_) {}
+  }
+
   function stopHostAEAudio() {
     suppressingAEStop = true;
     try {
@@ -2501,10 +2525,7 @@
       }
       var url = urls[idx++];
       var isRemote = /^https?:\/\//i.test(url);
-      if (isRemote && typeof navigator !== 'undefined' && navigator.onLine === false) {
-        tryNext(new Error('OFFLINE'));
-        return;
-      }
+      var isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
 
       var settled = false;
       var loadTimer = setTimeout(function () {
@@ -2513,7 +2534,7 @@
           clearAudioListeners();
           tryNext(new Error('TIMEOUT'));
         }
-      }, isRemote ? 8500 : 5000);
+      }, isOffline ? 3500 : (isRemote ? 8500 : 5000));
 
       function handlePlaying() {
         if (settled || isStale()) return;
@@ -2592,6 +2613,7 @@
     var prevStepIdx = runtime.currentTrack ? runtime.currentTrack.stepIdx : -1;
     runtime.trackIdx = trackIdx;
     runtime.currentTrack = track;
+    runtime.gapPendingNextIdx = -1;
     runtime.needsReloadTrack = false;
     runtime.errorMsg = '';
 
@@ -2628,6 +2650,7 @@
         if (myToken !== sessionToken) return;
         runtime.status = 'playing';
         runtime.errorMsg = '';
+        broadcastAudioChange(true);
         renderTheaterDynamic();
         renderMiniBar();
       },
@@ -2679,6 +2702,7 @@
           return;
         }
         runtime.guidedRemainingMs = Math.max(0, endAt - Date.now());
+        if ((typeof document !== 'undefined' && document.hidden) || !runtime.theaterOpen) return;
         updateGuidedCountdownDOM();
       }, 120);
 
@@ -2731,6 +2755,7 @@
     if (myToken !== sessionToken || !runtime.plan) return;
     clearRuntimeTimers();
     clearAudioListeners();
+    runtime.gapPendingNextIdx = -1;
     var el = getTheaterAudio();
     if (el) {
       try { el.pause(); } catch (_) {}
@@ -2738,8 +2763,10 @@
 
     var plan = runtime.plan;
     runtime.status = 'completed';
+    broadcastAudioChange(false);
     clearCheckpoint(plan.slug);
     playChime('complete');
+    setTimeout(suspendChimeCtx, 1200);
     markLitanyCompleted(plan.slug, plan.title);
     renderTheaterDynamic();
     renderMiniBar();
@@ -2781,8 +2808,9 @@
     runtime.currentTrack = plan.getTrack(startTrackIdx);
     runtime.stepAudioModes = {};
     runtime.errorMsg = '';
-    runtime.queueDrawerOpen = false;
-    runtime.reciterDrawerOpen = false;
+    if (runtime.queueDrawerOpen || runtime.reciterDrawerOpen || runtime.drawerHistPushed) {
+      closeTheaterDrawers({ silentHistory: true });
+    }
     runtime.jumpInputOpen = false;
     runtime.gapPendingNextIdx = -1;
 
@@ -2818,6 +2846,8 @@
     }
 
     runtime.status = 'paused';
+    broadcastAudioChange(false);
+    suspendChimeCtx();
     var saveIdx = (wasGap && runtime.gapPendingNextIdx >= 0) ? runtime.gapPendingNextIdx : runtime.trackIdx;
     saveCheckpointForTrack(runtime.plan, saveIdx);
     renderTheaterDynamic();
@@ -2855,13 +2885,60 @@
     var el = getTheaterAudio();
     if (!runtime.needsReloadTrack && el && el.src && el.readyState >= 1) {
       try {
+        var myToken = ++sessionToken;
+        clearAudioListeners();
+        var settled = false;
+        var handleResumedPlaying = function () {
+          if (settled || myToken !== sessionToken) return;
+          applyPlaybackSpeed(el);
+          runtime.status = 'playing';
+          runtime.errorMsg = '';
+          broadcastAudioChange(true);
+          renderTheaterDynamic();
+          renderMiniBar();
+        };
+        var handleResumedEnded = function () {
+          if (settled || myToken !== sessionToken) return;
+          settled = true;
+          clearAudioListeners();
+          handleTrackFinished(tr, myToken);
+        };
+        var handleResumedError = function () {
+          if (settled || myToken !== sessionToken) return;
+          settled = true;
+          clearAudioListeners();
+          executeTrack(runtime.trackIdx, myToken);
+        };
+        runtime.audioCleanup = function () {
+          el.removeEventListener('playing', handleResumedPlaying);
+          el.removeEventListener('ended', handleResumedEnded);
+          el.removeEventListener('error', handleResumedError);
+        };
+        el.addEventListener('playing', handleResumedPlaying);
+        el.addEventListener('ended', handleResumedEnded);
+        el.addEventListener('error', handleResumedError);
+
         applyPlaybackSpeed(el);
         var pr = el.play();
         runtime.status = 'playing';
+        broadcastAudioChange(true);
         renderTheaterDynamic();
         renderMiniBar();
         if (pr && typeof pr.catch === 'function') {
-          pr.catch(function () { executeTrack(runtime.trackIdx, ++sessionToken); });
+          pr.catch(function (err) {
+            if (settled || myToken !== sessionToken) return;
+            settled = true;
+            clearAudioListeners();
+            if (err && err.name === 'NotAllowedError') {
+              runtime.status = 'paused';
+              runtime.errorMsg = t('Tap Play to resume audio playback.', 'آڈیو چلانے کے لیے پلے پر ٹیپ کریں۔');
+              broadcastAudioChange(false);
+              renderTheaterDynamic();
+              renderMiniBar();
+            } else {
+              executeTrack(runtime.trackIdx, ++sessionToken);
+            }
+          });
         }
         return;
       } catch (_) {}
@@ -2905,6 +2982,8 @@
     var popSteps = (runtime.drawerHistPushed ? 1 : 0) + (runtime.theaterHistPushed ? 1 : 0);
     runtime.active = false;
     runtime.status = 'idle';
+    broadcastAudioChange(false);
+    suspendChimeCtx();
     runtime.theaterOpen = false;
     runtime.theaterHistPushed = false;
     runtime.minimized = false;
@@ -2920,6 +2999,11 @@
       modal.classList.remove('open');
       modal.setAttribute('aria-hidden', 'true');
     }
+    if (document.body) document.body.classList.remove('aewz-has-minibar');
+    if (runtime.theaterOpener && document.contains(runtime.theaterOpener) && typeof runtime.theaterOpener.focus === 'function') {
+      try { runtime.theaterOpener.focus(); } catch (_) {}
+    }
+    runtime.theaterOpener = null;
     if (global.AE && typeof global.AE.unlockBodyScroll === 'function') {
       global.AE.unlockBodyScroll('wz-theater');
     }
@@ -3085,7 +3169,7 @@
                 '<circle class="aewz-th-ring-fill-inner" id="aewz-ring-inner" cx="107" cy="107" r="84" stroke-dasharray="527.79" stroke-dashoffset="527.79"></circle>' +
               '</svg>' +
               '<div class="aewz-th-ring-center">' +
-                '<button type="button" class="aewz-th-cycle-btn" id="aewz-th-cycle-btn" data-aewz-th="toggle-jump" title="Tap to jump to cycle">' +
+                '<button type="button" class="aewz-th-cycle-btn" id="aewz-th-cycle-btn" dir="ltr" data-aewz-th="toggle-jump" title="Tap to jump to cycle">' +
                   '<span id="aewz-th-cycle-cur">1</span><span class="aewz-th-cycle-den" id="aewz-th-cycle-tot"> / 1</span>' +
                 '</button>' +
                 '<div class="aewz-th-mode-pill" id="aewz-th-mode-pill">Full Recitation</div>' +
@@ -3229,10 +3313,14 @@
     var modal = ensureTheaterDOM();
     if (!modal) return;
     var wasOpen = runtime.theaterOpen;
+    if (!wasOpen) {
+      runtime.theaterOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
     runtime.theaterOpen = true;
     runtime.minimized = false;
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
+    if (document.body) document.body.classList.remove('aewz-has-minibar');
     if (global.AE && typeof global.AE.lockBodyScroll === 'function') {
       global.AE.lockBodyScroll('wz-theater');
     }
@@ -3243,6 +3331,10 @@
     var mini = document.getElementById('ae-wz-minibar');
     if (mini) mini.classList.remove('open');
     renderTheaterDynamic();
+    if (!wasOpen) {
+      var playFoc = modal.querySelector('#aewz-th-play-btn') || modal.querySelector('button');
+      if (playFoc && typeof playFoc.focus === 'function') { try { playFoc.focus(); } catch (_) {} }
+    }
   }
 
   function minimizeTheater(opts) {
@@ -3689,6 +3781,7 @@
     if (!mini) return;
     var show = Boolean(runtime.active && runtime.minimized && !runtime.theaterOpen && runtime.plan);
     mini.classList.toggle('open', show);
+    if (document.body) document.body.classList.toggle('aewz-has-minibar', show);
     if (!show) return;
 
     var plan = runtime.plan;
@@ -3724,8 +3817,11 @@
     var baseHref = (global.location && global.location.href) ? global.location.href : '';
 
     var cardsHtml = (lit.verses || []).map(function (v, idx) {
+      var surahDisp = (urPrint && v.surah_name_ar)
+        ? ('سورۃ ' + v.surah_name_ar)
+        : (v.surah_name || ('Surah ' + v.surah));
       var refLabel = v.surah && v.stepKind !== 'tasmiyah'
-        ? ((v.surah_name || ('Surah ' + v.surah)) + ' (' + v.surah + ':' + (v.ayah_display || v.ayah_start || '') + ')')
+        ? (surahDisp + ' (' + v.surah + ':' + (v.ayah_display || v.ayah_start || '') + ')')
         : ((urPrint && v.title_ur) ? v.title_ur : (stripRepeatSuffix(v.title) || (urPrint ? ('مرحلہ ' + (idx + 1)) : ('Step ' + (idx + 1)))));
       var rep = parseInt(v.repeat, 10) || 1;
       var showBism = Boolean(v.bismillah || v.bismillahMode === 'each_cycle' || v.bismillahMode === 'once');
@@ -3762,25 +3858,27 @@
       '.wz-sheet{width:100%;max-width:740px;margin:0 auto;padding:18px 20px 26px;}' +
       '.wz-header{text-align:center;padding:16px 18px 14px;margin-bottom:16px;border:2px solid #9a741c;outline:1px solid #d4af37;outline-offset:-5px;border-radius:10px;background:linear-gradient(180deg,#fffdf6 0%,#faf4e1 100%);}' +
       ".wz-bismillah{font-family:'AlQuran Neo v5x1',serif;font-size:22px;line-height:1.9;color:#7c5a0e;margin-bottom:4px;direction:rtl;}" +
-      '.wz-title{margin:2px 0 4px;font-size:' + (urPrint ? '24px;line-height:1.85;font-weight:400' : '20px;font-weight:800') + ';color:#111827;}' +
+      '.wz-title{margin:2px 0 4px;font-size:' + (urPrint ? '24px;line-height:1.95;font-weight:400' : '20px;font-weight:800') + ';color:#111827;}' +
       ".wz-title-ur{font-family:'Jameel Noori Nastaleeq',serif;font-size:20px;line-height:1.95;font-weight:400;color:#5b430a;direction:rtl;margin:2px 0 4px;}" +
-      '.wz-intro{font-size:' + (urPrint ? '15px;line-height:1.85' : '11.5px') + ';color:#4b5563;margin:4px 0 6px;}' +
-      '.wz-meta{display:inline-block;font-size:' + (urPrint ? '14px;line-height:1.7;font-weight:400' : '10.5px;font-weight:700') + ';color:#7c5a0e;background:#f5e9c6;border:1px solid #d4af37;border-radius:99px;padding:2px 11px;}' +
+      '.wz-intro{font-size:' + (urPrint ? '15px;line-height:1.95' : '11.5px') + ';color:#4b5563;margin:4px 0 6px;}' +
+      '.wz-meta{display:inline-block;font-size:' + (urPrint ? '14px;line-height:1.9;font-weight:400' : '10.5px;font-weight:700') + ';color:#7c5a0e;background:#f5e9c6;border:1px solid #d4af37;border-radius:99px;padding:2px 11px;}' +
       '.wz-card{border:1px solid #d6c596;border-radius:10px;padding:12px 15px;margin-bottom:12px;background:#fff;break-inside:avoid;page-break-inside:avoid;}' +
       '.wz-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:6px;margin-bottom:8px;border-bottom:1px dashed #e5d8b0;}' +
-      '.wz-num{font-size:' + (urPrint ? '16px;line-height:1.8;font-weight:400' : '11.5px;font-weight:800') + ';color:#7c5a0e;}' +
+      '.wz-num{font-size:' + (urPrint ? '16px;line-height:1.95;font-weight:400' : '11.5px;font-weight:800') + ';color:#7c5a0e;}' +
       '.wz-rep{font-size:11px;font-weight:800;color:#fff;background:#8a6412;border-radius:99px;padding:2px 9px;}' +
-      '.wz-note{font-size:' + (urPrint ? '14px;line-height:1.8;font-weight:400' : '11px;font-weight:600') + ';color:#475569;background:#f8fafc;border-inline-start:3px solid #c59b27;padding:4px 8px;border-radius:4px;margin-bottom:8px;}' +
+      '.wz-note{font-size:' + (urPrint ? '14px;line-height:1.95;font-weight:400' : '11px;font-weight:600') + ';color:#475569;background:#f8fafc;border-inline-start:3px solid #c59b27;padding:4px 8px;border-radius:4px;margin-bottom:8px;}' +
       ".wz-card-bism{font-family:'AlQuran Neo v5x1',serif;font-size:20px;line-height:1.95;color:#7c5a0e;text-align:center;direction:rtl;margin:2px 0 6px;}" +
       ".wz-ar{font-family:'AlQuran Neo v5x1',serif;font-size:25px;line-height:2.25;color:#0b0f17;text-align:right;direction:rtl;word-spacing:2px;padding:4px 0;}" +
       '.wz-tr{font-size:11px;font-style:italic;line-height:1.5;color:#6b5314;margin-top:6px;text-align:left;}' +
       ".wz-ur{font-family:'Jameel Noori Nastaleeq',serif;font-size:16px;line-height:1.95;font-weight:400;color:#1f2937;text-align:right;direction:rtl;margin-top:8px;padding-top:7px;border-top:1px solid #f1ece0;}" +
       '.wz-en{font-size:11.5px;line-height:1.55;color:#374151;margin-top:6px;text-align:left;}' +
-      '.wz-footer{margin-top:16px;padding-top:8px;border-top:1px solid #e5d8b0;text-align:center;font-size:' + (urPrint ? '13px;line-height:1.8' : '10px') + ';color:#6b7280;}' +
+      '.wz-footer{margin-top:16px;padding-top:8px;border-top:1px solid #e5d8b0;text-align:center;font-size:' + (urPrint ? '13px;line-height:1.95' : '10px') + ';color:#6b7280;}' +
       '</style></head><body><main class="wz-sheet"><header class="wz-header">' +
       '<div class="wz-bismillah" lang="ar" dir="rtl">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>' +
-      '<h1 class="wz-title">' + esc(lit.title) + '</h1>' +
-      (lit.title_ur ? '<div class="wz-title-ur" lang="ur" dir="rtl">' + esc(lit.title_ur) + '</div>' : '') +
+      '<h1 class="wz-title">' + esc(docTitle) + '</h1>' +
+      (urPrint
+        ? (lit.title && lit.title !== docTitle ? '<div class="wz-intro" dir="ltr">' + esc(lit.title) + '</div>' : '')
+        : (lit.title_ur ? '<div class="wz-title-ur" lang="ur" dir="rtl">' + esc(lit.title_ur) + '</div>' : '')) +
       (lit.intro ? '<div class="wz-intro">' + esc(lit.intro) + '</div>' : '') +
       '<div class="wz-meta">' + esc(metaText) + '</div>' +
       '</header>' + cardsHtml + '<footer class="wz-footer">' + esc(footerText) + '</footer></main></body></html>';
@@ -3794,19 +3892,6 @@
     }
     var html = buildWazifaPrintableHtml(lit);
     var safeName = (lit.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || lit.slug) + '.pdf';
-
-    // Populate #ae-wz-print-area as well for print stylesheet compatibility
-    var printArea = document.getElementById('ae-wz-print-area');
-    if (!printArea && document.body) {
-      printArea = document.createElement('div');
-      printArea.id = 'ae-wz-print-area';
-      printArea.className = 'aewz-print-area';
-      document.body.appendChild(printArea);
-    }
-    if (printArea) {
-      var match = html.match(/<main class="wz-sheet">[\s\S]*<\/main>/);
-      printArea.innerHTML = match ? match[0] : '';
-    }
 
     if (global.AndroidBridge && typeof global.AndroidBridge.shareWazifaPdf === 'function') {
       try {
@@ -3824,22 +3909,43 @@
       frame.setAttribute('aria-hidden', 'true');
       frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;opacity:0.001;pointer-events:none;';
       document.body.appendChild(frame);
+      var cleanupFrame = function () {
+        try { if (frame && frame.parentNode) frame.parentNode.removeChild(frame); } catch (_) {}
+      };
       frame.onload = function () {
         try {
           var cw = frame.contentWindow;
-          if (!cw) return;
+          if (!cw) { cleanupFrame(); return; }
+          if (typeof cw.addEventListener === 'function') {
+            cw.addEventListener('afterprint', cleanupFrame, { once: true });
+          }
           var doc = frame.contentDocument;
           var ready = (doc && doc.fonts && doc.fonts.ready) ? doc.fonts.ready : Promise.resolve();
           ready.then(function () {
-            setTimeout(function () { try { cw.focus(); cw.print(); } catch (_) {} }, 120);
+            setTimeout(function () {
+              try { cw.focus(); cw.print(); } catch (_) {}
+              setTimeout(cleanupFrame, 60000);
+            }, 120);
           });
-        } catch (_) {}
+        } catch (_) { cleanupFrame(); }
       };
       frame.srcdoc = html;
       toast(t('Opening Print / PDF for "' + lit.title + '"', 'پرنٹ / پی ڈی ایف کھل رہا ہے'));
     } catch (_) {
+      var printArea = document.getElementById('ae-wz-print-area');
+      if (!printArea && document.body) {
+        printArea = document.createElement('div');
+        printArea.id = 'ae-wz-print-area';
+        printArea.className = 'aewz-print-area';
+        document.body.appendChild(printArea);
+      }
+      if (printArea) {
+        var match = html.match(/<main class="wz-sheet">[\s\S]*<\/main>/);
+        printArea.innerHTML = match ? match[0] : '';
+      }
       var removePrintCls = function () {
         try { if (document.body) document.body.classList.remove('aewz-printing'); } catch (__) {}
+        if (printArea) printArea.innerHTML = '';
       };
       try {
         if (document.body) document.body.classList.add('aewz-printing');
@@ -3949,39 +4055,47 @@
       }
       var parsed = JSON.parse(rawStr);
       var lit = (parsed && parsed.schema === 'deen_custom_litany_v1' && parsed.litany) ? parsed.litany : parsed;
-      if (!lit || typeof lit !== 'object' || !lit.title || !Array.isArray(lit.verses) || !lit.verses.length) {
+      if (!lit || typeof lit !== 'object' || Array.isArray(lit) || typeof lit.title !== 'string' || !lit.title.trim() || !Array.isArray(lit.verses) || !lit.verses.length) {
         toast(t('Invalid backup file.', 'درست وظیفہ فائل نہیں ہے۔'));
         return { ok: false };
       }
       var now = Date.now();
       var slug = makeUniqueCustomSlug();
       var validSched = SCHEDULE_TAGS.some(function (s) { return s.id === lit.schedule; }) ? lit.schedule : 'anytime';
-      var safeVerses = lit.verses.slice(0, MAX_IMPORT_STEPS).map(function (v, i) {
+      var safeVerses = lit.verses.slice(0, MAX_IMPORT_STEPS).filter(function (v) {
+        return v && typeof v === 'object' && !Array.isArray(v) && (Number(v.surah) > 0 || (typeof v.arabic === 'string' && v.arabic.trim()) || (typeof v.title === 'string' && v.title.trim()));
+      }).map(function (v, i) {
         return normalizeStepItem({
           index: i,
-          stepKind: v && v.stepKind,
-          title: String((v && v.title) || ('Step ' + (i + 1))).slice(0, 180),
-          surah: Number(v && v.surah) || 0,
-          surah_name: String((v && v.surah_name) || '').slice(0, 80),
-          surah_name_ar: String((v && v.surah_name_ar) || '').slice(0, 80),
-          ayah_start: Number(v && v.ayah_start) || 0,
-          ayah_end: Number(v && v.ayah_end) || 0,
-          ayah_display: String((v && v.ayah_display) || '').slice(0, 40),
-          repeat: clampRepeat(v && v.repeat, 1),
-          repeatMode: v && v.repeatMode === 'per_ayah' ? 'per_ayah' : 'whole_cycle',
-          bismillahMode: v && v.bismillahMode,
-          bismillah: Boolean(v && v.bismillah),
-          arabic: String((v && v.arabic) || '').slice(0, 4000),
-          transliteration: String((v && v.transliteration) || '').slice(0, 4000),
-          translation_ur: String((v && v.translation_ur) || '').slice(0, 4000),
-          translation_en: String((v && v.translation_en) || '').slice(0, 4000),
-          note: String((v && v.note) || '').slice(0, 1200),
-          tafseer: String((v && v.tafseer) || '').slice(0, 4000),
-          virtue: String((v && v.virtue) || '').slice(0, 4000),
-          audio_url: sanitizeAudioUrl(v && v.audio_url),
-          audio_fallback: sanitizeAudioUrl(v && v.audio_fallback)
+          stepKind: v.stepKind,
+          title: String(v.title || ('Step ' + (i + 1))).slice(0, 180),
+          title_ur: typeof v.title_ur === 'string' ? v.title_ur.slice(0, 180) : '',
+          source_note: typeof v.source_note === 'string' ? v.source_note.slice(0, 240) : '',
+          surah: Number(v.surah) || 0,
+          surah_name: String(v.surah_name || '').slice(0, 80),
+          surah_name_ar: String(v.surah_name_ar || '').slice(0, 80),
+          ayah_start: Number(v.ayah_start) || 0,
+          ayah_end: Number(v.ayah_end) || 0,
+          ayah_display: String(v.ayah_display || '').slice(0, 40),
+          repeat: clampRepeat(v.repeat, 1),
+          repeatMode: v.repeatMode === 'per_ayah' ? 'per_ayah' : 'whole_cycle',
+          bismillahMode: v.bismillahMode,
+          bismillah: Boolean(v.bismillah),
+          arabic: String(v.arabic || '').slice(0, 60000),
+          transliteration: String(v.transliteration || '').slice(0, 60000),
+          translation_ur: String(v.translation_ur || '').slice(0, 60000),
+          translation_en: String(v.translation_en || '').slice(0, 60000),
+          note: String(v.note || '').slice(0, 1200),
+          tafseer: String(v.tafseer || '').slice(0, 12000),
+          virtue: String(v.virtue || '').slice(0, 12000),
+          audio_url: sanitizeAudioUrl(v.audio_url),
+          audio_fallback: sanitizeAudioUrl(v.audio_fallback)
         });
       }).filter(Boolean);
+      if (!safeVerses.length) {
+        toast(t('Backup file contains no valid steps.', 'فائل میں کوئی درست مرحلہ موجود نہیں۔'));
+        return { ok: false };
+      }
 
       var clean = {
         slug: slug,
@@ -4104,37 +4218,30 @@
     if (!tpl) return Promise.resolve(false);
     var myTok = ++draftLoadToken;
     var append = Boolean(opts && opts.append);
-    if (!append) {
-      draft.editSlug = null;
-      draft.title = tpl.title;
-      draft.title_ur = tpl.title_ur || '';
-      draft.intro = tpl.intro || '';
-      draft.schedule = tpl.schedule || 'anytime';
-      draft.items = [];
-    } else if (!draft.title.trim()) {
-      draft.title = tpl.title;
-      draft.title_ur = tpl.title_ur || '';
-    }
+    var builtItems = [];
+    var failedAyah = false;
 
     var chain = Promise.resolve();
     tpl.steps.forEach(function (st) {
       chain = chain.then(function () {
+        if (myTok !== draftLoadToken || failedAyah) return;
         if (st.type === 'preset') {
-          if (myTok !== draftLoadToken) return;
           var p = findDuaPreset(st.id);
-          if (p) draft.items.push(presetToVerseObj(p, { rep: st.rep, title: st.title, note: st.note }));
+          if (p) builtItems.push(presetToVerseObj(p, { rep: st.rep, title: st.title, note: st.note }));
           return;
         }
         if (st.type === 'ayah') {
           return fetchSurahVerses(st.s, st.a1, st.a2).then(function (res) {
             if (myTok !== draftLoadToken) return;
-            if (res.ok && res.verses && res.verses.length) {
-              draft.items.push(buildRangeItem(res.verses, {
+            if (res && res.ok && res.verses && res.verses.length) {
+              builtItems.push(buildRangeItem(res.verses, {
                 repeat: st.rep || 1,
                 repeatMode: st.repeatMode || 'whole_cycle',
                 bismillahMode: st.bismillahMode,
                 note: st.note || ''
               }));
+            } else {
+              failedAyah = true;
             }
           });
         }
@@ -4143,6 +4250,24 @@
 
     return chain.then(function () {
       if (myTok !== draftLoadToken) return false;
+      if (failedAyah || !builtItems.length) {
+        toast(t('Could not load all Quran verses offline. Connect once or download the Quran pack.', 'تمام قرآنی آیات آف لائن لوڈ نہیں ہو سکیں۔ انٹرنیٹ سے جڑیں یا آف لائن پیک ڈاؤن لوڈ کریں۔'));
+        return false;
+      }
+      if (!append) {
+        draft.editSlug = null;
+        draft.title = tpl.title;
+        draft.title_ur = tpl.title_ur || '';
+        draft.intro = tpl.intro || '';
+        draft.schedule = tpl.schedule || 'anytime';
+        draft.items = builtItems;
+      } else {
+        if (!draft.title.trim()) {
+          draft.title = tpl.title;
+          draft.title_ur = tpl.title_ur || '';
+        }
+        draft.items = draft.items.concat(builtItems);
+      }
       closeStepSheet();
       setStudioTab('builder');
       persistDraftSnapshot();
@@ -4555,7 +4680,7 @@
             '<div class="aewz-read-step-foot">' +
               '<button type="button" class="aewz-read-rep-pill' + (stepDone ? ' is-done' : '') + '" data-rec-cnt-action="' + (rep <= 1 ? 'toggle' : 'inc') + '" data-rec-cnt-key="' + idx + '">' +
                 mIcon(stepDone ? 'check_circle' : 'touch_app') +
-                '<span>' + esc(cur + ' / ' + rep) + '</span>' +
+                '<span><bdi dir="ltr">' + esc(cur + ' / ' + rep) + '</bdi></span>' +
               '</button>' +
               playHereBtnHtml +
             '</div>'
@@ -4591,7 +4716,7 @@
     var progressHtml = totalSteps > 0
       ? '<div class="ae-rec-progress aewz-read-progress" data-rec-progress="1" aria-live="polite" aria-atomic="true">' +
           '<div class="ae-rec-progress-track"><div class="ae-rec-progress-fill" style="width:' + progressPct + '%;"></div></div>' +
-          '<div class="ae-rec-progress-label">' + doneSteps + ' / ' + totalSteps + ' ' + esc(progressUnit) + '</div>' +
+          '<div class="ae-rec-progress-label"><bdi dir="ltr">' + doneSteps + ' / ' + totalSteps + '</bdi> ' + esc(progressUnit) + '</div>' +
         '</div>'
       : '';
 
@@ -4862,6 +4987,9 @@
       editItem = draft.items[editIdx];
     }
     var wasOpen = sheetState.open;
+    if (!wasOpen) {
+      sheetState.openerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
     sheetState.open = true;
     sheetState.mode = mode;
     sheetState.confirmTemplateId = null;
@@ -4928,6 +5056,12 @@
     if (ov) {
       ov.classList.add('open');
       ov.setAttribute('aria-hidden', 'false');
+      if (!wasOpen) {
+        var firstSheetFocus = ov.querySelector('input:not([disabled]), select:not([disabled]), button:not([disabled])');
+        if (firstSheetFocus && typeof firstSheetFocus.focus === 'function') {
+          try { firstSheetFocus.focus(); } catch (_) {}
+        }
+      }
     }
     if (global.AE && typeof global.AE.lockBodyScroll === 'function') {
       global.AE.lockBodyScroll('wz-sheet');
@@ -4959,6 +5093,11 @@
     }
     if (hadHist && !(opts && opts.silentHistory) && global.AE && typeof global.AE.popHistoryStep === 'function') {
       global.AE.popHistoryStep(1);
+    }
+    var op = sheetState.openerEl;
+    sheetState.openerEl = null;
+    if (op && document.contains(op) && typeof op.focus === 'function') {
+      try { op.focus(); } catch (_) {}
     }
   }
 
@@ -5196,11 +5335,14 @@
           '<button type="button" class="aewz-mini-add" data-aewz-add-topicv="' + esc(selTopic) + ':' + idx + '">' + mIcon('add') + '<span>' + esc(t('Add', 'شامل')) + '</span></button>' +
         '</div>';
       }).join('');
+    } else if (sheetState.failedTopicSlug === selTopic) {
+      versesHtml = '<div class="aewz-list-empty">' + esc(t('Collection unavailable offline. Connect once to cache it.', 'یہ مجموعہ آف لائن دستیاب نہیں۔ محفوظ کرنے کے لیے انٹرنیٹ سے جڑیں۔')) + '</div>';
     } else if (sheetState.loadingTopic !== selTopic) {
       sheetState.loadingTopic = selTopic;
       loadTopicSafe(selTopic).then(function (td) {
         sheetState.loadingTopic = null;
-        if (td && sheetState.open && sheetState.mode === 'zikr' && sheetState.zikrTab === 'topics' && sheetState.topicPickerSlug === selTopic) {
+        sheetState.failedTopicSlug = td ? null : selTopic;
+        if (sheetState.open && sheetState.mode === 'zikr' && sheetState.zikrTab === 'topics' && sheetState.topicPickerSlug === selTopic) {
           refreshSheetTopicsInPlace();
         }
       });
@@ -5718,15 +5860,29 @@
 
     // Crash-safe checkpoint persistence on background / pagehide
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'hidden' && runtime.active && runtime.plan && runtime.status !== 'completed') {
+      if (document.visibilityState === 'hidden') {
+        suspendChimeCtx();
+        if (runtime.active && runtime.plan && runtime.status !== 'completed') {
+          var idx = runtime.gapPendingNextIdx >= 0 ? runtime.gapPendingNextIdx : runtime.trackIdx;
+          saveCheckpointForTrack(runtime.plan, idx);
+        }
+      } else if (runtime.status === 'guided' && runtime.theaterOpen) {
+        updateGuidedCountdownDOM();
+      }
+    });
+    global.addEventListener('pagehide', function () {
+      suspendChimeCtx();
+      if (runtime.active && runtime.plan && runtime.status !== 'completed') {
         var idx = runtime.gapPendingNextIdx >= 0 ? runtime.gapPendingNextIdx : runtime.trackIdx;
         saveCheckpointForTrack(runtime.plan, idx);
       }
     });
-    global.addEventListener('pagehide', function () {
-      if (runtime.active && runtime.plan && runtime.status !== 'completed') {
-        var idx = runtime.gapPendingNextIdx >= 0 ? runtime.gapPendingNextIdx : runtime.trackIdx;
-        saveCheckpointForTrack(runtime.plan, idx);
+    global.addEventListener('storage', function (ev) {
+      if (!ev || !ev.key) return;
+      if (ev.key === STUDIO_KEY || ev.key === CHECKPOINT_KEY || ev.key === SETTINGS_KEY) {
+        loadStore();
+        loadSettings();
+        renderStudio();
       }
     });
 
@@ -5737,13 +5893,45 @@
       }
     });
 
-    // Escape key closes sheet, theater drawer, or minimizes theater
+    // Escape key closes sheet, theater jump bar/drawer, or minimizes theater; Tab traps focus in open overlays
     document.addEventListener('keydown', function (e) {
-      if (e.key !== 'Escape') return;
       var hostSheet = document.getElementById('ae-sheet-overlay');
       if (hostSheet && !hostSheet.hidden) return;
-      if (handleBack()) {
-        e.preventDefault();
+      if (e.key === 'Escape') {
+        if (handleBack()) {
+          e.preventDefault();
+        }
+        return;
+      }
+      if (e.key === 'Tab') {
+        var activeTrap = null;
+        var sheetOv = document.getElementById('ae-wz-sheet-overlay');
+        if (sheetOv && sheetOv.classList.contains('open')) {
+          activeTrap = sheetOv;
+        } else {
+          var qDr = document.getElementById('aewz-drawer-queue');
+          var rDr = document.getElementById('aewz-drawer-reciter');
+          var thModal = document.getElementById('ae-wz-theater');
+          if (qDr && qDr.classList.contains('open')) activeTrap = qDr;
+          else if (rDr && rDr.classList.contains('open')) activeTrap = rDr;
+          else if (thModal && thModal.classList.contains('open')) activeTrap = thModal;
+        }
+        if (activeTrap) {
+          var focusables = Array.prototype.slice.call(
+            activeTrap.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+          ).filter(function (el) { return el.offsetParent !== null; });
+          if (focusables.length) {
+            var first = focusables[0];
+            var last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
+        }
       }
     });
 
@@ -5773,6 +5961,7 @@
       // Voice search mic inside Wazifa Studio Ayah search
       var voiceTarget = btn.getAttribute('data-ds-voice-search');
       if (voiceTarget === 'aewz-ayah-search') {
+        if (isPlaying()) pausePlayback();
         var engVoice = global.AESearchEngine;
         if (engVoice && typeof engVoice.startVoiceQuranSearch === 'function') {
           if (typeof engVoice.setVoiceCallback === 'function') {
@@ -6601,6 +6790,11 @@
       closeTheaterDrawers(silentOpts);
       return true;
     }
+    if (runtime.jumpInputOpen) {
+      runtime.jumpInputOpen = false;
+      renderTheaterDynamic();
+      return true;
+    }
     var thModal = isBrowser() ? document.getElementById('ae-wz-theater') : null;
     if (runtime.theaterOpen || (thModal && thModal.classList.contains('open'))) {
       minimizeTheater(silentOpts);
@@ -6632,6 +6826,7 @@
 
   function mount(containerEl, opts) {
     initOnce();
+    migrateLegacyCustomWazifas();
     if (!containerEl) return;
     var o = opts || {};
     var isSameMount = studioView.container === containerEl;
@@ -6644,14 +6839,19 @@
       if (!studioView.subTabHistPushed && global.AE && typeof global.AE.pushHistoryStep === 'function') {
         studioView.subTabHistPushed = true;
         global.AE.pushHistoryStep('wz-builder');
+      } else if (studioView.subTabHistPushed && global.AE && typeof global.AE.replaceHistoryStep === 'function') {
+        global.AE.replaceHistoryStep('wz-builder');
       }
     } else if (o.readSlug && getLitanyBySlug(o.readSlug)) {
       studioView.readSlug = o.readSlug;
       studioView.readCounts = getReadCountsMap(o.readSlug);
+      studioView.readDate = todayKey();
       studioView.tab = 'read';
       if (!studioView.subTabHistPushed && global.AE && typeof global.AE.pushHistoryStep === 'function') {
         studioView.subTabHistPushed = true;
         global.AE.pushHistoryStep('wz-read');
+      } else if (studioView.subTabHistPushed && global.AE && typeof global.AE.replaceHistoryStep === 'function') {
+        global.AE.replaceHistoryStep('wz-read');
       }
     } else if (o.tab === 'builder') {
       studioView.tab = 'builder';
@@ -6661,6 +6861,8 @@
       if (!studioView.subTabHistPushed && global.AE && typeof global.AE.pushHistoryStep === 'function') {
         studioView.subTabHistPushed = true;
         global.AE.pushHistoryStep('wz-builder');
+      } else if (studioView.subTabHistPushed && global.AE && typeof global.AE.replaceHistoryStep === 'function') {
+        global.AE.replaceHistoryStep('wz-builder');
       }
     } else {
       studioView.tab = 'manager';

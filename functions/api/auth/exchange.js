@@ -5,16 +5,39 @@ import {
   serializeUser,
   writeAuditLog
 } from '../../_lib/auth.js';
+import { pkceChallengeS256 } from '../../_lib/google.js';
 import {
   getClientIpHash,
   getCorsHeaders,
   isDisallowedOrigin,
   jsonResponse,
   readJsonBody,
-  sha256Hex
+  sha256Hex,
+  timingSafeEqualStr
 } from '../../_lib/http.js';
 
 const ALLOW_METHODS = 'POST, OPTIONS';
+const PKCE_VERIFIER_RE = /^[A-Za-z0-9._~-]{43,128}$/;
+
+function decodeStoredExchangePayload(raw) {
+  if (typeof raw !== 'string' || !raw) {
+    return { sessionToken: '', codeChallenge: '' };
+  }
+  if (raw.startsWith('v2:')) {
+    try {
+      const parsed = JSON.parse(raw.slice(3));
+      if (parsed && typeof parsed === 'object' && typeof parsed.t === 'string') {
+        return {
+          sessionToken: parsed.t,
+          codeChallenge: typeof parsed.cc === 'string' ? parsed.cc.trim() : ''
+        };
+      }
+    } catch {
+      return { sessionToken: '', codeChallenge: '' };
+    }
+  }
+  return { sessionToken: raw, codeChallenge: '' };
+}
 
 export async function onRequestOptions(context) {
   const req = context && context.request;
@@ -53,6 +76,9 @@ export async function onRequestPost(context) {
   if (!rawCode || rawCode.length < 16 || rawCode.length > 256) {
     return jsonResponse({ ok: false, error: 'invalid_code' }, 400, req, env);
   }
+  const rawVerifier = typeof parsed.data.code_verifier === 'string'
+    ? parsed.data.code_verifier.trim()
+    : (typeof parsed.data.codeVerifier === 'string' ? parsed.data.codeVerifier.trim() : '');
 
   const codeHash = await sha256Hex(rawCode);
   const codeRow = await db
@@ -73,7 +99,24 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, error: 'code_expired' }, 401, req, env);
   }
 
-  const tokenHash = await sha256Hex(codeRow.session_token);
+  const decoded = decodeStoredExchangePayload(codeRow.session_token);
+  if (!decoded.sessionToken) {
+    return jsonResponse({ ok: false, error: 'session_invalid' }, 401, req, env);
+  }
+
+  // Enforce RFC 7636 PKCE verification whenever bound (or globally required by env.REQUIRE_ANDROID_PKCE)
+  const requirePkce = String((env && env.REQUIRE_ANDROID_PKCE) || '').trim().toLowerCase() === 'true';
+  if (decoded.codeChallenge || requirePkce) {
+    if (!decoded.codeChallenge || !PKCE_VERIFIER_RE.test(rawVerifier)) {
+      return jsonResponse({ ok: false, error: 'invalid_code_verifier' }, 401, req, env);
+    }
+    const computedChallenge = await pkceChallengeS256(rawVerifier);
+    if (!(await timingSafeEqualStr(computedChallenge, decoded.codeChallenge))) {
+      return jsonResponse({ ok: false, error: 'invalid_code_verifier' }, 401, req, env);
+    }
+  }
+
+  const tokenHash = await sha256Hex(decoded.sessionToken);
   const row = await db
     .prepare(
       `SELECT
@@ -95,8 +138,9 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, error: 'session_invalid' }, 401, req, env);
   }
 
+  // Fail closed on unparseable or expired session expiry timestamps
   const sessionExpiresMs = parseSqliteUtcMs(row.session_expires_at);
-  if (Number.isFinite(sessionExpiresMs) && sessionExpiresMs <= Date.now()) {
+  if (!Number.isFinite(sessionExpiresMs) || sessionExpiresMs <= Date.now()) {
     return jsonResponse({ ok: false, error: 'session_expired' }, 401, req, env);
   }
 
@@ -117,13 +161,16 @@ export async function onRequestPost(context) {
     action: 'auth.exchange',
     targetType: 'session',
     targetId: row.session_id,
-    details: { platform: row.session_platform || 'android' },
+    details: {
+      platform: row.session_platform || 'android',
+      pkceVerified: Boolean(decoded.codeChallenge)
+    },
     ipHash: await getClientIpHash(req, env)
   });
 
   return jsonResponse({
     ok: true,
-    token: codeRow.session_token,
+    token: decoded.sessionToken,
     user
   }, 200, req, env);
 }

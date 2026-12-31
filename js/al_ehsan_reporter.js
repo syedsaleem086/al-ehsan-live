@@ -21,8 +21,9 @@
   const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
   const MAX_FULL_CAPTURE_H = 2800;
   const MAX_CANVAS_SIDE = 3600;
-  const MAX_CANVAS_PIXELS = 8000000;
+  const MAX_CANVAS_PIXELS = (typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 2) ? 2000000 : 8000000;
   const MAX_INLINE_ASSET_BYTES = 2500 * 1024;
+  const MAX_INLINE_URDU_FONT_BYTES = 6000 * 1024;
   const MAX_MAILTO_ENCODED = 1450;
   const MIN_ZOOM = 1;
   const MAX_ZOOM = 4.5;
@@ -71,7 +72,14 @@
     style.textContent = `
       .def-backdrop {
         position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
         inset: 0;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
         z-index: 12050;
         background: rgba(6, 10, 22, 0.72);
         backdrop-filter: blur(6px);
@@ -119,11 +127,18 @@
         --def-accent: var(--accent, var(--theme-accent, #e4b85b));
       }
       .def-modal.is-expanded {
-        max-width: 96vw;
-        max-height: 96vh;
-        max-height: 96dvh;
-        height: 96vh;
-        height: 96dvh;
+        max-width: 100%;
+        max-height: 100%;
+        width: 100%;
+        height: 100%;
+      }
+      @media (forced-colors: active) {
+        .def-mode-btn.active,
+        .def-tool-btn.active,
+        .def-cat.active {
+          border: 2px solid Highlight !important;
+          outline: 1px solid Highlight;
+        }
       }
       .def-modal[dir="rtl"] .def-title,
       .def-modal[dir="rtl"] .def-mode-btn,
@@ -619,7 +634,7 @@
     });
   }
 
-  async function fetchAsDataUrl(url, timeoutMs) {
+  async function fetchAsDataUrl(url, timeoutMs, maxBytes) {
     if (!url) return '';
     if (url.startsWith('data:')) return url;
     try {
@@ -629,7 +644,8 @@
       if (timer) clearTimeout(timer);
       if (!res || !res.ok) return '';
       const blob = await res.blob();
-      if (blob.size > MAX_INLINE_ASSET_BYTES) return '';
+      const limit = maxBytes || MAX_INLINE_ASSET_BYTES;
+      if (blob.size > limit) return '';
       return await blobToDataUrl(blob);
     } catch (e) {
       return '';
@@ -890,11 +906,16 @@
         const uniqueAbs = Array.from(new Set(replacements.map((x) => x.abs)));
         await Promise.all(uniqueAbs.map(async (absUrl) => {
           const lower = absUrl.toLowerCase();
-          if (lower.includes('jameelnoori') && !useJameel) return;
-          if (_fontDataCache.has(absUrl) && !(lower.includes('jameelnoori') && useJameel && !_fontDataCache.get(absUrl))) return;
+          const isJameel = lower.includes('jameelnoori');
+          const isLowRam = Boolean(typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 2);
+          if (isJameel && (!useJameel || isLowRam)) {
+            _fontDataCache.set(absUrl, '');
+            return;
+          }
+          if (_fontDataCache.has(absUrl) && !(isJameel && useJameel && !_fontDataCache.get(absUrl))) return;
           if (/\.(woff2?|ttf|otf|png|jpe?g|webp|svg)(\?|$)/i.test(lower)) {
-            const du = await fetchAsDataUrl(absUrl, 2500);
-            if (!du && /\.(woff2?|ttf|otf)(\?|$)/i.test(lower)) hadBlockedFonts = true;
+            const du = await fetchAsDataUrl(absUrl, isJameel ? 4500 : 2500, isJameel ? MAX_INLINE_URDU_FONT_BYTES : MAX_INLINE_ASSET_BYTES);
+            if (!du && /\.(woff2?|ttf|otf)(\?|$)/i.test(lower) && !isJameel) hadBlockedFonts = true;
             _fontDataCache.set(absUrl, du);
           } else {
             _fontDataCache.set(absUrl, '');
@@ -1276,6 +1297,7 @@
         * { animation: none !important; transition: none !important; }
         #def-backdrop, .def-backdrop { display: none !important; }
       `;
+      let bodyScrollTransform = '';
       if (isFull) {
         extraRules += `
           .def-cap-root, .def-cap-body { width: ${vw}px !important; height: ${capH}px !important; max-height: ${capH}px !important; overflow: hidden !important; margin: 0 !important; background: ${bg} !important; }
@@ -1285,7 +1307,7 @@
           #ae-bottom-nav, .ae-bottom-nav, nav.ats-bottom-nav, nav.ti-bottom-nav, nav#nq-nav, .bottom-nav { display: none !important; }
         `;
         if (fullOffsetY > 0) {
-          clone.style.transform = `translate(0px, ${-fullOffsetY}px)`;
+          bodyScrollTransform = `translate(0px, ${-fullOffsetY}px)`;
         }
       } else {
         extraRules += `
@@ -1302,8 +1324,8 @@
             while (cloneScrollEl.firstChild) innerWrap.appendChild(cloneScrollEl.firstChild);
             cloneScrollEl.appendChild(innerWrap);
             cloneScrollEl.style.overflow = 'hidden';
-          } else if (origScrollTop > 0) {
-            clone.style.transform = `translate(${-origScrollLeft}px, ${-origScrollTop}px)`;
+          } else {
+            bodyScrollTransform = `translate(${-origScrollLeft}px, ${-origScrollTop}px)`;
           }
         }
       }
@@ -1327,8 +1349,16 @@
       });
       bodyDiv.classList.add('def-cap-body');
       if (clone.tagName && clone.tagName.toLowerCase() === 'body') {
-        while (clone.firstChild) bodyDiv.appendChild(clone.firstChild);
+        if (bodyScrollTransform) {
+          const shiftWrap = document.createElementNS(xhtmlNs, 'div');
+          shiftWrap.setAttribute('style', `transform:${bodyScrollTransform};width:100%;`);
+          while (clone.firstChild) shiftWrap.appendChild(clone.firstChild);
+          bodyDiv.appendChild(shiftWrap);
+        } else {
+          while (clone.firstChild) bodyDiv.appendChild(clone.firstChild);
+        }
       } else {
+        if (bodyScrollTransform) clone.style.transform = bodyScrollTransform;
         bodyDiv.appendChild(clone);
       }
       rootDiv.appendChild(bodyDiv);
@@ -1419,23 +1449,27 @@
         if (b.kind === 'ar') {
           g.fillStyle = dark ? '#fef3c7' : '#0f172a';
           g.font = '24px "AlQuran Neo v5x1", serif';
+          try { g.direction = 'rtl'; } catch (_) {}
           g.textAlign = 'right';
           g.fillText(safeSlice(b.text, 64), w - 36, y);
           y += 50;
         } else if (b.kind === 'ur') {
           g.fillStyle = dark ? '#e2e8f0' : '#1e293b';
-          g.font = '20px "Jameel Noori Nastaleeq", serif';
+          g.font = '20px "Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", serif';
+          try { g.direction = 'rtl'; } catch (_) {}
           g.textAlign = 'right';
           g.fillText(safeSlice(b.text, 68), w - 36, y);
           y += 52;
         } else {
           g.fillStyle = dark ? '#cbd5e1' : '#334155';
           g.font = '600 15px system-ui, -apple-system, sans-serif';
+          try { g.direction = 'ltr'; } catch (_) {}
           g.textAlign = 'left';
           g.fillText(safeSlice(b.text, 82), 36, y);
           y += 34;
         }
       }
+      try { g.direction = 'ltr'; } catch (_) {}
       g.textAlign = 'left';
       g.fillStyle = dark ? '#94a3b8' : '#64748b';
       g.font = '600 12px system-ui, -apple-system, sans-serif';
@@ -1906,14 +1940,20 @@
       if (hintEl) hintEl.textContent = getHintText();
       if (c) c.classList.toggle('is-pan', st.tool === 'pan');
       document.querySelectorAll('#def-backdrop [data-def-tool]').forEach((b) => {
-        b.classList.toggle('active', b.getAttribute('data-def-tool') === st.tool);
+        const on = b.getAttribute('data-def-tool') === st.tool;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
       document.querySelectorAll('#def-backdrop [data-def-mode]').forEach((b) => {
-        b.classList.toggle('active', b.getAttribute('data-def-mode') === st.captureMode);
+        const on = b.getAttribute('data-def-mode') === st.captureMode;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
         b.disabled = st.capturing;
       });
       document.querySelectorAll('#def-backdrop [data-def-cat]').forEach((b) => {
-        b.classList.toggle('active', b.getAttribute('data-def-cat') === st.selectedCat);
+        const on = b.getAttribute('data-def-cat') === st.selectedCat;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
     }
 
@@ -2235,7 +2275,7 @@
               <span class="def-shot-meta" id="def-shot-meta">${esc(srcLbl)}</span>
             </div>
 
-            <div class="def-canvas-scroll" id="def-canvas-scroll">
+            <div class="def-canvas-scroll" id="def-canvas-scroll" dir="ltr">
               ${capturingNow
                 ? `<div class="def-capturing-ov"><div class="def-spinner"></div><span>${esc(ur ? 'اسکرین شاٹ تیار ہو رہا ہے...' : 'Capturing screenshot...')}</span></div>`
                 : `<div class="def-canvas-stage" id="def-canvas-stage" style="width:${(st.zoom * 100).toFixed(2)}%;"><canvas id="def-canvas" class="def-canvas${st.tool === 'pan' ? ' is-pan' : ''}"></canvas></div>`}
@@ -2302,20 +2342,21 @@
       st.readyToSend = false;
       const myCap = ++st.captureToken;
       renderModal(true);
-      const res = await captureScreenshot(mode, st.ctx || collectContext());
-      if (myCap !== st.captureToken || !st.open) {
-        st.capturing = false;
-        return;
+      try {
+        const res = await captureScreenshot(mode, st.ctx || collectContext());
+        if (myCap !== st.captureToken || !st.open) return;
+        st.shotSource = res.source;
+        const im = await loadImage(res.dataUrl);
+        if (myCap !== st.captureToken || !st.open) return;
+        st.baseImg = im;
+      } catch (_) {
+        // Keep modal interactive even if capture fails
+      } finally {
+        if (myCap === st.captureToken) {
+          st.capturing = false;
+          if (st.open) renderModal(false);
+        }
       }
-      st.shotSource = res.source;
-      const im = await loadImage(res.dataUrl);
-      if (myCap !== st.captureToken || !st.open) {
-        st.capturing = false;
-        return;
-      }
-      st.baseImg = im;
-      st.capturing = false;
-      renderModal(false);
     }
 
     async function open(opts) {
@@ -2367,6 +2408,26 @@
               ev.preventDefault();
               ev.stopPropagation();
               close();
+              return;
+            }
+            if (ev.key !== 'Tab') return;
+            const modalEl = document.getElementById('def-modal');
+            if (!modalEl) return;
+            const focusables = Array.from(
+              modalEl.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')
+            ).filter((el) => !el.hidden && el.offsetParent !== null);
+            if (!focusables.length) { ev.preventDefault(); return; }
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            const active = document.activeElement;
+            if (ev.shiftKey) {
+              if (active === first || !modalEl.contains(active)) {
+                ev.preventDefault();
+                try { last.focus(); } catch (_) {}
+              }
+            } else if (active === last || !modalEl.contains(active)) {
+              ev.preventDefault();
+              try { first.focus(); } catch (_) {}
             }
           };
           document.addEventListener('keydown', st.trapHandler, true);
@@ -2389,6 +2450,13 @@
       st.capturing = false;
       st.curStroke = null;
       st.activePointerId = null;
+      st.baseImg = null;
+      const cv = getCanvasEl();
+      if (cv) { cv.width = 0; cv.height = 0; }
+      _imgDataCache.clear();
+      _glyphDataCache.clear();
+      _cssBaseCache = null;
+      if (_fontDataCache.size > 8) _fontDataCache.clear();
       const bd = document.getElementById('def-backdrop');
       if (bd) bd.hidden = true;
       if (global.AE && typeof global.AE.unlockBodyScroll === 'function') {
@@ -2576,11 +2644,34 @@
 
   if (api && typeof api.open === 'function') {
     var origOpen = api.open;
+    var origClose = api.close;
+    var origIsOpen = api.isOpen;
+    var pendingOpenTimer = null;
+    var pendingOpen = false;
+    api.isOpen = function () {
+      return Boolean(pendingOpen || (origIsOpen && origIsOpen()));
+    };
+    api.close = function (opts) {
+      if (pendingOpenTimer) {
+        clearTimeout(pendingOpenTimer);
+        pendingOpenTimer = null;
+      }
+      pendingOpen = false;
+      return origClose ? origClose(opts) : undefined;
+    };
+    api.handleBack = function (fromPopState) {
+      return api.close({ silentHistory: !!fromPopState });
+    };
     api.open = function (opts) {
+      if (pendingOpen || (origIsOpen && origIsOpen())) return Promise.resolve();
       var closedAny = closeOpenDrawers();
       if (closedAny) {
+        pendingOpen = true;
         return new Promise(function (resolve) {
-          setTimeout(function () {
+          pendingOpenTimer = setTimeout(function () {
+            pendingOpenTimer = null;
+            if (!pendingOpen) { resolve(); return; }
+            pendingOpen = false;
             resolve(origOpen(opts));
           }, 120);
         });

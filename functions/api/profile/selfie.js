@@ -15,6 +15,11 @@ import {
   serializeUser,
   toSqliteUtc
 } from '../../_lib/auth.js';
+import {
+  decodeBase64ToBytes,
+  detectImageMimeFromBytes,
+  parseImageDimensions
+} from '../../_lib/gov_id_parser.js';
 
 const ALLOW_METHODS = 'POST, DELETE, OPTIONS';
 const MAX_JSON_BYTES = 200 * 1024;
@@ -22,48 +27,39 @@ const MIN_IMAGE_BYTES = 1500;
 const MAX_IMAGE_BYTES = 120 * 1024;
 const MAX_CAPTURE_SKEW_MS = 120 * 1000;
 const DATA_URL_RE = /^data:(image\/jpeg|image\/webp);base64,([A-Za-z0-9+/=]+)$/;
-const POSTAL_CODE_RE = /^[A-Za-z0-9][A-Za-z0-9\s\-]{1,14}[A-Za-z0-9]$/;
-const COUNTRY_CODE_RE = /^[A-Z]{2}$/;
 
-function decodeBase64ToBytes(b64) {
-  const binStr = atob(b64);
-  const bytes = new Uint8Array(binStr.length);
-  for (let i = 0; i < binStr.length; i++) {
-    bytes[i] = binStr.charCodeAt(i);
+async function verifySelfieFaceWithWorkersAI(env, imageBytes) {
+  if (!env || !env.AI || typeof env.AI.run !== 'function' || !imageBytes || !imageBytes.byteLength) {
+    return null;
   }
-  return bytes;
-}
-
-function hasValidMagicBytes(mimeType, bytes) {
-  if (mimeType === 'image/jpeg') {
-    return bytes.byteLength >= 3 && bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF;
+  const prompt = [
+    'Inspect this selfie photo and return STRICT JSON ONLY (no markdown, no extra text):',
+    '{"isHumanFace": true, "faceCount": 1, "isClear": true}',
+    'Set isHumanFace=false if the image is blank, an object, an animal, text, cartoon, or clearly not a real human face.'
+  ].join('\n');
+  const model = '@cf/meta/llama-3.2-11b-vision-instruct';
+  try {
+    const raw = await env.AI.run(model, {
+      messages: [{ role: 'user', content: prompt }],
+      image: Array.from(imageBytes),
+      max_tokens: 80
+    });
+    const text = typeof raw === 'string'
+      ? raw
+      : (raw && typeof raw.response === 'string' ? raw.response : '');
+    const s = text.indexOf('{');
+    const e = text.lastIndexOf('}');
+    if (s < 0 || e <= s) return null;
+    const parsed = JSON.parse(text.slice(s, e + 1));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    return {
+      isHumanFace: parsed.isHumanFace !== false,
+      faceCount: Number.isFinite(Number(parsed.faceCount)) ? Number(parsed.faceCount) : 1,
+      isClear: parsed.isClear !== false
+    };
+  } catch {
+    return null;
   }
-  if (mimeType === 'image/webp') {
-    return (
-      bytes.byteLength >= 12 &&
-      bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
-      bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
-    );
-  }
-  return false;
-}
-
-function hasValidRequiredProfileFields(userRow) {
-  if (!userRow) return false;
-  const dn = String(userRow.display_name || '').trim();
-  const a1 = String(userRow.address_line1 || '').trim();
-  const city = String(userRow.city || '').trim();
-  const state = String(userRow.state || '').trim();
-  const pc = String(userRow.postal_code || '').trim();
-  const cc = String(userRow.country_code || '').trim().toUpperCase();
-  return (
-    dn.length >= 2 && dn.length <= 80 &&
-    a1.length >= 3 && a1.length <= 160 &&
-    city.length >= 2 && city.length <= 80 &&
-    state.length >= 2 && state.length <= 80 &&
-    pc.length >= 3 && pc.length <= 16 && POSTAL_CODE_RE.test(pc) &&
-    COUNTRY_CODE_RE.test(cc)
-  );
 }
 
 export async function onRequestOptions(context) {
@@ -85,6 +81,8 @@ export async function onRequestOptions(context) {
 export async function onRequestPost(context) {
   const req = context.request;
   const env = context.env;
+  const cors = getCorsHeaders(req, env, ALLOW_METHODS);
+
   if (isDisallowedOrigin(req, env)) {
     return jsonResponse({ ok: false, error: 'origin_not_allowed' }, 403, req, env);
   }
@@ -94,12 +92,12 @@ export async function onRequestPost(context) {
 
   const csrf = verifyCsrf(req, env);
   if (!csrf.ok) {
-    return jsonResponse({ ok: false, error: csrf.error || 'csrf_invalid' }, csrf.status || 403, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    return jsonResponse({ ok: false, error: csrf.error || 'csrf_invalid' }, csrf.status || 403, req, env, cors);
   }
 
   const parsed = await readJsonBody(req, MAX_JSON_BYTES);
   if (!parsed.ok) {
-    return jsonResponse({ ok: false, error: parsed.error }, parsed.status, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    return jsonResponse({ ok: false, error: parsed.error }, parsed.status, req, env, cors);
   }
   const body = parsed.data;
 
@@ -116,7 +114,7 @@ export async function onRequestPost(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -126,7 +124,7 @@ export async function onRequestPost(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -136,7 +134,7 @@ export async function onRequestPost(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -146,7 +144,7 @@ export async function onRequestPost(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -156,7 +154,7 @@ export async function onRequestPost(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -166,7 +164,7 @@ export async function onRequestPost(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -179,7 +177,7 @@ export async function onRequestPost(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -194,7 +192,7 @@ export async function onRequestPost(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -208,7 +206,7 @@ export async function onRequestPost(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -224,7 +222,7 @@ export async function onRequestPost(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -234,7 +232,7 @@ export async function onRequestPost(context) {
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
@@ -244,63 +242,89 @@ export async function onRequestPost(context) {
       413,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   }
 
-  if (!hasValidMagicBytes(mimeType, bytes)) {
+  const detectedMime = detectImageMimeFromBytes(bytes);
+  if (detectedMime !== mimeType) {
     return jsonResponse(
       { ok: false, error: 'invalid_image_magic_bytes', message: 'Image bytes do not match declared format.' },
       400,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
+  }
+
+  // Server-side binary header dimension parsing (never trust client-reported width/height alone)
+  const actualDims = parseImageDimensions(mimeType, bytes);
+  if (
+    !actualDims ||
+    actualDims.width < 160 || actualDims.width > 512 ||
+    actualDims.height < 160 || actualDims.height > 512
+  ) {
+    return jsonResponse(
+      { ok: false, error: 'invalid_image_dimensions', message: 'Uploaded selfie pixel dimensions must be between 160x160 and 512x512.' },
+      400,
+      req,
+      env,
+      cors
+    );
+  }
+  if (Math.abs(Math.round(widthVal) - actualDims.width) > 4 || Math.abs(Math.round(heightVal) - actualDims.height) > 4) {
+    return jsonResponse(
+      { ok: false, error: 'invalid_image_dimensions', message: 'Reported selfie dimensions do not match image binary headers.' },
+      400,
+      req,
+      env,
+      cors
+    );
+  }
+
+  // Optional server-side Workers AI Vision face verification when env.AI is bound
+  let serverAiVerified = false;
+  if (env && env.AI && typeof env.AI.run === 'function') {
+    const aiCheck = await verifySelfieFaceWithWorkersAI(env, bytes);
+    if (aiCheck) {
+      if (!aiCheck.isHumanFace || aiCheck.faceCount !== 1 || !aiCheck.isClear) {
+        return jsonResponse(
+          { ok: false, error: 'human_face_not_verified', message: 'Server verification could not confirm a clear single human face.' },
+          400,
+          req,
+          env,
+          cors
+        );
+      }
+      serverAiVerified = true;
+    }
   }
 
   const db = getDb(env);
   if (!db) {
-    return jsonResponse({ ok: false, error: 'db_not_configured' }, 503, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    return jsonResponse({ ok: false, error: 'db_not_configured' }, 503, req, env, cors);
   }
 
   try {
-    const currentUser = await db.prepare('SELECT * FROM users WHERE id = ?').bind(auth.user.id).first();
+    const currentUser = await db.prepare('SELECT id, email FROM users WHERE id = ?').bind(auth.user.id).first();
     if (!currentUser) {
-      return jsonResponse({ ok: false, error: 'user_not_found' }, 404, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+      return jsonResponse({ ok: false, error: 'user_not_found' }, 404, req, env, cors);
     }
 
     const sha256 = await sha256Hex(bytes);
     const nowStr = toSqliteUtc();
-    const width = Math.round(widthVal);
-    const height = Math.round(heightVal);
+    const width = actualDims.width;
+    const height = actualDims.height;
     const score = Math.round(fv.score * 10000) / 10000;
-
-    await db.prepare(
-      `INSERT INTO user_avatars (user_id, mime_type, data_base64, byte_size, sha256, face_confidence, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(user_id) DO UPDATE SET
-         mime_type = excluded.mime_type,
-         data_base64 = excluded.data_base64,
-         byte_size = excluded.byte_size,
-         sha256 = excluded.sha256,
-         face_confidence = excluded.face_confidence,
-         updated_at = excluded.updated_at`
-    ).bind(
-      auth.user.id,
-      mimeType,
-      b64,
-      bytes.byteLength,
-      sha256,
-      score,
-      nowStr
-    ).run();
 
     const avatarMeta = {
       captureMode: 'live_selfie',
       faceCount: 1,
       score,
-      landmarksValid: true,
-      anatomyValid: true,
+      clientAttestedLandmarks: true,
+      clientAttestedAnatomy: true,
+      serverAiVerified,
+      verificationSource: serverAiVerified ? 'workers_ai_verified' : 'client_attested_pending_review',
       livenessFrames: Math.round(fv.livenessFrames),
       width,
       height,
@@ -311,18 +335,51 @@ export async function onRequestPost(context) {
       verifiedAt: nowStr
     };
 
-    const govIdReady = Number(currentUser.gov_id_uploaded) === 1 && currentUser.gov_id_status !== 'rejected';
-    const profileCompleted = (govIdReady && hasValidRequiredProfileFields(currentUser)) ? 1 : 0;
-
-    await db.prepare(
-      'UPDATE users SET avatar_verified = 1, avatar_updated_at = ?, avatar_meta_json = ?, profile_completed = ?, updated_at = ? WHERE id = ?'
-    ).bind(
-      nowStr,
-      JSON.stringify(avatarMeta),
-      profileCompleted,
-      nowStr,
-      auth.user.id
-    ).run();
+    // Atomic batch + SQL-computed profile_completed eliminates orphaned avatars and TOCTOU races
+    await db.batch([
+      db.prepare(
+        `INSERT INTO user_avatars (user_id, mime_type, data_base64, byte_size, sha256, face_confidence, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(user_id) DO UPDATE SET
+           mime_type = excluded.mime_type,
+           data_base64 = excluded.data_base64,
+           byte_size = excluded.byte_size,
+           sha256 = excluded.sha256,
+           face_confidence = excluded.face_confidence,
+           updated_at = excluded.updated_at`
+      ).bind(
+        auth.user.id,
+        mimeType,
+        b64,
+        bytes.byteLength,
+        sha256,
+        score,
+        nowStr
+      ),
+      db.prepare(
+        `UPDATE users
+         SET avatar_verified = 1,
+             avatar_updated_at = ?,
+             avatar_meta_json = ?,
+             profile_completed = CASE
+               WHEN gov_id_uploaded = 1
+                 AND gov_id_status != 'rejected'
+                 AND length(trim(display_name)) BETWEEN 2 AND 80
+                 AND length(trim(address_line1)) BETWEEN 3 AND 160
+                 AND length(trim(city)) BETWEEN 2 AND 80
+                 AND length(trim(state)) BETWEEN 2 AND 80
+                 AND length(trim(postal_code)) BETWEEN 3 AND 16
+                 AND length(trim(country_code)) = 2
+               THEN 1 ELSE 0 END,
+             updated_at = ?
+         WHERE id = ?`
+      ).bind(
+        nowStr,
+        JSON.stringify(avatarMeta),
+        nowStr,
+        auth.user.id
+      )
+    ]);
 
     await writeAuditLog(db, {
       actorUserId: auth.user.id,
@@ -336,6 +393,7 @@ export async function onRequestPost(context) {
         width,
         height,
         score,
+        serverAiVerified,
         livenessFrames: avatarMeta.livenessFrames,
         sha256
       },
@@ -350,16 +408,18 @@ export async function onRequestPost(context) {
       200,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   } catch {
-    return jsonResponse({ ok: false, error: 'database_error' }, 500, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    return jsonResponse({ ok: false, error: 'database_error' }, 500, req, env, cors);
   }
 }
 
 export async function onRequestDelete(context) {
   const req = context.request;
   const env = context.env;
+  const cors = getCorsHeaders(req, env, ALLOW_METHODS);
+
   if (isDisallowedOrigin(req, env)) {
     return jsonResponse({ ok: false, error: 'origin_not_allowed' }, 403, req, env);
   }
@@ -369,25 +429,27 @@ export async function onRequestDelete(context) {
 
   const csrf = verifyCsrf(req, env);
   if (!csrf.ok) {
-    return jsonResponse({ ok: false, error: csrf.error || 'csrf_invalid' }, csrf.status || 403, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    return jsonResponse({ ok: false, error: csrf.error || 'csrf_invalid' }, csrf.status || 403, req, env, cors);
   }
 
   const db = getDb(env);
   if (!db) {
-    return jsonResponse({ ok: false, error: 'db_not_configured' }, 503, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    return jsonResponse({ ok: false, error: 'db_not_configured' }, 503, req, env, cors);
   }
 
   try {
-    const currentUser = await db.prepare('SELECT * FROM users WHERE id = ?').bind(auth.user.id).first();
+    const currentUser = await db.prepare('SELECT id, email FROM users WHERE id = ?').bind(auth.user.id).first();
     if (!currentUser) {
-      return jsonResponse({ ok: false, error: 'user_not_found' }, 404, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+      return jsonResponse({ ok: false, error: 'user_not_found' }, 404, req, env, cors);
     }
 
     const nowStr = toSqliteUtc();
-    await db.prepare('DELETE FROM user_avatars WHERE user_id = ?').bind(auth.user.id).run();
-    await db.prepare(
-      'UPDATE users SET avatar_verified = 0, avatar_updated_at = NULL, avatar_meta_json = NULL, profile_completed = 0, updated_at = ? WHERE id = ?'
-    ).bind(nowStr, auth.user.id).run();
+    await db.batch([
+      db.prepare('DELETE FROM user_avatars WHERE user_id = ?').bind(auth.user.id),
+      db.prepare(
+        'UPDATE users SET avatar_verified = 0, avatar_updated_at = NULL, avatar_meta_json = NULL, profile_completed = 0, updated_at = ? WHERE id = ?'
+      ).bind(nowStr, auth.user.id)
+    ]);
 
     await writeAuditLog(db, {
       actorUserId: auth.user.id,
@@ -406,9 +468,9 @@ export async function onRequestDelete(context) {
       200,
       req,
       env,
-      getCorsHeaders(req, env, ALLOW_METHODS)
+      cors
     );
   } catch {
-    return jsonResponse({ ok: false, error: 'database_error' }, 500, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    return jsonResponse({ ok: false, error: 'database_error' }, 500, req, env, cors);
   }
 }

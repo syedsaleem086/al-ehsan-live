@@ -1824,13 +1824,15 @@
 
       const startTs = Date.now();
       let errorHandled = false;
-      function handleClipError() {
+      function handleClipError(err) {
         if (errorHandled || gen !== audioGen) return;
+        if (audioPaused && err && err.name === 'AbortError') return;
+        if (audioPaused) return;
         errorHandled = true;
         audioHasActiveClip = false;
         const safeDelay = Math.max(680, Math.min(1800, clean.length * 85));
         audioTimer = setTimeout(function () {
-          if (gen !== audioGen) return;
+          if (gen !== audioGen || audioPaused) return;
           afterOne();
         }, safeDelay);
       }
@@ -2279,7 +2281,6 @@
       document.body.classList.remove('nq-rail-docked');
       if (wasDocked) {
         runtime.drawerOpen = false;
-        NqHistory.popSilent(1);
       }
       if (bd && !runtime.drawerOpen) bd.hidden = true;
       if (panel) {
@@ -2437,8 +2438,9 @@
     el.textContent = msg;
     el.setAttribute('dir', state.lang === 'ur' ? 'rtl' : 'ltr');
     el.hidden = false;
+    el.classList.add('is-visible');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.hidden = true; }, 2500);
+    toastTimer = setTimeout(function () { el.classList.remove('is-visible'); }, 2500);
   }
 
   function setSubbar(visible, titleHtml, actionsHtml) {
@@ -2941,6 +2943,7 @@
     closeCellMenu();
     closeLessonSheet(true);
     if (runtime.activeModal) closeAllModals(true);
+    captureModalReturnFocus();
     document.body.classList.remove('nq-rail-docked');
     runtime.drawerOpen = true;
     renderCurriculumDrawer({ docked: false });
@@ -2953,6 +2956,12 @@
     if (bd) bd.hidden = false;
     const menuBtn = document.getElementById('nq-menu-btn');
     if (menuBtn) menuBtn.setAttribute('aria-expanded', 'true');
+    if (panel) {
+      const closeBtn = panel.querySelector('[data-action="close-drawer"]');
+      if (closeBtn && typeof closeBtn.focus === 'function') {
+        try { closeBtn.focus({ preventScroll: true }); } catch (_) {}
+      }
+    }
     NqHistory.push('overlay:drawer');
     bridgeHaptic('tick');
   }
@@ -2964,6 +2973,13 @@
     if (bd && !isRailDockedNow()) bd.hidden = true;
     const menuBtn = document.getElementById('nq-menu-btn');
     if (menuBtn) menuBtn.setAttribute('aria-expanded', isRailDockedNow() ? 'true' : 'false');
+    if (!silent) {
+      const ret = runtime.modalReturnFocus || menuBtn;
+      runtime.modalReturnFocus = null;
+      if (ret && document.contains(ret) && typeof ret.focus === 'function') {
+        try { ret.focus({ preventScroll: true }); } catch (_) {}
+      }
+    }
     NqHistory.popSilent(1);
     if (!silent) bridgeHaptic('tick');
   }
@@ -3163,6 +3179,7 @@
     closeCellMenu();
     closeDrawer(true);
     if (runtime.activeModal) closeAllModals(true);
+    captureModalReturnFocus();
     if (tabOpt === 'controls' || tabOpt === 'takhtis') {
       runtime.lessonSheetTab = tabOpt;
     }
@@ -3172,6 +3189,10 @@
     if (bd) bd.hidden = false;
     const titleBtn = document.getElementById('nq-focus-title-btn');
     if (titleBtn) titleBtn.setAttribute('aria-expanded', 'true');
+    const closeBtn = bd ? bd.querySelector('[data-action="close-lesson-sheet"]') : null;
+    if (closeBtn && typeof closeBtn.focus === 'function') {
+      try { closeBtn.focus({ preventScroll: true }); } catch (_) {}
+    }
     NqHistory.push('overlay:sheet');
     bridgeHaptic('tick');
   }
@@ -3183,6 +3204,13 @@
     if (bd) bd.hidden = true;
     const titleBtn = document.getElementById('nq-focus-title-btn');
     if (titleBtn) titleBtn.setAttribute('aria-expanded', 'false');
+    if (!silent) {
+      const ret = runtime.modalReturnFocus || titleBtn;
+      runtime.modalReturnFocus = null;
+      if (ret && document.contains(ret) && typeof ret.focus === 'function') {
+        try { ret.focus({ preventScroll: true }); } catch (_) {}
+      }
+    }
     NqHistory.popSilent(1);
     if (!silent) bridgeHaptic('tick');
   }
@@ -4764,7 +4792,9 @@
             '<span class="' + lc + '" ' + la + '>' + escHtml(tr('پچھلی', 'Pichli', 'Prev')) + '</span>' +
           '</button>' +
           '<span class="nq-ctx-step-counter ' + lc + '" ' + la + '>' +
-            escHtml(tr('غلطی ' + numLabel(curIdx + 1) + ' / ' + numLabel(total), 'Ghalti ' + (curIdx + 1) + ' / ' + total, 'Mistake ' + (curIdx + 1) + ' of ' + total)) +
+            (state.lang === 'en'
+              ? escHtml('Mistake ' + (curIdx + 1) + ' of ' + total)
+              : (escHtml(tr('غلطی ', 'Ghalti ', 'Mistake ')) + ratioHtml(curIdx + 1, total, true))) +
           '</span>' +
           '<button type="button" class="nq-ctx-nav-btn" data-action="studio-step-mistake" data-delta="1"' + (curIdx >= total - 1 ? ' disabled' : '') + ' aria-label="' + escHtml(tr('اگلی غلطی', 'Agli Ghalti', 'Next Mistake')) + '">' +
             '<span class="' + lc + '" ' + la + '>' + escHtml(tr('اگلی', 'Agli', 'Next')) + '</span>' +
@@ -4814,7 +4844,7 @@
             '<span class="' + lc + '" ' + la + '>' + escHtml(tr('صرف معلم کے لیے · ہردوئی ہدایات', 'Sirf Muallim ke liye · Hardoi Hidayat', 'Teacher Cues Only · Hardoi Method')) + '</span>' +
           '</div>' +
           '<span class="nq-ctx-teacher-prog ' + lc + '" ' + la + '>' +
-            escHtml(numLabel(checkedCount) + ' / ' + numLabel(data.tips.length)) +
+            ratioHtml(checkedCount, data.tips.length, true) +
           '</span>' +
         '</div>' +
         '<div class="nq-ctx-tips-list">' +
@@ -4966,7 +4996,8 @@
     if (!tk) return;
     const data = getTakhtiTeacherData(tk);
 
-    closeAllModals(true);
+    captureModalReturnFocus();
+    closeAllModals(true, { keepFocusOrigin: true });
     runtime.activeModal = 'teacher-spotlight';
 
     const modal = document.getElementById('nq-spotlight-modal');
@@ -5013,6 +5044,7 @@
       '</div>';
 
     modal.hidden = false;
+    activateModalA11y(modal);
     NqHistory.push('overlay:teacher-spotlight');
   }
 
@@ -5988,7 +6020,8 @@
       : (rawItem && typeof rawItem === 'object' ? Object.assign({}, rawItem, { ar: rawItem.ar || rawItem.arabic || '' }) : null);
     if (!item || !item.ar) return;
 
-    closeAllModals(true);
+    captureModalReturnFocus();
+    closeAllModals(true, { keepFocusOrigin: true });
     runtime.activeModal = 'spotlight';
     runtime.currentSpotlightItem = item;
     cleanupVoiceMirror(true);
@@ -6125,6 +6158,7 @@
       '</div>';
 
     modal.hidden = false;
+    activateModalA11y(modal);
     NqHistory.push('overlay:spotlight');
   }
 
@@ -6502,7 +6536,8 @@
           query: activeVideoState.query
         } : null);
 
-    closeAllModals(true, { skipHistoryPop: alreadyInTheater || fromGallery });
+    captureModalReturnFocus();
+    closeAllModals(true, { skipHistoryPop: alreadyInTheater || fromGallery, keepFocusOrigin: true });
     stopAudio(true);
     cleanupVoiceMirror(false);
     runtime.activeModal = 'video';
@@ -6611,6 +6646,7 @@
       '</div>';
 
     modal.hidden = false;
+    activateModalA11y(modal);
     if (!alreadyInTheater) {
       NqHistory.push(fromGallery ? 'overlay:video-theater' : 'overlay:video');
     }
@@ -6795,7 +6831,8 @@
   function openVideoModal(opts, navOpts) {
     const o = opts || {};
     const skipHist = !!(navOpts && navOpts.skipHistory);
-    closeAllModals(true, { skipHistoryPop: skipHist });
+    captureModalReturnFocus();
+    closeAllModals(true, { skipHistoryPop: skipHist, keepFocusOrigin: true });
     runtime.activeModal = 'video';
 
     const modal = document.getElementById('nq-video-modal');
@@ -6858,6 +6895,7 @@
     }
 
     modal.hidden = false;
+    activateModalA11y(modal);
     if (!skipHist) {
       NqHistory.push('overlay:video');
     }
@@ -7352,7 +7390,8 @@
   function openSearchModal(initialQuery) {
     closeDrawer(true);
     closeLessonSheet(true);
-    closeAllModals(true);
+    captureModalReturnFocus();
+    closeAllModals(true, { keepFocusOrigin: true });
     runtime.activeModal = 'search';
     const modal = document.getElementById('nq-search-modal');
     if (!modal) return;
@@ -7392,11 +7431,15 @@
       '</div>';
 
     modal.hidden = false;
+    activateModalA11y(modal, { skipInitialFocus: true });
     attachSearchViewportSync(modal);
     NqHistory.push('overlay:search');
     renderSearchResults(initVal);
 
     const inp = document.getElementById('nq-global-search-input');
+    if (inp) {
+      try { inp.focus({ preventScroll: true }); } catch (_) { try { inp.focus(); } catch (__) {} }
+    }
     const clearBtn = document.getElementById('nq-search-clear-btn');
     if (clearBtn && inp) {
       clearBtn.addEventListener('click', function () {
@@ -7564,8 +7607,9 @@
     el.setAttribute('aria-checked', on ? 'true' : 'false');
   }
 
-  function openSettingsModal() {
-    closeAllModals(true);
+  function openSettingsModal(ev) {
+    captureModalReturnFocus(ev && ev.currentTarget ? ev.currentTarget : null);
+    closeAllModals(true, { keepFocusOrigin: true });
     runtime.activeModal = 'settings';
     runtime.resetConfirmPending = false;
     const modal = document.getElementById('nq-settings-modal');
@@ -7642,22 +7686,26 @@
             '<div class="nq-toggle-row"><span id="nq-lbl-phon">' + trHtml('تلفظ کے اشارے (رومن / انگریزی)', 'Talaffuz Hints (Har Lafz par)', 'Pronunciation Hints on Grid') + '</span>' + switchBtnHtml('nq-sw-phon', state.showPhonetic, 'set-toggle-phonetic', 'nq-lbl-phon') + '</div>' +
             '<div class="nq-toggle-row">' +
               '<span>' + trHtml('تلاوت کی رفتار', 'Tilawat ki Raftar', 'Audio Speed') + '</span>' +
-              '<div class="nq-tool-group" id="nq-set-speed-grp">' +
+              '<div class="nq-tool-group" id="nq-set-speed-grp" role="group" aria-label="' + escHtml(tr('تلاوت کی رفتار', 'Tilawat ki Raftar', 'Audio Speed')) + '">' +
                 [0.75, 1.0, 1.25].map(function (sp) {
-                  return '<button type="button" class="nq-tool-btn' + (state.audioSpeed === sp ? ' is-active' : '') + '" data-action="set-speed" data-speed="' + sp + '">' + (sp === 1 ? '1x' : sp + 'x') + '</button>';
+                  const lbl = sp === 1 ? '1x' : (sp + 'x');
+                  const isOn = state.audioSpeed === sp;
+                  const ariaLbl = tr('تلاوت کی رفتار ' + lbl, 'Audio speed ' + lbl, 'Audio speed ' + lbl);
+                  return '<button type="button" class="nq-tool-btn' + (isOn ? ' is-active' : '') + '" data-action="set-speed" data-speed="' + sp + '" aria-pressed="' + (isOn ? 'true' : 'false') + '" aria-label="' + escHtml(ariaLbl) + '">' + lbl + '</button>';
                 }).join('') +
               '</div>' +
             '</div>' +
             '<div class="nq-toggle-row">' +
               '<span>' + trHtml('دہرائی کی تعداد', 'Dohrai ki Taadad', 'Repeat Count') + '</span>' +
-              '<div class="nq-tool-group" id="nq-set-repeat-grp">' +
+              '<div class="nq-tool-group" id="nq-set-repeat-grp" role="group" aria-label="' + escHtml(tr('دہرائی کی تعداد', 'Dohrai ki Taadad', 'Repeat Count')) + '">' +
                 [
                   { val: 1, ur: '۱x', ro: '1x', en: '1x' },
                   { val: 3, ur: '۳x', ro: '3x', en: '3x' },
                   { val: 'loop', ur: 'مسلسل', ro: 'Loop', en: 'Loop' }
                 ].map(function (rp) {
                   const isOn = String(state.audioRepeat || 1) === String(rp.val);
-                  return '<button type="button" class="nq-tool-btn' + (isOn ? ' is-active' : '') + '" data-action="set-repeat" data-repeat="' + rp.val + '">' + trHtml(rp.ur, rp.ro, rp.en) + '</button>';
+                  const ariaLbl = tr('دہرائی ' + rp.ur, 'Dohrai ' + rp.ro, 'Repeat ' + rp.en);
+                  return '<button type="button" class="nq-tool-btn' + (isOn ? ' is-active' : '') + '" data-action="set-repeat" data-repeat="' + rp.val + '" aria-pressed="' + (isOn ? 'true' : 'false') + '" aria-label="' + escHtml(ariaLbl) + '">' + trHtml(rp.ur, rp.ro, rp.en) + '</button>';
                 }).join('') +
               '</div>' +
             '</div>' +
@@ -7763,6 +7811,7 @@
       '</div>';
 
     modal.hidden = false;
+    activateModalA11y(modal);
     NqHistory.push('overlay:settings');
     bindSettingsControls();
   }
@@ -7806,11 +7855,21 @@
         const reader = new FileReader();
         reader.onload = function () {
           const parsed = safeParseJson(String(reader.result || ''));
-          if (!parsed) {
+          const isValidEnvelope = Boolean(
+            parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
+            parsed.app === 'noorani-qaida-hardoi' &&
+            parsed.state && typeof parsed.state === 'object' && !Array.isArray(parsed.state)
+          );
+          const recognizedKeys = ['lang', 'theme', 'completedTakhtis', 'lastTakhti', 'lastPage', 'bookmarks', 'xp', 'audioSpeed'];
+          const isValidLegacy = Boolean(
+            parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
+            recognizedKeys.some(function (k) { return Object.prototype.hasOwnProperty.call(parsed, k); })
+          );
+          if (!isValidEnvelope && !isValidLegacy) {
             showToast(tr('بیک اپ فائل درست نہیں ہے', 'Backup file durust nahi hai', 'Invalid backup JSON file'));
             return;
           }
-          const payload = parsed.state && typeof parsed.state === 'object' ? parsed.state : parsed;
+          const payload = isValidEnvelope ? parsed.state : parsed;
           state = sanitizeState(payload);
           runtime.activeTakhti = state.lastTakhti;
           runtime.activePage = state.lastPage;
@@ -7863,6 +7922,49 @@
     }
   }
 
+  const NQ_MODAL_IDS = ['nq-spotlight-modal', 'nq-search-modal', 'nq-settings-modal', 'nq-video-modal'];
+  const NQ_FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+
+  function getActiveModalEl() {
+    for (let i = 0; i < NQ_MODAL_IDS.length; i++) {
+      const el = document.getElementById(NQ_MODAL_IDS[i]);
+      if (el && !el.hidden) return el;
+    }
+    return null;
+  }
+
+  function getModalFocusables(modalEl) {
+    if (!modalEl) return [];
+    return Array.prototype.slice.call(modalEl.querySelectorAll(NQ_FOCUSABLE_SELECTOR)).filter(function (el) {
+      if (el.hidden || el.getAttribute('aria-hidden') === 'true') return false;
+      const cs = window.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+      return el.getClientRects().length > 0;
+    });
+  }
+
+  function captureModalReturnFocus(triggerEl) {
+    if (runtime.modalReturnFocus && document.contains(runtime.modalReturnFocus)) return;
+    const cand = (triggerEl && triggerEl instanceof Element) ? triggerEl : document.activeElement;
+    if (!cand || cand === document.body || cand === document.documentElement) return;
+    if (typeof cand.closest === 'function' && cand.closest('.nq-modal-backdrop')) return;
+    runtime.modalReturnFocus = cand;
+  }
+
+  function activateModalA11y(modalEl, opts) {
+    const o = opts || {};
+    document.documentElement.classList.add('nq-modal-open');
+    document.body.classList.add('nq-modal-open');
+    if (!modalEl || o.skipInitialFocus) return;
+    if (!modalEl.hasAttribute('tabindex')) modalEl.setAttribute('tabindex', '-1');
+    const closeBtn = modalEl.querySelector('.nq-modal-head [data-action="close-modal"], [data-action="close-modal"]');
+    const focusables = getModalFocusables(modalEl);
+    const target = (closeBtn && focusables.indexOf(closeBtn) !== -1) ? closeBtn : (focusables[0] || modalEl);
+    if (target && typeof target.focus === 'function') {
+      try { target.focus({ preventScroll: true }); } catch (_) { try { target.focus(); } catch (__) {} }
+    }
+  }
+
   function closeAllModals(silent, opts) {
     const o = opts || {};
     closeCellMenu();
@@ -7874,13 +7976,22 @@
     activeVideoState.gallerySnapshot = null;
     stopVideo(true, { fromCloseAllModals: true });
     runtime.activeModal = null;
-    ['nq-spotlight-modal', 'nq-search-modal', 'nq-settings-modal', 'nq-video-modal'].forEach(function (id) {
+    NQ_MODAL_IDS.forEach(function (id) {
       const el = document.getElementById(id);
       if (el) {
         el.hidden = true;
         el.innerHTML = '';
       }
     });
+    document.documentElement.classList.remove('nq-modal-open');
+    document.body.classList.remove('nq-modal-open');
+    if (!o.keepFocusOrigin) {
+      const returnEl = runtime.modalReturnFocus;
+      runtime.modalReturnFocus = null;
+      if (hadModal && returnEl && document.contains(returnEl) && typeof returnEl.focus === 'function') {
+        try { returnEl.focus({ preventScroll: true }); } catch (_) { try { returnEl.focus(); } catch (__) {} }
+      }
+    }
     if (hadModal && !o.skipHistoryPop) {
       NqHistory.popSilent(hadGalleryBehind ? 2 : 1);
     }
@@ -8870,7 +8981,6 @@
         suspendSfxCtx();
         stopAudio(false);
         stopVideo(false);
-        teardownPractice();
       } else {
         document.body.classList.remove('nq-doc-hidden');
       }
@@ -9051,6 +9161,39 @@
     });
 
     document.addEventListener('keydown', function (e) {
+      if (e.key === 'Tab' && (runtime.activeModal || runtime.drawerOpen || runtime.lessonSheetOpen)) {
+        const modal = runtime.activeModal
+          ? getActiveModalEl()
+          : (runtime.drawerOpen ? document.getElementById('nq-drawer-panel') : document.getElementById('nq-lesson-sheet'));
+        if (modal) {
+          const focusables = getModalFocusables(modal);
+          if (!focusables.length) {
+            e.preventDefault();
+            if (!modal.hasAttribute('tabindex')) modal.setAttribute('tabindex', '-1');
+            try { modal.focus({ preventScroll: true }); } catch (_) { try { modal.focus(); } catch (__) {} }
+            return;
+          }
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          const cur = document.activeElement;
+          if (!modal.contains(cur)) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus();
+            return;
+          }
+          if (e.shiftKey && (cur === first || cur === modal)) {
+            e.preventDefault();
+            last.focus();
+            return;
+          }
+          if (!e.shiftKey && cur === last) {
+            e.preventDefault();
+            first.focus();
+            return;
+          }
+        }
+      }
+
       const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
       const isInput = tag === 'input' || tag === 'textarea' || tag === 'select';
 

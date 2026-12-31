@@ -1012,6 +1012,9 @@
       front: null,       // { dataUrl, width, height, byteSize, clarityMetrics, qrPayload, qrParsed }
       back: null,        // { dataUrl, width, height, byteSize, clarityMetrics, qrPayload, qrParsed }
       cameraSide: '',    // '' | 'front' | 'back'
+      cameraTriggerEl: null,
+      captureSeq: { front: 0, back: 0 },
+      pendingScans: 0,
       stream: null,
       videoEl: null,
       submitting: false,
@@ -1063,7 +1066,7 @@
                 '<rect class="ae-govid-scrim" x="0" y="0" width="400" height="300" mask="url(#ae-govid-card-mask)"/>' +
                 '<rect class="ae-govid-guide-rect" x="34" y="46" width="332" height="208" rx="14" fill="none" stroke-width="3"/>' +
               '</svg>' +
-              '<div id="ae-govid-camera-pill" class="ae-govid-camera-pill' + uCls + '"></div>' +
+              '<div id="ae-govid-camera-pill" class="ae-govid-camera-pill' + uCls + '" role="status" aria-live="polite"></div>' +
             '</div>' +
             '<div class="ae-govid-camera-actions">' +
               '<button type="button" id="ae-govid-snap-btn" class="ae-btn ae-btn-emerald ae-govid-cta' + uCls + '">' +
@@ -1092,7 +1095,7 @@
                   '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('photo_camera', 19) + '' +
                   '<span>' + esc(t('Capture with Camera', 'کیمرے سے لیں')) + '</span>' +
                 '</button>' +
-                '<label for="ae-govid-front-file" class="ae-btn ae-btn-outline ae-govid-side-btn ae-govid-file-label' + uCls + '">' +
+                '<label for="ae-govid-front-file" tabindex="0" role="button" class="ae-btn ae-btn-outline ae-govid-side-btn ae-govid-file-label' + uCls + '">' +
                   '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('upload_file', 19) + '' +
                   '<span>' + esc(t('Choose Clear Scan / Photo', 'واضح اسکین / تصویر منتخب کریں')) + '</span>' +
                 '</label>' +
@@ -1115,7 +1118,7 @@
                   '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('photo_camera', 19) + '' +
                   '<span>' + esc(t('Capture with Camera', 'کیمرے سے لیں')) + '</span>' +
                 '</button>' +
-                '<label for="ae-govid-back-file" class="ae-btn ae-btn-outline ae-govid-side-btn ae-govid-file-label' + uCls + '">' +
+                '<label for="ae-govid-back-file" tabindex="0" role="button" class="ae-btn ae-btn-outline ae-govid-side-btn ae-govid-file-label' + uCls + '">' +
                   '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('upload_file', 19) + '' +
                   '<span>' + esc(t('Choose Clear Scan / Photo', 'واضح اسکین / تصویر منتخب کریں')) + '</span>' +
                 '</label>' +
@@ -1177,7 +1180,7 @@
       elBanner.hidden = false;
     }
 
-    function stopActiveCamera() {
+    function stopActiveCamera(opts) {
       if (st.stream) {
         stopStream(st.stream);
         st.stream = null;
@@ -1189,6 +1192,11 @@
       st.cameraSide = '';
       if (elCamPanel) elCamPanel.hidden = true;
       if (elSidesWrap) elSidesWrap.hidden = false;
+      var restoreEl = st.cameraTriggerEl;
+      st.cameraTriggerEl = null;
+      if (!(opts && opts.skipFocusRestore) && restoreEl && document.contains(restoreEl) && typeof restoreEl.focus === 'function') {
+        try { restoreEl.focus(); } catch (_) {}
+      }
     }
 
     function renderSideUi(side) {
@@ -1243,7 +1251,7 @@
       }
 
       if (btnSubmit) {
-        btnSubmit.disabled = st.submitting || !(st.front && st.front.dataUrl);
+        btnSubmit.disabled = st.submitting || st.pendingScans > 0 || !(st.front && st.front.dataUrl);
       }
     }
 
@@ -1267,6 +1275,9 @@
         return;
       }
 
+      var mySeq = ++st.captureSeq[side];
+      st.pendingScans++;
+      if (btnSubmit) btnSubmit.disabled = true;
       setBanner('info', t('Checking clarity and scanning QR code...', 'وضاحت اور QR کوڈ چیک کیا جا رہا ہے...'));
 
       tryDetectQr(canvas).then(function (qrRaw) {
@@ -1274,8 +1285,14 @@
           return tryDetectQr(optionalOriginalSource);
         }
         return qrRaw;
+      }).catch(function () {
+        return null;
       }).then(function (qrPayload) {
-        if (st.destroyed) return;
+        st.pendingScans = Math.max(0, st.pendingScans - 1);
+        if (st.destroyed || st.submitting || mySeq !== st.captureSeq[side]) {
+          if (btnSubmit) btnSubmit.disabled = st.submitting || st.pendingScans > 0 || !(st.front && st.front.dataUrl);
+          return;
+        }
         var qrParsed = qrPayload ? parseAadhaarXml(qrPayload) : null;
         var record = {
           dataUrl: prepared.dataUrl,
@@ -1313,7 +1330,9 @@
 
     function startCameraForSide(side) {
       if (st.destroyed || st.submitting) return;
-      stopActiveCamera();
+      var triggerBtn = side === 'front' ? btnFrontCam : btnBackCam;
+      stopActiveCamera({ skipFocusRestore: true });
+      st.cameraTriggerEl = triggerBtn || null;
       setBanner('', '');
 
       if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
@@ -1329,6 +1348,9 @@
       }
       if (elSidesWrap) elSidesWrap.hidden = true;
       if (elCamPanel) elCamPanel.hidden = false;
+      if (btnSnap && typeof btnSnap.focus === 'function') {
+        try { btnSnap.focus(); } catch (_) {}
+      }
 
       var primaryConstraints = {
         video: {
@@ -1532,6 +1554,16 @@
     btnCamCancel.addEventListener('click', stopActiveCamera);
     inputFrontFile.addEventListener('change', function () { handleFileSelected('front', inputFrontFile); });
     inputBackFile.addEventListener('change', function () { handleFileSelected('back', inputBackFile); });
+    overlay.querySelectorAll('label.ae-govid-file-label').forEach(function (lbl) {
+      lbl.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          var targetId = lbl.getAttribute('for');
+          var fileInp = targetId ? document.getElementById(targetId) : null;
+          if (fileInp && !fileInp.disabled) fileInp.click();
+        }
+      });
+    });
     btnBackClear.addEventListener('click', function () {
       st.back = null;
       renderSideUi('back');

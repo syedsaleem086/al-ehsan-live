@@ -150,8 +150,10 @@
     };
   }
 
+  var receiptTokenMemory = Object.create(null);
+
   function ensureHundiState() {
-    if (!AE.state.hundi || typeof AE.state.hundi !== 'object') {
+    if (!AE.state.hundi || typeof AE.state.hundi !== 'object' || Array.isArray(AE.state.hundi)) {
       AE.state.hundi = {};
     }
     var h = AE.state.hundi;
@@ -159,8 +161,36 @@
     if (!REASON_MAP[h.selectedReason]) h.selectedReason = 'daily';
     if (h.selectedFund === 'atiya') h.selectedFund = 'ahdiya';
     if (!FUND_MAP[h.selectedFund]) h.selectedFund = 'sadaqa';
-    if (!Array.isArray(h.entries)) h.entries = [];
-    if (!Array.isArray(h.transfers)) h.transfers = [];
+    if (!Array.isArray(h.entries)) {
+      h.entries = [];
+    } else {
+      h.entries = h.entries.filter(function (e) {
+        return e && typeof e === 'object' && !Array.isArray(e);
+      }).map(function (e) {
+        var amt = Math.round((Number(e.amount) || 0) * 100) / 100;
+        return Object.assign({}, e, {
+          amount: isFinite(amt) && amt >= 0 ? amt : 0,
+          currency: CURRENCY_MAP[e.currency] ? e.currency : 'INR',
+          fund: FUND_MAP[e.fund] ? e.fund : 'sadaqa',
+          reason: REASON_MAP[e.reason] ? e.reason : 'daily',
+          note: typeof e.note === 'string' ? e.note : ''
+        });
+      });
+    }
+    if (!Array.isArray(h.transfers)) {
+      h.transfers = [];
+    } else {
+      h.transfers = h.transfers.filter(function (tr) {
+        return tr && typeof tr === 'object' && !Array.isArray(tr);
+      }).map(function (tr) {
+        var amt = Math.round((Number(tr.amount) || 0) * 100) / 100;
+        return Object.assign({}, tr, {
+          amount: isFinite(amt) && amt >= 0 ? amt : 0,
+          currency: CURRENCY_MAP[tr.currency] ? tr.currency : 'INR',
+          channel: typeof tr.channel === 'string' ? tr.channel : 'upi'
+        });
+      });
+    }
     if (!h.reminder || typeof h.reminder !== 'object') {
       h.reminder = { enabled: true, time: '07:30', lastNotifiedDate: '', bannerDismissedDate: '', demoPreview: false };
     }
@@ -202,16 +232,55 @@
   }
 
   function ensureInboxState() {
-    if (!AE.state.inbox || typeof AE.state.inbox !== 'object') {
+    if (!AE.state.inbox || typeof AE.state.inbox !== 'object' || Array.isArray(AE.state.inbox)) {
       AE.state.inbox = {};
     }
     var ib = AE.state.inbox;
-    if (!Array.isArray(ib.messages)) ib.messages = [];
+    if (!Array.isArray(ib.messages)) {
+      ib.messages = [];
+    } else {
+      ib.messages = ib.messages.filter(function (m) {
+        return m && typeof m === 'object' && !Array.isArray(m);
+      }).map(function (m) {
+        var amt = Math.round((Number(m.amount) || 0) * 100) / 100;
+        var cleanMsg = Object.assign({}, m, {
+          amount: isFinite(amt) && amt >= 0 ? amt : 0,
+          currency: CURRENCY_MAP[m.currency] ? m.currency : 'INR',
+          fundCategory: FUND_MAP[m.fundCategory] ? m.fundCategory : 'sadaqa',
+          channel: typeof m.channel === 'string' && m.channel ? m.channel : 'upi',
+          receiptId: typeof m.receiptId === 'string' && m.receiptId ? m.receiptId : uid('RG')
+        });
+        if (cleanMsg.accessToken) {
+          receiptTokenMemory[cleanMsg.receiptId] = cleanMsg.accessToken;
+          delete cleanMsg.accessToken;
+        }
+        return cleanMsg;
+      });
+    }
     return ib;
   }
 
   function saveState() {
-    try { AE.save(); } catch (_) {}
+    try {
+      var res = AE.save();
+      if (res === false) {
+        AE.toast(AE.t('Device storage is full - changes could not be saved.', 'اسٹوریج بھر گیا ہے - تبدیلی محفوظ نہیں ہو سکی۔'));
+        return false;
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function localDateKeyFromIso(isoOrMs) {
+    if (!isoOrMs) return '';
+    var d = new Date(isoOrMs);
+    if (isNaN(d.getTime())) return String(isoOrMs).slice(0, 10);
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
   }
 
   function todayKey() {
@@ -368,30 +437,52 @@
     if (document.body) document.body.classList.remove('ae-scroll-lock');
   }
 
-  function closeActiveModal() {
+  function closeActiveModal(opts) {
+    var o = opts || {};
+    if (ui.activeModalAbort) {
+      try { ui.activeModalAbort.abort(); } catch (_) {}
+      ui.activeModalAbort = null;
+    }
     if (ui.activeModalEsc) {
       document.removeEventListener('keydown', ui.activeModalEsc);
       ui.activeModalEsc = null;
+    }
+    if (ui.activeModalBackHandler && typeof AE.clearBackHandler === 'function') {
+      AE.clearBackHandler(ui.activeModalBackHandler);
+      ui.activeModalBackHandler = null;
     }
     if (ui.activeModalEl && ui.activeModalEl.parentNode) {
       ui.activeModalEl.parentNode.removeChild(ui.activeModalEl);
     }
     ui.activeModalEl = null;
     unlockModalScroll();
+    if (ui.modalHistPushed) {
+      ui.modalHistPushed = false;
+      if (!o.silentHistory && typeof AE.popHistoryStep === 'function') {
+        AE.popHistoryStep(1);
+      }
+    }
+    var prevFocus = ui.activeModalOpener;
+    ui.activeModalOpener = null;
+    if (prevFocus && document.contains(prevFocus) && typeof prevFocus.focus === 'function') {
+      try { prevFocus.focus(); } catch (_) {}
+    }
   }
 
   function openModal(opts) {
-    closeActiveModal();
+    closeActiveModal({ silentHistory: true });
+    ui.activeModalOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    var titleId = uid('ae-hundi-modal-title');
     var overlay = document.createElement('div');
     overlay.className = 'ae-hundi-modal-overlay';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', opts.ariaLabel || opts.title || 'Dialog');
+    overlay.setAttribute('aria-labelledby', titleId);
 
     overlay.innerHTML =
-      '<div class="ae-hundi-modal-card">' +
+      '<div class="ae-hundi-modal-card" tabindex="-1">' +
         '<div class="ae-hundi-modal-head">' +
-          '<h3 class="ae-hundi-modal-title' + urCls() + '">' +
+          '<h3 id="' + titleId + '" class="ae-hundi-modal-title' + urCls() + '">' +
             (opts.icon ? ico(opts.icon, 20) : '') +
             '<span>' + AE.esc(opts.title || '') + '</span>' +
           '</h3>' +
@@ -405,6 +496,19 @@
     ui.activeModalEl = overlay;
     lockModalScroll();
 
+    if (typeof AE.pushHistoryStep === 'function') {
+      AE.pushHistoryStep('hundi-modal');
+      ui.modalHistPushed = true;
+    }
+    if (typeof AE.registerBackHandler === 'function') {
+      ui.activeModalBackHandler = function (fromPopState) {
+        if (!ui.activeModalEl) return false;
+        closeActiveModal({ silentHistory: Boolean(fromPopState) });
+        return true;
+      };
+      AE.registerBackHandler(ui.activeModalBackHandler);
+    }
+
     overlay.addEventListener('click', function (ev) {
       if (ev.target === overlay || ev.target.closest('[data-modal-close]')) {
         closeActiveModal();
@@ -415,12 +519,32 @@
       if (ev.key === 'Escape') {
         ev.preventDefault();
         closeActiveModal();
+        return;
+      }
+      if (ev.key === 'Tab' && ui.activeModalEl) {
+        var focusables = Array.prototype.slice.call(
+          ui.activeModalEl.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+        ).filter(function (el) { return el.offsetParent !== null; });
+        if (!focusables.length) return;
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+        if (ev.shiftKey && document.activeElement === first) {
+          ev.preventDefault();
+          last.focus();
+        } else if (!ev.shiftKey && document.activeElement === last) {
+          ev.preventDefault();
+          first.focus();
+        }
       }
     };
     document.addEventListener('keydown', ui.activeModalEsc);
 
     if (typeof opts.onMount === 'function') {
       opts.onMount(overlay);
+    }
+    var initFocus = overlay.querySelector('.ae-hundi-modal-close') || overlay.querySelector('.ae-hundi-modal-card');
+    if (initFocus && typeof initFocus.focus === 'function') {
+      try { initFocus.focus(); } catch (_) {}
     }
     return overlay;
   }
@@ -735,7 +859,7 @@
       fundBreakdown[fKey] = Math.round(((fundBreakdown[fKey] || 0) + amt) * 100) / 100;
       occasionBreakdown[rKey] = Math.round(((occasionBreakdown[rKey] || 0) + amt) * 100) / 100;
 
-      var eDate = String(e.dateKey || (e.createdAt ? String(e.createdAt).slice(0, 10) : ''));
+      var eDate = String(e.dateKey || localDateKeyFromIso(e.createdAtMs || e.createdAt));
       if (eDate === today) todayTotal += amt;
       if (eDate.slice(0, 7) === ym) monthTotal += amt;
     }
@@ -745,7 +869,8 @@
       if ((tr.currency || 'INR') !== cur) continue;
       var tAmt = Number(tr.amount) || 0;
       transferredTotal += tAmt;
-      var tDate = String(tr.dateKey || (tr.transferredAt ? String(tr.transferredAt).slice(0, 10) : ''));
+      var tDate = String(tr.dateKey || localDateKeyFromIso(tr.transferredAt));
+      if (tDate === today) todayTotal += tAmt;
       if (tDate.slice(0, 7) === ym) monthTotal += tAmt;
     }
 
@@ -766,8 +891,12 @@
     var h = ensureHundiState();
     var today = todayKey();
     for (var i = 0; i < h.entries.length; i++) {
-      var eDate = String(h.entries[i].dateKey || (h.entries[i].createdAt ? String(h.entries[i].createdAt).slice(0, 10) : ''));
+      var eDate = String(h.entries[i].dateKey || localDateKeyFromIso(h.entries[i].createdAtMs || h.entries[i].createdAt));
       if (eDate === today) return true;
+    }
+    for (var j = 0; j < h.transfers.length; j++) {
+      var tDate = String(h.transfers[j].dateKey || localDateKeyFromIso(h.transfers[j].transferredAt));
+      if (tDate === today) return true;
     }
     return false;
   }
@@ -1201,6 +1330,10 @@
       type: 'receipt',
       read: false
     });
+    if (msg.accessToken) {
+      receiptTokenMemory[msg.receiptId] = msg.accessToken;
+      delete msg.accessToken;
+    }
     // Avoid duplicate receiptId
     ib.messages = ib.messages.filter(function (m) { return m.receiptId !== msg.receiptId; });
     ib.messages.unshift(msg);
@@ -1210,7 +1343,7 @@
     return msg;
   }
 
-  function submitPaymentToBackend(payload) {
+  function submitPaymentToBackend(payload, externalSignal) {
     var fallback = function () {
       var now = new Date();
       var receiptId = generateLocalReceiptId();
@@ -1221,8 +1354,8 @@
 
       return {
         ok: true,
-        storage: 'client_local',
-        emailStatus: payload.donorEmail ? 'ready_to_email' : 'no_email',
+        storage: 'client_local_pending',
+        emailStatus: payload.donorEmail ? 'pending_verification' : 'no_email',
         receipt: {
           receiptId: receiptId,
           amount: payload.amount,
@@ -1242,8 +1375,9 @@
           entriesCount: payload.entriesCount || 0,
           createdAt: now.toISOString(),
           createdAtMs: now.getTime(),
-          emailStatus: payload.donorEmail ? 'ready_to_email' : 'no_email',
-          verified: true
+          emailStatus: payload.donorEmail ? 'pending_verification' : 'no_email',
+          verified: false,
+          verificationStatus: 'pending_verification'
         }
       };
     };
@@ -1253,6 +1387,15 @@
     }
 
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    if (externalSignal && controller) {
+      if (externalSignal.aborted) {
+        try { controller.abort(); } catch (_) {}
+      } else {
+        externalSignal.addEventListener('abort', function () {
+          try { controller.abort(); } catch (_) {}
+        }, { once: true });
+      }
+    }
     var timer = controller ? setTimeout(function () { try { controller.abort(); } catch (_) {} }, 5000) : null;
 
     return edgeApiJson('/api/payments', {
@@ -1261,13 +1404,21 @@
       signal: controller ? controller.signal : undefined
     }).then(function (data) {
       if (data && data.ok && data.receipt && data.receipt.receiptId) {
+        var serverVerified = data.receipt.verified === true;
+        data.receipt.verified = serverVerified;
+        if (!serverVerified && !data.receipt.verificationStatus) {
+          data.receipt.verificationStatus = 'pending_verification';
+        }
         if (data.accessToken) {
-          data.receipt.accessToken = data.accessToken;
+          receiptTokenMemory[data.receipt.receiptId] = data.accessToken;
         }
         return data;
       }
       return fallback();
-    }).catch(function () {
+    }).catch(function (err) {
+      if (err && err.name === 'AbortError' && externalSignal && externalSignal.aborted) {
+        throw err;
+      }
       return fallback();
     }).finally(function () {
       if (timer) clearTimeout(timer);
@@ -1566,7 +1717,10 @@
             }
 
             submitBtn.disabled = true;
-            submitBtn.innerHTML = '<span>' + AE.esc(AE.t('Confirming...', 'تصدیق ہو رہی ہے...')) + '</span>';
+            submitBtn.innerHTML = '<span>' + AE.esc(AE.t('Submitting...', 'جمع ہو رہا ہے...')) + '</span>';
+
+            var modalAbort = typeof AbortController === 'function' ? new AbortController() : null;
+            ui.activeModalAbort = modalAbort;
 
             submitPaymentToBackend({
               amount: amt,
@@ -1583,12 +1737,14 @@
               channel: activeChannel,
               txRef: txRef,
               entriesCount: entriesCount
-            }).then(function (result) {
-              var receipt = result.receipt;
-              if (result && result.accessToken && receipt && !receipt.accessToken) {
-                receipt.accessToken = result.accessToken;
+            }, modalAbort ? modalAbort.signal : undefined).then(function (result) {
+              if (ui.activeModalEl !== overlay) return;
+              var receipt = result && result.receipt;
+              if (!receipt) return;
+              if (result && result.accessToken && receipt.receiptId) {
+                receiptTokenMemory[receipt.receiptId] = result.accessToken;
               }
-              if (sourceType === 'hundi') {
+              if (sourceType === 'hundi' && receipt.verified === true) {
                 deductHundiEntries(currency, amt, receipt);
               }
               var savedMsg = deliverReceiptToInbox(receipt);
@@ -1598,6 +1754,10 @@
                 AE.rerender(true);
               }
               openReceiptModal(savedMsg, { justIssued: true });
+            }).catch(function () {
+              if (ui.activeModalEl !== overlay) return;
+              submitBtn.disabled = false;
+              submitBtn.innerHTML = ico('check', 17) + '<span>' + AE.esc(AE.t('Submit Contribution', 'تعاون جمع کریں')) + '</span>';
             });
           });
         }
@@ -1628,15 +1788,23 @@
       ? obKeys.map(function (k) { return getReasonLabel(k) + ' (' + fmtMoney(rcpt.occasionBreakdown[k], rcpt.currency) + ')'; }).join(' · ')
       : '';
 
+    var isVerified = rcpt && rcpt.verified === true;
+    var headerSub = isVerified
+      ? AE.t(cfg.orgNameEn + ' · Official Digital Receipt', cfg.orgNameUr + ' · مستند ڈیجیٹل رسید')
+      : AE.t(cfg.orgNameEn + ' · Pending Verification Record', cfg.orgNameUr + ' · زیرِ تصدیق ریکارڈ');
+    var amtLabel = isVerified
+      ? AE.t('Contribution Received', 'موصول شدہ رقم')
+      : AE.t('Submitted Amount (Pending Verification)', 'جمع شدہ رقم (تصدیق باقی)');
+
     return (
       '<div class="ae-rcpt-sheet">' +
         '<div class="ae-rcpt-banner">' +
           '<div class="ae-ar ae-rcpt-bismillah" lang="ar" dir="rtl">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>' +
-          '<div style="font-size:0.75rem;letter-spacing:0.06em;text-transform:uppercase;color:#f3d796;font-weight:700;">' + AE.esc(AE.t(cfg.orgNameEn + ' · Official Digital Receipt', cfg.orgNameUr + ' · مستند ڈیجیٹل رسید')) + '</div>' +
-          '<div class="ae-rcpt-id-chip">' + ico('verified', 15) + '<span>' + AE.esc(rcpt.receiptId) + '</span></div>' +
+          '<div style="font-size:0.75rem;letter-spacing:0.06em;text-transform:uppercase;color:#f3d796;font-weight:700;">' + AE.esc(headerSub) + '</div>' +
+          '<div class="ae-rcpt-id-chip">' + ico(isVerified ? 'verified' : 'clock', 15) + '<span>' + AE.esc(rcpt.receiptId) + '</span></div>' +
         '</div>' +
         '<div class="ae-rcpt-amt-box">' +
-          '<div style="font-size:0.74rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">' + AE.esc(AE.t('Contribution Received', 'موصول شدہ رقم')) + '</div>' +
+          '<div style="font-size:0.74rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">' + AE.esc(amtLabel) + '</div>' +
           '<div class="ae-rcpt-amt-num ae-ha-nums">' + AE.esc(fmtMoney(rcpt.amount, rcpt.currency)) + ' <span style="font-size:0.95rem;font-weight:700;">' + AE.esc(rcpt.currency) + '</span></div>' +
         '</div>' +
         '<div class="ae-rcpt-rows">' +
@@ -1658,36 +1826,50 @@
   }
 
   function printReceipt(rcpt) {
+    var rtl = AE.isUr();
+    var isVerified = rcpt && rcpt.verified === true;
+    var baseHref = (global.location && global.location.href) ? global.location.href.replace(/[^/]*$/, '') : '';
+    var titleTxt = isVerified
+      ? AE.t('Official Digital Receipt', 'مستند ڈیجیٹل رسید')
+      : AE.t('Contribution Submission (Pending Verification)', 'تعاون ریکارڈ (تصدیق باقی)');
+    var orgTxt = isVerified
+      ? AE.t('Rahmat Group · Al-Ehsan Official', 'رحمت گروپ · الاحسان مستند')
+      : AE.t('Rahmat Group · Pending Verification', 'رحمت گروپ · زیرِ تصدیق');
     var html =
-      '<!doctype html><html><head><meta charset="utf-8"><title>Receipt ' + AE.esc(rcpt.receiptId) + '</title>' +
+      '<!doctype html><html lang="' + (rtl ? 'ur' : 'en') + '" dir="' + (rtl ? 'rtl' : 'ltr') + '"><head><meta charset="utf-8"><title>' + AE.esc(titleTxt + ' ' + rcpt.receiptId) + '</title>' +
       '<style>' +
-        'body{margin:0;padding:28px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#fff;color:#1c1914;}' +
+        '@page{size:A4 portrait;margin:12mm;}' +
+        '@font-face{font-family:"AlQuran Neo v5x1";src:url("' + baseHref + 'fonts/AlQuranNeo-v5x1.woff2") format("woff2");font-weight:400;}' +
+        '@font-face{font-family:"Jameel Noori Nastaleeq";src:url("' + baseHref + 'fonts/JameelNooriNastaleeq.woff2") format("woff2");font-weight:400;}' +
+        '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+        'body{margin:0;padding:18px;font-family:' + (rtl ? '"Jameel Noori Nastaleeq",serif' : '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif') + ';line-height:' + (rtl ? '1.95' : '1.5') + ';background:#fff;color:#1c1914;}' +
         '.sheet{max-width:560px;margin:0 auto;border:2px solid #704904;border-radius:16px;overflow:hidden;}' +
         '.top{background:#0c4a38;color:#fffdf6;padding:20px;text-align:center;}' +
-        '.id{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:999px;border:1px solid #f3d796;font-family:monospace;font-weight:700;}' +
-        '.amt{padding:16px;text-align:center;background:#f8f4ea;border-bottom:1px dashed #b88424;font-size:28px;font-weight:800;color:#0c4a38;}' +
-        'table{width:100%;border-collapse:collapse;padding:16px;}' +
-        'td{padding:9px 18px;border-bottom:1px solid #ece3d1;font-size:14px;}' +
-        'td.val{text-align:right;font-weight:700;}' +
-        '.foot{padding:14px;text-align:center;background:#f8f4ea;font-size:13px;color:#575148;}' +
+        '.id{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:999px;border:1px solid #f3d796;font-family:monospace;font-weight:700;direction:ltr;}' +
+        '.amt{padding:16px;text-align:center;background:#f8f4ea;border-bottom:1px dashed #b88424;font-size:28px;font-weight:800;color:#0c4a38;direction:ltr;}' +
+        'table{width:100%;border-collapse:collapse;}' +
+        'td{padding:9px 18px;border-bottom:1px solid #ece3d1;font-size:' + (rtl ? '16px' : '14px') + ';}' +
+        'td.val{text-align:end;font-weight:' + (rtl ? '400' : '700') + ';}' +
+        '.foot{padding:14px;text-align:center;background:#f8f4ea;font-size:' + (rtl ? '15px' : '13px') + ';color:#575148;}' +
       '</style></head><body>' +
       '<div class="sheet">' +
         '<div class="top">' +
-          '<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#f3d796;font-weight:700;">Rahmat Group · Al-Ehsan Official</div>' +
-          '<h2 style="margin:6px 0 2px;">Digital Contribution Receipt</h2>' +
+          '<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#f3d796;font-weight:' + (rtl ? '400' : '700') + ';">' + AE.esc(orgTxt) + '</div>' +
+          '<h2 style="margin:6px 0 2px;font-weight:' + (rtl ? '400' : '800') + ';">' + AE.esc(titleTxt) + '</h2>' +
           '<div class="id">' + AE.esc(rcpt.receiptId) + '</div>' +
         '</div>' +
         '<div class="amt">' + AE.esc(fmtMoney(rcpt.amount, rcpt.currency) + ' (' + rcpt.currency + ')') + '</div>' +
         '<table>' +
-          '<tr><td>Date & Time</td><td class="val">' + AE.esc(fmtDateTime(rcpt.createdAt)) + '</td></tr>' +
-          '<tr><td>Donor Name</td><td class="val">' + AE.esc(rcpt.donorName || 'Well-Wisher') + '</td></tr>' +
-          (rcpt.donorEmail ? '<tr><td>Donor Email</td><td class="val">' + AE.esc(rcpt.donorEmail) + '</td></tr>' : '') +
-          '<tr><td>Source</td><td class="val">' + AE.esc(rcpt.sourceTitleEn) + '</td></tr>' +
-          '<tr><td>Fund</td><td class="val">' + AE.esc(rcpt.fundCategory) + '</td></tr>' +
-          '<tr><td>Method</td><td class="val">' + AE.esc(getChannelLabel(rcpt.channel)) + '</td></tr>' +
-          '<tr><td>Reference</td><td class="val">' + AE.esc(rcpt.txRef || rcpt.receiptId) + '</td></tr>' +
+          '<tr><td>' + AE.esc(AE.t('Status', 'حیثیت')) + '</td><td class="val">' + AE.esc(isVerified ? AE.t('Verified', 'تصدیق شدہ') : AE.t('Pending Verification', 'تصدیق باقی')) + '</td></tr>' +
+          '<tr><td>' + AE.esc(AE.t('Date & Time', 'تاریخ و وقت')) + '</td><td class="val">' + AE.esc(fmtDateTime(rcpt.createdAt)) + '</td></tr>' +
+          '<tr><td>' + AE.esc(AE.t('Donor Name', 'نام')) + '</td><td class="val">' + AE.esc(rcpt.donorName || AE.t('Well-Wisher', 'خیر خواہ')) + '</td></tr>' +
+          (rcpt.donorEmail ? '<tr><td>' + AE.esc(AE.t('Donor Email', 'ای میل')) + '</td><td class="val" dir="ltr">' + AE.esc(rcpt.donorEmail) + '</td></tr>' : '') +
+          '<tr><td>' + AE.esc(AE.t('Source', 'ذریعہ')) + '</td><td class="val">' + AE.esc(AE.t(rcpt.sourceTitleEn, rcpt.sourceTitleUr)) + '</td></tr>' +
+          '<tr><td>' + AE.esc(AE.t('Fund', 'فنڈ')) + '</td><td class="val">' + AE.esc(getFundLabel(rcpt.fundCategory)) + '</td></tr>' +
+          '<tr><td>' + AE.esc(AE.t('Method', 'طریقہ')) + '</td><td class="val">' + AE.esc(getChannelLabel(rcpt.channel)) + '</td></tr>' +
+          '<tr><td>' + AE.esc(AE.t('Reference', 'حوالہ نمبر')) + '</td><td class="val" dir="ltr">' + AE.esc(rcpt.txRef || rcpt.receiptId) + '</td></tr>' +
         '</table>' +
-        '<div class="foot">Jazakumullahu Khairan Katheeran · Rahmat Group Official Digital Receipt</div>' +
+        '<div class="foot">' + AE.esc(AE.t('Jazakumullahu Khairan Katheeran · Rahmat Group', 'جزاکم اللہ خیراً کثیراً · رحمت گروپ')) + '</div>' +
       '</div></body></html>';
 
     var win = null;
@@ -1714,27 +1896,35 @@
       document.body.appendChild(pr);
     }
     pr.innerHTML = renderReceiptCardHTML(rcpt);
-    document.body.classList.add('ae-ha-printing');
-    try { global.print(); } catch (_) {}
-    setTimeout(function () {
+    var cleanupPrint = function () {
       document.body.classList.remove('ae-ha-printing');
-    }, 600);
+      if (pr) pr.innerHTML = '';
+    };
+    document.body.classList.add('ae-ha-printing');
+    if (typeof global.addEventListener === 'function') {
+      global.addEventListener('afterprint', cleanupPrint, { once: true });
+    }
+    try { global.print(); } catch (_) { cleanupPrint(); }
+    setTimeout(cleanupPrint, 30000);
   }
 
   function emailReceiptAction(rcpt) {
     var targetEmail = rcpt.donorEmail || (ensureHundiState().donor.email) || '';
-    var subject = 'Official Digital Receipt ' + rcpt.receiptId + ' - Rahmat Group';
+    var isVerified = rcpt && rcpt.verified === true;
+    var subject = (isVerified ? 'Official Digital Receipt ' : 'Contribution Submission ') + rcpt.receiptId + ' - Rahmat Group';
+    var chStr = String(rcpt.channel || 'upi').toUpperCase();
     var lines = [
       'Assalamu Alaikum,',
       '',
-      'Rahmat Group Official Digital Receipt',
+      isVerified ? 'Rahmat Group Official Digital Receipt' : 'Rahmat Group Contribution Submission (Pending Verification)',
       'Receipt ID: ' + rcpt.receiptId,
+      'Status: ' + (isVerified ? 'Verified' : 'Pending Verification'),
       'Amount: ' + fmtMoney(rcpt.amount, rcpt.currency) + ' (' + rcpt.currency + ')',
       'Date: ' + fmtDateTime(rcpt.createdAt),
       'Donor: ' + (rcpt.donorName || 'Well-Wisher'),
       'Source: ' + rcpt.sourceTitleEn,
       'Fund: ' + rcpt.fundCategory,
-      'Method: ' + rcpt.channel.toUpperCase(),
+      'Method: ' + chStr,
       'Reference: ' + (rcpt.txRef || rcpt.receiptId),
       '',
       'Jazakumullahu Khairan Katheeran.'
@@ -1750,7 +1940,7 @@
         body: {
           action: 'resend_email',
           receiptId: rcpt.receiptId || '',
-          receiptToken: rcpt.accessToken || rcpt.receiptToken || '',
+          receiptToken: receiptTokenMemory[rcpt.receiptId] || rcpt.receiptToken || '',
           receipt: Object.assign({}, rcpt, { donorEmail: targetEmail })
         }
       }).then(function (data) {
@@ -1771,14 +1961,16 @@
   function openReceiptModal(rcpt, opts) {
     if (!rcpt) return;
     var o = opts || {};
-    var bodyHtml =
-      (o.justIssued
-        ? '<div class="ae-ha-pill is-wa" style="align-self:center;">' +
-            ico('check', 15) +
-            '<span class="' + urCls().trim() + '">' + AE.esc(AE.t('Payment Confirmed', 'ادائیگی کی تصدیق ہو گئی')) + '</span>' +
-          '</div>'
-        : '') +
-      renderReceiptCardHTML(rcpt);
+    var isVerified = rcpt.verified === true;
+    var statusPillHtml = o.justIssued
+      ? '<div class="ae-ha-pill ' + (isVerified ? 'is-wa' : 'is-gold') + '" style="align-self:center;">' +
+          ico(isVerified ? 'check' : 'clock', 15) +
+          '<span class="' + urCls().trim() + '">' + AE.esc(isVerified
+            ? AE.t('Payment Confirmed', 'ادائیگی کی تصدیق ہو گئی')
+            : AE.t('Submission Recorded - Pending Verification', 'ریکارڈ محفوظ - تصدیق باقی')) + '</span>' +
+        '</div>'
+      : '';
+    var bodyHtml = statusPillHtml + renderReceiptCardHTML(rcpt);
 
     var footHtml =
       '<button type="button" class="ae-ha-btn ae-ha-btn-sm' + urCls() + '" data-rcpt-print="1">' +
@@ -1796,7 +1988,9 @@
           '</button>');
 
     openModal({
-      title: AE.t('Official Digital Receipt', 'مستند ڈیجیٹل رسید'),
+      title: isVerified
+        ? AE.t('Official Digital Receipt', 'مستند ڈیجیٹل رسید')
+        : AE.t('Contribution Submission (Pending)', 'تعاون ریکارڈ (زیرِ تصدیق)'),
       icon: 'receipt',
       bodyHtml: bodyHtml,
       footHtml: footHtml,
@@ -1855,6 +2049,9 @@
   function exportLedgerCsv(rows) {
     function csvCell(v) {
       var s = String(v === undefined || v === null ? '' : v);
+      if (/^[\s]*[=+\-@\t\r]/.test(s)) {
+        s = "'" + s;
+      }
       return '"' + s.replace(/"/g, '""') + '"';
     }
     var header = ['Receipt ID', 'Date (UTC)', 'Donor Name', 'Donor Email', 'Source Type', 'Source Title', 'Primary Fund', 'Fund Breakdown', 'Amount', 'Currency', 'Channel', 'Transaction Ref'];
@@ -1919,7 +2116,7 @@
             '<strong class="' + urCls().trim() + '">' + AE.esc(AE.t('Contribution Records', 'مالیاتی ریکارڈ')) + ' (' + rows.length + ')</strong>' +
           '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-            '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-soft' + urCls() + '" data-ledger-toggle="1">' +
+            '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-soft' + urCls() + '" data-ledger-toggle="1" aria-expanded="' + (ui.ledgerExpanded ? 'true' : 'false') + '">' +
               AE.esc(ui.ledgerExpanded ? AE.t('Collapse', 'سمیٹیں') : AE.t('View All', 'تفصیل دیکھیں')) +
             '</button>' +
             '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-gold' + urCls() + '" data-ledger-csv="1"' + (rows.length ? '' : ' disabled') + '>' +
@@ -1951,7 +2148,7 @@
                   rows.slice(0, 60).map(function (r) {
                     return (
                       '<tr data-open-rcpt="' + AE.esc(r.receiptId) + '" style="cursor:pointer;">' +
-                        '<td style="font-family:ui-monospace,monospace;font-weight:700;color:var(--accent);">' + AE.esc(r.receiptId) + '</td>' +
+                        '<td><button type="button" data-open-rcpt="' + AE.esc(r.receiptId) + '" style="background:none;border:0;padding:4px 0;font-family:ui-monospace,monospace;font-weight:700;color:var(--accent);cursor:pointer;text-decoration:underline;">' + AE.esc(r.receiptId) + '</button></td>' +
                         '<td>' + AE.esc(fmtShortDate(r.createdAt)) + '</td>' +
                         '<td>' + AE.esc(r.donorName || 'Well-Wisher') + '</td>' +
                         '<td>' + AE.esc(getFundLabel(r.fundCategory)) + '</td>' +
@@ -2311,7 +2508,7 @@
         '</section>' +
 
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-          '<div class="ae-chip-row" style="padding:0;margin:0;flex:1 1 auto;">' +
+          '<div class="ae-chip-row" style="padding:0;margin:0;flex:1 1 0%;min-width:0;max-width:100%;">' +
             ANN_CATEGORIES.map(function (cat) {
               var act = ui.annCategory === cat.id;
               return '<button type="button" class="ae-chip' + (act ? ' active' : '') + urCls() + '" data-ann-cat="' + cat.id + '">' + AE.esc(AE.t(cat.en, cat.ur)) + '</button>';
@@ -2587,16 +2784,16 @@
             renderHundiJarSVG(stats, isDropping) +
             '<div class="ae-hundi-jar-balance">' +
               '<span class="ae-hundi-jar-balance-lbl' + urCls() + '">' + AE.esc(AE.t('Ready to Send', 'بھیجنے کے لیے تیار')) + '</span>' +
-              '<span class="ae-hundi-jar-balance-val ae-ha-nums">' + AE.esc(fmtMoney(stats.pendingBalance, stats.currency)) + '</span>' +
+              '<span class="ae-hundi-jar-balance-val ae-ha-nums" role="status" aria-live="polite" aria-atomic="true">' + AE.esc(fmtMoney(stats.pendingBalance, stats.currency)) + '</span>' +
             '</div>' +
             (breakdownChips ? '<div class="ae-hundi-jar-breakdown">' + breakdownChips + '</div>' : '') +
             otherCurNote +
-            '<button type="button" class="ae-ha-btn ae-ha-btn-primary ae-ha-btn-block' + (isSendEmpty ? ' is-empty-muted' : '') + urCls() + '" data-hundi-transfer-btn="1" aria-disabled="' + (isSendEmpty ? 'true' : 'false') + '">' +
+            '<button type="button" class="ae-ha-btn ae-ha-btn-primary ae-ha-btn-block' + (isSendEmpty ? ' is-empty-muted' : '') + urCls() + '" data-hundi-transfer-btn="1"' + (isSendEmpty ? ' disabled aria-disabled="true"' : ' aria-disabled="false"') + '>' +
               ico('send', 17) +
               '<span>' + AE.esc(AE.t('Send to Rahmat Group', 'رحمت گروپ کو بھیجیں')) + '</span>' +
             '</button>' +
             (isSendEmpty
-              ? '<div class="ae-hundi-send-hint' + urCls() + '">' + AE.esc(AE.t('Add Sadaqa to enable quick transfer, or tap above to send directly.', 'رقم جمع کریں یا براہِ راست بھیجنے کے لیے اوپر ٹیپ کریں۔')) + '</div>'
+              ? '<div class="ae-hundi-send-hint' + urCls() + '">' + AE.esc(AE.t('Add Sadaqa to your Digital Hundi to enable transfer to Rahmat Group.', 'رحمت گروپ کو بھیجنے کے لیے پہلے ہنڈی میں صدقہ شامل کریں۔')) + '</div>'
               : '') +
             '<div class="ae-hundi-hadith-strip">' +
               '<div class="ae-ar ae-hundi-hadith-ar" lang="ar" dir="rtl">اَلصَّدَقَةُ تُطْفِئُ الْخَطِيْئَةَ كَمَا يُطْفِئُ الْمَآءُ النَّارَ</div>' +
@@ -2715,7 +2912,11 @@
     var amtInput = root.querySelector('[data-hundi-amt]');
     var noteInput = root.querySelector('[data-hundi-note]');
     if (params && params.focusInput && amtInput) {
-      setTimeout(function () { try { amtInput.focus(); } catch (_) {} }, 120);
+      params.focusInput = false;
+      setTimeout(function () {
+        if (!isCurrentRoute('hundi')) return;
+        try { amtInput.focus(); } catch (_) {}
+      }, 120);
     }
 
     root.addEventListener('keydown', function (ev) {
@@ -2811,7 +3012,9 @@
       if (transferBtn) {
         var curStats = computeHundiStats(h.currency);
         if (curStats.pendingBalance <= 0) {
-          AE.toast(AE.t('Drop Sadaqa into your Digital Hundi first, or enter an amount to send.', 'پہلے ہنڈی میں رقم شامل کریں یا منتقلی کے لیے رقم درج کریں۔'));
+          AE.toast(AE.t('Add Sadaqa to your Digital Hundi first before sending.', 'بھیجنے سے پہلے اپنی ڈیجیٹل ہنڈی میں صدقہ شامل کریں۔'));
+          if (amtInput) amtInput.focus();
+          return;
         }
         openRGPaymentModal({
           sourceType: 'hundi',
@@ -3015,7 +3218,7 @@
         '</section>' +
 
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-          '<div class="ae-chip-row" style="padding:0;margin:0;flex:1 1 auto;">' +
+          '<div class="ae-chip-row" style="padding:0;margin:0;flex:1 1 0%;min-width:0;max-width:100%;">' +
             filters.map(function (fl) {
               var act = ui.inboxFilter === fl.id;
               return '<button type="button" class="ae-chip' + (act ? ' active' : '') + urCls() + '" data-inbox-filter="' + fl.id + '">' + AE.esc(AE.t(fl.en, fl.ur)) + '</button>';
@@ -3072,7 +3275,11 @@
 
     if (params && params.highlightId) {
       var hl = params.highlightId;
-      setTimeout(function () { openInboxReceiptById(hl); }, 80);
+      params.highlightId = '';
+      setTimeout(function () {
+        if (!isCurrentRoute('inbox')) return;
+        openInboxReceiptById(hl);
+      }, 80);
     }
   }
 
@@ -3117,11 +3324,11 @@
   AE.registerView('inbox', renderInboxView);
 
   // Close open modals cleanly only when switching to a different route
-  var lastActiveRoute = '';
+  var lastActiveRoute = (AE && AE.currentRoute) || '';
   document.addEventListener('ae:route', function (ev) {
     var nextRoute = (ev && ev.detail && ev.detail.route) || '';
     if (lastActiveRoute && nextRoute && nextRoute !== lastActiveRoute) {
-      closeActiveModal();
+      closeActiveModal({ silentHistory: true });
     }
     lastActiveRoute = nextRoute;
     updateBadges();

@@ -12,8 +12,8 @@
 
 'use strict';
 
-const SW_VERSION = '4.4.1';
-const CORE_CACHE = 'al-ehsan-core-v13-20261230193028';
+const SW_VERSION = '4.4.2';
+const CORE_CACHE = 'al-ehsan-core-v14-20261231091111';
 const FONTS_CACHE = 'al-ehsan-fonts-v4';
 const DATA_CACHE = 'al-ehsan-data-v5';
 const AUDIO_CACHE = 'al-ehsan-audio-v3';
@@ -101,16 +101,16 @@ const CORE_ASSETS = [
   './art/bayanaat_banner.jpg',
   './noorani-qaida/',
   './noorani-qaida/qaida_app.css',
-  './noorani-qaida/qaida_app.js'
+  './noorani-qaida/qaida_app.js',
+  './noorani-qaida/data/nq_reporter.js',
+  './data/qaida_chapter_guides.js',
+  './data/qaida_visuals.js',
+  './data/qaida_makharij.js',
+  './data/qaida_practice.js'
 ];
 
 // Best-effort secondary assets & icons precached into CORE_CACHE without aborting strict install
 const OPTIONAL_CORE_ASSETS = [
-  './data/qaida_chapter_guides.js',
-  './data/qaida_visuals.js',
-  './data/qaida_makharij.js',
-  './data/qaida_practice.js',
-  './noorani-qaida/data/nq_reporter.js',
   './noorani-qaida/icons/icon-72.webp',
   './noorani-qaida/icons/icon-192.png',
   './noorani-qaida/icons/favicon-32.png',
@@ -376,9 +376,9 @@ async function precacheOnInstall() {
 
   // Strict atomic shell precache: abort install on any failure so existing healthy SW stays active!
   await cacheMissingBatch(coreCache, CORE_ASSETS, true, true, false);
-  // Best-effort secondary assets, fast fonts & bundled audio clips
+  // Best-effort secondary assets, fast fonts & bundled audio clips (do not force-reload unchanged optional blobs)
   await Promise.all([
-    cacheMissingBatch(coreCache, OPTIONAL_CORE_ASSETS, true, false, false),
+    cacheMissingBatch(coreCache, OPTIONAL_CORE_ASSETS, false, false, false),
     cacheMissingBatch(fontsCache, PRECACHE_FONTS, false, false, false),
     cacheMissingBatch(audioCache, PRECACHE_AUDIO, false, false, true)
   ]);
@@ -388,8 +388,13 @@ async function trimAudioCache(cache, maxEntries) {
   try {
     const keys = await cache.keys();
     if (keys.length <= maxEntries) return;
+    const pinned = new Set();
+    for (let i = 0; i < PRECACHE_AUDIO.length; i++) {
+      try { pinned.add(new URL(PRECACHE_AUDIO[i], self.location.href).href); } catch (_) {}
+    }
+    const evictable = keys.filter((k) => !pinned.has(k.url));
     const excess = keys.length - maxEntries;
-    await Promise.all(keys.slice(0, excess).map((k) => cache.delete(k)));
+    await Promise.all(evictable.slice(0, excess).map((k) => cache.delete(k)));
   } catch (_) { }
 }
 
@@ -566,8 +571,9 @@ async function networkFirstNav(event, request, url) {
       throw new Error('Server error');
     }
     const isBasicNet = netRes.type === 'basic';
+    const cacheable = isCacheableResponse(netRes, url.pathname, true);
     const clean = await cleanResponse(netRes);
-    if (isBasicNet && isCacheableResponse(clean, url.pathname, true)) {
+    if (isBasicNet && cacheable) {
       waitUntilSafe(event, cache.put(cacheKey, clean.clone()));
     }
     return clean;
@@ -603,12 +609,13 @@ async function networkFirstAsset(event, request, cacheName, pathname) {
       throw new Error('Server error');
     }
     const isBasicNet = netRes.type === 'basic';
+    const cacheable = isCacheableResponse(netRes, pathname, false);
     const clean = await cleanResponse(netRes);
-    if (isBasicNet && isCacheableResponse(clean, pathname, false)) {
+    if (isBasicNet && cacheable) {
       waitUntilSafe(event, cache.put(request, clean.clone()));
       return clean;
     }
-    if (isCacheableResponse(clean, pathname, false)) {
+    if (cacheable) {
       return clean;
     }
     const cachedOnInvalid = await cache.match(request, { ignoreVary: true });
@@ -650,12 +657,13 @@ async function cacheFirstWithRefresh(event, request, cacheName, pathname, timeou
     .then(async (netRes) => {
       if (!netRes || netRes.status >= 500) return null;
       const isBasicNet = netRes.type === 'basic';
+      const cacheable = isCacheableResponse(netRes, pathname, false);
       const clean = await cleanResponse(netRes);
-      if (isBasicNet && isCacheableResponse(clean, pathname, false)) {
+      if (isBasicNet && cacheable) {
         await cache.put(request, clean.clone()).catch(() => { });
         return clean;
       }
-      return isCacheableResponse(clean, pathname, false) ? clean : null;
+      return cacheable ? clean : null;
     })
     .catch(() => null);
 
@@ -747,8 +755,8 @@ self.addEventListener('fetch', (event) => {
   const sameOrigin = url.origin === self.location.origin;
   const p = url.pathname;
 
-  // Serve bundled Al-Ehsan docs (e.g. Ma'mulat Card PDF) offline-first from CORE_CACHE
-  if (sameOrigin && p.indexOf('/docs/') !== -1 && /\.pdf$/i.test(p)) {
+  // Serve bundled Al-Ehsan docs & Noorani Qaida Hardoi PDF offline-first from CORE_CACHE / DATA_CACHE
+  if (sameOrigin && (p.indexOf('/docs/') !== -1 || p.indexOf('/noorani-qaida/book/') !== -1) && /\.pdf$/i.test(p)) {
     event.respondWith(cacheFirstWithRefresh(event, req, CORE_CACHE, p, DATA_REFRESH_TIMEOUT_MS));
     return;
   }

@@ -24,6 +24,7 @@
     --aeh-hero-grad: linear-gradient(180deg, rgba(247, 242, 231, 0.08) 0%, rgba(247, 242, 231, 0.86) 72%, #f7f2e7 100%);
     --aeh-badge-bg: rgba(116, 74, 4, 0.11);
     --aeh-success: #046c4e;
+    --aeh-success-ink: #ffffff;
     --aeh-success-bg: rgba(4, 108, 78, 0.11);
     position: fixed;
     top: 0;
@@ -66,6 +67,7 @@ html[data-theme="dark-luxury"] #ae-help-modal {
     --aeh-hero-grad: linear-gradient(180deg, rgba(8, 18, 20, 0.15) 0%, rgba(8, 18, 20, 0.84) 70%, #081214 100%);
     --aeh-badge-bg: rgba(229, 184, 99, 0.15);
     --aeh-success: #4ade80;
+    --aeh-success-ink: #061810;
     --aeh-success-bg: rgba(74, 222, 128, 0.14);
     background: rgba(5, 11, 13, 0.78);
 }
@@ -90,6 +92,7 @@ html[data-theme="classic-light"] #ae-help-modal {
     --aeh-hero-grad: linear-gradient(180deg, rgba(241, 243, 239, 0.08) 0%, rgba(241, 243, 239, 0.88) 72%, #f1f3ef 100%);
     --aeh-badge-bg: rgba(12, 79, 69, 0.10);
     --aeh-success: #046c4e;
+    --aeh-success-ink: #ffffff;
     --aeh-success-bg: rgba(4, 108, 78, 0.11);
     background: rgba(12, 34, 30, 0.48);
 }
@@ -235,7 +238,7 @@ html[dir="rtl"] .aeh-flip-rtl {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 11px;
     border-radius: 999px;
     border: 1px solid var(--aeh-border-strong);
@@ -323,6 +326,10 @@ html[dir="rtl"] .aeh-flip-rtl {
 
 .aeh-hero-scrim {
     position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     inset: 0;
     background: var(--aeh-hero-grad);
     pointer-events: none;
@@ -440,10 +447,15 @@ html[dir="rtl"] .aeh-flip-rtl {
 
 .aeh-search-ico {
     position: absolute;
+    left: 13px;
     inset-inline-start: 13px;
     color: var(--aeh-muted);
     font-size: 20px;
     pointer-events: none;
+}
+html[dir="rtl"] .aeh-search-ico {
+    left: auto;
+    right: 13px;
 }
 
 .aeh-search-input {
@@ -471,9 +483,10 @@ html[dir="rtl"] .aeh-flip-rtl {
 
 .aeh-search-clear {
     position: absolute;
+    right: 4px;
     inset-inline-end: 4px;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border-radius: 999px;
     border: none;
     background: transparent;
@@ -483,6 +496,10 @@ html[dir="rtl"] .aeh-flip-rtl {
     justify-content: center;
     cursor: pointer;
     touch-action: manipulation;
+}
+html[dir="rtl"] .aeh-search-clear {
+    right: auto;
+    left: 4px;
 }
 
 .aeh-search-clear[hidden] {
@@ -1030,7 +1047,7 @@ html[dir="rtl"] .aeh-flip-rtl {
 }
 
 .aeh-mini-btn {
-    min-height: 36px;
+    min-height: 44px;
     padding: 4px 12px;
     border-radius: 999px;
     border: 1px solid var(--aeh-border-strong);
@@ -1056,7 +1073,7 @@ html[dir="rtl"] .aeh-flip-rtl {
 }
 
 .aeh-shortcut-chip {
-    min-height: 40px;
+    min-height: 44px;
     padding: 4px 14px;
     border-radius: 999px;
     border: 1px solid var(--aeh-border-strong);
@@ -1099,7 +1116,7 @@ html[dir="rtl"] .aeh-flip-rtl {
 }
 
 .aeh-senior-pill {
-    min-height: 40px;
+    min-height: 44px;
     padding: 4px 14px;
     border-radius: 999px;
     border: 1.5px solid var(--aeh-border-strong);
@@ -1115,7 +1132,7 @@ html[dir="rtl"] .aeh-flip-rtl {
 .aeh-senior-pill.active {
     background: var(--aeh-success);
     border-color: var(--aeh-success);
-    color: #ffffff;
+    color: var(--aeh-success-ink, #ffffff);
 }
 
 /* Visual 3-Step Flow (Salat / Qibla / Qaza) */
@@ -1407,10 +1424,22 @@ html[data-lang="ur"] #ae-help-modal .aeh-tour-pill,
 html[data-lang="ur"] #ae-help-modal .aeh-seg-btn,
 html[data-lang="ur"] #ae-help-modal .aeh-mini-btn,
 html[data-lang="ur"] #ae-help-modal .aeh-senior-pill,
+html[data-lang="ur"] #ae-help-modal .aeh-senior-toggle-row strong,
+html[data-lang="ur"] #ae-help-modal .aeh-senior-toggle-row span,
+html[data-lang="ur"] #ae-help-modal .aeh-shortcut-chip,
 html[data-lang="ur"] #ae-help-modal .aeh-search-tag,
 html[data-lang="ur"] #ae-help-modal .aeh-empty-search,
 html[data-lang="ur"] #ae-help-modal .aeh-search-input {
     font-family: 'Jameel Noori Nastaleeq', serif !important;
+    font-weight: 400 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    line-height: 1.95 !important;
+}
+
+#ae-help-modal .ae-ar,
+html[data-lang="ur"] #ae-help-modal .ae-ar {
+    font-family: 'AlQuran Neo v5x1', serif !important;
     font-weight: 400 !important;
     letter-spacing: 0 !important;
     text-transform: none !important;

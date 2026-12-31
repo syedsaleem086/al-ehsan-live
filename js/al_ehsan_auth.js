@@ -160,21 +160,142 @@
   var onlineListenerBound = false;
   var loginGateState = {
     mode: 'loading', // loading | login | suspended | offline
-    alertKind: '',   // '' | danger | warn | success
+    alertKind: '',   // '' | danger | warn | success | info
     alertEn: '',
     alertUr: '',
-    suspendedReason: ''
+    suspendedReason: '',
+    apiUnavailable: false
   };
   var onboardDraft = null;
   var onboardGovIdAutofilled = false;
+  var ONBOARD_DRAFT_KEY = 'ae_onboard_draft_v1';
   var localSelfiePreviewUrl = '';
   var androidAvatarBlobUrl = '';
   var updateGateActive = false;
   var activeAppRelease = null;
   var updateCheckInFlight = null;
   var updateInProgress = false;
+  var lastUpdateCheckAt = 0;
+  var UPDATE_VIS_COOLDOWN_MS = 15 * 60 * 1000;
   var visibilityListenerBound = false;
   var swUpdateListenerBound = false;
+  var sessionEpoch = 0;
+  var updateGateTrapHandler = null;
+  var updateGateOpenerEl = null;
+
+  function isFileProtocol() {
+    try {
+      return Boolean(global.location && global.location.protocol === 'file:');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function safeLocalGet(key) {
+    try {
+      var ls = global.localStorage;
+      return ls ? ls.getItem(key) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function safeLocalSet(key, val) {
+    try {
+      var ls = global.localStorage;
+      if (!ls) return false;
+      ls.setItem(key, val);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function safeLocalRemove(key) {
+    try {
+      var ls = global.localStorage;
+      if (ls) ls.removeItem(key);
+    } catch (_) {}
+  }
+
+  function safeSessionGet(key) {
+    try {
+      var ss = global.sessionStorage;
+      return ss ? ss.getItem(key) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function safeSessionSet(key, val) {
+    try {
+      var ss = global.sessionStorage;
+      if (!ss) return false;
+      ss.setItem(key, val);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function safeSessionRemove(key) {
+    try {
+      var ss = global.sessionStorage;
+      if (ss) ss.removeItem(key);
+    } catch (_) {}
+  }
+
+  function persistOnboardDraft() {
+    if (!onboardDraft) {
+      safeSessionRemove(ONBOARD_DRAFT_KEY);
+      return;
+    }
+    try {
+      safeSessionSet(ONBOARD_DRAFT_KEY, JSON.stringify({
+        draft: onboardDraft,
+        autofilled: Boolean(onboardGovIdAutofilled)
+      }));
+    } catch (_) {}
+  }
+
+  function restoreOnboardDraft() {
+    if (onboardDraft) return;
+    try {
+      var raw = safeSessionGet(ONBOARD_DRAFT_KEY);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && parsed.draft && typeof parsed.draft === 'object') {
+        onboardDraft = parsed.draft;
+        onboardGovIdAutofilled = Boolean(parsed.autofilled);
+      }
+    } catch (_) {}
+  }
+
+  function clearOnboardDraft() {
+    onboardDraft = null;
+    onboardGovIdAutofilled = false;
+    safeSessionRemove(ONBOARD_DRAFT_KEY);
+  }
+
+  function closeAuthChildModals() {
+    try {
+      if (global.AESelfie && typeof global.AESelfie.closeSelfieModal === 'function') {
+        global.AESelfie.closeSelfieModal();
+      }
+    } catch (_) {}
+    try {
+      if (global.AEGovId && typeof global.AEGovId.closeGovIdModal === 'function') {
+        global.AEGovId.closeGovIdModal();
+      }
+    } catch (_) {}
+    var sm = document.getElementById('ae-selfie-modal');
+    if (sm) sm.hidden = true;
+    var gm = document.getElementById('ae-govid-modal');
+    if (gm) gm.hidden = true;
+    if (document.documentElement) {
+      document.documentElement.classList.remove('ae-selfie-open', 'ae-govid-open');
+    }
+  }
 
   function isAndroidWebView() {
     try {
@@ -265,39 +386,66 @@
   function getNativeBearerToken() {
     if (!isAndroidWebView()) return '';
     try {
-      if (global.AndroidBridge && typeof global.AndroidBridge.loadNativeKv === 'function') {
-        var nv = global.AndroidBridge.loadNativeKv(ANDROID_TOKEN_KEY);
-        if (nv && typeof nv === 'string') return nv.trim();
+      if (global.AndroidBridge && typeof global.AndroidBridge.loadAuthToken === 'function') {
+        var av = global.AndroidBridge.loadAuthToken();
+        if (av && typeof av === 'string' && av.trim()) return av.trim();
       }
     } catch (_) {}
     try {
-      var lv = global.localStorage ? global.localStorage.getItem(ANDROID_TOKEN_KEY) : '';
-      return lv ? lv.trim() : '';
-    } catch (_) {
-      return '';
+      if (global.AndroidBridge && typeof global.AndroidBridge.loadNativeKv === 'function') {
+        var nv = global.AndroidBridge.loadNativeKv(ANDROID_TOKEN_KEY);
+        if (nv && typeof nv === 'string' && nv.trim()) return nv.trim();
+      }
+    } catch (_) {}
+    var lv = safeLocalGet(ANDROID_TOKEN_KEY);
+    if (lv && lv.trim()) {
+      var trimmed = lv.trim();
+      try {
+        if (global.AndroidBridge && typeof global.AndroidBridge.saveAuthToken === 'function') {
+          if (global.AndroidBridge.saveAuthToken(trimmed)) {
+            safeLocalRemove(ANDROID_TOKEN_KEY);
+          }
+        }
+      } catch (_) {}
+      return trimmed;
     }
+    return '';
   }
 
   function setNativeBearerToken(token) {
     if (!isAndroidWebView()) return;
     var val = String(token || '').trim();
+    var savedSecurely = false;
+    try {
+      if (global.AndroidBridge) {
+        if (val && typeof global.AndroidBridge.saveAuthToken === 'function') {
+          savedSecurely = Boolean(global.AndroidBridge.saveAuthToken(val));
+        } else if (!val && typeof global.AndroidBridge.clearAuthToken === 'function') {
+          global.AndroidBridge.clearAuthToken();
+          savedSecurely = true;
+        }
+      }
+    } catch (_) {}
+    if (savedSecurely) {
+      safeLocalRemove(ANDROID_TOKEN_KEY);
+      return;
+    }
     try {
       if (global.AndroidBridge && typeof global.AndroidBridge.saveNativeKv === 'function') {
         global.AndroidBridge.saveNativeKv(ANDROID_TOKEN_KEY, val || null);
       }
     } catch (_) {}
-    try {
-      if (global.localStorage) {
-        if (val) global.localStorage.setItem(ANDROID_TOKEN_KEY, val);
-        else global.localStorage.removeItem(ANDROID_TOKEN_KEY);
-      }
-    } catch (_) {}
+    if (val) safeLocalSet(ANDROID_TOKEN_KEY, val);
+    else safeLocalRemove(ANDROID_TOKEN_KEY);
   }
 
   function clearNativeBearerToken() {
     if (!isAndroidWebView()) return;
     try {
       if (global.AndroidBridge) {
+        if (typeof global.AndroidBridge.clearAuthToken === 'function') {
+          global.AndroidBridge.clearAuthToken();
+        }
         if (typeof global.AndroidBridge.removeNativeKv === 'function') {
           global.AndroidBridge.removeNativeKv(ANDROID_TOKEN_KEY);
         } else if (typeof global.AndroidBridge.saveNativeKv === 'function') {
@@ -305,9 +453,7 @@
         }
       }
     } catch (_) {}
-    try {
-      if (global.localStorage) global.localStorage.removeItem(ANDROID_TOKEN_KEY);
-    } catch (_) {}
+    safeLocalRemove(ANDROID_TOKEN_KEY);
   }
 
   function normalizeUser(rawUser, rootPayload) {
@@ -434,14 +580,13 @@
 
   function readCachedLease() {
     try {
-      if (!global.localStorage) return null;
-      var raw = global.localStorage.getItem(CACHE_KEY);
+      var raw = safeLocalGet(CACHE_KEY);
       if (!raw) return null;
       var parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object' || !parsed.user || !parsed.cachedAt) return null;
       var age = Date.now() - Number(parsed.cachedAt);
-      if (!isFinite(age) || age < 0 || age > LEASE_MS) {
-        global.localStorage.removeItem(CACHE_KEY);
+      if (!isFinite(age) || age < -86400000 || age > LEASE_MS) {
+        safeLocalRemove(CACHE_KEY);
         return null;
       }
       return parsed;
@@ -453,7 +598,6 @@
   function writeCachedLease(user, aclTree) {
     if (!user) return;
     try {
-      if (!global.localStorage) return;
       // Non-secret summary only (never stores raw session cookies or tokens)
       var payload = {
         v: 1,
@@ -491,14 +635,12 @@
         },
         aclTree: Array.isArray(aclTree) && aclTree.length ? aclTree : undefined
       };
-      global.localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+      safeLocalSet(CACHE_KEY, JSON.stringify(payload));
     } catch (_) {}
   }
 
   function clearCachedLease() {
-    try {
-      if (global.localStorage) global.localStorage.removeItem(CACHE_KEY);
-    } catch (_) {}
+    safeLocalRemove(CACHE_KEY);
   }
 
   function notifyAuthChanged() {
@@ -533,8 +675,18 @@
         try { global.AE.save(); } catch (_) {}
       }
     } else {
+      if (st.profile && typeof st.profile === 'object') {
+        st.profile.name = '';
+      }
+      if (st.hundi && st.hundi.donor && typeof st.hundi.donor === 'object') {
+        st.hundi.donor.name = '';
+        st.hundi.donor.email = '';
+      }
       if (typeof global.AE.setMashaikhAccess === 'function') {
         try { global.AE.setMashaikhAccess(false); } catch (_) {}
+      }
+      if (typeof global.AE.save === 'function') {
+        try { global.AE.save(); } catch (_) {}
       }
     }
   }
@@ -599,11 +751,12 @@
   }
 
   function handleAutomaticLockout(status, data) {
+    sessionEpoch++;
+    closeAuthChildModals();
     clearCachedLease();
     clearNativeBearerToken();
     clearRuntimeSession();
-    onboardDraft = null;
-    onboardGovIdAutofilled = false;
+    clearOnboardDraft();
     superAdminDeferredOnboarding = false;
     recoveryPanelOpen = false;
     syncAppStateWithUser(null);
@@ -626,7 +779,8 @@
         alertKind: 'danger',
         alertEn: AUTH_ERROR_MESSAGES.account_suspended.en,
         alertUr: AUTH_ERROR_MESSAGES.account_suspended.ur,
-        suspendedReason: reason
+        suspendedReason: reason,
+        apiUnavailable: false
       };
     } else {
       loginGateState = {
@@ -634,7 +788,8 @@
         alertKind: 'warn',
         alertEn: 'Your session ended. Please sign in with Gmail again.',
         alertUr: 'آپ کا سیشن ختم ہو گیا ہے۔ براہِ کرم جی میل سے دوبارہ سائن ان کریں۔',
-        suspendedReason: ''
+        suspendedReason: '',
+        apiUnavailable: false
       };
     }
 
@@ -647,8 +802,22 @@
     notifyAuthChanged();
   }
 
+  function isTrustedApiTarget(rawPath, resolvedUrl) {
+    if (!rawPath) return false;
+    if (String(rawPath).charAt(0) === '/' && String(rawPath).charAt(1) !== '/') return true;
+    try {
+      var u = new URL(resolvedUrl, (global.location && global.location.href) || ANDROID_API_ORIGIN);
+      if (u.origin === ANDROID_API_ORIGIN) return true;
+      if (global.location && global.location.origin && u.origin === global.location.origin) return true;
+    } catch (_) {}
+    return false;
+  }
+
   function apiFetch(path, opts) {
     var options = opts && typeof opts === 'object' ? opts : {};
+    if (isFileProtocol() && !isAndroidWebView() && !/^https?:\/\//i.test(String(path || ''))) {
+      return Promise.resolve({ ok: false, status: 0, data: null, error: 'file_protocol' });
+    }
     var method = String(options.method || 'GET').toUpperCase();
     var headers = {};
     if (options.headers && typeof options.headers === 'object') {
@@ -666,8 +835,9 @@
       headers['X-AE-CSRF'] = '1';
     }
 
+    var targetUrl = resolveApiUrl(path);
     var nativeToken = getNativeBearerToken();
-    if (nativeToken && !headers.Authorization) {
+    if (nativeToken && !headers.Authorization && isTrustedApiTarget(path, targetUrl)) {
       headers.Authorization = 'Bearer ' + nativeToken;
     }
 
@@ -689,14 +859,22 @@
     if (body !== undefined && method !== 'GET' && method !== 'HEAD') {
       fetchOpts.body = body;
     }
+    var timeoutId = null;
     if (options.signal) {
       fetchOpts.signal = options.signal;
+    } else if (options.timeoutMs && typeof AbortController === 'function') {
+      var ctrl = new AbortController();
+      fetchOpts.signal = ctrl.signal;
+      timeoutId = setTimeout(function () {
+        try { ctrl.abort(); } catch (_) {}
+      }, options.timeoutMs);
     }
     if (options.cache) {
       fetchOpts.cache = options.cache;
     }
 
-    return global.fetch(resolveApiUrl(path), fetchOpts).then(function (res) {
+    return global.fetch(targetUrl, fetchOpts).then(function (res) {
+      if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
       var ct = (res.headers && res.headers.get('content-type')) || '';
       var parseProm = (ct.indexOf('json') !== -1)
         ? res.json().catch(function () { return null; })
@@ -722,19 +900,38 @@
           error: res.ok ? null : errCode
         };
       });
+    }, function (err) {
+      if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
+      throw err;
     });
   }
 
-  function resolveAvatarUrl(url) {
-    if (localSelfiePreviewUrl && currentUser && currentUser.avatarVerified) {
-      return localSelfiePreviewUrl;
+  function isSafeAvatarUrlValue(url) {
+    if (typeof url !== 'string') return false;
+    var s = url.trim();
+    if (!s) return false;
+    if (/^(\/[^/]|https?:\/\/|blob:|data:image\/(png|jpeg|jpg|webp|gif);base64,)/i.test(s)) return true;
+    return false;
+  }
+
+  function resolveAvatarUrl(url, opts) {
+    var o = opts && typeof opts === 'object' ? opts : {};
+    var raw = typeof url === 'string' ? url.trim() : '';
+    var isCurrentUserTarget = o.forCurrentUser !== false && (
+      !raw ||
+      (currentUser && currentUser.avatarUrl && raw === String(currentUser.avatarUrl).trim())
+    );
+    if (isCurrentUserTarget) {
+      if (localSelfiePreviewUrl && currentUser && currentUser.avatarVerified) {
+        return localSelfiePreviewUrl;
+      }
+      if (androidAvatarBlobUrl && isAndroidWebView()) {
+        return androidAvatarBlobUrl;
+      }
     }
-    if (androidAvatarBlobUrl && isAndroidWebView()) {
-      return androidAvatarBlobUrl;
-    }
-    if (!url) return '';
-    if (/^(data:|blob:|https?:\/\/)/i.test(url)) return url;
-    return resolveApiUrl(url);
+    if (!raw) return '';
+    var resolved = /^(data:|blob:|https?:\/\/)/i.test(raw) ? raw : resolveApiUrl(raw);
+    return isSafeAvatarUrlValue(resolved) ? resolved : '';
   }
 
   function hydrateAndroidAvatarIfNeeded(user) {
@@ -806,6 +1003,10 @@
       langBtn.addEventListener('click', function () {
         toggleLangSafe();
         if (typeof rerenderFn === 'function') rerenderFn();
+        var nextBtn = document.getElementById(prefix + '-lang-toggle');
+        if (nextBtn && typeof nextBtn.focus === 'function') {
+          try { nextBtn.focus({ preventScroll: true }); } catch (_) { try { nextBtn.focus(); } catch (__) {} }
+        }
       });
     }
   }
@@ -871,25 +1072,34 @@
 
     var uCls = urCls();
     var mode = loginGateState.mode;
-    var googleReady = authConfig.googleConfigured !== false;
+    var googleReady = authConfig.googleConfigured !== false && !loginGateState.apiUnavailable;
 
     var alertHtml = '';
     if (loginGateState.alertEn || loginGateState.alertUr) {
       var kindCls = loginGateState.alertKind ? (' is-' + loginGateState.alertKind) : '';
+      var alertIconName = loginGateState.alertKind === 'danger'
+        ? 'error'
+        : (loginGateState.alertKind === 'success' ? 'check_circle' : 'warning');
       alertHtml =
-        '<div class="ae-auth-alert' + kindCls + uCls + '" role="alert">' +
-          '<div>' + esc(t(loginGateState.alertEn, loginGateState.alertUr)) + '</div>' +
-          (loginGateState.suspendedReason
-            ? '<div style="margin-top:6px;font-size:0.84rem;"><strong>' + esc(t('Reason:', 'وجہ:')) + '</strong> ' + esc(loginGateState.suspendedReason) + '</div>'
-            : '') +
+        '<div class="ae-auth-alert' + kindCls + uCls + '" role="' + (loginGateState.alertKind === 'info' ? 'status' : 'alert') + '">' +
+          '<span class="ae-auth-alert-ico" aria-hidden="true">' + iconSvg(alertIconName, 18) + '</span>' +
+          '<div class="ae-auth-alert-body">' +
+            '<div>' + esc(t(loginGateState.alertEn, loginGateState.alertUr)) + '</div>' +
+            (loginGateState.suspendedReason
+              ? '<div style="margin-top:6px;font-size:0.84rem;"><strong>' + esc(t('Reason:', 'وجہ:')) + '</strong> ' + esc(loginGateState.suspendedReason) + '</div>'
+              : '') +
+          '</div>' +
         '</div>';
-    } else if (mode === 'login' && !googleReady) {
+    } else if (mode === 'login' && authConfig.googleConfigured === false) {
       alertHtml =
         '<div class="ae-auth-alert is-warn' + uCls + '" role="status">' +
-          esc(t(
-            'Google OAuth credentials are not configured yet on this server. Ask the administrator to complete Gmail sign-in setup.',
-            'اس سرور پر گوگل سائن ان کی ترتیب ابھی مکمل نہیں ہوئی۔ براہِ کرم منتظم سے رابطہ کریں۔'
-          )) +
+          '<span class="ae-auth-alert-ico" aria-hidden="true">' + iconSvg('warning', 18) + '</span>' +
+          '<div class="ae-auth-alert-body">' +
+            esc(t(
+              'Google OAuth credentials are not configured yet on this server. Ask the administrator to complete Gmail sign-in setup.',
+              'اس سرور پر گوگل سائن ان کی ترتیب ابھی مکمل نہیں ہوئی۔ براہِ کرم منتظم سے رابطہ کریں۔'
+            )) +
+          '</div>' +
         '</div>';
     }
 
@@ -916,20 +1126,20 @@
     } else if (mode === 'suspended') {
       bodyHtml =
         alertHtml +
-        '<button type="button" id="ae-google-login-btn" class="ae-google-btn' + uCls + '"' + (!googleReady ? ' disabled' : '') + '>' +
+        '<button type="button" id="ae-google-login-btn" class="ae-google-btn' + (!googleReady ? ' is-unavailable' : '') + uCls + '"' + (!googleReady ? ' disabled aria-disabled="true"' : '') + '>' +
           googleLogoSvg() +
           '<span>' + esc(t('Sign in with a Different Gmail', 'کسی دوسرے جی میل سے سائن ان کریں')) + '</span>' +
         '</button>';
     } else {
+      var subtitleHtml = isUr()
+        ? esc('الاحسان تک رسائی کے لیے اپنے جی میل اکاؤنٹ سے سائن ان کریں۔')
+        : 'Sign in with your Gmail account to access <span style="white-space:nowrap;">Al&#8209;Ehsan.</span>';
       bodyHtml =
         '<p class="ae-auth-subtitle' + uCls + '">' +
-          esc(t(
-            'Sign in with your Gmail account to access Al-Ehsan.',
-            'الاحسان تک رسائی کے لیے اپنے جی میل اکاؤنٹ سے سائن ان کریں۔'
-          )) +
+          subtitleHtml +
         '</p>' +
         alertHtml +
-        '<button type="button" id="ae-google-login-btn" class="ae-google-btn' + uCls + '"' + (!googleReady ? ' disabled' : '') + '>' +
+        '<button type="button" id="ae-google-login-btn" class="ae-google-btn' + (!googleReady ? ' is-unavailable' : '') + uCls + '"' + (!googleReady ? ' disabled aria-disabled="true"' : '') + '>' +
           googleLogoSvg() +
           '<span>' + esc(t('Continue with Google (Gmail)', 'گوگل (جی میل) سے سائن ان کریں')) + '</span>' +
         '</button>' +
@@ -1040,6 +1250,7 @@
           }
         }).then(function (res) {
           if (res && res.ok && res.data && res.data.ok) {
+            sessionEpoch++;
             if (res.data.token && isAndroidWebView()) {
               setNativeBearerToken(res.data.token);
             }
@@ -1183,7 +1394,7 @@
             esc(t('City', 'شہر')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
           '</label>' +
           '<div class="ae-city-suggest-wrap">' +
-            '<input id="' + esc(p) + '-city" name="city" type="text" autocomplete="address-level2" maxlength="80" required value="' + esc(defaultCity) + '" placeholder="' + esc(t('Start typing your city...', 'اپنے شہر کا نام لکھیں...')) + '" aria-autocomplete="list" aria-controls="' + esc(p) + '-city-list">' +
+            '<input id="' + esc(p) + '-city" name="city" type="text" role="combobox" aria-expanded="false" aria-haspopup="listbox" autocomplete="address-level2" maxlength="80" required value="' + esc(defaultCity) + '" placeholder="' + esc(t('Start typing your city...', 'اپنے شہر کا نام لکھیں...')) + '" aria-autocomplete="list" aria-controls="' + esc(p) + '-city-list">' +
             '<div id="' + esc(p) + '-city-list" class="ae-city-suggest-list" role="listbox" hidden></div>' +
           '</div>' +
         '</div>' +
@@ -1220,9 +1431,40 @@
     var countrySel = scope.querySelector('#' + p + '-countryCode');
     if (!cityInput || !listEl || !global.MQCities || typeof global.MQCities.search !== 'function') return;
 
+    var activeIdx = -1;
+
     function hideList() {
+      activeIdx = -1;
       listEl.hidden = true;
       listEl.innerHTML = '';
+      cityInput.setAttribute('aria-expanded', 'false');
+      cityInput.removeAttribute('aria-activedescendant');
+    }
+
+    function setActiveOption(idx) {
+      var opts = listEl.querySelectorAll('[role="option"]');
+      if (!opts.length) { activeIdx = -1; return; }
+      activeIdx = ((idx % opts.length) + opts.length) % opts.length;
+      for (var i = 0; i < opts.length; i++) {
+        var sel = i === activeIdx;
+        opts[i].setAttribute('aria-selected', sel ? 'true' : 'false');
+        opts[i].classList.toggle('is-active', sel);
+      }
+      var act = opts[activeIdx];
+      if (act && act.id) {
+        cityInput.setAttribute('aria-activedescendant', act.id);
+        try { act.scrollIntoView({ block: 'nearest' }); } catch (_) {}
+      }
+    }
+
+    function selectOptionEl(btn) {
+      if (!btn) return;
+      cityInput.value = btn.getAttribute('data-city-name') || '';
+      var cc = btn.getAttribute('data-city-cc');
+      if (cc && countrySel && countrySel.querySelector('option[value="' + cc + '"]')) {
+        countrySel.value = cc;
+      }
+      hideList();
     }
 
     function updateSuggestions() {
@@ -1241,15 +1483,17 @@
         hideList();
         return;
       }
-      listEl.innerHTML = matches.map(function (c) {
+      activeIdx = -1;
+      listEl.innerHTML = matches.map(function (c, i) {
         return (
-          '<button type="button" class="ae-city-suggest-item" role="option" data-city-name="' + esc(c.name) + '" data-city-cc="' + esc(c.cc || '') + '">' +
+          '<button type="button" id="' + esc(p) + '-city-opt-' + i + '" class="ae-city-suggest-item" role="option" aria-selected="false" data-city-name="' + esc(c.name) + '" data-city-cc="' + esc(c.cc || '') + '">' +
             '<span>' + esc(c.name) + '</span>' +
             '<span class="ae-city-suggest-country">' + esc(c.country || c.cc || '') + '</span>' +
           '</button>'
         );
       }).join('');
       listEl.hidden = false;
+      cityInput.setAttribute('aria-expanded', 'true');
     }
 
     cityInput.addEventListener('input', updateSuggestions);
@@ -1258,21 +1502,35 @@
         updateSuggestions();
       }
     });
+    cityInput.addEventListener('keydown', function (e) {
+      if (listEl.hidden) return;
+      var opts = listEl.querySelectorAll('[role="option"]');
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        hideList();
+      } else if (e.key === 'ArrowDown' && opts.length) {
+        e.preventDefault();
+        setActiveOption(activeIdx + 1);
+      } else if (e.key === 'ArrowUp' && opts.length) {
+        e.preventDefault();
+        setActiveOption(activeIdx <= 0 ? opts.length - 1 : activeIdx - 1);
+      } else if (e.key === 'Enter' && activeIdx >= 0 && opts[activeIdx]) {
+        e.preventDefault();
+        selectOptionEl(opts[activeIdx]);
+      }
+    });
     cityInput.addEventListener('blur', function () {
-      setTimeout(hideList, 180);
+      setTimeout(function () {
+        if (!listEl.contains(document.activeElement)) hideList();
+      }, 180);
     });
     listEl.addEventListener('mousedown', function (e) {
       e.preventDefault();
     });
     listEl.addEventListener('click', function (e) {
       var btn = e.target && e.target.closest ? e.target.closest('[data-city-name]') : null;
-      if (!btn) return;
-      cityInput.value = btn.getAttribute('data-city-name') || '';
-      var cc = btn.getAttribute('data-city-cc');
-      if (cc && countrySel && countrySel.querySelector('option[value="' + cc + '"]')) {
-        countrySel.value = cc;
-      }
-      hideList();
+      selectOptionEl(btn);
     });
   }
 
@@ -1440,6 +1698,7 @@
     var loginGate = document.getElementById('ae-auth-gate');
     if (loginGate) loginGate.hidden = true;
 
+    restoreOnboardDraft();
     var user = currentUser || {};
     var formModel = onboardDraft ? Object.assign({}, user, onboardDraft) : user;
     var uCls = urCls();
@@ -1642,6 +1901,7 @@
 
     bindGateToolbarEvents(gate, 'ae-onboard', function () {
       onboardDraft = readAddressFormValues('onboard');
+      persistOnboardDraft();
       renderOnboardingGate();
     });
     bindAddressFormEnhancements(gate, 'onboard');
@@ -1650,8 +1910,11 @@
     if (selfieBtn) {
       selfieBtn.addEventListener('click', function () {
         onboardDraft = readAddressFormValues('onboard');
+        persistOnboardDraft();
         openSelfieCapture(function () {
-          renderOnboardingGate();
+          if (!isOnboardingComplete(currentUser)) {
+            renderOnboardingGate();
+          }
         });
       });
     }
@@ -1660,17 +1923,21 @@
     if (govIdBtn) {
       govIdBtn.addEventListener('click', function () {
         onboardDraft = readAddressFormValues('onboard');
+        persistOnboardDraft();
         openGovIdUpload(function (result) {
           var extracted = result && result.extracted;
           if (extracted && (extracted.fullName || extracted.addressLine1 || extracted.city || extracted.state || extracted.postalCode)) {
             onboardDraft = mergeExtractedIntoDraft(onboardDraft, extracted);
             onboardGovIdAutofilled = true;
+            persistOnboardDraft();
           }
-          renderOnboardingGate();
-          if (onboardGovIdAutofilled) {
-            var bannerEl = document.getElementById('ae-onboard-autofill-banner');
-            if (bannerEl && typeof bannerEl.scrollIntoView === 'function') {
-              try { bannerEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+          if (!isOnboardingComplete(currentUser)) {
+            renderOnboardingGate();
+            if (onboardGovIdAutofilled) {
+              var bannerEl = document.getElementById('ae-onboard-autofill-banner');
+              if (bannerEl && typeof bannerEl.scrollIntoView === 'function') {
+                try { bannerEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+              }
             }
           }
         });
@@ -1679,12 +1946,21 @@
 
     var formEl = document.getElementById('ae-onboard-form');
     if (formEl) {
+      formEl.addEventListener('input', function () {
+        onboardDraft = readAddressFormValues('onboard');
+        persistOnboardDraft();
+      });
+      formEl.addEventListener('change', function () {
+        onboardDraft = readAddressFormValues('onboard');
+        persistOnboardDraft();
+      });
       formEl.addEventListener('submit', function (e) {
         e.preventDefault();
         var errBox = document.getElementById('ae-onboard-error');
         var submitBtn = document.getElementById('ae-onboard-submit');
         var vals = readAddressFormValues('onboard');
         onboardDraft = vals;
+        persistOnboardDraft();
 
         if (!currentUser || !currentUser.avatarVerified) {
           var selfieMsg = t(
@@ -1744,8 +2020,7 @@
 
         saveProfileAddress(vals).then(function (res) {
           if (res && res.ok) {
-            onboardDraft = null;
-            onboardGovIdAutofilled = false;
+            clearOnboardDraft();
             toast(t('Welcome to Al-Ehsan! Profile completed.', 'الاحسان میں خوش آمدید! پروفائل مکمل ہو گیا۔'));
           } else {
             if (submitBtn) {
@@ -1903,64 +2178,72 @@
   }
 
   function performWebPwaUpdate() {
-    var tasks = [];
-    var OFFLINE_PACKS_KEY = 'al-ehsan-offline-packs-v1';
-
+    var swTask = Promise.resolve();
     if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
-      try {
-        if (navigator.serviceWorker.controller && typeof navigator.serviceWorker.controller.postMessage === 'function') {
-          navigator.serviceWorker.controller.postMessage({
-            type: 'CLEAR_CACHES',
-            includeAudio: false,
-            includeOfflinePacks: false
-          });
-          navigator.serviceWorker.controller.postMessage({ type: 'SKIP_WAITING' });
+      swTask = new Promise(function (resolve) {
+        var settled = false;
+        function done() {
+          if (!settled) { settled = true; resolve(); }
         }
-      } catch (_) {}
-
-      if (typeof navigator.serviceWorker.getRegistration === 'function') {
-        tasks.push(
+        try {
+          navigator.serviceWorker.addEventListener('controllerchange', done, { once: true });
+        } catch (_) {}
+        if (typeof navigator.serviceWorker.getRegistration === 'function') {
           navigator.serviceWorker.getRegistration().then(function (reg) {
-            if (!reg) return;
-            try {
-              if (reg.active && typeof reg.active.postMessage === 'function') {
-                reg.active.postMessage({
-                  type: 'CLEAR_CACHES',
-                  includeAudio: false,
-                  includeOfflinePacks: false
-                });
-                reg.active.postMessage({ type: 'SKIP_WAITING' });
-              }
-            } catch (_) {}
-            try {
-              if (reg.waiting && typeof reg.waiting.postMessage === 'function') {
-                reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-              }
-            } catch (_) {}
+            if (!reg) { done(); return; }
+            var nudge = function () {
+              try {
+                if (reg.waiting && typeof reg.waiting.postMessage === 'function') {
+                  reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                }
+              } catch (_) {}
+            };
+            nudge();
             if (typeof reg.update === 'function') {
-              return reg.update().catch(function () {});
+              return reg.update().then(function () {
+                nudge();
+                if (!reg.waiting && !reg.installing) done();
+              }).catch(done);
             }
-          }).catch(function () {})
-        );
-      }
+            done();
+          }).catch(done);
+        } else {
+          done();
+        }
+      });
     }
 
-    if (global.caches && typeof global.caches.keys === 'function') {
-      tasks.push(
-        global.caches.keys().then(function (keys) {
-          return Promise.all(keys.map(function (key) {
-            if (key === OFFLINE_PACKS_KEY) return Promise.resolve();
-            return global.caches.delete(key).catch(function () {});
-          }));
-        }).catch(function () {})
-      );
-    }
-
-    var waitAll = Promise.all(tasks).catch(function () {});
     var timeout = new Promise(function (resolve) { setTimeout(resolve, 2500); });
-    return Promise.race([waitAll, timeout]).then(function () {
+    return Promise.race([swTask, timeout]).then(function () {
       global.location.replace(buildCacheBustedReloadUrl());
     });
+  }
+
+  function isTrustedUpdateDownloadUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    try {
+      var u = new URL(url.trim());
+      if (u.protocol !== 'https:') return false;
+      var host = u.hostname.toLowerCase();
+      if (host === 'al-ehsan-live.pages.dev' || host === 'play.google.com' || host === 'github.com' || host === 'objects.githubusercontent.com') {
+        return true;
+      }
+      if (global.location && global.location.hostname && host === global.location.hostname.toLowerCase()) {
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function detachUpdateGateTrap() {
+    if (updateGateTrapHandler) {
+      document.removeEventListener('keydown', updateGateTrapHandler, true);
+      updateGateTrapHandler = null;
+    }
+    if (updateGateOpenerEl && document.contains(updateGateOpenerEl) && typeof updateGateOpenerEl.focus === 'function') {
+      try { updateGateOpenerEl.focus({ preventScroll: true }); } catch (_) {}
+    }
+    updateGateOpenerEl = null;
   }
 
   function renderUpdateGate(release) {
@@ -2071,6 +2354,30 @@
       '</div>';
 
     gate.hidden = false;
+    if (!updateGateOpenerEl && document.activeElement instanceof HTMLElement && !gate.contains(document.activeElement)) {
+      updateGateOpenerEl = document.activeElement;
+    }
+    if (!updateGateTrapHandler) {
+      updateGateTrapHandler = function (e) {
+        if (!updateGateActive || gate.hidden || e.key !== 'Tab') return;
+        var focusables = Array.prototype.slice.call(
+          gate.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')
+        ).filter(function (el) { return !el.hidden && el.offsetParent !== null; });
+        if (!focusables.length) { e.preventDefault(); return; }
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !gate.contains(document.activeElement)) {
+            e.preventDefault();
+            try { last.focus(); } catch (_) {}
+          }
+        } else if (document.activeElement === last || !gate.contains(document.activeElement)) {
+          e.preventDefault();
+          try { first.focus(); } catch (_) {}
+        }
+      };
+      document.addEventListener('keydown', updateGateTrapHandler, true);
+    }
     bindGateToolbarEvents(gate, 'ae-update', function () {
       if (activeAppRelease) renderUpdateGate(activeAppRelease);
     });
@@ -2078,11 +2385,14 @@
     var ctaBtn = document.getElementById('ae-update-now-btn');
     var statusEl = document.getElementById('ae-update-status');
     if (ctaBtn) {
+      if (!gate.contains(document.activeElement)) {
+        try { ctaBtn.focus({ preventScroll: true }); } catch (_) {}
+      }
       ctaBtn.addEventListener('click', function () {
         if (isAndroid) {
           var rawUrl = rel.androidDownloadUrl;
           var targetUrl = rawUrl ? (/^https?:\/\//i.test(rawUrl) ? rawUrl : resolveApiUrl(rawUrl)) : '';
-          if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
+          if (!targetUrl || !isTrustedUpdateDownloadUrl(targetUrl)) {
             if (statusEl) {
               statusEl.className = 'ae-auth-alert is-warn' + uCls;
               statusEl.textContent = t(
@@ -2149,6 +2459,7 @@
       activeAppRelease = null;
       var updGate = document.getElementById('ae-update-gate');
       if (updGate) updGate.hidden = true;
+      detachUpdateGateTrap();
       applyAuthViewState();
     }
     return { ok: true, updateRequired: false, release: rel };
@@ -2158,16 +2469,21 @@
     if (releaseOverride && typeof releaseOverride === 'object') {
       return Promise.resolve(evaluateAppRelease(releaseOverride));
     }
+    if (isFileProtocol() && !isAndroidWebView()) {
+      return Promise.resolve({ ok: false, updateRequired: false, fileProtocol: true });
+    }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       return Promise.resolve({ ok: false, updateRequired: false, offline: true });
     }
     if (updateCheckInFlight) {
       return updateCheckInFlight;
     }
+    lastUpdateCheckAt = Date.now();
     updateCheckInFlight = apiFetch('/api/app/version', {
       method: 'GET',
       skipLockout: true,
-      cache: 'no-store'
+      cache: 'no-store',
+      timeoutMs: 5000
     }).then(function (res) {
       updateCheckInFlight = null;
       if (!res || !res.ok || !res.data || res.data.ok === false || typeof res.data.raw === 'string') {
@@ -2257,7 +2573,10 @@
   }
 
   function fetchAuthConfig() {
-    return apiFetch('/api/auth/config', { method: 'GET', skipLockout: true })
+    if (isFileProtocol() && !isAndroidWebView()) {
+      return Promise.resolve(authConfig);
+    }
+    return apiFetch('/api/auth/config', { method: 'GET', skipLockout: true, timeoutMs: 5000 })
       .then(function (res) {
         if (res && res.ok && res.data) {
           var cfg = (res.data.config && typeof res.data.config === 'object') ? res.data.config : res.data;
@@ -2302,11 +2621,38 @@
   }
 
   function refreshMe() {
-    return apiFetch('/api/auth/me', { method: 'GET', skipLockout: true }).then(function (res) {
+    var myEpoch = ++sessionEpoch;
+
+    if (isFileProtocol() && !isAndroidWebView()) {
+      var cachedFile = readCachedLease();
+      if (cachedFile && cachedFile.user) {
+        offlineLeaseActive = true;
+        setRuntimeSession(normalizeUser(cachedFile.user, cachedFile), cachedFile.aclTree || null);
+        applyAuthViewState();
+        return Promise.resolve({ authenticated: true, offlineLease: true, user: currentUser });
+      }
+      clearRuntimeSession();
+      loginGateState = {
+        mode: 'login',
+        alertKind: 'info',
+        alertEn: 'Sign-in API is unavailable in local file preview. Open the Cloudflare Pages URL or local dev server.',
+        alertUr: 'مقامی فائل پیش نظارہ میں سائن ان API دستیاب نہیں۔ سائن ان کے لیے Cloudflare Pages یا لوکل ڈیو سرور کھولیں۔',
+        suspendedReason: '',
+        apiUnavailable: true
+      };
+      applyAuthViewState();
+      return Promise.resolve({ authenticated: false, fileProtocol: true });
+    }
+
+    return apiFetch('/api/auth/me', { method: 'GET', skipLockout: true, timeoutMs: 5000 }).then(function (res) {
+      if (myEpoch !== sessionEpoch) {
+        return { authenticated: Boolean(currentUser), stale: true, user: currentUser };
+      }
       if (res.ok && res.data && res.data.authenticated !== false && res.data.user) {
         var user = normalizeUser(res.data.user, res.data);
         var aclTree = Array.isArray(res.data.aclTree) ? res.data.aclTree : null;
         offlineLeaseActive = false;
+        loginGateState.apiUnavailable = false;
         setRuntimeSession(user, aclTree);
         writeCachedLease(user, aclTree);
         applyAuthViewState();
@@ -2331,14 +2677,19 @@
             alertKind: 'danger',
             alertEn: AUTH_ERROR_MESSAGES.account_suspended.en,
             alertUr: AUTH_ERROR_MESSAGES.account_suspended.ur,
-            suspendedReason: String((res.data && (res.data.suspendedReason || res.data.reason)) || '').trim()
+            suspendedReason: String((res.data && (res.data.suspendedReason || res.data.reason)) || '').trim(),
+            apiUnavailable: false
           };
         } else {
           loginGateState.mode = 'login';
           loginGateState.suspendedReason = '';
+          loginGateState.apiUnavailable = false;
         }
 
         return fetchAuthConfig().then(function () {
+          if (myEpoch !== sessionEpoch) {
+            return { authenticated: Boolean(currentUser), stale: true, user: currentUser };
+          }
           applyAuthViewState();
           return { authenticated: false, suspended: isSuspended };
         });
@@ -2364,9 +2715,10 @@
         loginGateState = {
           mode: 'login',
           alertKind: 'info',
-          alertEn: 'Sign-in API is unavailable on this static preview URL. Open the Cloudflare Pages deployment or local dev server to sign in.',
+          alertEn: 'Sign-in API is unavailable on this static preview. Open the Cloudflare Pages URL or local dev server.',
           alertUr: 'اس جامد پیش نظارہ لنک پر سائن ان API دستیاب نہیں۔ سائن ان کے لیے Cloudflare Pages یا لوکل ڈیو سرور کھولیں۔',
-          suspendedReason: ''
+          suspendedReason: '',
+          apiUnavailable: true
         };
         applyAuthViewState();
         return { authenticated: false, staticPreview: true };
@@ -2386,7 +2738,8 @@
           alertKind: 'warn',
           alertEn: 'No internet connection detected.',
           alertUr: 'انٹرنیٹ کنکشن دستیاب نہیں ہے۔',
-          suspendedReason: ''
+          suspendedReason: '',
+          apiUnavailable: false
         };
         applyAuthViewState();
         return { authenticated: false, offline: true };
@@ -2406,12 +2759,16 @@
         alertKind: 'warn',
         alertEn: 'Service temporarily unavailable. Please try again in a moment.',
         alertUr: 'سروس عارضی طور پر دستیاب نہیں۔ براہِ کرم تھوڑی دیر بعد کوشش کریں۔',
-        suspendedReason: ''
+        suspendedReason: '',
+        apiUnavailable: false
       };
       clearRuntimeSession();
       applyAuthViewState();
       return { authenticated: false };
     }).catch(function () {
+      if (myEpoch !== sessionEpoch) {
+        return { authenticated: Boolean(currentUser), stale: true, user: currentUser };
+      }
       // Network error / offline vs static server without API
       var cached = readCachedLease();
       if (cached && cached.user) {
@@ -2428,7 +2785,8 @@
           alertKind: 'warn',
           alertEn: 'No internet connection detected.',
           alertUr: 'انٹرنیٹ کنکشن دستیاب نہیں ہے۔',
-          suspendedReason: ''
+          suspendedReason: '',
+          apiUnavailable: false
         };
         applyAuthViewState();
         return { authenticated: false, offline: true };
@@ -2436,9 +2794,10 @@
       loginGateState = {
         mode: 'login',
         alertKind: 'info',
-        alertEn: 'Sign-in API is unavailable on this static preview URL. Open the Cloudflare Pages deployment or local dev server to sign in.',
+        alertEn: 'Sign-in API is unavailable on this static preview. Open the Cloudflare Pages URL or local dev server.',
         alertUr: 'اس جامد پیش نظارہ لنک پر سائن ان API دستیاب نہیں۔ سائن ان کے لیے Cloudflare Pages یا لوکل ڈیو سرور کھولیں۔',
-        suspendedReason: ''
+        suspendedReason: '',
+        apiUnavailable: true
       };
       applyAuthViewState();
       return { authenticated: false, staticPreview: true };
@@ -2450,6 +2809,13 @@
       return refreshMe();
     }
     initialized = true;
+
+    // Ensure AlQuran Neo Arabic font loads cleanly even on the English login gate
+    try {
+      if (document.fonts && typeof document.fonts.load === 'function') {
+        document.fonts.load('400 24px "AlQuran Neo v5x1"', 'ا').catch(function () {});
+      }
+    } catch (_) {}
 
     // Lock app shell immediately on boot so unauthenticated users never see views
     lockAppShell(true);
@@ -2483,7 +2849,9 @@
       visibilityListenerBound = true;
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') {
-          checkAppUpdate();
+          if (Date.now() - lastUpdateCheckAt >= UPDATE_VIS_COOLDOWN_MS) {
+            checkAppUpdate();
+          }
         }
       });
     }
@@ -2513,6 +2881,8 @@
   }
 
   function logout(allDevices) {
+    sessionEpoch++;
+    closeAuthChildModals();
     return apiFetch('/api/auth/logout', {
       method: 'POST',
       body: { allDevices: Boolean(allDevices) },
@@ -2523,8 +2893,7 @@
       clearCachedLease();
       clearNativeBearerToken();
       clearRuntimeSession();
-      onboardDraft = null;
-      onboardGovIdAutofilled = false;
+      clearOnboardDraft();
       syncAppStateWithUser(null);
       loginGateState = {
         mode: 'login',
@@ -2535,7 +2904,8 @@
         alertUr: allDevices
           ? 'تمام آلات سے کامیابی سے سائن آؤٹ کر دیا گیا۔'
           : 'آپ سائن آؤٹ ہو چکے ہیں۔',
-        suspendedReason: ''
+        suspendedReason: '',
+        apiUnavailable: false
       };
       return fetchAuthConfig().then(function () {
         applyAuthViewState();
@@ -2569,18 +2939,20 @@
           message: delErrMsg
         };
       }
+      sessionEpoch++;
+      closeAuthChildModals();
       clearCachedLease();
       clearNativeBearerToken();
       clearRuntimeSession();
-      onboardDraft = null;
-      onboardGovIdAutofilled = false;
+      clearOnboardDraft();
       syncAppStateWithUser(null);
       loginGateState = {
         mode: 'login',
         alertKind: 'success',
         alertEn: AUTH_ERROR_MESSAGES.account_deleted.en,
         alertUr: AUTH_ERROR_MESSAGES.account_deleted.ur,
-        suspendedReason: ''
+        suspendedReason: '',
+        apiUnavailable: false
       };
       return fetchAuthConfig().then(function () {
         applyAuthViewState();
@@ -2839,9 +3211,11 @@
   global.handleAndroidAuthCallback = function (code) {
     var cleanCode = String(code || '').trim();
     if (!cleanCode) return Promise.resolve({ ok: false, error: 'missing_code' });
+    var myEpoch = ++sessionEpoch;
     loginGateState.mode = 'loading';
     loginGateState.alertEn = '';
     loginGateState.alertUr = '';
+    loginGateState.apiUnavailable = false;
     renderLoginGate();
 
     return apiFetch('/api/auth/exchange', {
@@ -2849,13 +3223,15 @@
       body: { code: cleanCode },
       skipLockout: true
     }).then(function (res) {
+      if (myEpoch !== sessionEpoch) return { ok: false, stale: true };
       if (!res.ok || !res.data) {
         loginGateState = {
           mode: 'login',
           alertKind: 'danger',
           alertEn: AUTH_ERROR_MESSAGES.oauth_failed.en,
           alertUr: AUTH_ERROR_MESSAGES.oauth_failed.ur,
-          suspendedReason: ''
+          suspendedReason: '',
+          apiUnavailable: false
         };
         applyAuthViewState();
         return { ok: false, error: res.error || 'exchange_failed' };
@@ -2875,12 +3251,14 @@
       }
       return refreshMe();
     }).catch(function () {
+      if (myEpoch !== sessionEpoch) return { ok: false, stale: true };
       loginGateState = {
         mode: 'login',
         alertKind: 'danger',
         alertEn: AUTH_ERROR_MESSAGES.oauth_failed.en,
         alertUr: AUTH_ERROR_MESSAGES.oauth_failed.ur,
-        suspendedReason: ''
+        suspendedReason: '',
+        apiUnavailable: false
       };
       applyAuthViewState();
       return { ok: false, error: 'network_error' };

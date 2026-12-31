@@ -342,8 +342,9 @@
     var st = document.createElement('style');
     st.id = 'ae-admin-comp-css';
     st.textContent = [
-      '.ae-admin-shell{overflow-x:clip;}',
+      '.ae-admin-shell{overflow-x:hidden;overflow-x:clip;}',
       '.ae-admin-shell *{min-width:0;box-sizing:border-box;}',
+      '.ae-admin-shell .ae-badge,.ae-admin-role-opt .ae-badge{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:start;}',
       '.ae-admin-shell input[type="checkbox"].ae-acl-cb,.ae-admin-role-opt input[type="checkbox"].ae-acl-cb{width:22px;height:22px;min-width:22px;min-height:22px;padding:0;margin:0;border-radius:6px;flex:0 0 22px;accent-color:var(--accent);cursor:pointer;}',
       '.ae-admin-shell input[type="checkbox"].ae-acl-cb:disabled{cursor:not-allowed;}',
       '.ae-admin-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:16px;border-radius:var(--radius-md,14px);background:var(--card-grad,var(--surface));border:1px solid var(--border);box-shadow:var(--shadow-card);}',
@@ -411,7 +412,7 @@
       '.ae-govid-detail-row:last-child{border-bottom:0;padding-bottom:0;}',
       '.ae-govid-detail-lbl{font-size:0.76rem;font-weight:700;color:var(--text-muted);}',
       '.ae-govid-detail-val{color:var(--text);font-weight:600;overflow-wrap:anywhere;}',
-      'html[lang="ur"] .ae-admin-actor-name,html[lang="ur"] .ae-admin-panel-title,html[lang="ur"] .ae-admin-user-name,html[lang="ur"] .ae-govid-img-label,html[lang="ur"] .ae-govid-detail-lbl,html[lang="ur"] .ae-govid-detail-val{font-weight:400 !important;text-transform:none !important;letter-spacing:0 !important;}'
+      'html[lang="ur"] .ae-admin-actor-name,html[lang="ur"] .ae-admin-panel-title,html[lang="ur"] .ae-admin-user-name,html[lang="ur"] .ae-govid-img-label,html[lang="ur"] .ae-govid-detail-lbl,html[lang="ur"] .ae-govid-detail-val,html[lang="ur"] .ae-admin-denied,html[lang="ur"] .ae-admin-denied h2,html[lang="ur"] .ae-admin-denied p{font-weight:400 !important;text-transform:none !important;letter-spacing:0 !important;line-height:var(--urdu-lh,1.95) !important;overflow:visible;}'
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
   }
@@ -751,7 +752,12 @@
     var isSusp = statusStr === 'suspended' || Boolean(u.isSuspended || u.is_suspended || u.suspendedAt || u.suspended_at);
     var avatar = String(u.avatarUrl || u.avatar_url || u.selfieUrl || u.selfie_url || '').trim();
     if (avatar && auth() && typeof auth().resolveAvatarUrl === 'function') {
-      try { avatar = String(auth().resolveAvatarUrl(avatar) || avatar).trim(); } catch (_) {}
+      try { avatar = String(auth().resolveAvatarUrl(avatar, { forCurrentUser: false }) || '').trim(); } catch (_) { avatar = ''; }
+    } else if (avatar && avatar.charAt(0) === '/' && auth() && typeof auth().getApiBase === 'function') {
+      try {
+        var avBase = String(auth().getApiBase() || '').replace(/\/+$/, '');
+        if (avBase) avatar = avBase + avatar;
+      } catch (_) {}
     }
     var selfieVerified = Boolean(
       u.avatarVerified || u.avatar_verified || u.selfieVerified || u.selfie_verified ||
@@ -938,8 +944,8 @@
     renderActiveTabBody();
     var seq = state.renderSeq;
     return apiCall('/api/admin/dashboard', { method: 'GET' }).then(function (res) {
-      if (seq !== state.renderSeq) return;
       state.dashboard.loading = false;
+      if (seq !== state.renderSeq) return;
       if (!res.ok || !res.data || res.data.ok === false) {
         state.dashboard.error = extractError(res, 'Could not load admin dashboard.', 'ایڈمن ڈیش بورڈ لوڈ نہیں ہو سکا۔');
       } else {
@@ -1004,8 +1010,8 @@
       });
     }
     return apiCall('/api/admin/users?' + qs, { method: 'GET' }).then(function (res) {
-      if (seq !== state.renderSeq) return;
       state.users.loading = false;
+      if (seq !== state.renderSeq) return;
       if (!res.ok || !res.data || res.data.ok === false) {
         state.users.error = extractError(res, 'Could not load users.', 'صارفین کی فہرست لوڈ نہیں ہو سکی۔');
       } else {
@@ -1032,8 +1038,8 @@
       'offset=' + encodeURIComponent(String(state.audit.offset || 0))
     ].join('&');
     return apiCall('/api/admin/audit?' + qs, { method: 'GET' }).then(function (res) {
-      if (seq !== state.renderSeq) return;
       state.audit.loading = false;
+      if (seq !== state.renderSeq) return;
       if (!res.ok || !res.data || res.data.ok === false) {
         state.audit.error = extractError(res, 'Could not load audit logs.', 'آڈٹ لاگز لوڈ نہیں ہو سکے۔');
       } else {
@@ -1086,8 +1092,8 @@
     renderActiveTabBody();
     var seq = state.renderSeq;
     return apiCall('/api/app/version', { method: 'GET', cache: 'no-store' }).then(function (res) {
-      if (seq !== state.renderSeq) return;
       state.appUpdate.loading = false;
+      if (seq !== state.renderSeq) return;
       if (!res.ok || !res.data || res.data.ok === false || typeof res.data.raw === 'string') {
         state.appUpdate.error = extractError(res, 'Could not load App Update policy.', 'ایپ اپ ڈیٹ پالیسی لوڈ نہیں ہو سکی۔');
       } else {
@@ -1508,13 +1514,15 @@
         bodyHtml +
         '<div class="ae-admin-pager">' +
           '<span class="ae-muted" style="font-size:0.86rem;">' +
-            AE.esc(AE.t('Showing ' + startIdx + '-' + endIdx + ' of ' + us.total, 'کل ' + us.total + ' میں سے ' + startIdx + '-' + endIdx)) +
+            (AE.isUr()
+              ? (AE.esc('کل ' + us.total + ' میں سے ') + '<bdi dir="ltr">' + AE.esc(startIdx + '-' + endIdx) + '</bdi>')
+              : (AE.esc('Showing ') + '<bdi dir="ltr">' + AE.esc(startIdx + '-' + endIdx) + '</bdi>' + AE.esc(' of ' + us.total))) +
           '</span>' +
           '<div style="display:flex;align-items:center;gap:8px;">' +
             '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-admin-users-prev" style="min-height:48px;"' + (us.page <= 1 || us.loading ? ' disabled' : '') + '>' +
               AE.esc(AE.t('Prev', 'پچھلا')) +
             '</button>' +
-            '<span class="ae-badge ae-badge-gold">' + AE.esc(AE.t('Page ' + us.page + ' / ' + totalPages, 'صفحہ ' + us.page + ' / ' + totalPages)) + '</span>' +
+            '<span class="ae-badge ae-badge-gold">' + AE.esc(AE.t('Page ', 'صفحہ ')) + '<bdi dir="ltr">' + AE.esc(us.page + ' / ' + totalPages) + '</bdi></span>' +
             '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-admin-users-next" style="min-height:48px;"' + (us.page >= totalPages || us.loading ? ' disabled' : '') + '>' +
               AE.esc(AE.t('Next', 'اگلا')) +
             '</button>' +
@@ -1665,28 +1673,56 @@
     AE.openSheet(AE.t('Review Government ID', 'سرکاری شناختی کارڈ کا جائزہ'), sheetHtml, function (bodyEl) {
       bindAvatarFallbacks(bodyEl);
 
+      function loadProtectedGovIdImg(imgEl, url, onFail) {
+        if (!imgEl || !url) return;
+        var triedBearer = false;
+        function tryBearerFetch() {
+          if (triedBearer) { if (onFail) onFail(); return; }
+          triedBearer = true;
+          var isAnd = Boolean(global.AndroidBridge) || (global.location && global.location.hostname === 'appassets.androidplatform.net');
+          var tok = '';
+          if (isAnd) {
+            try {
+              if (global.AndroidBridge && typeof global.AndroidBridge.loadAuthToken === 'function') {
+                tok = String(global.AndroidBridge.loadAuthToken() || '').trim();
+              }
+            } catch (_) {}
+          }
+          var headers = tok ? { Authorization: 'Bearer ' + tok } : {};
+          global.fetch(url, { method: 'GET', headers: headers, credentials: isAnd ? 'omit' : 'same-origin' })
+            .then(function (r) { return r && r.ok ? r.blob() : null; })
+            .then(function (blob) {
+              if (!blob || !document.contains(imgEl)) { if (onFail) onFail(); return; }
+              var objUrl = URL.createObjectURL(blob);
+              imgEl.hidden = false;
+              imgEl.src = objUrl;
+              imgEl.addEventListener('load', function () {
+                setTimeout(function () { try { URL.revokeObjectURL(objUrl); } catch (_) {} }, 15000);
+              }, { once: true });
+            })
+            .catch(function () { if (onFail) onFail(); });
+        }
+        imgEl.addEventListener('error', tryBearerFetch);
+        if (imgEl.complete && imgEl.naturalWidth === 0) {
+          tryBearerFetch();
+        }
+      }
+
       var frontImg = bodyEl.querySelector('#ae-govid-front-img');
       var frontErr = bodyEl.querySelector('#ae-govid-front-err');
       if (frontImg && frontErr) {
-        frontImg.addEventListener('error', function () {
+        loadProtectedGovIdImg(frontImg, frontUrl, function () {
           frontImg.hidden = true;
           frontErr.hidden = false;
         });
-        if (frontImg.complete && frontImg.naturalWidth === 0) {
-          frontImg.hidden = true;
-          frontErr.hidden = false;
-        }
       }
 
       var backImg = bodyEl.querySelector('#ae-govid-back-img');
       var backWrap = bodyEl.querySelector('#ae-govid-back-wrap');
       if (backImg && backWrap) {
-        backImg.addEventListener('error', function () {
+        loadProtectedGovIdImg(backImg, backUrl, function () {
           backWrap.hidden = true;
         });
-        if (backImg.complete && backImg.naturalWidth === 0) {
-          backWrap.hidden = true;
-        }
       }
 
       var closeBtn = bodyEl.querySelector('#ae-govid-close-btn');
@@ -3190,8 +3226,19 @@
         showFormErr(AE.t('Min Android VersionCode cannot be higher than Latest Android VersionCode.', 'کم از کم اینڈرائیڈ ورژن کوڈ تازہ ترین کوڈ سے زیادہ نہیں ہو سکتا۔'));
         return;
       }
-      if (!androidDownloadUrl || !/^https:\/\/\S+/i.test(androidDownloadUrl)) {
-        showFormErr(AE.t('Android Download URL must be a valid HTTPS URL (starting with https://).', 'اینڈرائیڈ ڈاؤن لوڈ لنک درست https:// لنک ہونا چاہیے۔'));
+      var validDownloadUrl = false;
+      try {
+        var dlParsed = new URL(androidDownloadUrl);
+        var dlHost = dlParsed.hostname.toLowerCase();
+        validDownloadUrl = dlParsed.protocol === 'https:' && Boolean(dlHost) && (
+          dlHost === 'al-ehsan-live.pages.dev' ||
+          dlHost === 'play.google.com' ||
+          dlHost === 'github.com' ||
+          (global.location && global.location.hostname && dlHost === global.location.hostname.toLowerCase())
+        );
+      } catch (_) { validDownloadUrl = false; }
+      if (!validDownloadUrl) {
+        showFormErr(AE.t('Android Download URL must be an official HTTPS release URL (al-ehsan-live.pages.dev, play.google.com, or github.com).', 'اینڈرائیڈ ڈاؤن لوڈ لنک مستند https:// ریلیز لنک ہونا چاہیے۔'));
         return;
       }
 
@@ -3220,8 +3267,8 @@
         method: 'PUT',
         body: payload
       }).then(function (res) {
-        if (seq !== state.renderSeq) return;
         state.appUpdate.saving = false;
+        if (seq !== state.renderSeq) return;
         if (!res.ok || !res.data || res.data.ok === false) {
           state.appUpdate.error = extractError(res, 'Could not publish App Update policy.', 'ایپ اپ ڈیٹ پالیسی شائع نہیں ہو سکی۔');
           renderActiveTabBody();
@@ -3568,17 +3615,37 @@
 
   AE.registerView('admin', renderAdminView);
 
-  // React to auth changes while the admin view is active
+  // React to auth changes cleanly (always clear cached slices & stale timers)
   function onAuthStateChanged() {
+    if (userSearchDebounce) {
+      clearTimeout(userSearchDebounce);
+      userSearchDebounce = null;
+    }
+    state.dashboard.loaded = false;
+    state.dashboard.loading = false;
+    state.dashboard.stats = null;
+    state.dashboard.recentAudit = [];
+    state.dashboard.actor = null;
+    state.users.loaded = false;
+    state.users.loading = false;
+    state.users.items = [];
+    state.roles.loaded = false;
+    state.roles.loading = false;
+    state.roles.items = [];
+    state.roles.editor = null;
+    state.audit.loaded = false;
+    state.audit.loading = false;
+    state.audit.items = [];
+    state.appUpdate.loaded = false;
+    state.appUpdate.loading = false;
+    state.appUpdate.saving = false;
+    state.appUpdate.policy = null;
     if (!state.container || !document.contains(state.container)) return;
     var cur = AE.navStack && AE.navStack.length ? AE.navStack[AE.navStack.length - 1] : null;
     if (cur && cur.route === 'admin') {
-      state.dashboard.loaded = false;
-      state.users.loaded = false;
-      state.roles.loaded = false;
-      state.audit.loaded = false;
-      state.appUpdate.loaded = false;
-      state.roles.editor = null;
+      if (!isAuthenticated() || !hasAdminAccess()) {
+        if (AE && typeof AE.closeSheet === 'function') { try { AE.closeSheet(); } catch (_) {} }
+      }
       rerenderAdminView(true);
     }
   }

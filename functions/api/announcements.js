@@ -5,7 +5,8 @@ import {
   jsonResponse,
   readJsonBody,
   verifyCsrf,
-  getClientIpHash
+  getClientIpHash,
+  sha256Hex
 } from '../_lib/http.js';
 import {
   getDb,
@@ -215,6 +216,10 @@ export async function onRequestGet(context) {
     return jsonResponse({ ok: false, error: 'origin_not_allowed' }, 403, req, env);
   }
 
+  const url = new URL(req.url);
+  const limit = Math.max(1, Math.min(80, parseInt(url.searchParams.get('limit') || '80', 10) || 80));
+  const offset = Math.max(0, parseInt(url.searchParams.get('offset') || '0', 10) || 0);
+
   const nowMs = Date.now();
   const db = getDb(env);
   const kv = env && env.AE_KV;
@@ -225,7 +230,14 @@ export async function onRequestGet(context) {
   if (db) {
     try {
       const res = await db
-        .prepare('SELECT id, payload_json, published_at, expires_at FROM announcements_store ORDER BY pinned DESC, published_at DESC LIMIT 80')
+        .prepare(
+          `SELECT id, payload_json, published_at, expires_at
+           FROM announcements_store
+           WHERE expires_at > ? AND published_at <= ?
+           ORDER BY pinned DESC, published_at DESC
+           LIMIT ? OFFSET ?`
+        )
+        .bind(nowMs, nowMs, limit, offset)
         .all();
       d1Available = true;
       const rows = res && Array.isArray(res.results) ? res.results : [];
@@ -244,13 +256,14 @@ export async function onRequestGet(context) {
     }
   }
 
-  if (kv) {
+  // Only read KV index when D1 is unavailable or failed (avoids N+1 KV fan-out & non-atomic KV index drift)
+  if (!d1Available && kv) {
     try {
       const idxRaw = await kv.get('ann:index', 'json');
       const ids = Array.isArray(idxRaw) ? idxRaw : [];
       if (ids.length) {
         const fetched = await Promise.all(
-          ids.slice(0, 80).map((id) => kv.get('ann:' + id, 'json').catch(() => null))
+          ids.slice(offset, offset + limit).map((id) => kv.get('ann:' + id, 'json').catch(() => null))
         );
         for (let i = 0; i < fetched.length; i++) {
           if (fetched[i] && typeof fetched[i] === 'object') {
@@ -264,9 +277,11 @@ export async function onRequestGet(context) {
   }
 
   const mergedMap = new Map();
-  const seeds = getSeedAnnouncements(nowMs);
-  for (let i = 0; i < seeds.length; i++) {
-    mergedMap.set(seeds[i].id, seeds[i]);
+  if (offset === 0) {
+    const seeds = getSeedAnnouncements(nowMs);
+    for (let i = 0; i < seeds.length; i++) {
+      mergedMap.set(seeds[i].id, seeds[i]);
+    }
   }
   for (let i = 0; i < kvItems.length; i++) {
     if (kvItems[i].id) mergedMap.set(kvItems[i].id, kvItems[i]);
@@ -301,7 +316,35 @@ export async function onRequestGet(context) {
     return b.publishedAt - a.publishedAt;
   });
 
+  const paged = active.slice(0, limit);
   const storage = d1Available ? 'd1' : (kv ? 'kv' : 'seed_only');
+
+  // Deterministic ETag over content (stable for seed items whose publishedAt is relative to nowMs)
+  const etagSeed = paged.map((x) => (
+    x.source === 'seed'
+      ? ('seed:' + String(x.id) + ':' + String(x.pinned ? 1 : 0))
+      : (String(x.id) + ':' + String(x.publishedAt) + ':' + String(x.pinned ? 1 : 0))
+  )).join('|');
+  const etag = 'W/"' + (await sha256Hex(storage + '|' + etagSeed)).slice(0, 16) + '"';
+  const cacheHeaders = {
+    ETag: etag,
+    'Cache-Control': 'public, max-age=60, s-maxage=120, stale-while-revalidate=300',
+    ...getCorsHeaders(req, env, ALLOW_METHODS)
+  };
+
+  const inm = (req.headers.get('If-None-Match') || '').trim();
+  if (inm) {
+    const tags = inm.split(',').map((s) => s.trim());
+    if (tags.includes(etag) || tags.includes(etag.replace(/^W\//, '')) || tags.includes('*')) {
+      return new Response(null, {
+        status: 304,
+        headers: {
+          'X-Content-Type-Options': 'nosniff',
+          ...cacheHeaders
+        }
+      });
+    }
+  }
 
   return jsonResponse({
     ok: true,
@@ -309,8 +352,10 @@ export async function onRequestGet(context) {
     storage,
     now: nowMs,
     expiredFilteredCount,
-    items: active
-  }, 200, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    limit,
+    offset,
+    items: paged
+  }, 200, req, env, cacheHeaders);
 }
 
 export async function onRequestPost(context) {
@@ -428,19 +473,22 @@ export async function onRequestPost(context) {
 
   if (db) {
     try {
-      await db.prepare(
-        `INSERT INTO announcements_store (id, category, pinned, payload_json, published_at, expires_at, created_by, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-      ).bind(
-        item.id,
-        item.category,
-        item.pinned ? 1 : 0,
-        JSON.stringify(item),
-        item.publishedAt,
-        item.expiresAt,
-        authz.actorUserId || 'admin_secret',
-        toSqliteUtc(nowMs)
-      ).run();
+      await db.batch([
+        db.prepare('DELETE FROM announcements_store WHERE expires_at <= ?').bind(nowMs),
+        db.prepare(
+          `INSERT INTO announcements_store (id, category, pinned, payload_json, published_at, expires_at, created_by, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        ).bind(
+          item.id,
+          item.category,
+          item.pinned ? 1 : 0,
+          JSON.stringify(item),
+          item.publishedAt,
+          item.expiresAt,
+          authz.actorUserId || 'admin_secret',
+          toSqliteUtc(nowMs)
+        )
+      ]);
       d1Persisted = true;
     } catch {
       d1Persisted = false;

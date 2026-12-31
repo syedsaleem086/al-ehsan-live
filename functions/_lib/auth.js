@@ -28,10 +28,13 @@ export function parseSqliteUtcMs(val) {
   if (typeof val === 'number' && Number.isFinite(val)) return val;
   if (typeof val !== 'string' || !val.trim()) return NaN;
   const s = val.trim();
-  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s)) {
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(s)) {
     return Date.parse(s.replace(' ', 'T') + 'Z');
   }
-  return Date.parse(s);
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
+    return Date.parse(s);
+  }
+  return NaN;
 }
 
 export function getDb(env) {
@@ -52,11 +55,29 @@ export function getSuperAdminEmails(env) {
 
 export function isLocalDevBypassAllowed(request, env) {
   if (!request || !env || typeof env.DEV_AUTH_BYPASS_SECRET !== 'string') return false;
+  // Fail closed in all production / Cloudflare Pages deployments
+  const envName = String(env.ENVIRONMENT || env.NODE_ENV || '').trim().toLowerCase();
+  if (envName === 'production' || envName === 'prod' || String(env.CF_PAGES || '').trim() === '1') {
+    return false;
+  }
   const secret = env.DEV_AUTH_BYPASS_SECRET.trim();
   if (secret.length < 16) return false;
   try {
-    const host = new URL(request.url).hostname.toLowerCase();
-    return host === 'localhost' || host === '127.0.0.1';
+    const parsed = new URL(request.url);
+    const host = parsed.hostname.toLowerCase();
+    if (parsed.protocol !== 'http:' || (host !== 'localhost' && host !== '127.0.0.1')) {
+      return false;
+    }
+    if (request.headers && typeof request.headers.get === 'function') {
+      const cfIp = (request.headers.get('CF-Connecting-IP') || '').trim();
+      if (cfIp && cfIp !== '127.0.0.1' && cfIp !== '::1') return false;
+      const hostHdr = (request.headers.get('Host') || '').trim().toLowerCase();
+      if (hostHdr) {
+        const hdrHost = hostHdr.replace(/:\d+$/, '');
+        if (hdrHost !== 'localhost' && hdrHost !== '127.0.0.1') return false;
+      }
+    }
+    return true;
   } catch {
     return false;
   }
@@ -119,55 +140,7 @@ export function extractSessionToken(request) {
   return { token: '', authMethod: null };
 }
 
-export async function resolveUserRbac(db, userId) {
-  if (!db || !userId) {
-    return {
-      roles: [],
-      permissions: [],
-      permissionSet: new Set(),
-      isSuperAdmin: false,
-      maxPriority: 0,
-      hasAdminAccess: false,
-      hasMashaikhAccess: false
-    };
-  }
-
-  const rolesRes = await db
-    .prepare(
-      `SELECT r.id, r.slug, r.name, r.name_ur, r.description, r.resource_access, r.is_system, r.priority
-       FROM user_roles ur
-       JOIN roles r ON r.id = ur.role_id
-       WHERE ur.user_id = ?
-       ORDER BY r.priority DESC, r.name ASC`
-    )
-    .bind(userId)
-    .all();
-
-  const permsRes = await db
-    .prepare(
-      `SELECT rp.role_id, rp.resource_id
-       FROM user_roles ur
-       JOIN role_permissions rp ON rp.role_id = ur.role_id
-       WHERE ur.user_id = ?`
-    )
-    .bind(userId)
-    .all();
-
-  const roleRows = Array.isArray(rolesRes && rolesRes.results) ? rolesRes.results : [];
-  const permRows = Array.isArray(permsRes && permsRes.results) ? permsRes.results : [];
-
-  const permsByRole = new Map();
-  for (let i = 0; i < permRows.length; i++) {
-    const row = permRows[i];
-    if (!row || !row.role_id || !row.resource_id) continue;
-    let list = permsByRole.get(row.role_id);
-    if (!list) {
-      list = [];
-      permsByRole.set(row.role_id, list);
-    }
-    list.push(row.resource_id);
-  }
-
+function buildUserRbacFromRows(roleRows, permsByRole) {
   const roles = [];
   const permissionSet = new Set();
   let isSuperAdmin = false;
@@ -226,8 +199,117 @@ export async function resolveUserRbac(db, userId) {
   };
 }
 
-export function serializeUser(userRow, rbac) {
+export async function resolveUserRbac(db, userId) {
+  if (!db || !userId) {
+    return buildUserRbacFromRows([], new Map());
+  }
+
+  const [rolesRes, permsRes] = await Promise.all([
+    db
+      .prepare(
+        `SELECT r.id, r.slug, r.name, r.name_ur, r.description, r.resource_access, r.is_system, r.priority
+         FROM user_roles ur
+         JOIN roles r ON r.id = ur.role_id
+         WHERE ur.user_id = ?
+         ORDER BY r.priority DESC, r.name ASC`
+      )
+      .bind(userId)
+      .all(),
+    db
+      .prepare(
+        `SELECT rp.role_id, rp.resource_id
+         FROM user_roles ur
+         JOIN role_permissions rp ON rp.role_id = ur.role_id
+         WHERE ur.user_id = ?`
+      )
+      .bind(userId)
+      .all()
+  ]);
+
+  const roleRows = Array.isArray(rolesRes && rolesRes.results) ? rolesRes.results : [];
+  const permRows = Array.isArray(permsRes && permsRes.results) ? permsRes.results : [];
+
+  const permsByRole = new Map();
+  for (let i = 0; i < permRows.length; i++) {
+    const row = permRows[i];
+    if (!row || !row.role_id || !row.resource_id) continue;
+    let list = permsByRole.get(row.role_id);
+    if (!list) {
+      list = [];
+      permsByRole.set(row.role_id, list);
+    }
+    list.push(row.resource_id);
+  }
+
+  return buildUserRbacFromRows(roleRows, permsByRole);
+}
+
+export async function resolveUsersRbacBatch(db, userIds) {
+  const out = new Map();
+  if (!db || !Array.isArray(userIds) || userIds.length === 0) return out;
+  const uniqueIds = Array.from(new Set(userIds.filter((id) => typeof id === 'string' && id)));
+  if (!uniqueIds.length) return out;
+
+  const idsJson = JSON.stringify(uniqueIds);
+  const [rolesRes, permsRes] = await Promise.all([
+    db
+      .prepare(
+        `SELECT ur.user_id, r.id, r.slug, r.name, r.name_ur, r.description, r.resource_access, r.is_system, r.priority
+         FROM user_roles ur
+         JOIN roles r ON r.id = ur.role_id
+         WHERE ur.user_id IN (SELECT value FROM json_each(?))
+         ORDER BY r.priority DESC, r.name ASC`
+      )
+      .bind(idsJson)
+      .all(),
+    db
+      .prepare(
+        `SELECT DISTINCT rp.role_id, rp.resource_id
+         FROM user_roles ur
+         JOIN role_permissions rp ON rp.role_id = ur.role_id
+         WHERE ur.user_id IN (SELECT value FROM json_each(?))`
+      )
+      .bind(idsJson)
+      .all()
+  ]);
+
+  const roleRows = Array.isArray(rolesRes && rolesRes.results) ? rolesRes.results : [];
+  const permRows = Array.isArray(permsRes && permsRes.results) ? permsRes.results : [];
+
+  const permsByRole = new Map();
+  for (let i = 0; i < permRows.length; i++) {
+    const row = permRows[i];
+    if (!row || !row.role_id || !row.resource_id) continue;
+    let list = permsByRole.get(row.role_id);
+    if (!list) {
+      list = [];
+      permsByRole.set(row.role_id, list);
+    }
+    list.push(row.resource_id);
+  }
+
+  const rolesByUser = new Map();
+  for (let i = 0; i < roleRows.length; i++) {
+    const r = roleRows[i];
+    if (!r || !r.user_id) continue;
+    let list = rolesByUser.get(r.user_id);
+    if (!list) {
+      list = [];
+      rolesByUser.set(r.user_id, list);
+    }
+    list.push(r);
+  }
+
+  for (let i = 0; i < uniqueIds.length; i++) {
+    const uid = uniqueIds[i];
+    out.set(uid, buildUserRbacFromRows(rolesByUser.get(uid) || [], permsByRole));
+  }
+  return out;
+}
+
+export function serializeUser(userRow, rbac, opts = {}) {
   const row = userRow || {};
+  const includeGovId = opts && opts.includeGovId === false ? false : true;
   const r = rbac || {
     roles: [],
     permissions: [],
@@ -236,15 +318,7 @@ export function serializeUser(userRow, rbac) {
     hasMashaikhAccess: false
   };
   const avatarVerified = Boolean(row.avatar_verified);
-  const govIdUploaded = Boolean(row.gov_id_uploaded);
-  const govIdStatus = row.gov_id_status || (govIdUploaded ? 'pending_review' : 'missing');
-  const govIdType = row.gov_id_type || '';
-  const govIdLast4 = row.gov_id_last4 || '';
-  const govIdUpdatedAt = row.gov_id_updated_at || null;
-  const govIdImageUrl = govIdUploaded && row.id
-    ? ('/api/profile/gov-id/image/' + row.id + '?side=front&v=' + encodeURIComponent(govIdUpdatedAt || '1'))
-    : null;
-  return {
+  const base = {
     id: row.id || '',
     email: row.email || '',
     displayName: row.display_name || '',
@@ -261,12 +335,6 @@ export function serializeUser(userRow, rbac) {
       ? ('/api/profile/avatar/' + row.id + '?v=' + encodeURIComponent(row.avatar_updated_at || '1'))
       : null,
     avatarUpdatedAt: row.avatar_updated_at || null,
-    govIdUploaded,
-    govIdStatus,
-    govIdType,
-    govIdLast4,
-    govIdUpdatedAt,
-    govIdImageUrl,
     profileCompleted: Boolean(row.profile_completed),
     status: row.status || 'active',
     suspendedReason: row.suspended_reason || '',
@@ -278,6 +346,22 @@ export function serializeUser(userRow, rbac) {
     hasAdminAccess: Boolean(r.hasAdminAccess),
     hasMashaikhAccess: Boolean(r.hasMashaikhAccess)
   };
+  if (includeGovId) {
+    const govIdUploaded = Boolean(row.gov_id_uploaded);
+    const govIdStatus = row.gov_id_status || (govIdUploaded ? 'pending_review' : 'missing');
+    const govIdType = row.gov_id_type || '';
+    const govIdLast4 = row.gov_id_last4 || '';
+    const govIdUpdatedAt = row.gov_id_updated_at || null;
+    base.govIdUploaded = govIdUploaded;
+    base.govIdStatus = govIdStatus;
+    base.govIdType = govIdType;
+    base.govIdLast4 = govIdLast4;
+    base.govIdUpdatedAt = govIdUpdatedAt;
+    base.govIdImageUrl = govIdUploaded && row.id
+      ? ('/api/profile/gov-id/image/' + row.id + '?side=front&v=' + encodeURIComponent(govIdUpdatedAt || '1'))
+      : null;
+  }
+  return base;
 }
 
 export async function resolveAuthContext(request, env) {
@@ -300,51 +384,61 @@ export async function resolveAuthContext(request, env) {
     };
   }
 
-  const tokenHash = await sha256Hex(token);
-  const row = await db
-    .prepare(
-      `SELECT
-         s.id AS session_id,
-         s.platform AS session_platform,
-         s.expires_at AS session_expires_at,
-         s.last_seen_at AS session_last_seen_at,
-         s.created_at AS session_created_at,
-         u.id,
-         u.google_sub,
-         u.email,
-         u.email_verified,
-         u.display_name,
-         u.address_line1,
-         u.address_line2,
-         u.city,
-         u.state,
-         u.postal_code,
-         u.country_code,
-         u.country_name,
-         u.phone,
-         u.avatar_verified,
-         u.avatar_updated_at,
-         u.avatar_meta_json,
-         u.gov_id_uploaded,
-         u.gov_id_status,
-         u.gov_id_type,
-         u.gov_id_last4,
-         u.gov_id_updated_at,
-         u.profile_completed,
-         u.status,
-         u.suspended_reason,
-         u.last_login_at,
-         u.created_at,
-         u.updated_at
-       FROM sessions s
-       JOIN users u ON u.id = s.user_id
-       WHERE s.token_hash = ?
-         AND s.revoked_at IS NULL
-         AND s.expires_at > datetime('now')
-       LIMIT 1`
-    )
-    .bind(tokenHash)
-    .first();
+  let row = null;
+  try {
+    const tokenHash = await sha256Hex(token);
+    row = await db
+      .prepare(
+        `SELECT
+           s.id AS session_id,
+           s.platform AS session_platform,
+           s.expires_at AS session_expires_at,
+           s.last_seen_at AS session_last_seen_at,
+           s.created_at AS session_created_at,
+           u.id,
+           u.google_sub,
+           u.email,
+           u.email_verified,
+           u.display_name,
+           u.address_line1,
+           u.address_line2,
+           u.city,
+           u.state,
+           u.postal_code,
+           u.country_code,
+           u.country_name,
+           u.phone,
+           u.avatar_verified,
+           u.avatar_updated_at,
+           u.avatar_meta_json,
+           u.gov_id_uploaded,
+           u.gov_id_status,
+           u.gov_id_type,
+           u.gov_id_last4,
+           u.gov_id_updated_at,
+           u.profile_completed,
+           u.status,
+           u.suspended_reason,
+           u.last_login_at,
+           u.created_at,
+           u.updated_at
+         FROM sessions s
+         JOIN users u ON u.id = s.user_id
+         WHERE s.token_hash = ?
+           AND s.revoked_at IS NULL
+           AND s.expires_at > datetime('now')
+         LIMIT 1`
+      )
+      .bind(tokenHash)
+      .first();
+  } catch {
+    return {
+      authenticated: false,
+      suspended: false,
+      error: 'db_error',
+      dbAvailable: false
+    };
+  }
 
   if (!row) {
     return {
@@ -357,7 +451,7 @@ export async function resolveAuthContext(request, env) {
 
   const nowMs = Date.now();
   const expiresMs = parseSqliteUtcMs(row.session_expires_at);
-  if (Number.isFinite(expiresMs) && expiresMs <= nowMs) {
+  if (!Number.isFinite(expiresMs) || expiresMs <= nowMs) {
     return {
       authenticated: false,
       suspended: false,
@@ -393,7 +487,17 @@ export async function resolveAuthContext(request, env) {
     }
   }
 
-  const rbac = await resolveUserRbac(db, row.id);
+  let rbac;
+  try {
+    rbac = await resolveUserRbac(db, row.id);
+  } catch {
+    return {
+      authenticated: false,
+      suspended: false,
+      error: 'db_error',
+      dbAvailable: false
+    };
+  }
   const user = serializeUser(row, rbac);
 
   return {
@@ -423,12 +527,12 @@ export async function resolveAuthContext(request, env) {
 export async function requireAuth(request, env) {
   const ctx = await resolveAuthContext(request, env);
   if (!ctx.authenticated) {
-    if (ctx.error === 'db_not_configured') {
+    if (ctx.error === 'db_not_configured' || ctx.error === 'db_error') {
       return {
         ok: false,
         status: 503,
-        error: 'db_not_configured',
-        response: jsonResponse({ ok: false, authenticated: false, error: 'db_not_configured' }, 503, request, env)
+        error: ctx.error,
+        response: jsonResponse({ ok: false, authenticated: false, error: ctx.error }, 503, request, env)
       };
     }
     if (ctx.suspended || ctx.error === 'account_suspended') {
@@ -566,70 +670,96 @@ export async function revokeUserSessions(db, userId, exceptSessionId = null) {
 export async function upsertGoogleUser(db, env, claims) {
   const googleSub = sanitizeText(claims && claims.sub, 128);
   const email = sanitizeText(claims && claims.email, 160).toLowerCase();
+  if (!googleSub || !isValidEmail(email)) {
+    throw new Error('invalid_google_claims');
+  }
   const displayName = sanitizeText((claims && claims.name) || email.split('@')[0], 120);
   const nowStr = toSqliteUtc();
 
-  let existing = await db
-    .prepare('SELECT * FROM users WHERE google_sub = ? LIMIT 1')
-    .bind(googleSub)
-    .first();
-
-  if (!existing) {
-    existing = await db
-      .prepare('SELECT * FROM users WHERE email = ? LIMIT 1')
-      .bind(email)
+  async function findExisting() {
+    let row = await db
+      .prepare('SELECT * FROM users WHERE google_sub = ? LIMIT 1')
+      .bind(googleSub)
       .first();
+    if (!row) {
+      row = await db
+        .prepare('SELECT * FROM users WHERE email = ? LIMIT 1')
+        .bind(email)
+        .first();
+    }
+    return row;
   }
 
+  let existing = await findExisting();
   let userId;
   let isNewUser = false;
 
   if (!existing) {
     isNewUser = true;
     userId = 'usr_' + randomHex(12);
-    await db
-      .prepare(
-        `INSERT INTO users (
-           id, google_sub, email, email_verified, display_name,
-           profile_completed, status, last_login_at, created_at, updated_at
-         ) VALUES (?, ?, ?, 1, ?, 0, 'active', ?, ?, ?)`
-      )
-      .bind(userId, googleSub, email, displayName, nowStr, nowStr, nowStr)
-      .run();
+    try {
+      await db
+        .prepare(
+          `INSERT INTO users (
+             id, google_sub, email, email_verified, display_name,
+             profile_completed, status, last_login_at, created_at, updated_at
+           ) VALUES (?, ?, ?, 1, ?, 0, 'active', ?, ?, ?)`
+        )
+        .bind(userId, googleSub, email, displayName, nowStr, nowStr, nowStr)
+        .run();
+    } catch (err) {
+      const msg = String(err && err.message || err || '');
+      if (/unique/i.test(msg)) {
+        existing = await findExisting();
+        if (!existing) throw err;
+        isNewUser = false;
+        userId = existing.id;
+      } else {
+        throw err;
+      }
+    }
+  }
 
-    await db
-      .prepare(
-        `INSERT OR IGNORE INTO user_roles (user_id, role_id, assigned_by, assigned_at)
-         VALUES (?, 'member', 'system', ?)`
-      )
-      .bind(userId, nowStr)
-      .run();
-  } else {
+  if (existing && !isNewUser) {
     userId = existing.id;
     const nextDisplayName = existing.display_name ? existing.display_name : displayName;
     if (existing.status !== 'suspended') {
-      await db
-        .prepare(
-          `UPDATE users
-           SET google_sub = ?,
-               email = ?,
-               email_verified = 1,
-               display_name = ?,
-               last_login_at = ?,
-               updated_at = ?
-           WHERE id = ?`
-        )
-        .bind(googleSub, email, nextDisplayName, nowStr, nowStr, userId)
-        .run();
+      try {
+        await db
+          .prepare(
+            `UPDATE users
+             SET google_sub = ?,
+                 email = ?,
+                 email_verified = 1,
+                 display_name = ?,
+                 last_login_at = ?,
+                 updated_at = ?
+             WHERE id = ?`
+          )
+          .bind(googleSub, email, nextDisplayName, nowStr, nowStr, userId)
+          .run();
+      } catch (err) {
+        const msg = String(err && err.message || err || '');
+        if (/unique/i.test(msg)) {
+          // Email collision with another row: update last_login_at without crashing
+          await db
+            .prepare('UPDATE users SET last_login_at = ?, updated_at = ? WHERE id = ?')
+            .bind(nowStr, nowStr, userId)
+            .run();
+        } else {
+          throw err;
+        }
+      }
     }
-    await db
-      .prepare(
-        `INSERT OR IGNORE INTO user_roles (user_id, role_id, assigned_by, assigned_at)
-         VALUES (?, 'member', 'system', ?)`
-      )
-      .bind(userId, nowStr)
-      .run();
   }
+
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO user_roles (user_id, role_id, assigned_by, assigned_at)
+       VALUES (?, 'member', 'system', ?)`
+    )
+    .bind(userId, nowStr)
+    .run();
 
   const superAdminEmails = getSuperAdminEmails(env);
   if (superAdminEmails.has(email)) {
@@ -661,8 +791,9 @@ export async function countActiveSuperAdmins(db) {
        FROM users u
        JOIN user_roles ur ON ur.user_id = u.id
        JOIN roles r ON r.id = ur.role_id
+       LEFT JOIN role_permissions rp ON rp.role_id = r.id AND rp.resource_id = 'AlEhsan::all'
        WHERE u.status = 'active'
-         AND (r.resource_access = 'all' OR r.slug = 'super_admin')`
+         AND (r.resource_access = 'all' OR r.slug = 'super_admin' OR rp.resource_id IS NOT NULL)`
     )
     .first();
   return Number(row && row.cnt) || 0;

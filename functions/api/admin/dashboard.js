@@ -103,7 +103,7 @@ export async function onRequestGet(context) {
         "SELECT COUNT(DISTINCT ur.user_id) AS cnt FROM user_roles ur JOIN roles r ON r.id = ur.role_id LEFT JOIN role_permissions rp ON rp.role_id = r.id WHERE r.slug != 'member' AND (r.resource_access = 'all' OR rp.resource_id IS NOT NULL)"
       ).first(),
       db.prepare('SELECT COUNT(*) AS cnt FROM announcements_store').first().catch(() => ({ cnt: 0 })),
-      db.prepare('SELECT COUNT(*) AS cnt FROM receipts_store').first().catch(() => ({ cnt: 0 })),
+      db.prepare('SELECT COUNT(*) AS cnt, SUM(CASE WHEN verified = 1 THEN 1 ELSE 0 END) AS verified_cnt FROM receipts_store').first().catch(() => ({ cnt: 0, verified_cnt: 0 })),
       canViewAudit
         ? db.prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 10').all().catch(() => ({ results: [] }))
         : Promise.resolve({ results: [] })
@@ -118,7 +118,8 @@ export async function onRequestGet(context) {
       totalRoles: Number(rolesAgg && rolesAgg.cnt) || 0,
       adminUsersCount: Number(adminUsersAgg && adminUsersAgg.cnt) || 0,
       announcementsCount: Number(annAgg && annAgg.cnt) || 0,
-      receiptsCount: Number(rcptAgg && rcptAgg.cnt) || 0
+      receiptsCount: Number(rcptAgg && rcptAgg.cnt) || 0,
+      verifiedReceiptsCount: Number(rcptAgg && rcptAgg.verified_cnt) || 0
     };
 
     const recentAudit = canViewAudit && auditRes && Array.isArray(auditRes.results)
