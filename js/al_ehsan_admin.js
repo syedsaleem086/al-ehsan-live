@@ -1,5 +1,5 @@
 /*!
- * Al-Ehsan Islamic Sanctuary - Magento 2-Style Role-Based Admin Panel
+ * Al-Ehsan Islamic Sanctuary - Role-Based Admin Panel
  * Registers view: 'admin'
  * Exposes global: window.AEAdmin
  * Zero-build Vanilla JS IIFE, zero external dependencies, 3-theme & Senior Mode ready.
@@ -2286,7 +2286,7 @@
   }
 
   // =========================================================================
-  // 10. TAB 3: ROLES & ACL (MAGENTO 2 SYSTEM > PERMISSIONS > USER ROLES)
+  // 10. TAB 3: ROLES & ACL (SYSTEM > PERMISSIONS > USER ROLES)
   // =========================================================================
   function canManageRole(role) {
     if (!hasPermission('AlEhsan::rbac_roles_manage')) return false;
@@ -2518,7 +2518,7 @@
             '</div>' +
           '</div>' +
           '<div>' +
-            '<h4 style="margin:0 0 12px;color:var(--accent);font-size:0.95rem;">' + AE.esc(AE.t('2. Role Resources (Magento 2 ACL Tree)', '2. رول کے اختیارات (ACL ٹری)')) + '</h4>' +
+            '<h4 style="margin:0 0 12px;color:var(--accent);font-size:0.95rem;">' + AE.esc(AE.t('2. Role Resources (ACL Tree)', '2. رول کے اختیارات (ACL ٹری)')) + '</h4>' +
             '<div class="ae-form-field">' +
               '<label class="ae-form-label" for="ae-role-resource-access">' + AE.esc(AE.t('Resource Access', 'وسائل تک رسائی')) + '</label>' +
               '<select id="ae-role-resource-access" class="ae-select"' + (readOnly || isSuperRoleEdit ? ' disabled' : '') + '>' +

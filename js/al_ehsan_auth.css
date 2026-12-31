@@ -1697,7 +1697,7 @@ html[dir="rtl"] .ae-topbar-admin-dot {
 }
 
 /* --------------------------------------------------------------------------
-   6. MAGENTO 2 ADMIN PANEL STYLES (SHARED WITH js/al_ehsan_admin.js)
+   6. ADMIN PANEL STYLES (SHARED WITH js/al_ehsan_admin.js)
    -------------------------------------------------------------------------- */
 
 .ae-admin-shell {
@@ -1855,7 +1855,7 @@ html[dir="rtl"] .ae-topbar-admin-dot {
   font-size: 0.82rem;
 }
 
-/* Magento 2 Hierarchical ACL Resource Tree */
+/* Hierarchical ACL Resource Tree */
 .ae-acl-tree {
   display: flex;
   flex-direction: column;

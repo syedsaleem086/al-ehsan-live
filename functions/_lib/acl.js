@@ -1,4 +1,4 @@
-// Magento 2-style hierarchical ACL tree and permission helpers for Al-Ehsan.
+// Hierarchical role-based ACL tree and permission helpers for Al-Ehsan.
 // Pure ESM with zero external dependencies.
 
 export const ACL_ROOT_ID = 'AlEhsan::all';
