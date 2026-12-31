@@ -6,6 +6,7 @@ import {
 } from '../../_lib/http.js';
 import {
   getDb,
+  getOnboardingPolicy,
   requirePermission
 } from '../../_lib/auth.js';
 
@@ -93,7 +94,8 @@ export async function onRequestGet(context) {
       adminUsersAgg,
       annAgg,
       rcptAgg,
-      auditRes
+      auditRes,
+      onboardingPolicy
     ] = await Promise.all([
       db.prepare(
         "SELECT COUNT(*) AS total_users, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active_users, SUM(CASE WHEN status = 'suspended' THEN 1 ELSE 0 END) AS suspended_users, SUM(CASE WHEN avatar_verified = 1 THEN 1 ELSE 0 END) AS verified_selfies, SUM(CASE WHEN profile_completed = 1 THEN 1 ELSE 0 END) AS completed_profiles FROM users"
@@ -106,7 +108,8 @@ export async function onRequestGet(context) {
       db.prepare('SELECT COUNT(*) AS cnt, SUM(CASE WHEN verified = 1 THEN 1 ELSE 0 END) AS verified_cnt FROM receipts_store').first().catch(() => ({ cnt: 0, verified_cnt: 0 })),
       canViewAudit
         ? db.prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 10').all().catch(() => ({ results: [] }))
-        : Promise.resolve({ results: [] })
+        : Promise.resolve({ results: [] }),
+      getOnboardingPolicy(db)
     ]);
 
     const stats = {
@@ -136,6 +139,7 @@ export async function onRequestGet(context) {
         stats,
         recentAudit,
         aclTree: ACL_TREE,
+        onboardingPolicy,
         actor: {
           id: auth.user ? auth.user.id : null,
           email: auth.user ? auth.user.email : null,

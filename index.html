@@ -200,21 +200,15 @@
   <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152.png">
   <link rel="stylesheet" href="al_ehsan.css" fetchpriority="high">
   <link rel="stylesheet" href="js/al_ehsan_auth.css" fetchpriority="high">
-  <link rel="stylesheet" href="./ae_recitation.css" fetchpriority="high">
   <link rel="stylesheet" href="js/al_ehsan_namaz_widget.css" fetchpriority="high">
-  <link rel="stylesheet" href="al_ehsan_search.css" media="print" onload="this.media='all'" fetchpriority="low" data-ae-lazy-css="1">
-  <link rel="stylesheet" href="js/al_ehsan_help.css" media="print" onload="this.media='all'" fetchpriority="low" data-ae-lazy-css="1">
-  <link rel="stylesheet" href="js/al_ehsan_wazifa_studio.css" media="print" onload="this.media='all'" fetchpriority="low" data-ae-lazy-css="1">
-  <link rel="stylesheet" href="js/al_ehsan_bayanaat.css" media="print" onload="this.media='all'" fetchpriority="low" data-ae-lazy-css="1">
-  <link rel="stylesheet" href="js/al_ehsan_hundi_ann.css" media="print" onload="this.media='all'" fetchpriority="low" data-ae-lazy-css="1">
   <noscript>
+    <link rel="stylesheet" href="./ae_recitation.css">
     <link rel="stylesheet" href="al_ehsan_search.css">
     <link rel="stylesheet" href="js/al_ehsan_help.css">
     <link rel="stylesheet" href="js/al_ehsan_wazifa_studio.css">
     <link rel="stylesheet" href="js/al_ehsan_bayanaat.css">
     <link rel="stylesheet" href="js/al_ehsan_hundi_ann.css">
   </noscript>
-  <script>(function(){document.addEventListener('DOMContentLoaded',function(){var ls=document.querySelectorAll('link[data-ae-lazy-css]');for(var i=0;i<ls.length;i++){if(ls[i].media==='print')ls[i].media='all';}});})();</script>
 </head>
 <body>
   <div id="ae-auth-gate" class="ae-auth-gate" role="region" aria-label="Sign in to Al-Ehsan" hidden></div>
@@ -232,7 +226,7 @@
     </button>
 
     <button id="ae-brand-trigger" class="ae-brand-btn" type="button" aria-label="Al-Ehsan Logo - Show or Hide Sidebar" aria-controls="ae-desktop-rail" aria-expanded="false">
-      <img class="ae-brand-star ae-brand-icon-img" src="icons/icon-192.png" alt="Al-Ehsan" width="28" height="28" decoding="async" fetchpriority="high">
+      <img class="ae-brand-star ae-brand-icon-img" src="icons/icon-192.png" alt="Al-Ehsan" width="28" height="28" decoding="async" loading="lazy" fetchpriority="low">
       <span id="ae-topbar-title" class="ae-topbar-title">Al-Ehsan</span>
       <span class="ae-brand-rail-hint" aria-hidden="true">
         <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5"/><path d="M7.5 3.5V16.5"/></svg>
@@ -283,43 +277,84 @@
 
   <div id="ae-toast" class="ae-toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
-  <script src="data/quran_meta.js" fetchpriority="high"></script>
-  <script src="data/qaris_80.js" fetchpriority="high"></script>
-  <script src="data/salah_astro_engine.js" fetchpriority="high"></script>
   <script src="data/salah_geo_data.js" fetchpriority="high"></script>
-  <script src="js/al_ehsan_namaz_widget.js" fetchpriority="high"></script>
   <script src="al_ehsan_app.js" fetchpriority="high"></script>
   <script src="js/al_ehsan_auth.js" fetchpriority="high"></script>
   <script>(function(){if(window.AE&&typeof window.AE.bootAuth==='function'){window.AE.bootAuth();}else if(window.AEAuth&&typeof window.AEAuth.init==='function'){window.AEAuth.init();}})();</script>
-  <script src="js/al_ehsan_selfie.js" defer></script>
-  <script src="js/al_ehsan_govid.js" defer></script>
-  <script src="js/al_ehsan_admin.js" defer></script>
-  <script src="data/announcements_seed.js" defer></script>
-  <script src="js/mod_hundi_announcements.js" defer></script>
-  <script src="./js/ae_recitation_ui.js" defer></script>
-  <script defer fetchpriority="low" src="js/mod_quran.js"></script>
-  <script defer fetchpriority="low" src="js/mod_mamulat_zikr.js"></script>
-  <script defer fetchpriority="low" src="js/mod_sulooq_guidance.js"></script>
-  <script defer fetchpriority="low" src="data/tajweed.js"></script>
-  <script defer fetchpriority="low" src="data/azkar_data.js"></script>
-  <script defer fetchpriority="low" src="data/asma_ul_husna.js"></script>
-  <script defer fetchpriority="low" src="data/mushaf15_indopak.js"></script>
-  <script defer fetchpriority="low" src="data/word_roots.js"></script>
-  <script defer fetchpriority="low" src="data/mutashabihat_data.js"></script>
-  <script defer fetchpriority="low" src="data/roman_urdu_engine.js"></script>
-  <script defer fetchpriority="low" src="data/qaida_curriculum.js"></script>
-  <script defer fetchpriority="low" src="data/taleem_audio_map.js"></script>
-  <script defer fetchpriority="low" src="data/taleem_duas.js"></script>
-  <script defer fetchpriority="low" src="data/ae_fiqh_supplements.js"></script>
-  <script defer fetchpriority="low" src="js/mod_duas_salat_masaail.js"></script>
-  <script defer fetchpriority="low" src="js/al_ehsan_search_engine.js"></script>
-  <script defer fetchpriority="low" src="js/mod_search.js"></script>
-  <script defer fetchpriority="low" src="js/al_ehsan_wazifa_studio.js"></script>
-  <script defer fetchpriority="low" src="js/al_ehsan_help.js"></script>
-  <script defer fetchpriority="low" src="js/al_ehsan_reporter.js"></script>
-  <script defer fetchpriority="low" src="data/bayanaat_catalog.js"></script>
-  <script defer fetchpriority="low" src="js/mod_bayanaat.js"></script>
-  <script defer fetchpriority="low" src="data/taleem_curriculum.js"></script>
+  <script>
+    (function () {
+      var AE_LAZY_STYLES = [
+        './ae_recitation.css',
+        'al_ehsan_search.css',
+        'js/al_ehsan_help.css',
+        'js/al_ehsan_wazifa_studio.css',
+        'js/al_ehsan_bayanaat.css',
+        'js/al_ehsan_hundi_ann.css'
+      ];
+      var AE_LAZY_SCRIPTS = [
+        'data/quran_meta.js',
+        'data/salah_astro_engine.js',
+        'js/al_ehsan_namaz_widget.js',
+        'data/qaris_80.js',
+        'js/al_ehsan_selfie.js',
+        'js/al_ehsan_govid.js',
+        'data/announcements_seed.js',
+        'js/mod_hundi_announcements.js',
+        './js/ae_recitation_ui.js',
+        'js/mod_sulooq_guidance.js',
+        'data/azkar_data.js',
+        'data/asma_ul_husna.js',
+        'data/taleem_audio_map.js',
+        'js/mod_mamulat_zikr.js',
+        'data/tajweed.js',
+        'js/mod_quran.js',
+        'data/taleem_duas.js',
+        'data/ae_fiqh_supplements.js',
+        'js/mod_duas_salat_masaail.js',
+        'js/al_ehsan_search_engine.js',
+        'js/mod_search.js',
+        'data/bayanaat_catalog.js',
+        'js/mod_bayanaat.js',
+        'js/al_ehsan_wazifa_studio.js',
+        'js/al_ehsan_help.js',
+        'js/al_ehsan_reporter.js',
+        'js/al_ehsan_admin.js',
+        'data/roman_urdu_engine.js',
+        'data/qaida_curriculum.js',
+        'data/word_roots.js',
+        'data/mutashabihat_data.js',
+        'data/mushaf15_indopak.js',
+        'data/taleem_curriculum.js'
+      ];
+      var started = false;
+      function loadLazyStyles() {
+        var si = 0;
+        function nextStyle() {
+          if (si >= AE_LAZY_STYLES.length) return;
+          var l = document.createElement('link');
+          l.rel = 'stylesheet';
+          l.href = AE_LAZY_STYLES[si++];
+          document.head.appendChild(l);
+          setTimeout(nextStyle, 24);
+        }
+        nextStyle();
+      }
+      function kickLazyLoader() {
+        if (started) return;
+        started = true;
+        loadLazyStyles();
+        if (window.AE && typeof window.AE.registerLazyScriptQueue === 'function') {
+          window.AE.registerLazyScriptQueue(AE_LAZY_SCRIPTS);
+        }
+      }
+      if (document.readyState === 'complete') {
+        setTimeout(kickLazyLoader, 60);
+      } else {
+        window.addEventListener('load', function () { setTimeout(kickLazyLoader, 60); }, { once: true });
+        document.addEventListener('DOMContentLoaded', function () { setTimeout(kickLazyLoader, 200); }, { once: true });
+      }
+    })();
+  </script>
 
   <script>
     (function () {

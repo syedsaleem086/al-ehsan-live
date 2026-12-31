@@ -1,5 +1,5 @@
 /**
- * Al-Ehsan Service Worker (v4.4.1)
+ * Al-Ehsan Service Worker (v4.4.3)
  * Hardened offline-first PWA architecture for Al-Ehsan Islamic Sanctuary + Noorani Qaida.
  * - Strict atomic CORE_ASSETS install (aborts on Lie-Fi instead of activating a broken cache).
  * - Preserves user-downloaded OFFLINE_PACKS_CACHE across SW upgrades.
@@ -12,8 +12,8 @@
 
 'use strict';
 
-const SW_VERSION = '4.4.2';
-const CORE_CACHE = 'al-ehsan-core-v14-20261231091111';
+const SW_VERSION = '4.4.3';
+const CORE_CACHE = 'al-ehsan-core-v14-20261231132612';
 const FONTS_CACHE = 'al-ehsan-fonts-v4';
 const DATA_CACHE = 'al-ehsan-data-v5';
 const AUDIO_CACHE = 'al-ehsan-audio-v3';

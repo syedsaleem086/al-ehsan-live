@@ -837,7 +837,7 @@
           : (nextLabelEn + ' at ' + (nextP ? nextP.timeStr : '')));
 
     var cdPillHtml =
-      '<button type="button" class="aenw-cd-pill" data-aenw-action="timings" dir="' + (isUr ? 'rtl' : 'ltr') + '"' + (isUr ? ' lang="ur"' : '') + ' title="' + esc(cdTitle) + '" aria-label="' + esc(cdTitle) + '">' +
+      '<button type="button" class="aenw-cd-pill" data-aenw-action="timings" dir="' + (isUr ? 'rtl' : 'ltr') + '"' + (isUr ? ' lang="ur"' : '') + ' title="' + esc(cdTitle) + '">' +
         (isUr
           ? '<span class="aenw-cd-name ae-ur" lang="ur" dir="rtl">' + esc(nextLabel) + '</span> ' +
             '<bdi class="aenw-cd-val ae-ur" data-aenw-cd="1" dir="rtl">' + esc(cdText) + '</bdi> ' +

@@ -4742,16 +4742,16 @@
         }
       } catch (_) {
         iosPermRequested = false;
+        sensorWarning = tr('Tap the compass dial to enable live orientation', 'لائیو کمپاس چلانے کے لیے ڈائل پر ٹیپ کریں');
       }
     }
 
-    // Start compass sensors on non-iOS immediately; on iOS 13+, requestPermission requires a user gesture
+    // Start compass sensors immediately; on iOS 13+, attempt auto-permission and keep gesture retry on rejection
     acquireScreenWakeLock();
-    if (!hasIosPermApi) {
-      attachSensors();
-    } else {
-      sensorWarning = tr('Tap compass dial to allow live orientation', 'لائیو کمپاس کے لیے ڈائل پر ٹیپ کریں');
+    if (hasIosPermApi) {
+      tryIosAutoPermission();
     }
+    attachSensors();
 
     function onVisibilityChange() {
       if (disposed) return;

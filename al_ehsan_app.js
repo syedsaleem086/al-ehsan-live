@@ -556,6 +556,12 @@
   var views = Object.create(null);
   var productSheets = Object.create(null);
   var loadedScripts = Object.create(null);
+  var loadedScriptsDone = Object.create(null);
+  var routeLoadGen = 0;
+  var resolveAllModulesReady = null;
+  var allModulesReadyPromise = new Promise(function (resolve) {
+    resolveAllModulesReady = resolve;
+  });
   var tafsirCache = Object.create(null);
   var tafsirUrduCache = Object.create(null);
   var searchIndexPromise = null;
@@ -1362,9 +1368,12 @@
       }
     } catch (_) {}
 
-    AE.save();
+    if (!opts || !opts.skipSave) AE.save();
     syncOverlayThemeDots();
-    if (typeof AE.renderDesktopRail === 'function') AE.renderDesktopRail();
+    if ((!opts || !opts.skipRail) && typeof AE.renderDesktopRail === 'function') AE.renderDesktopRail();
+    if (global.AEAuth && typeof global.AEAuth.syncGateTheme === 'function') {
+      try { global.AEAuth.syncGateTheme(valid); } catch (_) {}
+    }
 
     if (!opts || opts.rerender !== false) {
       if (AE.navStack.length) AE.rerender();
@@ -1412,10 +1421,13 @@
     var wuduModalEl = document.getElementById('ae-wudu-modal');
     if (wuduModalEl) wuduModalEl.setAttribute('aria-label', AE.t('Wudu Reminder', 'وضو کی یاد دہانی'));
 
-    AE.save();
+    if (!opts || !opts.skipSave) AE.save();
     syncRecitationRoot();
-    if (typeof AE.renderDesktopRail === 'function') AE.renderDesktopRail();
+    if ((!opts || !opts.skipRail) && typeof AE.renderDesktopRail === 'function') AE.renderDesktopRail();
     if (!opts || opts.rerender !== false) {
+      if (global.AEAuth && typeof global.AEAuth.syncGateLang === 'function') {
+        try { global.AEAuth.syncGateLang(l); } catch (_) {}
+      }
       if (AE.navStack.length) AE.rerender();
     }
   };
@@ -1431,7 +1443,7 @@
       root.classList.remove('senior-mode');
       root.removeAttribute('data-senior');
     }
-    AE.save();
+    if (!opts || !opts.skipSave) AE.save();
     syncRecitationRoot();
     if (!opts || opts.rerender !== false) {
       if (AE.navStack.length) AE.rerender();
@@ -1490,18 +1502,110 @@
       });
   }
 
-  AE.loadScript = function (src) {
+  function normScriptKey(src) {
+    return String(src || '').trim().replace(/^\.\//, '');
+  }
+
+  var deferredSyncTimer = null;
+  function scheduleDeferredHomeSync() {
+    if (deferredSyncTimer) return;
+    deferredSyncTimer = setTimeout(function () {
+      deferredSyncTimer = null;
+      if (typeof AE.syncDeferredHomeWidgets === 'function') {
+        AE.syncDeferredHomeWidgets();
+      }
+    }, 16);
+  }
+
+  function maybeSyncDeferredHomeKey(key) {
+    if (
+      key === 'js/mod_hundi_announcements.js' ||
+      key === 'js/mod_bayanaat.js' ||
+      key === 'js/al_ehsan_namaz_widget.js' ||
+      key === 'data/salah_astro_engine.js' ||
+      key === 'data/salah_geo_data.js' ||
+      key === 'data/quran_meta.js'
+    ) {
+      scheduleDeferredHomeSync();
+    }
+  }
+
+  AE.loadScriptTag = function (src) {
     if (typeof src !== 'string' || !src.trim() || !isSameOriginUrl(src)) {
       return Promise.reject(new Error('Blocked non-same-origin script: ' + src));
     }
-    if (loadedScripts[src]) return loadedScripts[src];
+    var key = normScriptKey(src);
+    if (loadedScripts[key]) return loadedScripts[key];
     var canFetchVerify = (
       typeof fetch === 'function' &&
       (global.location.protocol === 'http:' || global.location.protocol === 'https:') &&
       isSameOriginUrl(src)
     );
     if (canFetchVerify) {
-      loadedScripts[src] = fetch(src, { credentials: 'same-origin' })
+      loadedScripts[key] = fetch(src, { credentials: 'same-origin' })
+        .then(function (res) {
+          if (!res || !res.ok) throw new Error('Failed to load ' + src + ' (HTTP ' + (res ? res.status : 0) + ')');
+          if (isHtmlResponse(res)) {
+            var htmlErr = new Error('Unexpected HTML response for ' + src);
+            htmlErr.isCaptivePortal = true;
+            throw htmlErr;
+          }
+          return res.text();
+        })
+        .then(function (code) {
+          if (!code || /^\s*</.test(code)) {
+            var payloadErr = new Error('Invalid script payload for ' + src);
+            payloadErr.isCaptivePortal = true;
+            throw payloadErr;
+          }
+          var s = document.createElement('script');
+          var srcUrl = '';
+          try { srcUrl = new URL(src, global.location.href).href; } catch (_) { srcUrl = src; }
+          s.textContent = code + '\n//# sourceURL=' + srcUrl;
+          (document.body || document.head).appendChild(s);
+          if (s.parentNode) s.parentNode.removeChild(s);
+          loadedScriptsDone[key] = true;
+          maybeSyncDeferredHomeKey(key);
+          return true;
+        })
+        .catch(function (err) {
+          delete loadedScripts[key];
+          throw err;
+        });
+      return loadedScripts[key];
+    }
+    loadedScripts[key] = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.defer = true;
+      s.async = false;
+      s.onload = function () {
+        loadedScriptsDone[key] = true;
+        maybeSyncDeferredHomeKey(key);
+        resolve(true);
+      };
+      s.onerror = function () {
+        delete loadedScripts[key];
+        reject(new Error('Failed to load ' + src));
+      };
+      (document.body || document.head).appendChild(s);
+    });
+    return loadedScripts[key];
+  };
+
+  AE.loadScript = function (src) {
+    if (typeof src !== 'string' || !src.trim() || !isSameOriginUrl(src)) {
+      return Promise.reject(new Error('Blocked non-same-origin script: ' + src));
+    }
+    var key = normScriptKey(src);
+    if (loadedScripts[key]) return loadedScripts[key];
+    var canFetchVerify = (
+      typeof fetch === 'function' &&
+      (global.location.protocol === 'http:' || global.location.protocol === 'https:') &&
+      isSameOriginUrl(src)
+    );
+    if (canFetchVerify) {
+      loadedScripts[key] = fetch(src, { credentials: 'same-origin' })
         .then(function (res) {
           if (!res || !res.ok) throw new Error('Failed to load ' + src + ' (HTTP ' + (res ? res.status : 0) + ')');
           if (isHtmlResponse(res)) throw new Error('Unexpected HTML response for ' + src);
@@ -1515,30 +1619,163 @@
           s.textContent = code;
           document.head.appendChild(s);
           if (s.parentNode) s.parentNode.removeChild(s);
+          loadedScriptsDone[key] = true;
           return true;
         })
         .catch(function (err) {
-          delete loadedScripts[src];
+          delete loadedScripts[key];
           throw err;
         });
-      return loadedScripts[src];
+      return loadedScripts[key];
     }
-    loadedScripts[src] = new Promise(function (resolve, reject) {
-      var s = document.createElement('script');
-      s.src = src;
-      s.async = true;
-      s.onload = function () { resolve(true); };
-      s.onerror = function () {
-        delete loadedScripts[src];
-        reject(new Error('Failed to load ' + src));
-      };
-      document.head.appendChild(s);
-    });
-    return loadedScripts[src];
+    return AE.loadScriptTag(src);
   };
 
   AE.loadScriptOnce = function (src) {
     return AE.loadScript(src);
+  };
+
+  var HEAVY_LAZY_SCRIPTS = {
+    'js/mod_mamulat_zikr.js': true,
+    'js/mod_quran.js': true,
+    'js/mod_duas_salat_masaail.js': true,
+    'js/al_ehsan_wazifa_studio.js': true,
+    'js/al_ehsan_search_engine.js': true,
+    'data/mushaf15_indopak.js': true,
+    'data/taleem_curriculum.js': true,
+    'data/bayanaat_catalog.js': true
+  };
+
+  function getRouteScripts(route) {
+    var r = String(route || '');
+    if (!r || r === 'home' || r === 'offline-manager' || r === 'app-info') {
+      return [];
+    }
+    if (r === 'settings' || r === 'settings-advanced' || r === 'profile') {
+      return ['data/salah_geo_data.js', 'data/salah_astro_engine.js'];
+    }
+    if (r.indexOf('mamulat') === 0 || r.indexOf('zikr') === 0) {
+      return [
+        './js/ae_recitation_ui.js',
+        'js/mod_sulooq_guidance.js',
+        'data/azkar_data.js',
+        'data/asma_ul_husna.js',
+        'data/tajweed.js',
+        'data/taleem_audio_map.js',
+        'js/mod_mamulat_zikr.js'
+      ];
+    }
+    if (r.indexOf('quran') === 0) {
+      var qList = ['data/quran_meta.js', 'data/qaris_80.js', './js/ae_recitation_ui.js', 'data/tajweed.js', 'data/roman_urdu_engine.js'];
+      if (r === 'quran-mushaf' || r === 'quran') qList.push('data/mushaf15_indopak.js');
+      if (r === 'quran-qaida') qList.push('data/qaida_curriculum.js');
+      if (r === 'quran-reader') {
+        qList.push('data/word_roots.js', 'data/mutashabihat_data.js');
+      }
+      qList.push('js/mod_quran.js');
+      return qList;
+    }
+    if (r.indexOf('duas') === 0 || r.indexOf('salat') === 0 || r.indexOf('masaail') === 0) {
+      return [
+        'data/salah_geo_data.js',
+        'data/salah_astro_engine.js',
+        './js/ae_recitation_ui.js',
+        'data/roman_urdu_engine.js',
+        'data/taleem_audio_map.js',
+        'data/taleem_duas.js',
+        'data/ae_fiqh_supplements.js',
+        'data/taleem_curriculum.js',
+        'js/mod_duas_salat_masaail.js'
+      ];
+    }
+    if (r === 'search') {
+      return ['data/quran_meta.js', 'js/al_ehsan_search_engine.js', 'js/mod_search.js'];
+    }
+    if (r === 'hundi' || r === 'announcements' || r === 'inbox') {
+      return ['data/announcements_seed.js', 'js/mod_hundi_announcements.js'];
+    }
+    if (r.indexOf('bayanaat') === 0) {
+      return ['data/bayanaat_catalog.js', 'js/mod_bayanaat.js'];
+    }
+    if (r.indexOf('sulooq') === 0) {
+      return ['js/mod_sulooq_guidance.js'];
+    }
+    if (r.indexOf('wazifa') === 0) {
+      return ['./js/ae_recitation_ui.js', 'js/al_ehsan_wazifa_studio.js'];
+    }
+    if (r === 'admin') {
+      return ['js/al_ehsan_admin.js'];
+    }
+    return [];
+  }
+
+  AE.ensureRouteReady = function (route) {
+    var list = getRouteScripts(route);
+    if (!list.length) return Promise.resolve(true);
+    var pending = [];
+    for (var i = 0; i < list.length; i++) {
+      var key = normScriptKey(list[i]);
+      if (!loadedScriptsDone[key]) {
+        pending.push(AE.loadScriptTag(list[i]).catch(function () { return false; }));
+      }
+    }
+    if (!pending.length) return Promise.resolve(true);
+    return Promise.all(pending).then(function () { return true; });
+  };
+
+  AE.whenAllModulesReady = allModulesReadyPromise;
+
+  var lazyQueueStarted = false;
+  AE.registerLazyScriptQueue = function (list) {
+    if (lazyQueueStarted) return allModulesReadyPromise;
+    lazyQueueStarted = true;
+    var items = Array.isArray(list) ? list.slice() : [];
+    var idx = 0;
+    var captiveFails = 0;
+    var consecutiveFails = 0;
+
+    function finishQueue() {
+      if (typeof resolveAllModulesReady === 'function') {
+        var fn = resolveAllModulesReady;
+        resolveAllModulesReady = null;
+        fn(true);
+      }
+      if (typeof AE.syncDeferredHomeWidgets === 'function') {
+        setTimeout(AE.syncDeferredHomeWidgets, 0);
+      }
+    }
+
+    function step() {
+      while (idx < items.length && loadedScriptsDone[normScriptKey(items[idx])]) {
+        idx++;
+      }
+      if (idx >= items.length) {
+        finishQueue();
+        return;
+      }
+      var src = items[idx++];
+      var key = normScriptKey(src);
+      var gapMs = HEAVY_LAZY_SCRIPTS[key] ? 16 : 0;
+      AE.loadScriptTag(src).then(
+        function () {
+          consecutiveFails = 0;
+          setTimeout(step, gapMs);
+        },
+        function (err) {
+          consecutiveFails++;
+          if (err && err.isCaptivePortal) captiveFails++;
+          // Captive-portal / offline circuit breaker: stop background script queue cleanly
+          if (captiveFails >= 2 || consecutiveFails >= 4) {
+            finishQueue();
+            return;
+          }
+          setTimeout(step, gapMs);
+        }
+      );
+    }
+
+    setTimeout(step, 0);
+    return allModulesReadyPromise;
   };
 
   AE.loadSearchIndex = function () {
@@ -2108,11 +2345,23 @@
     var displayName = (rawName && rawName !== 'Seeker of Ihsan') ? rawName : '';
     return {
       en: displayName ? ('Assalamu Alaikum, ' + displayName) : 'Assalamu Alaikum',
-      ur: displayName ? ('السلام علیکم، ' + displayName) : 'السلام علیکم'
+      ur: displayName
     };
   }
 
+  var topbarUpdatedInView = false;
+  var railRenderTimer = null;
+
+  function scheduleDesktopRailRender() {
+    if (railRenderTimer) return;
+    railRenderTimer = setTimeout(function () {
+      railRenderTimer = null;
+      if (typeof AE.renderDesktopRail === 'function') AE.renderDesktopRail();
+    }, 0);
+  }
+
   AE.setTopbar = function (cfg) {
+    topbarUpdatedInView = true;
     var c = cfg || {};
     var cur = AE.navStack.length ? AE.navStack[AE.navStack.length - 1] : { route: 'home' };
     var isHome = cur.route === 'home';
@@ -2222,7 +2471,7 @@
 
     AE.applyRailState();
     AE.updateTopbarDateTime();
-    AE.renderDesktopRail();
+    scheduleDesktopRailRender();
   };
 
   AE.renderDesktopRail = function () {
@@ -2236,6 +2485,27 @@
 
     var mamulatTitleEn = (AE.state.mamulatLabel && AE.state.mamulatLabel.trim()) || "Ma'mulat";
     var mamulatTitleUr = (AE.state.mamulatLabel && AE.state.mamulatLabel.trim()) || 'معمولات';
+
+    var hasAdmin = Boolean(global.AEAuth && typeof global.AEAuth.hasAdminAccess === 'function' && global.AEAuth.hasAdminAccess());
+    var isSuperAdmin = Boolean(global.AEAuth && typeof global.AEAuth.isSuperAdmin === 'function' && global.AEAuth.isSuperAdmin());
+    var bayCntNow = (global.AEBayanaat && typeof global.AEBayanaat.getUnreadCount === 'function') ? global.AEBayanaat.getUnreadCount() : 0;
+    var annCntNow = (global.AEAnnouncements && typeof global.AEAnnouncements.getUnreadCount === 'function') ? global.AEAnnouncements.getUnreadCount() : 0;
+    var inbCntNow = (global.AEInbox && typeof global.AEInbox.getUnreadCount === 'function') ? global.AEInbox.getUnreadCount() : 0;
+    var railKey = [
+      curRoute,
+      AE.state.lang,
+      AE.state.theme,
+      AE.state.hideMamulat ? 1 : 0,
+      mamulatTitleEn,
+      hasAdmin ? 1 : 0,
+      isSuperAdmin ? 1 : 0,
+      AE.isMashaikhAccess() ? 1 : 0,
+      bayCntNow,
+      annCntNow,
+      inbCntNow
+    ].join('|');
+    if (rail.dataset && rail.dataset.aeRailKey === railKey && rail.firstChild) return;
+    if (rail.dataset) rail.dataset.aeRailKey = railKey;
 
     var primaryLinks = [
       { route: 'home',          icon: 'star8',         en: 'Home',          ur: 'ہوم',          active: curRoute === 'home' },
@@ -2251,9 +2521,6 @@
       { route: 'hundi',         icon: 'hundi',         en: 'Digital Hundi', ur: 'ڈیجیٹل ہنڈی',  active: curRoute === 'hundi' },
       { route: 'inbox',         icon: 'inbox',         en: 'Inbox & Receipts', ur: 'ان باکس و رسیدیں', active: curRoute === 'inbox', inboxBadge: true }
     ].filter(function (it) { return !it.hide; });
-
-    var hasAdmin = Boolean(global.AEAuth && typeof global.AEAuth.hasAdminAccess === 'function' && global.AEAuth.hasAdminAccess());
-    var isSuperAdmin = Boolean(global.AEAuth && typeof global.AEAuth.isSuperAdmin === 'function' && global.AEAuth.isSuperAdmin());
 
     var utilLinks = [];
     if (hasAdmin) {
@@ -2491,7 +2758,27 @@
       }
     }
 
+    var reqScripts = getRouteScripts(target);
+    var needsScriptLoad = false;
+    for (var ri = 0; ri < reqScripts.length; ri++) {
+      if (!loadedScriptsDone[normScriptKey(reqScripts[ri])]) {
+        needsScriptLoad = true;
+        break;
+      }
+    }
+
+    var myLoadGen = ++routeLoadGen;
     renderCurrentView(o.preserveScroll);
+
+    if (needsScriptLoad || typeof views[target] !== 'function') {
+      AE.ensureRouteReady(target).then(function () {
+        if (myLoadGen !== routeLoadGen) return;
+        var curTop = AE.navStack.length ? AE.navStack[AE.navStack.length - 1] : null;
+        if (curTop && curTop.route === target && typeof views[target] === 'function') {
+          renderCurrentView(o.preserveScroll);
+        }
+      }).catch(function () {});
+    }
   };
 
   // Convenience navigation aliases used by Help Center & sub-modules
@@ -2635,7 +2922,11 @@
   function renderCurrentView(preserveScroll) {
     var main = document.getElementById('ae-main');
     if (!main) return;
-    var scrollY = preserveScroll ? (global.scrollY || document.documentElement.scrollTop || 0) : 0;
+    var curScrollY = global.scrollY || document.documentElement.scrollTop || 0;
+    var scrollY = preserveScroll ? curScrollY : 0;
+    if (!preserveScroll && curScrollY > 0) {
+      try { global.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch (_) { global.scrollTo(0, 0); }
+    }
 
     if (!AE.navStack.length) {
       AE.navStack.push({ route: 'home', params: {} });
@@ -2654,10 +2945,7 @@
     }
 
     main.dataset.route = cur.route;
-    AE.setTopbar({
-      title: cur.route === 'home' ? AE.t('Al-Ehsan', 'الْإِحْسَانُ') : cur.route,
-      productKey: null
-    });
+    topbarUpdatedInView = false;
 
     if (typeof fn === 'function') {
       try {
@@ -2686,12 +2974,19 @@
       if (backBtn) backBtn.addEventListener('click', function () { if (!AE.back()) AE.navigate('home'); });
     }
 
-    if (preserveScroll) {
-      global.scrollTo(0, scrollY);
-    } else {
-      try { global.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch (_) { global.scrollTo(0, 0); }
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
+    if (!topbarUpdatedInView) {
+      AE.setTopbar({
+        title: cur.route === 'home' ? AE.t('Al-Ehsan', 'الْإِحْسَانُ') : cur.route,
+        productKey: null
+      });
+    }
+
+    if (preserveScroll && scrollY > 0) {
+      if (typeof global.requestAnimationFrame === 'function') {
+        global.requestAnimationFrame(function () { global.scrollTo(0, scrollY); });
+      } else {
+        global.scrollTo(0, scrollY);
+      }
     }
 
     document.dispatchEvent(new CustomEvent('ae:route', { detail: cur }));
@@ -2846,12 +3141,14 @@
     }, { passive: false });
   }
 
-  function syncScrollLock() {
+  function syncScrollLock(preSbw) {
     bindScrollLockGuards();
     var locked = isAnyModalActive();
     var wasLocked = document.documentElement.classList.contains('ae-scroll-lock');
     if (locked && !wasLocked) {
-      var sbw = Math.max(0, (global.innerWidth || 0) - (document.documentElement.clientWidth || 0));
+      var sbw = (typeof preSbw === 'number' && isFinite(preSbw))
+        ? preSbw
+        : Math.max(0, (global.innerWidth || 0) - (document.documentElement.clientWidth || 0));
       document.documentElement.style.setProperty('--ae-sb-w', sbw + 'px');
     } else if (!locked && wasLocked) {
       document.documentElement.style.removeProperty('--ae-sb-w');
@@ -2860,9 +3157,9 @@
     if (document.body) document.body.classList.toggle('ae-scroll-lock', locked);
   }
 
-  AE.lockBodyScroll = function (sourceId) {
+  AE.lockBodyScroll = function (sourceId, preSbw) {
     scrollLockSources[String(sourceId || 'modal')] = true;
-    syncScrollLock();
+    syncScrollLock(preSbw);
   };
 
   AE.unlockBodyScroll = function (sourceId) {
@@ -2915,17 +3212,22 @@
       splashTrapHandler = null;
     }
 
-    splashOpenerEl = (document.activeElement instanceof HTMLElement && document.activeElement !== document.body)
+    splashOpenerEl = (typeof HTMLElement !== 'undefined' && document.activeElement instanceof HTMLElement && document.activeElement !== document.body)
       ? document.activeElement
       : null;
 
+    var splashPreSbw = Math.max(0, (global.innerWidth || 0) - (document.documentElement.clientWidth || 0));
+
     var gr = getHomeGreeting();
     var urCls = AE.isUr() ? ' ae-ur' : '';
+    var splashSubHtml = AE.isUr()
+      ? (gr.ur ? '<h2 class="ae-splash-salam-en"><bdi dir="auto">' + AE.esc(gr.ur) + '</bdi></h2>' : '')
+      : '<h2 class="ae-splash-salam-en">' + AE.esc(gr.en) + '</h2>';
     overlay.innerHTML =
       '<div class="ae-splash-card">' +
         '<div class="ae-splash-emblem"><img src="icons/icon-192.png" alt="Al-Ehsan" width="72" height="72"></div>' +
         '<div class="ae-splash-salam-ar ae-ar" lang="ar" dir="rtl">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ</div>' +
-        '<h2 class="ae-splash-salam-en' + urCls + '">' + AE.esc(AE.isUr() ? gr.ur : gr.en) + '</h2>' +
+        splashSubHtml +
         '<button type="button" class="ae-btn ae-btn-emerald ae-splash-enter' + urCls + '" id="ae-splash-enter-btn">' +
           AE.esc(AE.t('Continue', 'جاری رکھیں')) +
         '</button>' +
@@ -2935,7 +3237,7 @@
     delete overlay.dataset.closing;
     overlay.classList.remove('is-exiting');
     overlay.hidden = false;
-    AE.lockBodyScroll('splash');
+    AE.lockBodyScroll('splash', splashPreSbw);
 
     var closed = false;
     function dismissSplash() {
@@ -2970,7 +3272,13 @@
     var enterBtn = document.getElementById('ae-splash-enter-btn');
     if (enterBtn) {
       enterBtn.addEventListener('click', dismissSplash);
-      try { enterBtn.focus(); } catch (_) {}
+      if (typeof global.requestAnimationFrame === 'function') {
+        global.requestAnimationFrame(function () {
+          if (!overlay.hidden) { try { enterBtn.focus({ preventScroll: true }); } catch (_) { try { enterBtn.focus(); } catch (__) {} } }
+        });
+      } else {
+        try { enterBtn.focus(); } catch (_) {}
+      }
     }
     if (!splashBackdropBound) {
       splashBackdropBound = true;
@@ -2978,7 +3286,7 @@
         if (e.target === overlay && typeof splashDismissFn === 'function') splashDismissFn();
       });
     }
-    splashAutoTimer = setTimeout(dismissSplash, 2600);
+    splashAutoTimer = setTimeout(dismissSplash, 3600);
     return true;
   };
 
@@ -2988,13 +3296,14 @@
     var bodyEl = document.getElementById('ae-sheet-body');
     if (!overlay || !bodyEl) return;
     var wasOpen = !overlay.hidden;
+    var sheetPreSbw = Math.max(0, (global.innerWidth || 0) - (document.documentElement.clientWidth || 0));
     if (!wasOpen) {
-      sheetOpenerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      sheetOpenerEl = (typeof HTMLElement !== 'undefined' && document.activeElement instanceof HTMLElement) ? document.activeElement : null;
     }
     if (titleEl) titleEl.textContent = title || '';
     bodyEl.innerHTML = html || '';
     overlay.hidden = false;
-    syncScrollLock();
+    syncScrollLock(sheetPreSbw);
     if (!wasOpen) AE.pushHistoryStep('sheet');
     if (sheetTrapHandler) {
       document.removeEventListener('keydown', sheetTrapHandler, true);
@@ -3008,7 +3317,13 @@
     }
     var sheetClose = document.getElementById('ae-sheet-close');
     if (sheetClose && (!sheetDialog.contains(document.activeElement) || document.activeElement === document.body)) {
-      try { sheetClose.focus(); } catch (_) {}
+      if (typeof global.requestAnimationFrame === 'function') {
+        global.requestAnimationFrame(function () {
+          if (!overlay.hidden) { try { sheetClose.focus({ preventScroll: true }); } catch (_) { try { sheetClose.focus(); } catch (__) {} } }
+        });
+      } else {
+        try { sheetClose.focus(); } catch (_) {}
+      }
     }
   };
 
@@ -3044,6 +3359,7 @@
     var overlay = document.getElementById('ae-drawer-overlay');
     var drawer = document.getElementById('ae-drawer');
     if (!overlay || !drawer) return;
+    var drawerPreSbw = Math.max(0, (global.innerWidth || 0) - (document.documentElement.clientWidth || 0));
     drawer.setAttribute('aria-label', AE.t('App Menu', 'ایپ مینو'));
 
     var authApi = global.AEAuth || null;
@@ -3113,7 +3429,7 @@
           '</div>' +
         '</div>';
     } else {
-      var drawerSub = customProfName ? AE.t('Assalamu Alaikum, ' + customProfName, 'السلام علیکم، ' + customProfName) : '';
+      var drawerSub = customProfName ? AE.t('Assalamu Alaikum, ' + customProfName, customProfName) : '';
       drawerHeaderHtml =
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
           '<img src="icons/icon-192.png" alt="" width="36" height="36" style="width:36px;height:36px;border-radius:10px;object-fit:cover;flex:0 0 auto;box-shadow:0 2px 6px rgba(0,0,0,0.28),0 0 0 1px rgba(212,169,77,0.45);" aria-hidden="true">' +
@@ -3160,7 +3476,7 @@
     var wasOpen = !overlay.hidden;
     if (!wasOpen) {
       var ae = document.activeElement;
-      drawerOpenerEl = (ae instanceof HTMLElement && ae !== document.body && ae !== document.documentElement) ? ae : document.getElementById('ae-btn-menu');
+      drawerOpenerEl = (typeof HTMLElement !== 'undefined' && ae instanceof HTMLElement && ae !== document.body && ae !== document.documentElement) ? ae : document.getElementById('ae-btn-menu');
     }
     var backdrop = document.getElementById('ae-drawer-backdrop');
     if (!backdrop) {
@@ -3174,7 +3490,7 @@
     overlay.style.background = 'transparent';
     backdrop.hidden = false;
     overlay.hidden = false;
-    syncScrollLock();
+    syncScrollLock(drawerPreSbw);
     if (!wasOpen) AE.pushHistoryStep('drawer');
     var menuBtn = document.getElementById('ae-btn-menu');
     if (menuBtn) menuBtn.setAttribute('aria-expanded', 'true');
@@ -3219,7 +3535,13 @@
     var closeBtn = document.getElementById('ae-drawer-close');
     if (closeBtn) {
       closeBtn.addEventListener('click', AE.closeDrawer);
-      try { closeBtn.focus(); } catch (_) {}
+      if (typeof global.requestAnimationFrame === 'function') {
+        global.requestAnimationFrame(function () {
+          if (!overlay.hidden) { try { closeBtn.focus({ preventScroll: true }); } catch (_) { try { closeBtn.focus(); } catch (__) {} } }
+        });
+      } else {
+        try { closeBtn.focus(); } catch (_) {}
+      }
     }
 
     drawer.querySelectorAll('[data-drawer-action]').forEach(function (btn) {
@@ -3302,7 +3624,7 @@
     var isDark = AE.state.theme === 'dark-luxury';
     var jamiaLogo = isDark ? 'icons/jamia_logo_emblem_white.png' : 'icons/jamia_logo_emblem_dark.png';
 
-    brandMenuOpenerEl = (document.activeElement instanceof HTMLElement && document.activeElement !== document.body)
+    brandMenuOpenerEl = (typeof HTMLElement !== 'undefined' && document.activeElement instanceof HTMLElement && document.activeElement !== document.body)
       ? document.activeElement
       : document.getElementById('ae-brand-trigger');
 
@@ -3468,14 +3790,15 @@
     };
 
     var wasOpen = !modal.hidden;
+    var wuduPreSbw = Math.max(0, (global.innerWidth || 0) - (document.documentElement.clientWidth || 0));
     if (!wasOpen) {
-      wuduOpenerEl = (document.activeElement instanceof HTMLElement && document.activeElement !== document.body)
+      wuduOpenerEl = (typeof HTMLElement !== 'undefined' && document.activeElement instanceof HTMLElement && document.activeElement !== document.body)
         ? document.activeElement
         : null;
     }
     renderGate();
     modal.hidden = false;
-    syncScrollLock();
+    syncScrollLock(wuduPreSbw);
     if (!wasOpen) AE.pushHistoryStep('wudu-gate');
     if (wuduTrapHandler) {
       document.removeEventListener('keydown', wuduTrapHandler, true);
@@ -3510,6 +3833,11 @@
       global.AlEhsanHelp.open();
     } else {
       AE.toast(AE.t('Help is loading...', 'مدد کھل رہی ہے...'));
+      AE.loadScriptTag('js/al_ehsan_help.js').then(function () {
+        if (global.AlEhsanHelp && typeof global.AlEhsanHelp.open === 'function') {
+          global.AlEhsanHelp.open();
+        }
+      }).catch(function () {});
     }
   }
 
@@ -3518,6 +3846,11 @@
       global.AE_REPORTER.open();
     } else {
       AE.toast(AE.t('Opening issue form...', 'رپورٹ فارم کھل رہا ہے...'));
+      AE.loadScriptTag('js/al_ehsan_reporter.js').then(function () {
+        if (global.AE_REPORTER && typeof global.AE_REPORTER.open === 'function') {
+          global.AE_REPORTER.open();
+        }
+      }).catch(function () {});
     }
   }
 
@@ -3734,7 +4067,6 @@
       return nLbl + ' میں ' + urCd;
     }
 
-    var prayer = AE.getNextPrayerSummary();
     var q = AE.state.quran || {};
     var lastSurah = getSurahMeta(q.lastSurah || 67);
     var resumeLabel = AE.isUr() ? (lastSurah.name_ur || lastSurah.name_en) : lastSurah.name_en;
@@ -4018,8 +4350,13 @@
     }
 
     var namazSlot = document.getElementById('ae-home-namaz-slot');
+    var namazMountTimer = null;
     if (namazSlot && global.AENamazWidget && typeof global.AENamazWidget.mount === 'function') {
-      try { global.AENamazWidget.mount(namazSlot); } catch (_) {}
+      namazMountTimer = setTimeout(function () {
+        namazMountTimer = null;
+        if (!document.contains(namazSlot)) return;
+        try { global.AENamazWidget.mount(namazSlot); } catch (_) {}
+      }, 0);
     }
 
     var hundiBannerWrap = document.getElementById('ae-home-hundi-banner');
@@ -4042,6 +4379,10 @@
     }, 30000);
 
     return function () {
+      if (namazMountTimer) {
+        clearTimeout(namazMountTimer);
+        namazMountTimer = null;
+      }
       if (homeRefreshTimer) {
         clearInterval(homeRefreshTimer);
         homeRefreshTimer = null;
@@ -5682,6 +6023,14 @@
         : '';
       var hasAdmin = Boolean(typeof authApi.hasAdminAccess === 'function' && authApi.hasAdminAccess());
       var isSuper = Boolean(typeof authApi.isSuperAdmin === 'function' && authApi.isSuperAdmin());
+      var selfieEnabled = (typeof authApi.isSelfieEnabled === 'function') ? Boolean(authApi.isSelfieEnabled()) : true;
+      var govIdEnabled = (typeof authApi.isGovIdEnabled === 'function') ? Boolean(authApi.isGovIdEnabled()) : true;
+      var selfieRequired = (typeof authApi.isSelfieRequiredForUser === 'function')
+        ? Boolean(authApi.isSelfieRequiredForUser(authUser))
+        : (selfieEnabled && !isSuper);
+      var govIdRequired = (typeof authApi.isGovIdRequiredForUser === 'function')
+        ? Boolean(authApi.isGovIdRequiredForUser(authUser))
+        : (govIdEnabled && !isSuper);
 
       var roleBadgesHtml = '';
       if (Array.isArray(authUser.roles) && authUser.roles.length) {
@@ -5707,9 +6056,14 @@
         roleBadgesHtml = '<span class="ae-badge' + urCls + '" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t('Member', 'رکن')) + '</span>';
       }
 
-      var selfieStatusBadge = hasSelfie
-        ? '<span class="ae-badge ae-badge-sunnah' + urCls + '">' + AE.esc(AE.t('Verified Selfie', 'تصدیق شدہ سیلفی')) + '</span>'
-        : '<span class="ae-badge ae-badge-wajib' + urCls + '">' + AE.esc(AE.t('Selfie Required', 'سیلفی درکار ہے')) + '</span>';
+      var selfieStatusBadge = '';
+      if (hasSelfie) {
+        selfieStatusBadge = '<span class="ae-badge ae-badge-sunnah' + urCls + '">' + AE.esc(AE.t('Verified Selfie', 'تصدیق شدہ سیلفی')) + '</span>';
+      } else if (selfieEnabled) {
+        selfieStatusBadge = selfieRequired
+          ? '<span class="ae-badge ae-badge-wajib' + urCls + '">' + AE.esc(AE.t('Selfie Required', 'سیلفی درکار ہے')) + '</span>'
+          : '<span class="ae-badge ae-badge-gold' + urCls + '">' + AE.esc(AE.t('Selfie Optional', 'سیلفی اختیاری ہے')) + '</span>';
+      }
 
       var avatarInnerHtml = avatarSrc
         ? '<img id="ae-prof-avatar-img" class="ae-selfie-avatar-img" src="' + AE.esc(avatarSrc) + '" alt="' + AE.esc(AE.t('Verified selfie', 'تصدیق شدہ سیلفی')) + '" width="88" height="88">'
@@ -5746,6 +6100,9 @@
         if (st === 'rejected') {
           return '<span class="ae-badge ae-badge-fard' + urCls + '">' + AE.esc(AE.t('Rejected', 'مسترد')) + '</span>';
         }
+        if (!govIdRequired) {
+          return '<span class="ae-badge ae-badge-gold' + urCls + '">' + AE.esc(AE.t('Optional', 'اختیاری')) + '</span>';
+        }
         return '<span class="ae-badge ae-badge-wajib' + urCls + '">' + AE.esc(AE.t('Required', 'درکار ہے')) + '</span>';
       }
       function buildGovIdMetaHtml(typeCode, last4) {
@@ -5766,6 +6123,41 @@
       var govIdRejectReason = String(authUser.govIdRejectReason || authUser.gov_id_reject_reason || authUser.govIdReviewReason || '').trim();
       var govIdMetaHtml = buildGovIdMetaHtml(govIdType, govIdLast4);
 
+      var govIdCardHtml = govIdEnabled
+        ? '<div class="ae-card" id="ae-prof-govid-card">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' +
+              '<div class="ae-section-title' + urCls + '" style="margin:0;display:inline-flex;align-items:center;gap:8px;">' +
+                '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('badge', 20) + '' +
+                '<span>' + AE.esc(AE.t('Government ID Verification', 'سرکاری شناختی کارڈ کی تصدیق')) + '</span>' +
+              '</div>' +
+              '<span id="ae-prof-govid-status">' + buildGovIdBadgeHtml(govIdStatus) + '</span>' +
+            '</div>' +
+            '<div id="ae-prof-govid-meta" style="font-size:0.88rem;font-weight:600;color:var(--text);margin-bottom:6px;"' + (govIdMetaHtml ? '' : ' hidden') + '>' +
+              govIdMetaHtml +
+            '</div>' +
+            '<div class="ae-muted' + urCls + '" style="font-size:0.84rem;line-height:1.5;margin-bottom:12px;">' +
+              AE.esc(govIdRequired
+                ? AE.t(
+                    'Clear Government ID is required for member verification and auto-fills your address.',
+                    'رکن کی تصدیق کے لیے واضح سرکاری شناختی کارڈ درکار ہے اور یہ آپ کا پتہ خودکار پُر کر دیتا ہے۔'
+                  )
+                : AE.t(
+                    'Government ID is optional for Super Admin accounts. You can still upload one anytime to auto-fill your address.',
+                    'سپر ایڈمن اکاؤنٹس کے لیے سرکاری شناختی کارڈ اختیاری ہے۔ آپ اپنا پتہ خودکار پُر کرنے کے لیے کسی بھی وقت اپ لوڈ کر سکتے ہیں۔'
+                  )) +
+            '</div>' +
+            '<div id="ae-prof-govid-reject-box" class="ae-auth-alert is-danger' + urCls + '" style="margin-bottom:12px;"' + (govIdStatus === 'rejected' && govIdRejectReason ? '' : ' hidden') + '>' +
+              '<strong>' + AE.esc(AE.t('Review Note:', 'جائزہ نوٹ:')) + '</strong> ' + AE.esc(govIdRejectReason) +
+            '</div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
+              '<button type="button" id="ae-prof-govid-btn" class="ae-btn ' + ((govIdStatus === 'verified' || !govIdRequired) ? 'ae-btn-outline' : 'ae-btn-emerald') + ' ae-btn-sm' + urCls + '" style="min-height:48px;">' +
+                '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('upload_file', 18) + '' +
+                '<span>' + AE.esc(AE.t('Upload / Update Clear Government ID', 'واضح سرکاری شناختی کارڈ اپ لوڈ / اپڈیٹ کریں')) + '</span>' +
+              '</button>' +
+            '</div>' +
+          '</div>'
+        : '';
+
       accountTopHtml =
         '<div class="ae-card ae-profile-account-card">' +
           '<div class="ae-profile-account-head">' +
@@ -5777,10 +6169,12 @@
             '</div>' +
           '</div>' +
           '<div class="ae-profile-account-actions">' +
-            '<button type="button" id="ae-prof-selfie-btn" class="ae-btn ' + (hasSelfie ? 'ae-btn-outline' : 'ae-btn-emerald') + ' ae-btn-sm' + urCls + '">' +
-              '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('photo_camera_front', 18) + '' +
-              '<span>' + AE.esc(AE.t(hasSelfie ? 'Retake Live Selfie' : 'Take Live Selfie', hasSelfie ? 'لائیو سیلفی دوبارہ لیں' : 'لائیو سیلفی لیں')) + '</span>' +
-            '</button>' +
+            (selfieEnabled
+              ? '<button type="button" id="ae-prof-selfie-btn" class="ae-btn ' + ((hasSelfie || !selfieRequired) ? 'ae-btn-outline' : 'ae-btn-emerald') + ' ae-btn-sm' + urCls + '">' +
+                  '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('photo_camera_front', 18) + '' +
+                  '<span>' + AE.esc(AE.t(hasSelfie ? 'Retake Live Selfie' : 'Take Live Selfie', hasSelfie ? 'لائیو سیلفی دوبارہ لیں' : 'لائیو سیلفی لیں')) + '</span>' +
+                '</button>'
+              : '') +
             (hasAdmin
               ? '<button type="button" id="ae-prof-open-admin" class="ae-btn ae-btn-emerald ae-btn-sm' + urCls + '">' +
                   '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('admin_panel_settings', 18) + '' +
@@ -5797,33 +6191,7 @@
           '</div>' +
         '</div>' +
 
-        '<div class="ae-card" id="ae-prof-govid-card">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' +
-            '<div class="ae-section-title' + urCls + '" style="margin:0;display:inline-flex;align-items:center;gap:8px;">' +
-              '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('badge', 20) + '' +
-              '<span>' + AE.esc(AE.t('Government ID Verification', 'سرکاری شناختی کارڈ کی تصدیق')) + '</span>' +
-            '</div>' +
-            '<span id="ae-prof-govid-status">' + buildGovIdBadgeHtml(govIdStatus) + '</span>' +
-          '</div>' +
-          '<div id="ae-prof-govid-meta" style="font-size:0.88rem;font-weight:600;color:var(--text);margin-bottom:6px;"' + (govIdMetaHtml ? '' : ' hidden') + '>' +
-            govIdMetaHtml +
-          '</div>' +
-          '<div class="ae-muted' + urCls + '" style="font-size:0.84rem;line-height:1.5;margin-bottom:12px;">' +
-            AE.esc(AE.t(
-              'Clear Government ID is required for member verification and auto-fills your address.',
-              'رکن کی تصدیق کے لیے واضح سرکاری شناختی کارڈ درکار ہے اور یہ آپ کا پتہ خودکار پُر کر دیتا ہے۔'
-            )) +
-          '</div>' +
-          '<div id="ae-prof-govid-reject-box" class="ae-auth-alert is-danger' + urCls + '" style="margin-bottom:12px;"' + (govIdStatus === 'rejected' && govIdRejectReason ? '' : ' hidden') + '>' +
-            '<strong>' + AE.esc(AE.t('Review Note:', 'جائزہ نوٹ:')) + '</strong> ' + AE.esc(govIdRejectReason) +
-          '</div>' +
-          '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
-            '<button type="button" id="ae-prof-govid-btn" class="ae-btn ' + (govIdStatus === 'verified' ? 'ae-btn-outline' : 'ae-btn-emerald') + ' ae-btn-sm' + urCls + '" style="min-height:48px;">' +
-              '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('upload_file', 18) + '' +
-              '<span>' + AE.esc(AE.t('Upload / Update Clear Government ID', 'واضح سرکاری شناختی کارڈ اپ لوڈ / اپڈیٹ کریں')) + '</span>' +
-            '</button>' +
-          '</div>' +
-        '</div>' +
+        govIdCardHtml +
 
         '<div class="ae-card" id="ae-prof-address-card">' +
           '<div class="ae-section-title' + urCls + '" style="margin-top:0;">' + AE.esc(AE.t('Personal Details & Address', 'ذاتی تفصیلات اور پتہ')) + '</div>' +
@@ -6800,6 +7168,7 @@
 
   var aeAuthBooted = false;
   var aeAuthListenerBound = false;
+  var startupGateShown = false;
 
   AE.bootAuth = function () {
     if (aeAuthBooted) return;
@@ -6809,39 +7178,96 @@
     }
   };
 
+  var namazDeferredTimer = null;
+  function syncDeferredHomeWidgets() {
+    AE.bootAuth();
+    var isLocked = Boolean(document.documentElement && document.documentElement.classList.contains('ae-auth-locked'));
+    if (isLocked) return;
+    var namazSlot = document.getElementById('ae-home-namaz-slot');
+    if (namazSlot && !namazSlot.firstChild && !namazDeferredTimer && global.AENamazWidget && typeof global.AENamazWidget.mount === 'function' && global.MQSalahAstro) {
+      namazDeferredTimer = setTimeout(function () {
+        namazDeferredTimer = null;
+        if (document.documentElement && document.documentElement.classList.contains('ae-auth-locked')) return;
+        var slot = document.getElementById('ae-home-namaz-slot');
+        if (slot && !slot.firstChild && global.AENamazWidget && typeof global.AENamazWidget.mount === 'function') {
+          try { global.AENamazWidget.mount(slot); } catch (_) {}
+        }
+      }, 24);
+    }
+    var bannerWrap = document.getElementById('ae-home-hundi-banner');
+    if (bannerWrap && !bannerWrap.innerHTML && global.AEHundi && typeof global.AEHundi.renderMorningBannerHTML === 'function') {
+      bannerWrap.innerHTML = global.AEHundi.renderMorningBannerHTML();
+      if (typeof global.AEHundi.bindMorningBanner === 'function') global.AEHundi.bindMorningBanner(bannerWrap);
+    }
+    if (global.AEAnnouncements && typeof global.AEAnnouncements.updateBadges === 'function') global.AEAnnouncements.updateBadges();
+    if (global.AEInbox && typeof global.AEInbox.updateBadges === 'function') global.AEInbox.updateBadges();
+    if (global.AEHundi && typeof global.AEHundi.updateBadges === 'function') global.AEHundi.updateBadges();
+    if (global.AEBayanaat && typeof global.AEBayanaat.updateBadges === 'function') global.AEBayanaat.updateBadges();
+    var annTileMetric = document.querySelector('.ae-tile[data-pillar="announcements"] .ae-tile-metric');
+    if (annTileMetric && global.AEAnnouncements && typeof global.AEAnnouncements.getActiveAnnouncements === 'function') {
+      var ac = global.AEAnnouncements.getActiveAnnouncements().length;
+      annTileMetric.textContent = ac > 0 ? AE.t(ac + ' Active', ac + ' فعال') : '';
+      annTileMetric.hidden = ac <= 0;
+    }
+    var hundiTileMetric = document.querySelector('.ae-tile[data-pillar="hundi"] .ae-tile-metric');
+    if (hundiTileMetric && global.AEHundi && typeof global.AEHundi.getPendingBalanceFormatted === 'function') {
+      var hasHBal = typeof global.AEHundi.getPendingBalance === 'function' ? global.AEHundi.getPendingBalance() > 0 : true;
+      hundiTileMetric.textContent = hasHBal ? global.AEHundi.getPendingBalanceFormatted() : '';
+      hundiTileMetric.hidden = !hasHBal;
+    }
+    scheduleDesktopRailRender();
+  }
+  AE.syncDeferredHomeWidgets = syncDeferredHomeWidgets;
+
+  function hydrateUnlockedShell() {
+    if (!AE.session.booted) {
+      boot();
+    }
+    if (!AE.session.homeHydrated || !AE.navStack.length) {
+      AE.session.homeHydrated = true;
+      AE.navigate('home', {}, { skipWuduGate: true });
+    }
+    if (pendingStartRoute) {
+      var targetRoute = pendingStartRoute;
+      pendingStartRoute = null;
+      AE.navigate(targetRoute, {});
+    }
+  }
+
+  function bindAuthChangedListener() {
+    if (aeAuthListenerBound) return;
+    aeAuthListenerBound = true;
+    global.addEventListener('ae-auth-changed', function (ev) {
+      var isLocked = Boolean(document.documentElement && document.documentElement.classList.contains('ae-auth-locked'));
+      if (isLocked) {
+        AE.closeSplash();
+        return;
+      }
+      var isPolicyOnly = Boolean(ev && ev.detail && ev.detail.reason === 'onboarding_policy');
+      hydrateUnlockedShell();
+      setTimeout(function () {
+        if (document.documentElement && document.documentElement.classList.contains('ae-auth-locked')) return;
+        syncDeferredHomeWidgets();
+        var currentRoute = AE.currentRoute;
+        if (currentRoute === 'profile' || (currentRoute === 'admin' && !isPolicyOnly)) {
+          AE.rerender(true);
+        }
+        if (!startupGateShown) {
+          startupGateShown = true;
+          if (AE.state.wuduGate === 'on-start' || AE.state.wuduGate === 'every-reopen') {
+            AE.openWuduGate(AE.state.wuduGate);
+          } else {
+            AE.showLaunchSplash(false);
+          }
+        }
+      }, 0);
+    });
+  }
+
   function boot() {
     if (AE.session.booted) return;
     AE.session.booted = true;
-
-    if (!aeAuthListenerBound) {
-      aeAuthListenerBound = true;
-      var startupGateShown = false;
-      global.addEventListener('ae-auth-changed', function () {
-        AE.renderDesktopRail();
-        var currentRoute = AE.currentRoute;
-        if (currentRoute === 'profile' || currentRoute === 'admin') {
-          AE.rerender(true);
-        }
-        var isLocked = Boolean(document.documentElement && document.documentElement.classList.contains('ae-auth-locked'));
-        if (isLocked) {
-          AE.closeSplash();
-        } else {
-          if (pendingStartRoute && typeof views[pendingStartRoute] === 'function') {
-            var targetRoute = pendingStartRoute;
-            pendingStartRoute = null;
-            AE.navigate(targetRoute, {});
-          }
-          if (!startupGateShown) {
-            startupGateShown = true;
-            if (AE.state.wuduGate === 'on-start' || AE.state.wuduGate === 'every-reopen') {
-              AE.openWuduGate(AE.state.wuduGate);
-            } else {
-              AE.showLaunchSplash(false);
-            }
-          }
-        }
-      });
-    }
+    bindAuthChangedListener();
 
     // Ensure AlQuran Neo Arabic font loads cleanly on boot even if login gate is English
     try {
@@ -6868,9 +7294,9 @@
     }
 
     AE.checkDailyRollover();
-    AE.setTheme(AE.state.theme, { rerender: false });
-    AE.setLang(AE.state.lang, { rerender: false });
-    AE.setSeniorMode(AE.state.seniorMode, { rerender: false });
+    AE.setTheme(AE.state.theme, { rerender: false, skipRail: true, skipSave: true });
+    AE.setLang(AE.state.lang, { rerender: false, skipRail: true, skipSave: true });
+    AE.setSeniorMode(AE.state.seniorMode, { rerender: false, skipSave: true });
     AE.applyRailState();
     AE.applyQuranVisualVars();
     bindShellEvents();
@@ -6881,25 +7307,24 @@
       }, 60000);
     }
 
-    AE.navigate('home', {}, { skipWuduGate: true });
+    var lockedNow = Boolean(document.documentElement && document.documentElement.classList.contains('ae-auth-locked'));
     try {
       var sp = new URLSearchParams(global.location.search || '');
       var startRoute = sp.get('route');
       if (startRoute && startRoute !== 'home') {
-        var lockedNow = Boolean(document.documentElement && document.documentElement.classList.contains('ae-auth-locked'));
-        if (!lockedNow && typeof views[startRoute] === 'function') {
-          AE.navigate(startRoute, {});
-        } else {
-          pendingStartRoute = startRoute;
-        }
+        pendingStartRoute = startRoute;
       }
     } catch (_) {}
 
-    if (!(document.documentElement && document.documentElement.classList.contains('ae-auth-locked'))) {
-      if (AE.state.wuduGate === 'on-start' || AE.state.wuduGate === 'every-reopen') {
-        AE.openWuduGate(AE.state.wuduGate);
-      } else {
-        AE.showLaunchSplash(false);
+    if (!lockedNow) {
+      hydrateUnlockedShell();
+      if (!startupGateShown) {
+        startupGateShown = true;
+        if (AE.state.wuduGate === 'on-start' || AE.state.wuduGate === 'every-reopen') {
+          AE.openWuduGate(AE.state.wuduGate);
+        } else {
+          AE.showLaunchSplash(false);
+        }
       }
     }
     try { document.documentElement.removeAttribute('data-wudu-boot-gate'); } catch (_) {}
@@ -6907,40 +7332,13 @@
     if (!reminderTimer) {
       reminderTimer = setInterval(checkForegroundReminders, 60000);
     }
-
-    // Hydrate deferred modules (Hundi morning banner, Announcements/Inbox badges) once DOMContentLoaded completes
-    function syncDeferredHomeWidgets() {
-      AE.bootAuth();
-      var bannerWrap = document.getElementById('ae-home-hundi-banner');
-      if (bannerWrap && !bannerWrap.innerHTML && global.AEHundi && typeof global.AEHundi.renderMorningBannerHTML === 'function') {
-        bannerWrap.innerHTML = global.AEHundi.renderMorningBannerHTML();
-        if (typeof global.AEHundi.bindMorningBanner === 'function') global.AEHundi.bindMorningBanner(bannerWrap);
-      }
-      if (global.AEAnnouncements && typeof global.AEAnnouncements.updateBadges === 'function') global.AEAnnouncements.updateBadges();
-      if (global.AEInbox && typeof global.AEInbox.updateBadges === 'function') global.AEInbox.updateBadges();
-      if (global.AEHundi && typeof global.AEHundi.updateBadges === 'function') global.AEHundi.updateBadges();
-      var annTileMetric = document.querySelector('.ae-tile[data-pillar="announcements"] .ae-tile-metric');
-      if (annTileMetric && global.AEAnnouncements && typeof global.AEAnnouncements.getActiveAnnouncements === 'function') {
-        var ac = global.AEAnnouncements.getActiveAnnouncements().length;
-        annTileMetric.textContent = ac > 0 ? AE.t(ac + ' Active', ac + ' فعال') : '';
-        annTileMetric.hidden = ac <= 0;
-      }
-      var hundiTileMetric = document.querySelector('.ae-tile[data-pillar="hundi"] .ae-tile-metric');
-      if (hundiTileMetric && global.AEHundi && typeof global.AEHundi.getPendingBalanceFormatted === 'function') {
-        var hasHBal = typeof global.AEHundi.getPendingBalance === 'function' ? global.AEHundi.getPendingBalance() > 0 : true;
-        hundiTileMetric.textContent = hasHBal ? global.AEHundi.getPendingBalanceFormatted() : '';
-        hundiTileMetric.hidden = !hasHBal;
-      }
-      AE.renderDesktopRail();
-    }
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', function () { setTimeout(syncDeferredHomeWidgets, 30); });
-    } else {
-      setTimeout(syncDeferredHomeWidgets, 80);
-    }
   }
 
   global.AE = AE;
+  bindAuthChangedListener();
+  if (document.getElementById('ae-auth-gate') && document.documentElement && !aeAuthBooted) {
+    document.documentElement.classList.add('ae-auth-locked');
+  }
 
   if (document.getElementById('ae-main')) {
     boot();

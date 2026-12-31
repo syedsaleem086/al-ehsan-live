@@ -55,6 +55,7 @@ export async function onRequestGet(context) {
     ok: true,
     authenticated: true,
     user: ctx.user,
+    onboardingPolicy: ctx.onboardingPolicy,
     aclTree: ctx.rbac.hasAdminAccess ? ACL_TREE : undefined
   }, 200, req, env);
 }

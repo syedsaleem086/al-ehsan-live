@@ -5,7 +5,7 @@ import {
   readJsonBody,
   verifyCsrf
 } from '../../../_lib/http.js';
-import { requireAuth } from '../../../_lib/auth.js';
+import { getDb, getOnboardingPolicy, requireAuth } from '../../../_lib/auth.js';
 import {
   createEmptyExtracted,
   extractGovIdWithWorkersAI,
@@ -70,6 +70,22 @@ export async function onRequestPost(context) {
   const csrf = verifyCsrf(req, env);
   if (!csrf.ok) {
     return jsonResponse({ ok: false, error: csrf.error || 'csrf_invalid' }, csrf.status || 403, req, env, cors);
+  }
+
+  const db = getDb(env);
+  const policy = await getOnboardingPolicy(db);
+  if (!policy.requireGovId) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'gov_id_disabled',
+        message: 'Government ID verification is currently disabled by the administrator.'
+      },
+      403,
+      req,
+      env,
+      cors
+    );
   }
 
   const parsed = await readJsonBody(req, MAX_JSON_BYTES);

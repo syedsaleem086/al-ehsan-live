@@ -875,6 +875,24 @@ html[dir="rtl"] #ae-btn-back svg {
   }
 }
 
+@media (max-width: 460px) {
+  header.ae-topbar,
+  .ae-topbar {
+    padding-left: calc(6px + env(safe-area-inset-left, 0px));
+    padding-right: calc(6px + env(safe-area-inset-right, 0px));
+    gap: 2px;
+  }
+
+  #ae-topbar[data-home="1"] .ae-topbar-title {
+    display: none;
+  }
+
+  #ae-topbar[data-home="1"] .ae-topbar-actions {
+    margin-inline-start: auto;
+    gap: 2px;
+  }
+}
+
 .ae-top-badge {
   position: absolute;
   top: 5px;
@@ -1043,7 +1061,7 @@ html[dir="rtl"] #ae-btn-back svg {
   width: 100%;
   background: var(--accent);
   transform-origin: left center;
-  animation: aeSplashProgress 2.4s linear forwards;
+  animation: aeSplashProgress 3.4s linear forwards;
 }
 
 @keyframes aeSplashProgress {
@@ -1101,6 +1119,15 @@ html[dir="rtl"] #ae-btn-back svg {
   line-height: 1.45;
   display: inline-block;
   vertical-align: middle;
+}
+
+/* Keep English boot free of the 5.42 MB Nastaleeq font: short UI badges use AlQuran Neo v5x1 until Urdu is active */
+html:not([lang="ur"]) .ae-lang-pill [lang="ur"],
+html:not([lang="ur"]) .ae-rail-lang-btn [lang="ur"],
+html:not([lang="ur"]) .ae-auth-lang-btn [lang="ur"],
+html:not([lang="ur"]) #ae-topbar-datetime .ae-dt-ur,
+html:not([lang="ur"]) #ae-topbar-datetime .ae-dt-ur * {
+  font-family: 'AlQuran Neo v5x1', serif !important;
 }
 
 .ae-lang-pill:active {

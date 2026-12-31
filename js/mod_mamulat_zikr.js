@@ -10048,12 +10048,19 @@
     AE = global.AE;
     if (!AE || typeof AE.registerView !== 'function') return false;
 
-    injectStyles();
     ensureState();
-    ensureTaleemAudioMapLoaded();
     bindGlobalSheetActions();
     bindGlobalAudioSequenceListener();
     startWuqufGlobalMonitor();
+    setTimeout(injectStyles, 50);
+
+    function withMzStyles(fn) {
+      return function () {
+        injectStyles();
+        ensureTaleemAudioMapLoaded();
+        return fn.apply(this, arguments);
+      };
+    }
 
     /* Cleanup volume-tasbeeh bridge whenever route changes away */
     if (!global.__aeMzRouteBound) {
@@ -10079,27 +10086,27 @@
     };
 
     /* Product 2: Naqshbandi Ma'mulat Views */
-    AE.registerView('mamulat', renderMamulatHub);
-    AE.registerView('mamulat-muraqaba', renderMuraqaba);
-    AE.registerView('mamulat-tasbiyat', renderTasbiyat);
-    AE.registerView('mamulat-tilawat', renderTilawat);
-    AE.registerView('mamulat-wuquf', renderWuquf);
-    AE.registerView('mamulat-rabt', renderRabt);
-    AE.registerView('mamulat-card', renderMamulatCard);
-    AE.registerView('mamulat-report', renderReport);
+    AE.registerView('mamulat', withMzStyles(renderMamulatHub));
+    AE.registerView('mamulat-muraqaba', withMzStyles(renderMuraqaba));
+    AE.registerView('mamulat-tasbiyat', withMzStyles(renderTasbiyat));
+    AE.registerView('mamulat-tilawat', withMzStyles(renderTilawat));
+    AE.registerView('mamulat-wuquf', withMzStyles(renderWuquf));
+    AE.registerView('mamulat-rabt', withMzStyles(renderRabt));
+    AE.registerView('mamulat-card', withMzStyles(renderMamulatCard));
+    AE.registerView('mamulat-report', withMzStyles(renderReport));
 
     /* Product 3: Zikr & Wazaif Views */
-    AE.registerView('zikr', renderZikrHub);
-    AE.registerView('zikr-tasbeeh', renderTasbeeh);
-    AE.registerView('zikr-adaab', renderAdaab);
-    AE.registerView('zikr-morning', function (root, params) { return renderAzkarView(root, params, 'morning'); });
-    AE.registerView('zikr-evening', function (root, params) { return renderAzkarView(root, params, 'evening'); });
-    AE.registerView('zikr-quranic', renderQuranicWazaif);
-    AE.registerView('zikr-misc', renderMiscZikr);
+    AE.registerView('zikr', withMzStyles(renderZikrHub));
+    AE.registerView('zikr-tasbeeh', withMzStyles(renderTasbeeh));
+    AE.registerView('zikr-adaab', withMzStyles(renderAdaab));
+    AE.registerView('zikr-morning', withMzStyles(function (root, params) { return renderAzkarView(root, params, 'morning'); }));
+    AE.registerView('zikr-evening', withMzStyles(function (root, params) { return renderAzkarView(root, params, 'evening'); }));
+    AE.registerView('zikr-quranic', withMzStyles(renderQuranicWazaif));
+    AE.registerView('zikr-misc', withMzStyles(renderMiscZikr));
 
     /* Contextual Product Sheets */
     if (typeof AE.registerProductSheet === 'function') {
-      AE.registerProductSheet('mamulat', function (container) {
+      AE.registerProductSheet('mamulat', withMzStyles(function (container) {
         sheetPinPromptOpen = false;
         sheetPinErr = '';
         var html = buildMamulatSheetHTML();
@@ -10110,9 +10117,9 @@
         if (typeof AE.openSheet === 'function') {
           AE.openSheet(L("Ma'mulat Settings", 'معمولات کی ترتیبات'), html);
         }
-      });
+      }));
 
-      AE.registerProductSheet('zikr', function (container) {
+      AE.registerProductSheet('zikr', withMzStyles(function (container) {
         var html = buildZikrSheetHTML();
         if (container && container.nodeType === 1) {
           container.innerHTML = html;
@@ -10121,7 +10128,7 @@
         if (typeof AE.openSheet === 'function') {
           AE.openSheet(L('Zikr & Tasbeeh Settings', 'ذکر اور تسبیح کی ترتیبات'), html);
         }
-      });
+      }));
     }
 
     return true;

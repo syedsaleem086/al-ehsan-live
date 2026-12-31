@@ -249,7 +249,8 @@
     { value: 'user.admin_edit',         en: 'user.admin_edit',         ur: 'user.admin_edit (ایڈمن ترمیم)' },
     { value: 'user.admin_delete',       en: 'user.admin_delete',       ur: 'user.admin_delete (صارف حذف)' },
     { value: 'announcement.create',     en: 'announcement.create',     ur: 'announcement.create (اعلان اشاعت)' },
-    { value: 'settings.app_version_update', en: 'settings.app_version_update', ur: 'settings.app_version_update (ایپ اپ ڈیٹ پالیسی)' }
+    { value: 'settings.app_version_update', en: 'settings.app_version_update', ur: 'settings.app_version_update (ایپ اپ ڈیٹ پالیسی)' },
+    { value: 'settings.onboarding_policy_update', en: 'settings.onboarding_policy_update', ur: 'settings.onboarding_policy_update (سیلفی و شناختی کارڈ ترتیبات)' }
   ];
 
   var ERROR_MESSAGES = {
@@ -289,7 +290,10 @@
     invalid_semver: ['Please enter valid semantic versions (e.g. 1.1.0).', 'براہِ کرم درست ورژن درج کریں (مثلاً 1.1.0)۔'],
     invalid_build: ['Build and version code numbers must be positive integers.', 'بلڈ اور ورژن کوڈ مثبت اعداد ہونے چاہئیں۔'],
     invalid_download_url: ['Android download URL must be a valid HTTPS URL.', 'اینڈرائیڈ ڈاؤن لوڈ لنک درست https:// لنک ہونا چاہیے۔'],
-    invalid_android_download_url: ['Android download URL must be a valid HTTPS URL.', 'اینڈرائیڈ ڈاؤن لوڈ لنک درست https:// لنک ہونا چاہیے۔']
+    invalid_android_download_url: ['Android download URL must be a valid HTTPS URL.', 'اینڈرائیڈ ڈاؤن لوڈ لنک درست https:// لنک ہونا چاہیے۔'],
+    invalid_setting: ['Invalid verification setting value provided.', 'تصدیقی ترتیب کی غلط قدر درج کی گئی ہے۔'],
+    selfie_disabled: ['Live selfie verification is currently disabled by the administrator.', 'لائیو سیلفی کی تصدیق فی الحال منتظم کی جانب سے غیر فعال ہے۔'],
+    gov_id_disabled: ['Government ID verification is currently disabled by the administrator.', 'سرکاری شناختی کارڈ کی تصدیق فی الحال منتظم کی جانب سے غیر فعال ہے۔']
   };
 
   // =========================================================================
@@ -431,7 +435,8 @@
       error: '',
       stats: null,
       recentAudit: [],
-      actor: null
+      actor: null,
+      onboardingPolicy: null
     },
     users: {
       loading: false,
@@ -461,6 +466,14 @@
       offset: 0,
       total: 0,
       items: []
+    },
+    verification: {
+      loading: false,
+      loaded: false,
+      saving: false,
+      error: '',
+      success: '',
+      policy: null
     },
     appUpdate: {
       loading: false,
@@ -929,6 +942,7 @@
       tabs.push({ id: 'audit', icon: 'audit', en: 'Audit Logs', ur: 'آڈٹ لاگز' });
     }
     if (hasPermission('AlEhsan::settings')) {
+      tabs.push({ id: 'verification', icon: 'shield', en: 'Verification', ur: 'تصدیق و ترتیبات' });
       tabs.push({ id: 'app-update', icon: 'app_update', en: 'App Update', ur: 'ایپ اپ ڈیٹ' });
     }
     return tabs;
@@ -955,6 +969,9 @@
         state.dashboard.recentAudit = rawAudit.map(normAuditItem).filter(Boolean);
         if (res.data.actor && typeof res.data.actor === 'object') {
           state.dashboard.actor = res.data.actor;
+        }
+        if (res.data.onboardingPolicy && typeof res.data.onboardingPolicy === 'object') {
+          state.dashboard.onboardingPolicy = normVerificationPolicy(res.data.onboardingPolicy);
         }
         if (res.data.aclTree) {
           var nt = normalizeAclTree(res.data.aclTree);
@@ -1047,6 +1064,53 @@
         var raw = Array.isArray(res.data.items) ? res.data.items : (Array.isArray(res.data.logs) ? res.data.logs : []);
         state.audit.items = raw.map(normAuditItem).filter(Boolean);
         state.audit.total = Number(res.data.total !== undefined ? res.data.total : state.audit.items.length);
+      }
+      renderActiveTabBody();
+    });
+  }
+
+  function normVerificationPolicy(raw) {
+    var src = (raw && typeof raw === 'object') ? raw : {};
+    if (src.onboardingPolicy && typeof src.onboardingPolicy === 'object') {
+      src = src.onboardingPolicy;
+    } else if (src.policy && typeof src.policy === 'object') {
+      src = src.policy;
+    } else if (src.settings && typeof src.settings === 'object') {
+      src = src.settings;
+    }
+    function toBool(v1, v2) {
+      var v = v1 !== undefined ? v1 : v2;
+      if (v === undefined || v === null) return true;
+      if (typeof v === 'boolean') return v;
+      if (typeof v === 'number') return v !== 0;
+      var s = String(v).trim().toLowerCase();
+      if (s === '0' || s === 'false' || s === 'no' || s === 'off') return false;
+      return true;
+    }
+    return {
+      requireSelfie: toBool(src.requireSelfie, src.require_selfie),
+      requireGovId: toBool(src.requireGovId, src.require_gov_id),
+      updatedAt: src.updatedAt || src.updated_at || (raw && (raw.updatedAt || raw.updated_at)) || '',
+      updatedBy: String(src.updatedBy || src.updated_by || (raw && (raw.updatedBy || raw.updated_by)) || '').trim()
+    };
+  }
+
+  function loadVerificationSettings(force) {
+    if (!hasPermission('AlEhsan::settings')) return Promise.resolve();
+    if (state.verification.loading && !force) return Promise.resolve();
+    state.verification.loading = true;
+    state.verification.error = '';
+    if (force) state.verification.success = '';
+    renderActiveTabBody();
+    var seq = state.renderSeq;
+    return apiCall('/api/admin/settings', { method: 'GET', cache: 'no-store' }).then(function (res) {
+      state.verification.loading = false;
+      if (seq !== state.renderSeq) return;
+      if (!res.ok || !res.data || res.data.ok === false || typeof res.data.raw === 'string') {
+        state.verification.error = extractError(res, 'Could not load Verification settings.', 'تصدیقی ترتیبات لوڈ نہیں ہو سکیں۔');
+      } else {
+        state.verification.loaded = true;
+        state.verification.policy = normVerificationPolicy(res.data);
       }
       renderActiveTabBody();
     });
@@ -1293,11 +1357,19 @@
     kpiHtml += '</div>';
 
     var extraStrip = '';
-    if (s.activeUsers !== undefined || s.announcementsCount !== undefined || s.receiptsCount !== undefined) {
+    if (s.activeUsers !== undefined || s.announcementsCount !== undefined || s.receiptsCount !== undefined || d.onboardingPolicy) {
       var extras = [];
       if (s.activeUsers !== undefined) extras.push(AE.t('Active Users: ', 'فعال صارفین: ') + s.activeUsers);
       if (s.announcementsCount !== undefined) extras.push(AE.t('Announcements: ', 'اعلانات: ') + s.announcementsCount);
       if (s.receiptsCount !== undefined) extras.push(AE.t('Hundi Receipts: ', 'ہنڈی رسیدیں: ') + s.receiptsCount);
+      if (d.onboardingPolicy) {
+        extras.push(d.onboardingPolicy.requireSelfie
+          ? AE.t('Selfie: Enabled', 'سیلفی: فعال')
+          : AE.t('Selfie: Disabled', 'سیلفی: غیر فعال'));
+        extras.push(d.onboardingPolicy.requireGovId
+          ? AE.t('Gov ID: Enabled', 'شناختی کارڈ: فعال')
+          : AE.t('Gov ID: Disabled', 'شناختی کارڈ: غیر فعال'));
+      }
       extraStrip =
         '<div class="ae-admin-badges" style="margin-bottom:14px;">' +
           extras.map(function (txt) { return '<span class="ae-admin-chip">' + AE.esc(txt) + '</span>'; }).join('') +
@@ -3000,7 +3072,175 @@
   }
 
   // =========================================================================
-  // 11B. TAB 5: APP UPDATE & MANDATORY RELEASE CONTROL (AlEhsan::settings)
+  // 11A. TAB 5: VERIFICATION & ONBOARDING SETTINGS (AlEhsan::settings)
+  // =========================================================================
+  function renderVerificationTabHtml() {
+    if (!hasPermission('AlEhsan::settings')) {
+      return (
+        '<div class="ae-admin-panel">' +
+          '<div class="ae-auth-alert is-danger">' +
+            AE.esc(AE.t(
+              'Access denied: AlEhsan::settings permission is required to manage Verification settings.',
+              'رسائی مسترد: تصدیقی ترتیبات کے انتظام کے لیے AlEhsan::settings اجازت درکار ہے۔'
+            )) +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    var vs = state.verification;
+    if (vs.loading && !vs.loaded && !vs.policy) {
+      return '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading Verification settings...', 'تصدیقی ترتیبات لوڈ ہو رہی ہیں...')) + '</div>';
+    }
+
+    var fallbackPolicy = (auth() && typeof auth().getOnboardingPolicy === 'function')
+      ? auth().getOnboardingPolicy()
+      : null;
+    var p = vs.policy || normVerificationPolicy(fallbackPolicy);
+    var urCls = AE.isUr() ? ' ae-ur' : '';
+
+    var selfieChip = p.requireSelfie
+      ? '<span class="ae-badge ae-badge-emerald' + urCls + '">' + ico('check', 13) + ' ' + AE.esc(AE.t('Live Selfie: Enabled', 'لائیو سیلفی: فعال')) + '</span>'
+      : '<span class="ae-badge' + urCls + '" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t('Live Selfie: Disabled', 'لائیو سیلفی: غیر فعال')) + '</span>';
+
+    var govIdChip = p.requireGovId
+      ? '<span class="ae-badge ae-badge-emerald' + urCls + '">' + ico('check', 13) + ' ' + AE.esc(AE.t('Government ID: Enabled', 'سرکاری شناختی کارڈ: فعال')) + '</span>'
+      : '<span class="ae-badge' + urCls + '" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t('Government ID: Disabled', 'سرکاری شناختی کارڈ: غیر فعال')) + '</span>';
+
+    var superChip = '<span class="ae-badge ae-badge-gold' + urCls + '">' + ico('shield', 13) + ' ' + AE.esc(AE.t('Super Admin: Always Optional', 'سپر ایڈمن: ہمیشہ اختیاری')) + '</span>';
+
+    return (
+      '<div class="ae-admin-panel">' +
+        '<div class="ae-admin-panel-head">' +
+          '<h3 class="ae-admin-panel-title' + urCls + '">' +
+            ico('shield', 20) +
+            '<span>' + AE.esc(AE.t('Verification & Onboarding Settings', 'تصدیق اور آن بورڈنگ ترتیبات')) + '</span>' +
+          '</h3>' +
+          '<button type="button" id="ae-admin-verif-refresh" class="ae-btn ae-btn-outline ae-btn-sm" style="min-height:48px;"' + (vs.loading || vs.saving ? ' disabled' : '') + '>' +
+            ico('refresh', 16) +
+            '<span>' + AE.esc(vs.loading ? AE.t('Loading...', 'لوڈ ہو رہا ہے...') : AE.t('Refresh', 'تازہ کریں')) + '</span>' +
+          '</button>' +
+        '</div>' +
+
+        '<div class="ae-admin-badges" style="margin-bottom:14px;">' +
+          selfieChip +
+          govIdChip +
+          superChip +
+          (p.updatedAt
+            ? '<span class="ae-admin-chip">' +
+                AE.esc(AE.t('Last Updated:', 'آخری اپڈیٹ:')) + ' ' +
+                '<bdi dir="ltr">' + AE.esc(formatDateTime(p.updatedAt)) + '</bdi>' +
+              '</span>'
+            : '') +
+        '</div>' +
+
+        (vs.error ? '<div class="ae-auth-alert is-danger' + urCls + '" role="alert" style="margin-bottom:12px;">' + AE.esc(vs.error) + '</div>' : '') +
+        (vs.success ? '<div class="ae-auth-alert is-success' + urCls + '" role="status" style="margin-bottom:12px;">' + AE.esc(vs.success) + '</div>' : '') +
+
+        '<form id="ae-admin-verif-form" novalidate>' +
+          '<label class="ae-admin-role-opt" for="ae-verif-require-selfie">' +
+            '<input id="ae-verif-require-selfie" name="requireSelfie" type="checkbox" class="ae-acl-cb"' + (p.requireSelfie ? ' checked' : '') + '>' +
+            '<span class="ae-acl-node-copy">' +
+              '<span class="ae-acl-node-title' + urCls + '" style="font-weight:700;color:var(--text);">' +
+                AE.esc(AE.t('Enable Live Selfie Verification', 'لائیو سیلفی کی تصدیق فعال کریں')) +
+              '</span>' +
+              '<span class="ae-acl-node-desc' + urCls + '">' +
+                AE.esc(AE.t(
+                  'When enabled, members must capture a live front-camera selfie during onboarding (Super Admin accounts are always optional). Disabling hides and skips the Live Selfie option for all users.',
+                  'فعال ہونے پر اراکین کو آن بورڈنگ کے دوران فرنٹ کیمرے سے لائیو سیلفی لینا لازمی ہوگا (سپر ایڈمن اکاؤنٹس کے لیے ہمیشہ اختیاری ہے)۔ غیر فعال کرنے پر تمام صارفین کے لیے لائیو سیلفی کا اختیار پوشیدہ اور غیر لازمی ہو جائے گا۔'
+                )) +
+              '</span>' +
+            '</span>' +
+          '</label>' +
+
+          '<label class="ae-admin-role-opt" for="ae-verif-require-govid">' +
+            '<input id="ae-verif-require-govid" name="requireGovId" type="checkbox" class="ae-acl-cb"' + (p.requireGovId ? ' checked' : '') + '>' +
+            '<span class="ae-acl-node-copy">' +
+              '<span class="ae-acl-node-title' + urCls + '" style="font-weight:700;color:var(--text);">' +
+                AE.esc(AE.t('Enable Government ID Verification', 'سرکاری شناختی کارڈ کی تصدیق فعال کریں')) +
+              '</span>' +
+              '<span class="ae-acl-node-desc' + urCls + '">' +
+                AE.esc(AE.t(
+                  'When enabled, members must upload a clear Government ID during onboarding (Super Admin accounts are always optional). Disabling hides and skips the Government ID option for all users.',
+                  'فعال ہونے پر اراکین کو آن بورڈنگ کے دوران واضح سرکاری شناختی کارڈ اپ لوڈ کرنا لازمی ہوگا (سپر ایڈمن اکاؤنٹس کے لیے ہمیشہ اختیاری ہے)۔ غیر فعال کرنے پر تمام صارفین کے لیے سرکاری شناختی کارڈ کا اختیار پوشیدہ اور غیر لازمی ہو جائے گا۔'
+                )) +
+              '</span>' +
+            '</span>' +
+          '</label>' +
+
+          '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;margin-top:16px;">' +
+            '<button type="submit" id="ae-admin-verif-save" class="ae-btn ae-btn-emerald' + urCls + '" style="min-height:52px;min-width:220px;"' + (vs.saving ? ' disabled' : '') + '>' +
+              ico('check', 18) +
+              '<span>' + AE.esc(vs.saving ? AE.t('Saving...', 'محفوظ ہو رہا ہے...') : AE.t('Save Verification Settings', 'تصدیقی ترتیبات محفوظ کریں')) + '</span>' +
+            '</button>' +
+          '</div>' +
+        '</form>' +
+      '</div>'
+    );
+  }
+
+  function bindVerificationEvents(body) {
+    var refreshBtn = body.querySelector('#ae-admin-verif-refresh');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', function () {
+        loadVerificationSettings(true);
+      });
+    }
+
+    var form = body.querySelector('#ae-admin-verif-form');
+    if (!form) return;
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!hasPermission('AlEhsan::settings') || state.verification.saving) return;
+
+      var selfieCb = body.querySelector('#ae-verif-require-selfie');
+      var govIdCb = body.querySelector('#ae-verif-require-govid');
+      var payload = {
+        requireSelfie: Boolean(selfieCb && selfieCb.checked),
+        requireGovId: Boolean(govIdCb && govIdCb.checked)
+      };
+
+      state.verification.policy = Object.assign({}, state.verification.policy || {}, payload);
+      state.verification.saving = true;
+      state.verification.error = '';
+      state.verification.success = '';
+      renderActiveTabBody();
+
+      var seq = state.renderSeq;
+      apiCall('/api/admin/settings', {
+        method: 'PUT',
+        body: payload
+      }).then(function (res) {
+        state.verification.saving = false;
+        if (seq !== state.renderSeq) return;
+        if (!res.ok || !res.data || res.data.ok === false) {
+          state.verification.error = extractError(res, 'Could not save Verification settings.', 'تصدیقی ترتیبات محفوظ نہیں ہو سکیں۔');
+          renderActiveTabBody();
+          return;
+        }
+        var saved = normVerificationPolicy(res.data);
+        state.verification.loaded = true;
+        state.verification.policy = saved;
+        state.verification.success = AE.t(
+          'Verification settings saved successfully.',
+          'تصدیقی ترتیبات کامیابی سے محفوظ کر دی گئیں۔'
+        );
+        if (state.dashboard.loaded) {
+          state.dashboard.onboardingPolicy = saved;
+        }
+        if (auth() && typeof auth().setOnboardingPolicy === 'function') {
+          auth().setOnboardingPolicy(saved);
+        }
+        AE.toast(state.verification.success);
+        renderActiveTabBody();
+        if (state.audit.loaded) loadAudit(true);
+      });
+    });
+  }
+
+  // =========================================================================
+  // 11B. TAB 6: APP UPDATE & MANDATORY RELEASE CONTROL (AlEhsan::settings)
   // =========================================================================
   function renderAppUpdateTabHtml() {
     if (!hasPermission('AlEhsan::settings')) {
@@ -3299,6 +3539,8 @@
       if (force || !state.roles.loaded) loadRoles(force);
     } else if (state.activeTab === 'audit') {
       if (force || !state.audit.loaded) loadAudit(force);
+    } else if (state.activeTab === 'verification') {
+      if (force || !state.verification.loaded) loadVerificationSettings(force);
     } else if (state.activeTab === 'app-update') {
       if (force || !state.appUpdate.loaded) loadAppUpdate(force);
     }
@@ -3346,6 +3588,8 @@
       body.innerHTML = renderRolesTabHtml();
     } else if (state.activeTab === 'audit') {
       body.innerHTML = renderAuditTabHtml();
+    } else if (state.activeTab === 'verification') {
+      body.innerHTML = renderVerificationTabHtml();
     } else if (state.activeTab === 'app-update') {
       body.innerHTML = renderAppUpdateTabHtml();
     }
@@ -3467,7 +3711,9 @@
       });
     }
 
-    if (state.activeTab === 'app-update') {
+    if (state.activeTab === 'verification') {
+      bindVerificationEvents(body);
+    } else if (state.activeTab === 'app-update') {
       bindAppUpdateEvents(body);
     }
   }
@@ -3616,7 +3862,17 @@
   AE.registerView('admin', renderAdminView);
 
   // React to auth changes cleanly (always clear cached slices & stale timers)
-  function onAuthStateChanged() {
+  function onAuthStateChanged(ev) {
+    if (ev && ev.detail && ev.detail.reason === 'onboarding_policy') {
+      var pol = ev.detail.onboardingPolicy ? normVerificationPolicy(ev.detail.onboardingPolicy) : null;
+      if (pol) {
+        if (state.dashboard.loaded) state.dashboard.onboardingPolicy = pol;
+        if (state.verification.loaded && !state.verification.saving) {
+          state.verification.policy = Object.assign({}, state.verification.policy || {}, pol);
+        }
+      }
+      return;
+    }
     if (userSearchDebounce) {
       clearTimeout(userSearchDebounce);
       userSearchDebounce = null;
@@ -3626,6 +3882,7 @@
     state.dashboard.stats = null;
     state.dashboard.recentAudit = [];
     state.dashboard.actor = null;
+    state.dashboard.onboardingPolicy = null;
     state.users.loaded = false;
     state.users.loading = false;
     state.users.items = [];
@@ -3636,6 +3893,12 @@
     state.audit.loaded = false;
     state.audit.loading = false;
     state.audit.items = [];
+    state.verification.loaded = false;
+    state.verification.loading = false;
+    state.verification.saving = false;
+    state.verification.error = '';
+    state.verification.success = '';
+    state.verification.policy = null;
     state.appUpdate.loaded = false;
     state.appUpdate.loading = false;
     state.appUpdate.saving = false;

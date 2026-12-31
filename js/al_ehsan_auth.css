@@ -139,6 +139,12 @@ html.ae-govid-open body {
   vertical-align: middle;
 }
 
+html:not([lang="ur"]) .ae-lang-pill [lang="ur"],
+html:not([lang="ur"]) .ae-auth-lang-btn [lang="ur"],
+html:not([lang="ur"]) #ae-topbar-datetime .ae-dt-ur {
+  font-family: 'AlQuran Neo v5x1', serif;
+}
+
 .ae-auth-card {
   background: var(--card-grad, var(--surface));
   border: 1px solid var(--border);
@@ -453,7 +459,7 @@ html[dir="rtl"] .ae-offline-lease-pill {
 
 .ae-onboard-steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 10px;
 }
 
@@ -468,6 +474,8 @@ html[dir="rtl"] .ae-offline-lease-pill {
   font-size: 0.84rem;
   font-weight: 600;
   color: var(--text-muted);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .ae-onboard-step-pill.is-done {
@@ -2207,10 +2215,37 @@ html[lang="ur"] .ae-profile-danger-body,
   }
 }
 
+/* Jamia Abi Hurairah Full Logo Copyright Footer */
+.ae-jamia-copyright {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.ae-jamia-full-logo {
+  height: 36px;
+  width: auto;
+  max-width: min(210px, 75vw);
+  object-fit: contain;
+  display: block;
+}
+
+.ae-jamia-copy-text {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
 @media (max-height: 700px) {
   .ae-auth-gate {
-    padding-top: calc(10px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding-top: calc(14px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
   }
 
   .ae-auth-shell {
@@ -2218,25 +2253,35 @@ html[lang="ur"] .ae-profile-danger-body,
   }
 
   .ae-auth-card {
-    padding: 16px 16px 16px;
-    gap: 11px;
+    padding: 14px 15px 14px;
+    gap: 9px;
   }
 
   .ae-auth-logo-wrap {
-    width: 60px;
-    height: 60px;
-    border-radius: 16px;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
   }
 
   .ae-auth-logo {
-    width: 52px;
-    height: 52px;
-    border-radius: 12px;
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+  }
+
+  .ae-auth-footer-links {
+    padding-top: 4px;
+    gap: 10px;
   }
 
   .ae-jamia-copyright {
-    margin-top: 8px;
-    padding-top: 10px;
+    margin-top: 6px;
+    padding-top: 8px;
+    gap: 4px;
+  }
+
+  .ae-jamia-full-logo {
+    height: 28px;
   }
 }
 
@@ -2263,33 +2308,6 @@ html[lang="ur"] .ae-profile-danger-body,
   .ae-selfie-oval-svg.is-scanning .ae-selfie-oval-ring {
     animation: none;
   }
-}
-
-/* Jamia Abi Hurairah Full Logo Copyright Footer */
-.ae-jamia-copyright {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-align: center;
-}
-
-.ae-jamia-full-logo {
-  height: 36px;
-  width: auto;
-  max-width: min(210px, 75vw);
-  object-fit: contain;
-  display: block;
-}
-
-.ae-jamia-copy-text {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  font-weight: 500;
 }
 
 /* Guarantee hidden / auth-locked shell elements are completely removed from layout and A11y tree */

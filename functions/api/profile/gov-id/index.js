@@ -8,6 +8,7 @@ import {
 } from '../../../_lib/http.js';
 import {
   getDb,
+  getOnboardingPolicy,
   requireAuth,
   resolveUserRbac,
   serializeUser,
@@ -159,6 +160,26 @@ export async function onRequestPost(context) {
   const csrf = verifyCsrf(req, env);
   if (!csrf.ok) {
     return jsonResponse({ ok: false, error: csrf.error || 'csrf_invalid' }, csrf.status || 403, req, env, cors);
+  }
+
+  const db = getDb(env);
+  if (!db) {
+    return jsonResponse({ ok: false, error: 'db_not_configured' }, 503, req, env, cors);
+  }
+
+  const policy = await getOnboardingPolicy(db);
+  if (!policy.requireGovId) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'gov_id_disabled',
+        message: 'Government ID verification is currently disabled by the administrator.'
+      },
+      403,
+      req,
+      env,
+      cors
+    );
   }
 
   const parsed = await readJsonBody(req, MAX_JSON_BYTES);
@@ -349,11 +370,6 @@ export async function onRequestPost(context) {
       : 'client_assisted_unverified_pending_admin_review'
   };
 
-  const db = getDb(env);
-  if (!db) {
-    return jsonResponse({ ok: false, error: 'db_not_configured' }, 503, req, env, cors);
-  }
-
   try {
     const currentUser = await db.prepare('SELECT id, email FROM users WHERE id = ?').bind(auth.user.id).first();
     if (!currentUser) {
@@ -363,6 +379,7 @@ export async function onRequestPost(context) {
     const nowStr = toSqliteUtc();
     const totalByteSize = frontImg.byteSize + (backImg ? backImg.byteSize : 0);
     const extractedJson = JSON.stringify(storedExtracted);
+    const needSelfie = policy.requireSelfie && !auth.isSuperAdmin ? 1 : 0;
 
     // Atomic batch + SQL-computed profile_completed eliminates TOCTOU races across concurrent profile/selfie/gov-id writes
     await db.batch([
@@ -408,7 +425,7 @@ export async function onRequestPost(context) {
              gov_id_last4 = ?,
              gov_id_updated_at = ?,
              profile_completed = CASE
-               WHEN avatar_verified = 1
+               WHEN (? = 0 OR avatar_verified = 1)
                  AND length(trim(display_name)) BETWEEN 2 AND 80
                  AND length(trim(address_line1)) BETWEEN 3 AND 160
                  AND length(trim(city)) BETWEEN 2 AND 80
@@ -422,6 +439,7 @@ export async function onRequestPost(context) {
         idType,
         idLast4,
         nowStr,
+        needSelfie,
         nowStr,
         auth.user.id
       )
@@ -450,7 +468,7 @@ export async function onRequestPost(context) {
 
     const updatedRow = await db.prepare('SELECT * FROM users WHERE id = ?').bind(auth.user.id).first();
     const rbac = await resolveUserRbac(db, auth.user.id);
-    const user = serializeUser(updatedRow, rbac);
+    const user = serializeUser(updatedRow, rbac, { onboardingPolicy: policy });
     const frontImageUrl = buildGovIdImageUrl(auth.user.id, 'front', nowStr);
     const backImageUrl = backImg ? buildGovIdImageUrl(auth.user.id, 'back', nowStr) : null;
 
@@ -510,6 +528,10 @@ export async function onRequestDelete(context) {
     }
 
     const nowStr = toSqliteUtc();
+    const policy = await getOnboardingPolicy(db);
+    const needSelfie = policy.requireSelfie && !auth.isSuperAdmin ? 1 : 0;
+    const needGovId = policy.requireGovId && !auth.isSuperAdmin ? 1 : 0;
+
     await db.batch([
       db.prepare('DELETE FROM user_gov_ids WHERE user_id = ?').bind(auth.user.id),
       db.prepare(
@@ -519,10 +541,19 @@ export async function onRequestDelete(context) {
              gov_id_type = '',
              gov_id_last4 = '',
              gov_id_updated_at = NULL,
-             profile_completed = 0,
+             profile_completed = CASE
+               WHEN ? = 0
+                 AND (? = 0 OR avatar_verified = 1)
+                 AND length(trim(display_name)) BETWEEN 2 AND 80
+                 AND length(trim(address_line1)) BETWEEN 3 AND 160
+                 AND length(trim(city)) BETWEEN 2 AND 80
+                 AND length(trim(state)) BETWEEN 2 AND 80
+                 AND length(trim(postal_code)) BETWEEN 3 AND 16
+                 AND length(trim(country_code)) = 2
+               THEN 1 ELSE 0 END,
              updated_at = ?
          WHERE id = ?`
-      ).bind(nowStr, auth.user.id)
+      ).bind(needGovId, needSelfie, nowStr, auth.user.id)
     ]);
 
     await writeAuditLog(db, {
@@ -538,7 +569,7 @@ export async function onRequestDelete(context) {
     const updatedRow = await db.prepare('SELECT * FROM users WHERE id = ?').bind(auth.user.id).first();
     const rbac = await resolveUserRbac(db, auth.user.id);
     return jsonResponse(
-      { ok: true, user: serializeUser(updatedRow, rbac) },
+      { ok: true, user: serializeUser(updatedRow, rbac, { onboardingPolicy: policy }) },
       200,
       req,
       env,

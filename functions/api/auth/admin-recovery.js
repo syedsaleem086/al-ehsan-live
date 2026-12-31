@@ -2,7 +2,9 @@ import {
   SESSION_COOKIE,
   createSessionForUser,
   getDb,
+  getOnboardingPolicy,
   getSuperAdminEmails,
+  serializeUser,
   toSqliteUtc,
   upsertGoogleUser,
   writeAuditLog
@@ -219,7 +221,7 @@ export async function onRequestPost(context) {
     ? existingByEmail.display_name
     : 'Super Admin';
 
-  const { userRow, rbac, user } = await upsertGoogleUser(db, env, {
+  const { userRow, rbac } = await upsertGoogleUser(db, env, {
     sub: effectiveSub,
     email,
     name: effectiveName
@@ -233,6 +235,9 @@ export async function onRequestPost(context) {
       env
     );
   }
+
+  const onboardingPolicy = await getOnboardingPolicy(db);
+  const user = serializeUser(userRow, rbac, { onboardingPolicy });
 
   const session = await createSessionForUser(db, userRow.id, req, env, platform, RECOVERY_SESSION_TTL_SEC);
 
@@ -263,7 +268,8 @@ export async function onRequestPost(context) {
       authenticated: true,
       recoverySession: true,
       token: platform === 'android' ? session.token : undefined,
-      user
+      user,
+      onboardingPolicy
     },
     200,
     req,

@@ -1,5 +1,6 @@
 import {
   getDb,
+  getOnboardingPolicy,
   parseSqliteUtcMs,
   resolveUserRbac,
   serializeUser,
@@ -152,8 +153,11 @@ export async function onRequestPost(context) {
     }, 403, req, env);
   }
 
-  const rbac = await resolveUserRbac(db, row.id);
-  const user = serializeUser(row, rbac);
+  const [rbac, onboardingPolicy] = await Promise.all([
+    resolveUserRbac(db, row.id),
+    getOnboardingPolicy(db)
+  ]);
+  const user = serializeUser(row, rbac, { onboardingPolicy });
 
   await writeAuditLog(db, {
     actorUserId: row.id,
@@ -171,6 +175,7 @@ export async function onRequestPost(context) {
   return jsonResponse({
     ok: true,
     token: decoded.sessionToken,
-    user
+    user,
+    onboardingPolicy
   }, 200, req, env);
 }

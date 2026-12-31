@@ -1,4 +1,4 @@
-import { getDb, isLocalDevBypassAllowed } from '../../_lib/auth.js';
+import { getDb, getOnboardingPolicy, isLocalDevBypassAllowed } from '../../_lib/auth.js';
 import { getCorsHeaders, isDisallowedOrigin, jsonResponse } from '../../_lib/http.js';
 
 const ALLOW_METHODS = 'GET, OPTIONS';
@@ -160,6 +160,8 @@ export async function onRequestGet(context) {
     }
   }
 
+  const onboardingPolicy = await getOnboardingPolicy(db);
+
   return jsonResponse({
     ok: true,
     authRequired: true,
@@ -168,6 +170,7 @@ export async function onRequestGet(context) {
     recoveryEnabled,
     devLoginEnabled,
     restrictGmailOnly,
-    appRelease
+    appRelease,
+    onboardingPolicy
   }, 200, req, env);
 }

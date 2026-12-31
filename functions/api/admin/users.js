@@ -15,6 +15,7 @@ import {
 } from '../../_lib/http.js';
 import {
   getDb,
+  getOnboardingPolicy,
   resolveUserRbac,
   resolveUsersRbacBatch,
   requireAuth,
@@ -77,10 +78,11 @@ function hasValidRequiredFields(fields) {
 }
 
 // Only return full residential/Gov-ID PII if the actor actually holds the matching view permissions
-function formatPatchUserResponse(auth, userRow, rbac) {
+function formatPatchUserResponse(auth, userRow, rbac, onboardingPolicy = null) {
   if (hasPermission(auth, 'AlEhsan::users_view')) {
     return serializeUser(userRow, rbac, {
-      includeGovId: hasPermission(auth, 'AlEhsan::users_gov_id_view')
+      includeGovId: hasPermission(auth, 'AlEhsan::users_gov_id_view'),
+      onboardingPolicy
     });
   }
   const row = userRow || {};
@@ -193,11 +195,14 @@ export async function onRequestGet(context) {
     const rows = listRes && Array.isArray(listRes.results) ? listRes.results : [];
 
     // Batch-load roles + permissions in 2 queries total instead of 2N N+1 queries
-    const rbacMap = await resolveUsersRbacBatch(db, rows.map((r) => r.id));
+    const [rbacMap, onboardingPolicy] = await Promise.all([
+      resolveUsersRbacBatch(db, rows.map((r) => r.id)),
+      getOnboardingPolicy(db)
+    ]);
 
     const users = rows.map((row) => {
       const rbac = rbacMap.get(row.id);
-      const serialized = serializeUser(row, rbac, { includeGovId: canViewGovId });
+      const serialized = serializeUser(row, rbac, { includeGovId: canViewGovId, onboardingPolicy });
       if (!canViewGovId) {
         return serialized;
       }
@@ -419,6 +424,29 @@ export async function onRequestPatch(context) {
         await db.batch(stmts);
       }
 
+      const [freshRbac, policy] = await Promise.all([
+        resolveUserRbac(db, targetId),
+        getOnboardingPolicy(db)
+      ]);
+      const needSelfie = policy.requireSelfie && !freshRbac.isSuperAdmin ? 1 : 0;
+      const needGovId = policy.requireGovId && !freshRbac.isSuperAdmin ? 1 : 0;
+
+      await db.prepare(
+        `UPDATE users
+         SET profile_completed = CASE
+           WHEN (? = 0 OR avatar_verified = 1)
+             AND (? = 0 OR (gov_id_uploaded = 1 AND gov_id_status != 'rejected'))
+             AND length(trim(display_name)) BETWEEN 2 AND 80
+             AND length(trim(address_line1)) BETWEEN 3 AND 160
+             AND length(trim(city)) BETWEEN 2 AND 80
+             AND length(trim(state)) BETWEEN 2 AND 80
+             AND length(trim(postal_code)) BETWEEN 3 AND 16
+             AND length(trim(country_code)) = 2
+           THEN 1 ELSE 0 END,
+           updated_at = ?
+         WHERE id = ?`
+      ).bind(needSelfie, needGovId, nowStr, targetId).run();
+
       const previousRoleSlugs = Array.isArray(targetRbac && targetRbac.roles)
         ? targetRbac.roles.map((r) => (typeof r === 'string' ? r : r.slug || r.id))
         : [];
@@ -438,9 +466,8 @@ export async function onRequestPatch(context) {
       });
 
       const freshUser = await db.prepare('SELECT * FROM users WHERE id = ?').bind(targetId).first();
-      const freshRbac = await resolveUserRbac(db, targetId);
       return jsonResponse(
-        { ok: true, user: formatPatchUserResponse(auth, freshUser, freshRbac) },
+        { ok: true, user: formatPatchUserResponse(auth, freshUser, freshRbac, policy) },
         200,
         req,
         env,
@@ -651,6 +678,10 @@ export async function onRequestPatch(context) {
 
       const clearSelfie = body.clearSelfie === true;
       const fieldsValid = hasValidRequiredFields(fields) ? 1 : 0;
+      const policy = await getOnboardingPolicy(db);
+      const targetIsSuper = isTargetSuperAdmin(targetRbac);
+      const needSelfie = policy.requireSelfie && !targetIsSuper ? 1 : 0;
+      const needGovId = policy.requireGovId && !targetIsSuper ? 1 : 0;
 
       // Atomic batch for clearSelfie + SQL-computed profile_completed (never overwrite concurrent selfie/gov_id state)
       if (clearSelfie) {
@@ -662,7 +693,12 @@ export async function onRequestPatch(context) {
              SET display_name = ?, address_line1 = ?, address_line2 = ?, city = ?, state = ?,
                  postal_code = ?, country_code = ?, country_name = ?, phone = ?,
                  avatar_verified = 0, avatar_updated_at = NULL, avatar_meta_json = NULL,
-                 profile_completed = 0, updated_at = ?
+                 profile_completed = CASE
+                   WHEN ? = 0
+                     AND (? = 0 OR (gov_id_uploaded = 1 AND gov_id_status != 'rejected'))
+                     AND ? = 1
+                   THEN 1 ELSE 0 END,
+                 updated_at = ?
              WHERE id = ?`
           ).bind(
             fields.displayName,
@@ -674,6 +710,9 @@ export async function onRequestPatch(context) {
             fields.countryCode,
             fields.countryName,
             fields.phone,
+            needSelfie,
+            needGovId,
+            fieldsValid,
             nowStr,
             targetId
           )
@@ -684,7 +723,9 @@ export async function onRequestPatch(context) {
            SET display_name = ?, address_line1 = ?, address_line2 = ?, city = ?, state = ?,
                postal_code = ?, country_code = ?, country_name = ?, phone = ?,
                profile_completed = CASE
-                 WHEN avatar_verified = 1 AND gov_id_uploaded = 1 AND gov_id_status != 'rejected' AND ? = 1
+                 WHEN (? = 0 OR avatar_verified = 1)
+                   AND (? = 0 OR (gov_id_uploaded = 1 AND gov_id_status != 'rejected'))
+                   AND ? = 1
                  THEN 1 ELSE 0 END,
                updated_at = ?
            WHERE id = ?`
@@ -698,6 +739,8 @@ export async function onRequestPatch(context) {
           fields.countryCode,
           fields.countryName,
           fields.phone,
+          needSelfie,
+          needGovId,
           fieldsValid,
           nowStr,
           targetId
@@ -721,7 +764,7 @@ export async function onRequestPatch(context) {
       const freshUser = await db.prepare('SELECT * FROM users WHERE id = ?').bind(targetId).first();
       const freshRbac = await resolveUserRbac(db, targetId);
       return jsonResponse(
-        { ok: true, user: formatPatchUserResponse(auth, freshUser, freshRbac) },
+        { ok: true, user: formatPatchUserResponse(auth, freshUser, freshRbac, policy) },
         200,
         req,
         env,
@@ -783,6 +826,10 @@ export async function onRequestPatch(context) {
       }
 
       const reviewerId = auth.user ? auth.user.id : 'admin';
+      const policy = await getOnboardingPolicy(db);
+      const targetIsSuper = isTargetSuperAdmin(targetRbac);
+      const needSelfie = policy.requireSelfie && !targetIsSuper ? 1 : 0;
+      const needGovId = policy.requireGovId && !targetIsSuper ? 1 : 0;
 
       await db.batch([
         db.prepare(
@@ -798,8 +845,8 @@ export async function onRequestPatch(context) {
           `UPDATE users
            SET gov_id_status = ?,
                profile_completed = CASE
-                 WHEN ? = 'verified'
-                   AND avatar_verified = 1
+                 WHEN (? = 0 OR ? = 'verified')
+                   AND (? = 0 OR avatar_verified = 1)
                    AND length(trim(display_name)) BETWEEN 2 AND 80
                    AND length(trim(address_line1)) BETWEEN 3 AND 160
                    AND length(trim(city)) BETWEEN 2 AND 80
@@ -809,7 +856,7 @@ export async function onRequestPatch(context) {
                  THEN 1 ELSE 0 END,
                updated_at = ?
            WHERE id = ?`
-        ).bind(decision, decision, nowStr, targetId)
+        ).bind(decision, needGovId, decision, needSelfie, nowStr, targetId)
       ]);
 
       await writeAuditLog(db, {
@@ -832,7 +879,7 @@ export async function onRequestPatch(context) {
       const freshUser = await db.prepare('SELECT * FROM users WHERE id = ?').bind(targetId).first();
       const freshRbac = await resolveUserRbac(db, targetId);
       return jsonResponse(
-        { ok: true, user: formatPatchUserResponse(auth, freshUser, freshRbac) },
+        { ok: true, user: formatPatchUserResponse(auth, freshUser, freshRbac, policy) },
         200,
         req,
         env,

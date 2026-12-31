@@ -17,8 +17,176 @@ import {
 export const SESSION_COOKIE = 'ae_session';
 export const OAUTH_BIND_COOKIE = 'ae_oauth_bind';
 export const SESSION_TTL_SEC = 30 * 24 * 60 * 60;
+export const DEFAULT_ONBOARDING_POLICY = Object.freeze({
+  requireSelfie: true,
+  requireGovId: true
+});
 
 const LAST_SEEN_THROTTLE_MS = 5 * 60 * 1000;
+
+export function normalizeOnboardingPolicy(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  return {
+    requireSelfie: src.requireSelfie !== false,
+    requireGovId: src.requireGovId !== false
+  };
+}
+
+export async function getOnboardingPolicy(db, opts = {}) {
+  const includeMeta = Boolean(opts && opts.includeMeta === true);
+  const fallback = includeMeta
+    ? {
+        requireSelfie: DEFAULT_ONBOARDING_POLICY.requireSelfie,
+        requireGovId: DEFAULT_ONBOARDING_POLICY.requireGovId,
+        updatedAt: null,
+        updatedBy: ''
+      }
+    : {
+        requireSelfie: DEFAULT_ONBOARDING_POLICY.requireSelfie,
+        requireGovId: DEFAULT_ONBOARDING_POLICY.requireGovId
+      };
+
+  if (!db) return fallback;
+
+  try {
+    const row = await db
+      .prepare("SELECT value_json, updated_at, updated_by FROM app_settings WHERE key = 'onboarding_policy' LIMIT 1")
+      .first();
+    if (!row) return fallback;
+
+    let parsed = null;
+    if (typeof row.value_json === 'string' && row.value_json.trim()) {
+      try {
+        parsed = JSON.parse(row.value_json);
+      } catch {
+        parsed = null;
+      }
+    }
+    const normalized = normalizeOnboardingPolicy(parsed);
+    if (includeMeta) {
+      return {
+        ...normalized,
+        updatedAt: row.updated_at || null,
+        updatedBy: row.updated_by || ''
+      };
+    }
+    return normalized;
+  } catch {
+    return fallback;
+  }
+}
+
+export async function saveOnboardingPolicy(db, policy, updatedBy) {
+  if (!db) {
+    throw new Error('db_not_configured');
+  }
+  const next = {
+    requireSelfie: Boolean(policy && policy.requireSelfie),
+    requireGovId: Boolean(policy && policy.requireGovId)
+  };
+  const safeUpdatedBy = sanitizeText(updatedBy || 'admin', 128) || 'admin';
+  const updatedAt = toSqliteUtc();
+  const valueJson = JSON.stringify(next);
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS app_settings (
+         key TEXT PRIMARY KEY,
+         value_json TEXT NOT NULL DEFAULT '{}',
+         updated_by TEXT NOT NULL DEFAULT '',
+         updated_at TEXT NOT NULL DEFAULT ''
+       )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `INSERT INTO app_settings (key, value_json, updated_by, updated_at)
+       VALUES ('onboarding_policy', ?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET
+         value_json = excluded.value_json,
+         updated_by = excluded.updated_by,
+         updated_at = excluded.updated_at`
+    )
+    .bind(valueJson, safeUpdatedBy, updatedAt)
+    .run();
+
+  return {
+    requireSelfie: next.requireSelfie,
+    requireGovId: next.requireGovId,
+    updatedAt,
+    updatedBy: safeUpdatedBy
+  };
+}
+
+export function hasValidProfileAddress(row) {
+  if (!row || typeof row !== 'object') return false;
+  const displayName = String(row.display_name || '').trim();
+  const addressLine1 = String(row.address_line1 || '').trim();
+  const city = String(row.city || '').trim();
+  const state = String(row.state || '').trim();
+  const postalCode = String(row.postal_code || '').trim();
+  const countryCode = String(row.country_code || '').trim();
+  return (
+    displayName.length >= 2 && displayName.length <= 80 &&
+    addressLine1.length >= 3 && addressLine1.length <= 160 &&
+    city.length >= 2 && city.length <= 80 &&
+    state.length >= 2 && state.length <= 80 &&
+    postalCode.length >= 3 && postalCode.length <= 16 &&
+    countryCode.length === 2
+  );
+}
+
+export function computeProfileCompleted(userRow, rbac, policy) {
+  const p = normalizeOnboardingPolicy(policy);
+  const isSuper = Boolean(rbac && rbac.isSuperAdmin);
+  const needSelfie = p.requireSelfie && !isSuper;
+  const needGovId = p.requireGovId && !isSuper;
+  const selfieOk = !needSelfie || Boolean(userRow && userRow.avatar_verified);
+  const govIdOk = !needGovId || (Boolean(userRow && userRow.gov_id_uploaded) && userRow.gov_id_status !== 'rejected');
+  return Boolean(hasValidProfileAddress(userRow) && selfieOk && govIdOk);
+}
+
+export async function recomputeAllUsersProfileCompleted(db, policy) {
+  if (!db) return;
+  const p = normalizeOnboardingPolicy(policy);
+  await db
+    .prepare(
+      `UPDATE users
+       SET profile_completed = CASE
+         WHEN length(trim(display_name)) BETWEEN 2 AND 80
+           AND length(trim(address_line1)) BETWEEN 3 AND 160
+           AND length(trim(city)) BETWEEN 2 AND 80
+           AND length(trim(state)) BETWEEN 2 AND 80
+           AND length(trim(postal_code)) BETWEEN 3 AND 16
+           AND length(trim(country_code)) = 2
+           AND (
+             (? = 0)
+             OR EXISTS (
+               SELECT 1 FROM user_roles ur
+               JOIN roles r ON r.id = ur.role_id
+               LEFT JOIN role_permissions rp ON rp.role_id = r.id AND rp.resource_id = 'AlEhsan::all'
+               WHERE ur.user_id = users.id
+                 AND (r.resource_access = 'all' OR r.slug = 'super_admin' OR rp.resource_id IS NOT NULL)
+             )
+             OR avatar_verified = 1
+           )
+           AND (
+             (? = 0)
+             OR EXISTS (
+               SELECT 1 FROM user_roles ur2
+               JOIN roles r2 ON r2.id = ur2.role_id
+               LEFT JOIN role_permissions rp2 ON rp2.role_id = r2.id AND rp2.resource_id = 'AlEhsan::all'
+               WHERE ur2.user_id = users.id
+                 AND (r2.resource_access = 'all' OR r2.slug = 'super_admin' OR rp2.resource_id IS NOT NULL)
+             )
+             OR (gov_id_uploaded = 1 AND gov_id_status != 'rejected')
+           )
+         THEN 1 ELSE 0 END`
+    )
+    .bind(p.requireSelfie ? 1 : 0, p.requireGovId ? 1 : 0)
+    .run();
+}
 
 export function toSqliteUtc(dateOrMs = Date.now()) {
   return new Date(dateOrMs).toISOString().slice(0, 19).replace('T', ' ');
@@ -318,6 +486,9 @@ export function serializeUser(userRow, rbac, opts = {}) {
     hasMashaikhAccess: false
   };
   const avatarVerified = Boolean(row.avatar_verified);
+  const profileCompleted = (opts && opts.onboardingPolicy)
+    ? (Boolean(row.profile_completed) || computeProfileCompleted(row, r, opts.onboardingPolicy))
+    : Boolean(row.profile_completed);
   const base = {
     id: row.id || '',
     email: row.email || '',
@@ -335,7 +506,7 @@ export function serializeUser(userRow, rbac, opts = {}) {
       ? ('/api/profile/avatar/' + row.id + '?v=' + encodeURIComponent(row.avatar_updated_at || '1'))
       : null,
     avatarUpdatedAt: row.avatar_updated_at || null,
-    profileCompleted: Boolean(row.profile_completed),
+    profileCompleted,
     status: row.status || 'active',
     suspendedReason: row.suspended_reason || '',
     lastLoginAt: row.last_login_at || null,
@@ -488,8 +659,12 @@ export async function resolveAuthContext(request, env) {
   }
 
   let rbac;
+  let onboardingPolicy;
   try {
-    rbac = await resolveUserRbac(db, row.id);
+    [rbac, onboardingPolicy] = await Promise.all([
+      resolveUserRbac(db, row.id),
+      getOnboardingPolicy(db)
+    ]);
   } catch {
     return {
       authenticated: false,
@@ -498,12 +673,13 @@ export async function resolveAuthContext(request, env) {
       dbAvailable: false
     };
   }
-  const user = serializeUser(row, rbac);
+  const user = serializeUser(row, rbac, { onboardingPolicy });
 
   return {
     authenticated: true,
     suspended: false,
     authMethod,
+    onboardingPolicy,
     session: {
       id: row.session_id,
       platform: row.session_platform || 'web',
@@ -777,10 +953,13 @@ export async function upsertGoogleUser(db, env, claims) {
     .bind(userId)
     .first();
 
-  const rbac = await resolveUserRbac(db, userId);
-  const user = serializeUser(userRow, rbac);
+  const [rbac, onboardingPolicy] = await Promise.all([
+    resolveUserRbac(db, userId),
+    getOnboardingPolicy(db)
+  ]);
+  const user = serializeUser(userRow, rbac, { onboardingPolicy });
 
-  return { userRow, rbac, user, isNewUser };
+  return { userRow, rbac, user, onboardingPolicy, isNewUser };
 }
 
 export async function countActiveSuperAdmins(db) {

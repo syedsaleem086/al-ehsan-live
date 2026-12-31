@@ -154,6 +154,7 @@
   var currentPermMap = Object.create(null);
   var currentAclTree = DEFAULT_ACL_TREE;
   var authConfig = { googleConfigured: true, recoveryEnabled: false };
+  var onboardingPolicy = { requireSelfie: true, requireGovId: true };
   var recoveryPanelOpen = false;
   var superAdminDeferredOnboarding = false;
   var offlineLeaseActive = false;
@@ -578,6 +579,64 @@
     }
   }
 
+  function normalizeOnboardingPolicy(raw) {
+    var src = raw && typeof raw === 'object' ? raw : {};
+    if (src.onboardingPolicy && typeof src.onboardingPolicy === 'object') {
+      src = src.onboardingPolicy;
+    } else if (src.policy && typeof src.policy === 'object') {
+      src = src.policy;
+    } else if (src.settings && typeof src.settings === 'object') {
+      src = src.settings;
+    }
+    function toBool(v1, v2) {
+      var v = v1 !== undefined ? v1 : v2;
+      if (v === undefined || v === null) return true;
+      if (typeof v === 'boolean') return v;
+      if (typeof v === 'number') return v !== 0;
+      var s = String(v).trim().toLowerCase();
+      if (s === '0' || s === 'false' || s === 'no' || s === 'off') return false;
+      return true;
+    }
+    return {
+      requireSelfie: toBool(src.requireSelfie, src.require_selfie),
+      requireGovId: toBool(src.requireGovId, src.require_gov_id)
+    };
+  }
+
+  function getOnboardingPolicy() {
+    return {
+      requireSelfie: Boolean(onboardingPolicy.requireSelfie),
+      requireGovId: Boolean(onboardingPolicy.requireGovId)
+    };
+  }
+
+  function setOnboardingPolicy(raw) {
+    onboardingPolicy = normalizeOnboardingPolicy(raw);
+    if (currentUser) {
+      writeCachedLease(currentUser, currentAclTree);
+    }
+    if (initialized) {
+      applyAuthViewState({ reason: 'onboarding_policy' });
+    }
+    return getOnboardingPolicy();
+  }
+
+  function isSelfieEnabled() {
+    return onboardingPolicy.requireSelfie !== false;
+  }
+
+  function isGovIdEnabled() {
+    return onboardingPolicy.requireGovId !== false;
+  }
+
+  function isSelfieRequiredForUser(user) {
+    return isSelfieEnabled() && !(user && user.isSuperAdmin);
+  }
+
+  function isGovIdRequiredForUser(user) {
+    return isGovIdEnabled() && !(user && user.isSuperAdmin);
+  }
+
   function readCachedLease() {
     try {
       var raw = safeLocalGet(CACHE_KEY);
@@ -589,6 +648,8 @@
         safeLocalRemove(CACHE_KEY);
         return null;
       }
+      parsed.onboardingPolicy = normalizeOnboardingPolicy(parsed.onboardingPolicy);
+      onboardingPolicy = parsed.onboardingPolicy;
       return parsed;
     } catch (_) {
       return null;
@@ -602,6 +663,7 @@
       var payload = {
         v: 1,
         cachedAt: Date.now(),
+        onboardingPolicy: getOnboardingPolicy(),
         user: {
           id: user.id,
           email: user.email,
@@ -643,14 +705,19 @@
     safeLocalRemove(CACHE_KEY);
   }
 
-  function notifyAuthChanged() {
+  function notifyAuthChanged(extra) {
     try {
+      var detail = {
+        authenticated: Boolean(currentUser),
+        user: currentUser,
+        offlineLease: offlineLeaseActive,
+        onboardingPolicy: getOnboardingPolicy()
+      };
+      if (extra && typeof extra === 'object') {
+        if (extra.reason) detail.reason = extra.reason;
+      }
       global.dispatchEvent(new CustomEvent('ae-auth-changed', {
-        detail: {
-          authenticated: Boolean(currentUser),
-          user: currentUser,
-          offlineLease: offlineLeaseActive
-        }
+        detail: detail
       }));
     } catch (_) {}
   }
@@ -977,6 +1044,51 @@
     );
   }
 
+  var isSyncingFromToolbar = false;
+
+  function syncGateTheme(themeId) {
+    var th = themeId || getCurrentTheme();
+    var nextLogo = th === 'dark-luxury' ? 'icons/jamia_logo_full_white.png' : 'icons/jamia_logo_full_dark.png';
+    var gateIds = ['ae-auth-gate', 'ae-onboarding-gate', 'ae-update-gate'];
+    for (var g = 0; g < gateIds.length; g++) {
+      var gateEl = document.getElementById(gateIds[g]);
+      if (!gateEl) continue;
+      var dots = gateEl.querySelectorAll('[data-auth-theme]');
+      for (var j = 0; j < dots.length; j++) {
+        dots[j].setAttribute('aria-pressed', dots[j].getAttribute('data-auth-theme') === th ? 'true' : 'false');
+      }
+      var logos = gateEl.querySelectorAll('.ae-jamia-full-logo');
+      for (var k = 0; k < logos.length; k++) {
+        logos[k].setAttribute('src', nextLogo);
+      }
+    }
+  }
+
+  function syncGateLang() {
+    if (isSyncingFromToolbar) return;
+    var updateEl = document.getElementById('ae-update-gate');
+    if (updateEl && !updateEl.hidden && activeAppRelease) {
+      renderUpdateGate(activeAppRelease);
+      return;
+    }
+    var onboardEl = document.getElementById('ae-onboarding-gate');
+    if (onboardEl && !onboardEl.hidden && currentUser) {
+      onboardDraft = readAddressFormValues('onboard');
+      persistOnboardDraft();
+      renderOnboardingGate();
+      return;
+    }
+    var authEl = document.getElementById('ae-auth-gate');
+    if (authEl && !authEl.hidden) {
+      renderLoginGate();
+    }
+  }
+
+  function syncGateAppearance(themeId) {
+    syncGateTheme(themeId);
+    syncGateLang();
+  }
+
   function bindGateToolbarEvents(rootEl, prefix, rerenderFn) {
     if (!rootEl) return;
     var dots = rootEl.querySelectorAll('[data-auth-theme]');
@@ -985,23 +1097,25 @@
         btn.addEventListener('click', function () {
           var th = btn.getAttribute('data-auth-theme');
           if (!th) return;
-          setThemeSafe(th);
-          var all = rootEl.querySelectorAll('[data-auth-theme]');
-          for (var j = 0; j < all.length; j++) {
-            all[j].setAttribute('aria-pressed', all[j].getAttribute('data-auth-theme') === th ? 'true' : 'false');
+          isSyncingFromToolbar = true;
+          try {
+            setThemeSafe(th);
+          } finally {
+            isSyncingFromToolbar = false;
           }
-          var logos = rootEl.querySelectorAll('.ae-jamia-full-logo');
-          var nextLogo = th === 'dark-luxury' ? 'icons/jamia_logo_full_white.png' : 'icons/jamia_logo_full_dark.png';
-          for (var k = 0; k < logos.length; k++) {
-            logos[k].setAttribute('src', nextLogo);
-          }
+          syncGateTheme(th);
         });
       })(dots[i]);
     }
     var langBtn = document.getElementById(prefix + '-lang-toggle');
     if (langBtn) {
       langBtn.addEventListener('click', function () {
-        toggleLangSafe();
+        isSyncingFromToolbar = true;
+        try {
+          toggleLangSafe();
+        } finally {
+          isSyncingFromToolbar = false;
+        }
         if (typeof rerenderFn === 'function') rerenderFn();
         var nextBtn = document.getElementById(prefix + '-lang-toggle');
         if (nextBtn && typeof nextBtn.focus === 'function') {
@@ -1059,7 +1173,7 @@
     var logoSrc = isDark ? 'icons/jamia_logo_full_white.png' : 'icons/jamia_logo_full_dark.png';
     return (
       '<div class="ae-jamia-copyright">' +
-        '<img class="ae-jamia-full-logo" src="' + logoSrc + '" alt="Jamia Abi Hurairah" width="180" height="36" loading="lazy">' +
+        '<img class="ae-jamia-full-logo" src="' + logoSrc + '" alt="Jamia Abi Hurairah" width="180" height="36">' +
         '<div class="ae-jamia-copy-text' + urCls() + '">&copy; ' + esc(t('Copyright Jamia Abi Hurairah', 'جملہ حقوق محفوظ: جامعہ ابی ہریرہ')) + '</div>' +
       '</div>'
     );
@@ -1631,12 +1745,11 @@
 
   function isOnboardingComplete(user) {
     if (!user) return false;
-    return Boolean(
-      user.avatarVerified &&
-      user.govIdUploaded &&
-      user.govIdStatus !== 'rejected' &&
-      user.profileCompleted
-    );
+    var needSelfie = isSelfieRequiredForUser(user);
+    var needGovId = isGovIdRequiredForUser(user);
+    var selfieOk = !needSelfie || Boolean(user.avatarVerified);
+    var govIdOk = !needGovId || (Boolean(user.govIdUploaded) && user.govIdStatus !== 'rejected');
+    return Boolean(selfieOk && govIdOk && user.profileCompleted);
   }
 
   function formatGovIdTypeLabel(typeId) {
@@ -1702,6 +1815,11 @@
     var user = currentUser || {};
     var formModel = onboardDraft ? Object.assign({}, user, onboardDraft) : user;
     var uCls = urCls();
+    var selfieEnabled = isSelfieEnabled();
+    var govIdEnabled = isGovIdEnabled();
+    var needSelfie = isSelfieRequiredForUser(user);
+    var needGovId = isGovIdRequiredForUser(user);
+    var isSuper = Boolean(user.isSuperAdmin);
     var hasSelfie = Boolean(user.avatarVerified);
     var govStatus = String(user.govIdStatus || (user.govIdUploaded ? 'pending' : 'none')).toLowerCase();
     var isGovRejected = govStatus === 'rejected';
@@ -1710,30 +1828,120 @@
     var hasAddr = Boolean(user.profileCompleted);
     var avatarSrc = hasSelfie ? resolveAvatarUrl(user.avatarUrl) : '';
 
+    var stepNum = 0;
+    var selfieStepNum = selfieEnabled ? (++stepNum) : 0;
+    var govIdStepNum = govIdEnabled ? (++stepNum) : 0;
+    var addrStepNum = ++stepNum;
+
+    var headerSubEn = '';
+    var headerSubUr = '';
+    if (!selfieEnabled && !govIdEnabled) {
+      headerSubEn = 'Before entering Al-Ehsan, please confirm your name and address details.';
+      headerSubUr = 'الاحسان میں داخل ہونے سے پہلے براہِ کرم اپنا نام اور پتے کی تفصیلات کی تصدیق کریں۔';
+    } else if (isSuper && (selfieEnabled || govIdEnabled)) {
+      headerSubEn = 'Confirm your details to enter Al-Ehsan. Live Selfie and Government ID are optional for Super Admin accounts.';
+      headerSubUr = 'الاحسان میں داخل ہونے کے لیے اپنی تفصیلات کی تصدیق کریں۔ سپر ایڈمن اکاؤنٹس کے لیے لائیو سیلفی اور سرکاری شناختی کارڈ اختیاری ہیں۔';
+    } else if (selfieEnabled && !govIdEnabled) {
+      headerSubEn = 'Before entering Al-Ehsan, please complete both required steps: a live selfie and confirming your name and address details.';
+      headerSubUr = 'الاحسان میں داخل ہونے سے پہلے دونوں لازمی مراحل مکمل کریں: لائیو سیلفی اور اپنے نام و پتے کی تفصیلات کی تصدیق۔';
+    } else if (!selfieEnabled && govIdEnabled) {
+      headerSubEn = 'Before entering Al-Ehsan, please complete both required steps: a clear Government ID (auto-reads your address) and confirming your details.';
+      headerSubUr = 'الاحسان میں داخل ہونے سے پہلے دونوں لازمی مراحل مکمل کریں: واضح حکومتی شناختی کارڈ (جو پتہ خودکار پڑھے گا) اور اپنی تفصیلات کی تصدیق۔';
+    } else {
+      headerSubEn = 'Before entering Al-Ehsan, please complete all 3 required steps: a live selfie, a clear Government ID (auto-reads your address), and confirming your details.';
+      headerSubUr = 'الاحسان میں داخل ہونے سے پہلے تینوں لازمی مراحل مکمل کریں: لائیو سیلفی، واضح حکومتی شناختی کارڈ (جو پتہ خودکار پڑھے گا)، اور تفصیلات کی تصدیق۔';
+    }
+
     var avatarHtml = avatarSrc
       ? '<img class="ae-selfie-avatar-img" src="' + esc(avatarSrc) + '" alt="' + esc(t('Verified selfie', 'تصدیق شدہ سیلفی')) + '" width="88" height="88">'
       : '' + iconSvg('face', 40) + '';
 
     var govBadgeClass = isGovVerified
       ? 'is-verified'
-      : (isGovRejected ? 'is-rejected' : (hasValidGovId ? 'is-pending' : 'is-required'));
+      : (isGovRejected ? 'is-rejected' : (hasValidGovId ? 'is-pending' : (!needGovId ? 'is-optional' : 'is-required')));
     var govBadgeText = isGovVerified
       ? t('Verified', 'تصدیق شدہ')
       : (isGovRejected
           ? t('Rejected', 'مسترد شدہ')
           : (hasValidGovId
               ? t('Uploaded - Pending Review', 'اپ لوڈ شدہ - جائزہ زیرِ التوا')
-              : t('Required', 'لازمی')));
+              : (!needGovId
+                  ? t('Optional (Super Admin)', 'اختیاری (سپر ایڈمن)')
+                  : t('Required', 'لازمی'))));
 
     var govStepCls = hasValidGovId ? ' is-done' : (isGovRejected ? ' is-error' : '');
     var govStepIcon = hasValidGovId ? 'check_circle' : (isGovRejected ? 'error' : 'badge');
     var govStepText = isGovVerified
-      ? t('2. Gov ID Verified', '2. شناختی کارڈ تصدیق شدہ')
+      ? t(govIdStepNum + '. Gov ID Verified', govIdStepNum + '. شناختی کارڈ تصدیق شدہ')
       : (hasValidGovId
-          ? t('2. Gov ID Uploaded', '2. شناختی کارڈ اپ لوڈ ہے')
+          ? t(govIdStepNum + '. Gov ID Uploaded', govIdStepNum + '. شناختی کارڈ اپ لوڈ ہے')
           : (isGovRejected
-              ? t('2. Gov ID Rejected', '2. شناختی کارڈ مسترد')
-              : t('2. Clear Gov ID (Required)', '2. حکومتی شناختی کارڈ (لازمی)')));
+              ? t(govIdStepNum + '. Gov ID Rejected', govIdStepNum + '. شناختی کارڈ مسترد')
+              : (!needGovId
+                  ? t(govIdStepNum + '. Gov ID (Optional)', govIdStepNum + '. شناختی کارڈ (اختیاری)')
+                  : t(govIdStepNum + '. Clear Gov ID (Required)', govIdStepNum + '. حکومتی شناختی کارڈ (لازمی)'))));
+
+    var selfiePillText = hasSelfie
+      ? t(selfieStepNum + '. Live Selfie Verified', selfieStepNum + '. لائیو سیلفی تصدیق شدہ')
+      : (!needSelfie
+          ? t(selfieStepNum + '. Live Selfie (Optional)', selfieStepNum + '. لائیو سیلفی (اختیاری)')
+          : t(selfieStepNum + '. Live Selfie (Required)', selfieStepNum + '. لائیو سیلفی (لازمی)'));
+
+    var stepPillsHtml = '';
+    if (selfieEnabled) {
+      stepPillsHtml +=
+        '<div class="ae-onboard-step-pill' + (hasSelfie ? ' is-done' : '') + uCls + '">' +
+          iconSvg(hasSelfie ? 'check_circle' : 'photo_camera_front', 20) +
+          '<span>' + esc(selfiePillText) + '</span>' +
+        '</div>';
+    }
+    if (govIdEnabled) {
+      stepPillsHtml +=
+        '<div class="ae-onboard-step-pill' + govStepCls + uCls + '">' +
+          iconSvg(govStepIcon, 20) +
+          '<span>' + esc(govStepText) + '</span>' +
+        '</div>';
+    }
+    stepPillsHtml +=
+      '<div class="ae-onboard-step-pill' + (hasAddr ? ' is-done' : '') + uCls + '">' +
+        iconSvg(hasAddr ? 'check_circle' : 'home_pin', 20) +
+        '<span>' + esc(t(
+          hasAddr ? (addrStepNum + '. Address Saved') : (addrStepNum + '. Address (Required)'),
+          hasAddr ? (addrStepNum + '. پتہ محفوظ ہے') : (addrStepNum + '. مکمل پتہ (لازمی)')
+        )) + '</span>' +
+      '</div>';
+
+    var selfieBadgeHtml = hasSelfie
+      ? '<span class="ae-badge ae-badge-sunnah' + uCls + '">' + esc(t('Verified', 'تصدیق شدہ')) + '</span>'
+      : (!needSelfie
+          ? '<span class="ae-badge ae-badge-gold' + uCls + '">' + esc(t('Optional (Super Admin)', 'اختیاری (سپر ایڈمن)')) + '</span>'
+          : '<span class="ae-badge ae-badge-wajib' + uCls + '">' + esc(t('Required', 'لازمی')) + '</span>');
+
+    var selfieSectionHtml = selfieEnabled
+      ? '<section class="ae-onboard-section" id="ae-onboard-selfie-card">' +
+          '<div class="ae-onboard-section-head">' +
+            '<h2 class="ae-onboard-section-title' + uCls + '">' + esc(t('Step ' + selfieStepNum + ': Live Selfie (Camera Only + Face Verification)', 'مرحلہ ' + selfieStepNum + ': لائیو سیلفی (صرف کیمرہ + چہرے کی تصدیق)')) + '</h2>' +
+            selfieBadgeHtml +
+          '</div>' +
+          '<div class="ae-selfie-card-row">' +
+            '<div class="ae-selfie-avatar-frame' + (hasSelfie ? ' is-verified' : '') + '">' + avatarHtml + '</div>' +
+            '<div class="ae-selfie-card-copy">' +
+              '<p class="ae-selfie-policy-note' + uCls + '">' +
+                esc(t(
+                  'Live front camera selfie only (no gallery upload) with face verification.',
+                  'صرف فرنٹ کیمرے سے لائیو سیلفی (گیلری اپ لوڈ کی اجازت نہیں) چہرے کی تصدیق کے ساتھ۔'
+                )) +
+              '</p>' +
+              '<div>' +
+                '<button type="button" id="ae-onboard-selfie-btn" class="ae-btn ' + ((hasSelfie || !needSelfie) ? 'ae-btn-outline' : 'ae-btn-emerald') + uCls + '">' +
+                  '' + iconSvg('photo_camera_front', 20) + '' +
+                  '<span>' + esc(t(hasSelfie ? 'Retake Live Selfie' : 'Take Live Selfie', hasSelfie ? 'لائیو سیلفی دوبارہ لیں' : 'لائیو سیلفی لیں')) + '</span>' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</section>'
+      : '';
 
     var govSummaryHtml = '';
     if (user.govIdUploaded && !isGovRejected) {
@@ -1762,6 +1970,35 @@
           ? t('Replace / Re-scan Government ID', 'حکومتی شناختی کارڈ تبدیل / دوبارہ اسکین کریں')
           : t('Scan / Upload Clear Government ID', 'واضح حکومتی شناختی کارڈ اسکین / اپ لوڈ کریں'));
 
+    var govSectionHtml = govIdEnabled
+      ? '<section class="ae-onboard-section" id="ae-onboard-govid-card">' +
+          '<div class="ae-onboard-section-head">' +
+            '<h2 class="ae-onboard-section-title' + uCls + '">' + esc(t('Step ' + govIdStepNum + ': Clear Government ID (Auto-Reads Address)', 'مرحلہ ' + govIdStepNum + ': واضح حکومتی شناختی کارڈ (پتہ خودکار پڑھے گا)')) + '</h2>' +
+            '<span class="ae-govid-status-pill ' + govBadgeClass + uCls + '">' + esc(govBadgeText) + '</span>' +
+          '</div>' +
+          '<div class="ae-govid-card-row">' +
+            '<div class="ae-govid-icon-frame' + (hasValidGovId ? ' is-verified' : (isGovRejected ? ' is-rejected' : '')) + '">' +
+              '' + iconSvg('badge', 36) + '' +
+            '</div>' +
+            '<div class="ae-selfie-card-copy">' +
+              '<p class="ae-selfie-policy-note' + uCls + '">' +
+                esc(t(
+                  'Capture or select a clear photo of your Aadhaar, Passport, Driving License, Voter ID, or National ID. Optical clarity is verified and your address below fills automatically.',
+                  'اپنے آدھار، پاسپورٹ، ڈرائیونگ لائسنس، ووٹر آئی ڈی یا قومی شناختی کارڈ کی واضح تصویر لیں یا منتخب کریں۔ وضاحت کی تصدیق کے بعد نیچے پتہ خودکار بھر جائے گا۔'
+                )) +
+              '</p>' +
+              govSummaryHtml +
+              '<div>' +
+                '<button type="button" id="ae-onboard-govid-btn" class="ae-btn ' + ((hasValidGovId || !needGovId) ? 'ae-btn-outline' : 'ae-btn-emerald') + uCls + '">' +
+                  '' + iconSvg('document_scanner', 20) + '' +
+                  '<span>' + esc(govBtnLabel) + '</span>' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</section>'
+      : '';
+
     var autofillBannerHtml = onboardGovIdAutofilled
       ? '<div id="ae-onboard-autofill-banner" class="ae-govid-autofill-banner' + uCls + '" role="status">' +
           '' + iconSvg('auto_awesome', 22) + '' +
@@ -1774,7 +2011,9 @@
 
     var offlineWarnHtml = offlineLeaseActive
       ? '<div class="ae-auth-alert is-warn' + uCls + '">' +
-          esc(t('You are offline. Connect to the internet to save your verified selfie, Government ID, and address.', 'آپ آف لائن ہیں۔ تصدیق شدہ سیلفی، شناختی کارڈ اور پتہ محفوظ کرنے کے لیے انٹرنیٹ سے جڑیں۔')) +
+          esc((!selfieEnabled && !govIdEnabled)
+            ? t('You are offline. Connect to the internet to save your name and address details.', 'آپ آف لائن ہیں۔ اپنا نام اور پتہ محفوظ کرنے کے لیے انٹرنیٹ سے جڑیں۔')
+            : t('You are offline. Connect to the internet to save your verification details and address.', 'آپ آف لائن ہیں۔ اپنی تصدیقی تفصیلات اور پتہ محفوظ کرنے کے لیے انٹرنیٹ سے جڑیں۔')) +
         '</div>'
       : '';
 
@@ -1791,86 +2030,23 @@
             '<span class="ae-onboard-email-chip">' + iconSvg('verified', 16) + '<bdi dir="ltr">' + esc(user.email || '') + '</bdi></span>' +
           '</div>' +
           '<p class="ae-onboard-sub' + uCls + '">' +
-            esc(t(
-              'Before entering Al-Ehsan, please complete all 3 required steps: a live selfie, a clear Government ID (auto-reads your address), and confirming your details.',
-              'الاحسان میں داخل ہونے سے پہلے تینوں لازمی مراحل مکمل کریں: لائیو سیلفی، واضح حکومتی شناختی کارڈ (جو پتہ خودکار پڑھے گا)، اور تفصیلات کی تصدیق۔'
-            )) +
+            esc(t(headerSubEn, headerSubUr)) +
           '</p>' +
         '</div>' +
 
         offlineWarnHtml +
 
         '<div class="ae-onboard-steps" aria-label="' + esc(t('Onboarding checklist', 'پروفائل تکمیل کے مراحل')) + '">' +
-          '<div class="ae-onboard-step-pill' + (hasSelfie ? ' is-done' : '') + uCls + '">' +
-            iconSvg(hasSelfie ? 'check_circle' : 'photo_camera_front', 20) +
-            '<span>' + esc(t(hasSelfie ? '1. Live Selfie Verified' : '1. Live Selfie (Required)', hasSelfie ? '1. لائیو سیلفی تصدیق شدہ' : '1. لائیو سیلفی (لازمی)')) + '</span>' +
-          '</div>' +
-          '<div class="ae-onboard-step-pill' + govStepCls + uCls + '">' +
-            iconSvg(govStepIcon, 20) +
-            '<span>' + esc(govStepText) + '</span>' +
-          '</div>' +
-          '<div class="ae-onboard-step-pill' + (hasAddr ? ' is-done' : '') + uCls + '">' +
-            iconSvg(hasAddr ? 'check_circle' : 'home_pin', 20) +
-            '<span>' + esc(t(hasAddr ? '3. Address Saved' : '3. Address (Required)', hasAddr ? '3. پتہ محفوظ ہے' : '3. مکمل پتہ (لازمی)')) + '</span>' +
-          '</div>' +
+          stepPillsHtml +
         '</div>' +
 
-        '<section class="ae-onboard-section" id="ae-onboard-selfie-card">' +
-          '<div class="ae-onboard-section-head">' +
-            '<h2 class="ae-onboard-section-title' + uCls + '">' + esc(t('Step 1: Live Selfie (Camera Only + Face Verification)', 'مرحلہ 1: لائیو سیلفی (صرف کیمرہ + چہرے کی تصدیق)')) + '</h2>' +
-            (hasSelfie
-              ? '<span class="ae-badge ae-badge-sunnah' + uCls + '">' + esc(t('Verified', 'تصدیق شدہ')) + '</span>'
-              : '<span class="ae-badge ae-badge-wajib' + uCls + '">' + esc(t('Required', 'لازمی')) + '</span>') +
-          '</div>' +
-          '<div class="ae-selfie-card-row">' +
-            '<div class="ae-selfie-avatar-frame' + (hasSelfie ? ' is-verified' : '') + '">' + avatarHtml + '</div>' +
-            '<div class="ae-selfie-card-copy">' +
-              '<p class="ae-selfie-policy-note' + uCls + '">' +
-                esc(t(
-                  'Live front camera selfie only (no gallery upload) with face verification.',
-                  'صرف فرنٹ کیمرے سے لائیو سیلفی (گیلری اپ لوڈ کی اجازت نہیں) چہرے کی تصدیق کے ساتھ۔'
-                )) +
-              '</p>' +
-              '<div>' +
-                '<button type="button" id="ae-onboard-selfie-btn" class="ae-btn ' + (hasSelfie ? 'ae-btn-outline' : 'ae-btn-emerald') + uCls + '">' +
-                  '' + iconSvg('photo_camera_front', 20) + '' +
-                  '<span>' + esc(t(hasSelfie ? 'Retake Live Selfie' : 'Take Live Selfie', hasSelfie ? 'لائیو سیلفی دوبارہ لیں' : 'لائیو سیلفی لیں')) + '</span>' +
-                '</button>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-        '</section>' +
+        selfieSectionHtml +
 
-        '<section class="ae-onboard-section" id="ae-onboard-govid-card">' +
-          '<div class="ae-onboard-section-head">' +
-            '<h2 class="ae-onboard-section-title' + uCls + '">' + esc(t('Step 2: Clear Government ID (Auto-Reads Address)', 'مرحلہ 2: واضح حکومتی شناختی کارڈ (پتہ خودکار پڑھے گا)')) + '</h2>' +
-            '<span class="ae-govid-status-pill ' + govBadgeClass + uCls + '">' + esc(govBadgeText) + '</span>' +
-          '</div>' +
-          '<div class="ae-govid-card-row">' +
-            '<div class="ae-govid-icon-frame' + (hasValidGovId ? ' is-verified' : (isGovRejected ? ' is-rejected' : '')) + '">' +
-              '' + iconSvg('badge', 36) + '' +
-            '</div>' +
-            '<div class="ae-selfie-card-copy">' +
-              '<p class="ae-selfie-policy-note' + uCls + '">' +
-                esc(t(
-                  'Capture or select a clear photo of your Aadhaar, Passport, Driving License, Voter ID, or National ID. Optical clarity is verified and your address below fills automatically.',
-                  'اپنے آدھار، پاسپورٹ، ڈرائیونگ لائسنس، ووٹر آئی ڈی یا قومی شناختی کارڈ کی واضح تصویر لیں یا منتخب کریں۔ وضاحت کی تصدیق کے بعد نیچے پتہ خودکار بھر جائے گا۔'
-                )) +
-              '</p>' +
-              govSummaryHtml +
-              '<div>' +
-                '<button type="button" id="ae-onboard-govid-btn" class="ae-btn ' + (hasValidGovId ? 'ae-btn-outline' : 'ae-btn-emerald') + uCls + '">' +
-                  '' + iconSvg('document_scanner', 20) + '' +
-                  '<span>' + esc(govBtnLabel) + '</span>' +
-                '</button>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-        '</section>' +
+        govSectionHtml +
 
         '<form class="ae-onboard-section" id="ae-onboard-form" novalidate>' +
           '<div class="ae-onboard-section-head">' +
-            '<h2 class="ae-onboard-section-title' + uCls + '">' + esc(t('Step 3: Review Address & Complete Registration', 'مرحلہ 3: پتہ چیک کریں اور رجسٹریشن مکمل کریں')) + '</h2>' +
+            '<h2 class="ae-onboard-section-title' + uCls + '">' + esc(t('Step ' + addrStepNum + ': Review Address & Complete Registration', 'مرحلہ ' + addrStepNum + ': پتہ چیک کریں اور رجسٹریشن مکمل کریں')) + '</h2>' +
             '<span class="ae-badge ae-badge-gold' + uCls + '">' + esc(t('Private & Secure', 'نجی اور محفوظ')) + '</span>' +
           '</div>' +
           autofillBannerHtml +
@@ -1898,6 +2074,15 @@
       '</div>';
 
     gate.hidden = false;
+    if (!global.MQCities && global.AE && typeof global.AE.loadScriptTag === 'function') {
+      global.AE.loadScriptTag('data/salah_geo_data.js').then(function () {
+        if (!gate.hidden && currentUser && !isOnboardingComplete(currentUser)) {
+          onboardDraft = readAddressFormValues('onboard');
+          persistOnboardDraft();
+          renderOnboardingGate();
+        }
+      }).catch(function () {});
+    }
 
     bindGateToolbarEvents(gate, 'ae-onboard', function () {
       onboardDraft = readAddressFormValues('onboard');
@@ -1962,10 +2147,14 @@
         onboardDraft = vals;
         persistOnboardDraft();
 
-        if (!currentUser || !currentUser.avatarVerified) {
+        if (!currentUser) {
+          return;
+        }
+
+        if (isSelfieRequiredForUser(currentUser) && !currentUser.avatarVerified) {
           var selfieMsg = t(
-            'Please capture your verified live selfie in Step 1 first.',
-            'براہِ کرم پہلے مرحلہ 1 میں اپنی تصدیق شدہ لائیو سیلفی لیں۔'
+            'Please capture your verified live selfie in Step ' + selfieStepNum + ' first.',
+            'براہِ کرم پہلے مرحلہ ' + selfieStepNum + ' میں اپنی تصدیق شدہ لائیو سیلفی لیں۔'
           );
           if (errBox) {
             errBox.textContent = selfieMsg;
@@ -1978,15 +2167,15 @@
           return;
         }
 
-        if (!currentUser.govIdUploaded || currentUser.govIdStatus === 'rejected') {
+        if (isGovIdRequiredForUser(currentUser) && (!currentUser.govIdUploaded || currentUser.govIdStatus === 'rejected')) {
           var govMsg = currentUser.govIdStatus === 'rejected'
             ? t(
-                'Your previous Government ID was rejected. Please upload a clear Government ID in Step 2 first.',
-                'آپ کا پچھلا حکومتی شناختی کارڈ مسترد ہو گیا تھا۔ براہِ کرم پہلے مرحلہ 2 میں واضح شناختی کارڈ اپ لوڈ کریں۔'
+                'Your previous Government ID was rejected. Please upload a clear Government ID in Step ' + govIdStepNum + ' first.',
+                'آپ کا پچھلا حکومتی شناختی کارڈ مسترد ہو گیا تھا۔ براہِ کرم پہلے مرحلہ ' + govIdStepNum + ' میں واضح شناختی کارڈ اپ لوڈ کریں۔'
               )
             : t(
-                'Please scan or upload a clear Government ID in Step 2 first.',
-                'براہِ کرم پہلے مرحلہ 2 میں واضح حکومتی شناختی کارڈ اسکین یا اپ لوڈ کریں۔'
+                'Please scan or upload a clear Government ID in Step ' + govIdStepNum + ' first.',
+                'براہِ کرم پہلے مرحلہ ' + govIdStepNum + ' میں واضح حکومتی شناختی کارڈ اسکین یا اپ لوڈ کریں۔'
               );
           if (errBox) {
             errBox.textContent = govMsg;
@@ -2354,7 +2543,7 @@
       '</div>';
 
     gate.hidden = false;
-    if (!updateGateOpenerEl && document.activeElement instanceof HTMLElement && !gate.contains(document.activeElement)) {
+    if (!updateGateOpenerEl && typeof HTMLElement !== 'undefined' && document.activeElement instanceof HTMLElement && !gate.contains(document.activeElement)) {
       updateGateOpenerEl = document.activeElement;
     }
     if (!updateGateTrapHandler) {
@@ -2522,7 +2711,7 @@
     } catch (_) {}
   }
 
-  function applyAuthViewState() {
+  function applyAuthViewState(notifyExtra) {
     var loginGate = document.getElementById('ae-auth-gate');
     var onboardGate = document.getElementById('ae-onboarding-gate');
 
@@ -2532,22 +2721,22 @@
         hydrateAndroidAvatarIfNeeded(currentUser);
       }
       lockAppShell(true);
-      if (loginGate) loginGate.hidden = true;
-      if (onboardGate) onboardGate.hidden = true;
+      if (loginGate) { loginGate.hidden = true; loginGate.innerHTML = ''; }
+      if (onboardGate) { onboardGate.hidden = true; onboardGate.innerHTML = ''; }
       renderUpdateGate(activeAppRelease);
       updateOfflineBadge();
       updateShellAccountUi();
-      notifyAuthChanged();
+      notifyAuthChanged(notifyExtra);
       return;
     }
 
     if (!currentUser) {
       lockAppShell(true);
-      if (onboardGate) onboardGate.hidden = true;
+      if (onboardGate) { onboardGate.hidden = true; onboardGate.innerHTML = ''; }
       renderLoginGate();
       updateOfflineBadge();
       updateShellAccountUi();
-      notifyAuthChanged();
+      notifyAuthChanged(notifyExtra);
       return;
     }
 
@@ -2556,20 +2745,20 @@
 
     if (!isOnboardingComplete(currentUser) && !(currentUser.isSuperAdmin && superAdminDeferredOnboarding)) {
       lockAppShell(true);
-      if (loginGate) loginGate.hidden = true;
+      if (loginGate) { loginGate.hidden = true; loginGate.innerHTML = ''; }
       renderOnboardingGate();
       updateOfflineBadge();
       updateShellAccountUi();
-      notifyAuthChanged();
+      notifyAuthChanged(notifyExtra);
       return;
     }
 
-    if (loginGate) loginGate.hidden = true;
-    if (onboardGate) onboardGate.hidden = true;
+    if (loginGate) { loginGate.hidden = true; loginGate.innerHTML = ''; }
+    if (onboardGate) { onboardGate.hidden = true; onboardGate.innerHTML = ''; }
     lockAppShell(false);
     updateOfflineBadge();
     updateShellAccountUi();
-    notifyAuthChanged();
+    notifyAuthChanged(notifyExtra);
   }
 
   function fetchAuthConfig() {
@@ -2585,6 +2774,13 @@
           }
           if (typeof cfg.recoveryEnabled === 'boolean') {
             authConfig.recoveryEnabled = cfg.recoveryEnabled;
+          }
+          var cfgPolicy = (cfg && cfg.onboardingPolicy && typeof cfg.onboardingPolicy === 'object')
+            ? cfg.onboardingPolicy
+            : ((res.data && res.data.onboardingPolicy && typeof res.data.onboardingPolicy === 'object') ? res.data.onboardingPolicy : null);
+          if (cfgPolicy) {
+            onboardingPolicy = normalizeOnboardingPolicy(cfgPolicy);
+            if (currentUser) writeCachedLease(currentUser, currentAclTree);
           }
           var appRel = (cfg && cfg.appRelease && typeof cfg.appRelease === 'object')
             ? cfg.appRelease
@@ -2649,6 +2845,9 @@
         return { authenticated: Boolean(currentUser), stale: true, user: currentUser };
       }
       if (res.ok && res.data && res.data.authenticated !== false && res.data.user) {
+        if (res.data.onboardingPolicy && typeof res.data.onboardingPolicy === 'object') {
+          onboardingPolicy = normalizeOnboardingPolicy(res.data.onboardingPolicy);
+        }
         var user = normalizeUser(res.data.user, res.data);
         var aclTree = Array.isArray(res.data.aclTree) ? res.data.aclTree : null;
         offlineLeaseActive = false;
@@ -2962,7 +3161,26 @@
   }
 
   function openSelfieCapture(onDone) {
+    if (!isSelfieEnabled()) {
+      toast(t(
+        'Live selfie verification is currently disabled by the administrator.',
+        'لائیو سیلفی کی تصدیق فی الحال منتظم کی جانب سے غیر فعال ہے۔'
+      ));
+      return;
+    }
     if (!global.AESelfie || typeof global.AESelfie.openSelfieModal !== 'function') {
+      if (global.AE && typeof global.AE.loadScriptTag === 'function') {
+        global.AE.loadScriptTag('js/al_ehsan_selfie.js').then(function () {
+          if (global.AESelfie && typeof global.AESelfie.openSelfieModal === 'function') {
+            openSelfieCapture(onDone);
+          } else {
+            toast(t('Live selfie camera module is not loaded.', 'لائیو سیلفی کیمرہ ماڈیول دستیاب نہیں۔'));
+          }
+        }).catch(function () {
+          toast(t('Live selfie camera module is not loaded.', 'لائیو سیلفی کیمرہ ماڈیول دستیاب نہیں۔'));
+        });
+        return;
+      }
       toast(t('Live selfie camera module is not loaded.', 'لائیو سیلفی کیمرہ ماڈیول دستیاب نہیں۔'));
       return;
     }
@@ -3021,7 +3239,26 @@
   }
 
   function openGovIdUpload(onDone) {
+    if (!isGovIdEnabled()) {
+      toast(t(
+        'Government ID verification is currently disabled by the administrator.',
+        'سرکاری شناختی کارڈ کی تصدیق فی الحال منتظم کی جانب سے غیر فعال ہے۔'
+      ));
+      return;
+    }
     if (!global.AEGovId || typeof global.AEGovId.openGovIdModal !== 'function') {
+      if (global.AE && typeof global.AE.loadScriptTag === 'function') {
+        global.AE.loadScriptTag('js/al_ehsan_govid.js').then(function () {
+          if (global.AEGovId && typeof global.AEGovId.openGovIdModal === 'function') {
+            openGovIdUpload(onDone);
+          } else {
+            toast(t('Government ID capture module is not loaded.', 'حکومتی شناختی کارڈ ماڈیول دستیاب نہیں۔'));
+          }
+        }).catch(function () {
+          toast(t('Government ID capture module is not loaded.', 'حکومتی شناختی کارڈ ماڈیول دستیاب نہیں۔'));
+        });
+        return;
+      }
       toast(t('Government ID capture module is not loaded.', 'حکومتی شناختی کارڈ ماڈیول دستیاب نہیں۔'));
       return;
     }
@@ -3099,6 +3336,9 @@
       method: 'PUT',
       body: reqBody
     }).then(function (res) {
+      if (res.data && res.data.onboardingPolicy && typeof res.data.onboardingPolicy === 'object') {
+        onboardingPolicy = normalizeOnboardingPolicy(res.data.onboardingPolicy);
+      }
       if (!res.ok) {
         return {
           ok: false,
@@ -3236,6 +3476,9 @@
         applyAuthViewState();
         return { ok: false, error: res.error || 'exchange_failed' };
       }
+      if (res.data.onboardingPolicy && typeof res.data.onboardingPolicy === 'object') {
+        onboardingPolicy = normalizeOnboardingPolicy(res.data.onboardingPolicy);
+      }
       var token = res.data.token || res.data.sessionToken || '';
       if (token) {
         setNativeBearerToken(token);
@@ -3274,6 +3517,12 @@
     hasAdminAccess: hasAdminAccess,
     hasPermission: hasPermission,
     getAclTree: getAclTree,
+    getOnboardingPolicy: getOnboardingPolicy,
+    setOnboardingPolicy: setOnboardingPolicy,
+    isSelfieEnabled: isSelfieEnabled,
+    isGovIdEnabled: isGovIdEnabled,
+    isSelfieRequiredForUser: isSelfieRequiredForUser,
+    isGovIdRequiredForUser: isGovIdRequiredForUser,
     startGoogleLogin: startGoogleLogin,
     logout: logout,
     deleteAccount: deleteAccount,
@@ -3286,6 +3535,9 @@
     readAddressFormValues: readAddressFormValues,
     validateAddressValues: validateAddressValues,
     updateShellAccountUi: updateShellAccountUi,
+    syncGateTheme: syncGateTheme,
+    syncGateLang: syncGateLang,
+    syncGateAppearance: syncGateAppearance,
     apiFetch: apiFetch,
     resolveAvatarUrl: resolveAvatarUrl,
     getApiBase: getApiBase,

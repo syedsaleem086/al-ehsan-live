@@ -714,7 +714,7 @@
     const bEl = document.getElementById('ae-sheet-body');
     if (ov && tEl && bEl) {
       if (ov.hidden) {
-        rt.sheetOpenerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        rt.sheetOpenerEl = (typeof HTMLElement !== 'undefined' && document.activeElement instanceof HTMLElement) ? document.activeElement : null;
       }
       tEl.textContent = cleanText(title);
       bEl.innerHTML = html;
@@ -2570,6 +2570,7 @@
   }
 
   function ensureAutoScrollSpeedPopover() {
+    if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return null;
     let pop = document.getElementById('ae-as-speed-popover');
     if (pop) return pop;
     pop = document.createElement('div');
@@ -2664,6 +2665,7 @@
   }
 
   function syncAutoScrollSpeedUI() {
+    if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
     const s = getAutoScrollSpeedValue();
     const label = formatAutoScrollSpeed(s);
     const active = rt.autoScrollRunning && !rt.playingVk;
@@ -2736,7 +2738,7 @@
     const next = Boolean(val) && rt.autoScrollRunning && !rt.playingVk;
     if (next) {
       if (!prev) {
-        rt.speedPopoverOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        rt.speedPopoverOpener = (typeof HTMLElement !== 'undefined' && document.activeElement instanceof HTMLElement) ? document.activeElement : null;
       }
       ensureAutoScrollSpeedPopover();
     }
@@ -2771,13 +2773,13 @@
       }
     }
     syncAutoScrollSpeedUI();
-    if (next && !prev) {
+    if (next && !prev && typeof document !== 'undefined' && typeof document.getElementById === 'function') {
       const sl = document.getElementById('ae-as-speed-slider') || document.getElementById('ae-as-speed-close');
       if (sl && typeof sl.focus === 'function') { try { sl.focus(); } catch (_) {} }
     } else if (!next && prev) {
       const opener = rt.speedPopoverOpener;
       rt.speedPopoverOpener = null;
-      if (opener && document.contains(opener) && typeof opener.focus === 'function') {
+      if (opener && typeof document !== 'undefined' && typeof document.contains === 'function' && document.contains(opener) && typeof opener.focus === 'function') {
         try { opener.focus(); } catch (_) {}
       }
     }
@@ -2821,6 +2823,7 @@
 
   function isOverlayBlockingScroll() {
     if (rt.autoScrollSpeedPanelOpen) return true;
+    if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return false;
     const sheet = document.getElementById('ae-sheet-overlay');
     if (sheet && !sheet.hidden) return true;
     const help = document.getElementById('ae-help-modal');
@@ -7205,7 +7208,7 @@
       if (!rdControlsSheet || !rdToolsBtn) return;
       const wasOpen = !rdControlsSheet.hidden;
       if (open && !wasOpen) {
-        rt.rcsOpener = document.activeElement instanceof HTMLElement ? document.activeElement : rdToolsBtn;
+        rt.rcsOpener = (typeof HTMLElement !== 'undefined' && document.activeElement instanceof HTMLElement) ? document.activeElement : rdToolsBtn;
       }
       rdControlsSheet.hidden = !open;
       rdToolsBtn.classList.toggle('active', open);

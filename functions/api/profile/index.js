@@ -11,6 +11,7 @@ import {
 import {
   SESSION_COOKIE,
   getDb,
+  getOnboardingPolicy,
   resolveUserRbac,
   requireAuth,
   revokeUserSessions,
@@ -81,9 +82,12 @@ export async function onRequestGet(context) {
     if (!userRow) {
       return jsonResponse({ ok: false, error: 'user_not_found' }, 404, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
     }
-    const rbac = await resolveUserRbac(db, userRow.id);
+    const [rbac, onboardingPolicy] = await Promise.all([
+      resolveUserRbac(db, userRow.id),
+      getOnboardingPolicy(db)
+    ]);
     return jsonResponse(
-      { ok: true, user: serializeUser(userRow, rbac) },
+      { ok: true, user: serializeUser(userRow, rbac, { onboardingPolicy }), onboardingPolicy },
       200,
       req,
       env,
@@ -172,6 +176,9 @@ export async function onRequestPut(context) {
     }
 
     const nowStr = toSqliteUtc();
+    const policy = await getOnboardingPolicy(db);
+    const needSelfie = policy.requireSelfie && !auth.isSuperAdmin ? 1 : 0;
+    const needGovId = policy.requireGovId && !auth.isSuperAdmin ? 1 : 0;
 
     // Compute profile_completed atomically from live avatar_verified / gov_id_* columns in SQL
     await db.prepare(
@@ -186,7 +193,8 @@ export async function onRequestPut(context) {
            country_name = ?,
            phone = ?,
            profile_completed = CASE
-             WHEN avatar_verified = 1 AND gov_id_uploaded = 1 AND gov_id_status != 'rejected'
+             WHEN (? = 0 OR avatar_verified = 1)
+               AND (? = 0 OR (gov_id_uploaded = 1 AND gov_id_status != 'rejected'))
              THEN 1 ELSE 0 END,
            updated_at = ?
        WHERE id = ?`
@@ -200,6 +208,8 @@ export async function onRequestPut(context) {
       rawCountryCode,
       countryName.value,
       phone.value,
+      needSelfie,
+      needGovId,
       nowStr,
       auth.user.id
     ).run();
@@ -222,7 +232,7 @@ export async function onRequestPut(context) {
 
     const rbac = await resolveUserRbac(db, auth.user.id);
     return jsonResponse(
-      { ok: true, user: serializeUser(updatedRow, rbac) },
+      { ok: true, user: serializeUser(updatedRow, rbac, { onboardingPolicy: policy }), onboardingPolicy: policy },
       200,
       req,
       env,
