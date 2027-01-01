@@ -594,6 +594,10 @@ html[dir="rtl"] .ae-offline-lease-pill {
 }
 
 .ae-gender-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 48px;
   padding: 10px 14px;
   border-radius: 12px;

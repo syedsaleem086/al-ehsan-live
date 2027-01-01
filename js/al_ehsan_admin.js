@@ -892,11 +892,17 @@
   function renderAvatarHtml(user, sizePx) {
     var sz = sizePx || 54;
     var initials = getInitials(user.displayName || user.name, user.email);
-    var vCls = user.selfieVerified ? ' is-verified' : '';
-    var inner = user.avatarUrl
+    var g = String((user && user.gender) || '').trim().toLowerCase();
+    var isFemale = g === 'female';
+    var vCls = (!isFemale && user.selfieVerified) ? ' is-verified' : '';
+    var iconSize = Math.round(sz * 0.58);
+    var fallbackInner = isFemale
+      ? authIcon('hijab', iconSize)
+      : (g === 'male' ? authIcon('pagadi', iconSize) : ('<span>' + AE.esc(initials) + '</span>'));
+    var inner = (!isFemale && user.avatarUrl)
       ? '<img src="' + AE.esc(user.avatarUrl) + '" alt="' + AE.esc(user.displayName || user.email || 'User') + '" loading="lazy" decoding="async" data-admin-avatar-img="1">' +
-        '<span class="ae-admin-avatar-fallback" hidden>' + AE.esc(initials) + '</span>'
-      : '<span>' + AE.esc(initials) + '</span>';
+        '<span class="ae-admin-avatar-fallback" hidden>' + fallbackInner + '</span>'
+      : fallbackInner;
     return '<div class="ae-admin-avatar' + vCls + '" style="width:' + sz + 'px;height:' + sz + 'px;flex:0 0 ' + sz + 'px;">' + inner + '</div>';
   }
 
@@ -1444,7 +1450,10 @@
 
     var isFemale = u.gender === 'female';
     var genderBadge = u.gender
-      ? '<span class="ae-badge ae-badge-emerald">' + AE.esc(isFemale ? AE.t('Female Saalik', 'خاتون سالکہ') : AE.t('Male Saalik', 'مرد سالک')) + '</span>'
+      ? '<span class="ae-badge ae-badge-emerald" style="display:inline-flex;align-items:center;gap:4px;">' +
+          authIcon(isFemale ? 'hijab' : 'pagadi', 14) +
+          '<span>' + AE.esc(isFemale ? AE.t('Female Saalik', 'خاتون سالکہ') : AE.t('Male Saalik', 'مرد سالک')) + '</span>' +
+        '</span>'
       : '';
     var nameText = u.displayName || AE.t('Unnamed Member', 'بے نام رکن');
     var statusBadge = u.isSuspended

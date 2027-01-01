@@ -1168,6 +1168,8 @@
     error: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5"/><circle cx="12" cy="16" r="0.9" fill="currentColor"/>',
     cloud_off: '<path d="M2 2l20 20"/><path d="M17.5 19H7a4 4 0 0 1-.8-7.9"/><path d="M11.6 6.2A5 5 0 0 1 19 10.5a3.5 3.5 0 0 1 2 6.2"/>',
     face: '<circle cx="12" cy="9" r="3.5"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0"/>',
+    pagadi: '<path d="M5.8 9.1C5.4 5.4 8.2 2.9 12 2.9c3.8 0 6.6 2.5 6.2 6.2"/><path d="M5.8 9.1q6.2 1.6 12.4 0"/><path d="M6.4 8.5Q9.8 5.2 15 4.2"/><path d="M17.6 8.5Q14.2 5.2 9 4.2"/><path d="M8.5 9.8v1.6c0 2.3 1.5 4.1 3.5 4.1s3.5-1.8 3.5-4.1V9.8"/><path d="M4.8 20.6c.4-3.2 3.3-4.5 7.2-4.5s6.8 1.3 7.2 4.5"/><path d="M10.4 16.3L12 18.5l1.6-2.2"/>',
+    hijab: '<path d="M7.2 13.8C6.6 11.7 6.5 9.5 6.9 7.8 7.7 4.7 9.6 3.1 12 3.1s4.3 1.6 5.1 4.7c.4 1.7.3 3.9-.3 6"/><path d="M9.1 9.4c0-2 1.3-3.3 2.9-3.3s2.9 1.3 2.9 3.3c0 2.2-1.3 4-2.9 4s-2.9-1.8-2.9-4z"/><path d="M7.2 13.8c1.5 1.7 3.2 2.5 4.8 2.5 1.8 0 3.5-.8 4.8-2.5"/><path d="M4.5 20.6c.4-3.3 2.3-5.2 5.2-5.9"/><path d="M19.5 20.6c-.4-3.3-2.3-5.2-5.2-5.9"/><path d="M7.4 16.8c2.4 1.4 5.5 1.5 8.8-.3"/>',
     photo_camera: '<path d="M4 7h3l1.5-2h7L17 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13.5" r="3.5"/>',
     photo_camera_front: '<path d="M4 7h3l1.5-2h7L17 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="12" r="2.2"/><path d="M8.5 17.5a3.8 3.8 0 0 1 7 0"/>',
     videocam_off: '<path d="M2 2l20 20"/><path d="M16 10.5V7a1.5 1.5 0 0 0-1.5-1.5H9.5"/><path d="M4 6.5A1.5 1.5 0 0 0 3 8v8a1.5 1.5 0 0 0 1.5 1.5h10A1.5 1.5 0 0 0 16 16v-1"/><path d="M16 11l5-3v8l-3-1.8"/>',
@@ -1519,10 +1521,12 @@
           '<input type="hidden" id="' + esc(p) + '-gender" name="gender" value="' + esc(selectedGender) + '">' +
           '<div class="ae-gender-toggle" role="group" aria-labelledby="' + esc(p) + '-gender-label">' +
             '<button type="button" id="' + esc(p) + '-gender-male" class="ae-gender-btn' + (selectedGender === 'male' ? ' is-active' : '') + uCls + '" data-ae-gender="male" aria-pressed="' + (selectedGender === 'male' ? 'true' : 'false') + '">' +
-              esc(t('Male Saalik', 'مرد سالک')) +
+              iconSvg('pagadi', 24) +
+              '<span>' + esc(t('Male Saalik', 'مرد سالک')) + '</span>' +
             '</button>' +
             '<button type="button" id="' + esc(p) + '-gender-female" class="ae-gender-btn' + (selectedGender === 'female' ? ' is-active' : '') + uCls + '" data-ae-gender="female" aria-pressed="' + (selectedGender === 'female' ? 'true' : 'false') + '">' +
-              esc(t('Female Saalik', 'خاتون سالکہ')) +
+              iconSvg('hijab', 24) +
+              '<span>' + esc(t('Female Saalik', 'خاتون سالکہ')) + '</span>' +
             '</button>' +
           '</div>' +
         '</div>' +
@@ -3556,10 +3560,14 @@
         btn.setAttribute('aria-label', label);
         btn.setAttribute('title', label);
 
+        var curGender = normalizeGender(currentUser.gender);
         var avatarSrc = (!isFemaleSaalik(currentUser) && currentUser.avatarVerified) ? resolveAvatarUrl(currentUser.avatarUrl) : '';
+        var fallbackRing = curGender === 'female'
+          ? iconSvg('hijab', 22)
+          : (curGender === 'male' ? iconSvg('pagadi', 22) : ('<span>' + esc(getUserInitials(currentUser)) + '</span>'));
         var innerRing = avatarSrc
           ? '<img class="ae-topbar-avatar-img" src="' + esc(avatarSrc) + '" alt="" width="36" height="36">'
-          : '<span>' + esc(getUserInitials(currentUser)) + '</span>';
+          : fallbackRing;
 
         var adminDot = hasAdminAccess()
           ? '<span class="ae-topbar-admin-dot" title="' + esc(t('Admin Access', 'ایڈمن رسائی')) + '" aria-hidden="true">&#9733;</span>'

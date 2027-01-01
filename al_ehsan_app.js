@@ -6031,9 +6031,13 @@
       var selfieEnabled = (typeof authApi.isSelfieEnabled === 'function') ? Boolean(authApi.isSelfieEnabled()) : true;
       var govIdEnabled = (typeof authApi.isGovIdEnabled === 'function') ? Boolean(authApi.isGovIdEnabled()) : true;
 
+      var authIconFn = (global.AEAuth && typeof global.AEAuth.icon === 'function')
+        ? global.AEAuth.icon
+        : function () { return ''; };
       var genderBadgeHtml = userGender
-        ? '<span id="ae-prof-gender-badge" class="ae-badge ae-badge-emerald' + urCls + '">' +
-            AE.esc(userGender === 'female' ? AE.t('Female Saalik', 'خاتون سالکہ') : AE.t('Male Saalik', 'مرد سالک')) +
+        ? '<span id="ae-prof-gender-badge" class="ae-badge ae-badge-emerald' + urCls + '" style="display:inline-flex;align-items:center;gap:5px;">' +
+            authIconFn(userGender === 'female' ? 'hijab' : 'pagadi', 15) +
+            '<span>' + AE.esc(userGender === 'female' ? AE.t('Female Saalik', 'خاتون سالکہ') : AE.t('Male Saalik', 'مرد سالک')) + '</span>' +
           '</span>'
         : '<span id="ae-prof-gender-badge" class="ae-badge ae-badge-emerald' + urCls + '" hidden></span>';
 
@@ -6070,9 +6074,11 @@
         }
       }
 
+      var avatarIconName = isFemale ? 'hijab' : (userGender === 'male' ? 'pagadi' : 'face');
+      var avatarIconSize = (avatarIconName === 'face') ? 40 : 48;
       var avatarInnerHtml = avatarSrc
         ? '<img id="ae-prof-avatar-img" class="ae-selfie-avatar-img" src="' + AE.esc(avatarSrc) + '" alt="' + AE.esc(AE.t('Verified selfie', 'تصدیق شدہ سیلفی')) + '" width="88" height="88">'
-        : '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('face', 40) + '';
+        : authIconFn(avatarIconName, avatarIconSize);
 
       var addrFieldsHtml = (typeof authApi.renderAddressFormFields === 'function')
         ? authApi.renderAddressFormFields('prof', authUser)
@@ -6387,7 +6393,7 @@
       if (profAvImg) {
         profAvImg.addEventListener('error', function () {
           var frame = document.getElementById('ae-prof-avatar-frame');
-          if (frame) frame.innerHTML = '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('face', 40) + '';
+          if (frame) frame.innerHTML = authIconFn(avatarIconName, avatarIconSize);
         }, { once: true });
       }
 
@@ -6540,7 +6546,8 @@
       var profGenderEl = document.getElementById('prof-gender');
       if (profGenderEl) {
         profGenderEl.addEventListener('change', function () {
-          var nextFemale = String(profGenderEl.value || '').trim().toLowerCase() === 'female';
+          var nextGenderVal = String(profGenderEl.value || '').trim().toLowerCase();
+          var nextFemale = nextGenderVal === 'female';
           // Keep Selfie/Gov ID hidden if the saved account is still Female (must save as Male first)
           var hideVerif = nextFemale || isFemale;
           var sBtn = document.getElementById('ae-prof-selfie-btn');
@@ -6550,10 +6557,23 @@
           var aSub = document.getElementById('ae-prof-addr-sub');
           var aSave = document.getElementById('ae-prof-addr-save');
           var aErr = document.getElementById('ae-prof-addr-err');
+          var avFrame = document.getElementById('ae-prof-avatar-frame');
           if (sBtn) sBtn.hidden = hideVerif;
           if (sBadge) sBadge.hidden = hideVerif;
           if (gCard) gCard.hidden = hideVerif;
           if (aErr) aErr.hidden = true;
+          if (avFrame) {
+            if (nextFemale) {
+              avFrame.classList.remove('is-verified');
+              avFrame.innerHTML = authIconFn('hijab', 48);
+            } else if (avatarSrc) {
+              avFrame.classList.add('is-verified');
+              avFrame.innerHTML = '<img id="ae-prof-avatar-img" class="ae-selfie-avatar-img" src="' + AE.esc(avatarSrc) + '" alt="' + AE.esc(AE.t('Verified selfie', 'تصدیق شدہ سیلفی')) + '" width="88" height="88">';
+            } else {
+              avFrame.classList.remove('is-verified');
+              avFrame.innerHTML = authIconFn(nextGenderVal === 'male' ? 'pagadi' : 'face', nextGenderVal === 'male' ? 48 : 40);
+            }
+          }
           if (aTitle) aTitle.textContent = nextFemale ? AE.t('Personal Details & Location', 'ذاتی تفصیلات اور مقام') : AE.t('Personal Details & Address', 'ذاتی تفصیلات اور پتہ');
           if (aSub) {
             aSub.textContent = nextFemale
