@@ -14,8 +14,10 @@ import {
   sanitizeText
 } from '../../_lib/http.js';
 import {
+  PROFILE_ADDRESS_COMPLETE_SQL,
   getDb,
   getOnboardingPolicy,
+  normalizeGender,
   resolveUserRbac,
   resolveUsersRbacBatch,
   requireAuth,
@@ -67,11 +69,18 @@ function isTargetSuperAdmin(rbac) {
 }
 
 function hasValidRequiredFields(fields) {
+  if (
+    fields.displayName.length < 2 || fields.displayName.length > 80 ||
+    fields.city.length < 2 || fields.city.length > 80 ||
+    fields.state.length < 2 || fields.state.length > 80
+  ) {
+    return false;
+  }
+  if (normalizeGender(fields.gender) === 'female') {
+    return true;
+  }
   return (
-    fields.displayName.length >= 2 && fields.displayName.length <= 80 &&
     fields.addressLine1.length >= 3 && fields.addressLine1.length <= 160 &&
-    fields.city.length >= 2 && fields.city.length <= 80 &&
-    fields.state.length >= 2 && fields.state.length <= 80 &&
     fields.postalCode.length >= 3 && fields.postalCode.length <= 16 && POSTAL_CODE_RE.test(fields.postalCode) &&
     COUNTRY_CODE_RE.test(fields.countryCode)
   );
@@ -90,6 +99,7 @@ function formatPatchUserResponse(auth, userRow, rbac, onboardingPolicy = null) {
   return {
     id: row.id || '',
     displayName: row.display_name || '',
+    gender: normalizeGender(row.gender),
     status: row.status || 'active',
     suspendedReason: row.suspended_reason || '',
     profileCompleted: Boolean(row.profile_completed),
@@ -428,24 +438,15 @@ export async function onRequestPatch(context) {
         resolveUserRbac(db, targetId),
         getOnboardingPolicy(db)
       ]);
-      const needSelfie = policy.requireSelfie && !freshRbac.isSuperAdmin ? 1 : 0;
-      const needGovId = policy.requireGovId && !freshRbac.isSuperAdmin ? 1 : 0;
 
       await db.prepare(
         `UPDATE users
          SET profile_completed = CASE
-           WHEN (? = 0 OR avatar_verified = 1)
-             AND (? = 0 OR (gov_id_uploaded = 1 AND gov_id_status != 'rejected'))
-             AND length(trim(display_name)) BETWEEN 2 AND 80
-             AND length(trim(address_line1)) BETWEEN 3 AND 160
-             AND length(trim(city)) BETWEEN 2 AND 80
-             AND length(trim(state)) BETWEEN 2 AND 80
-             AND length(trim(postal_code)) BETWEEN 3 AND 16
-             AND length(trim(country_code)) = 2
+           WHEN ${PROFILE_ADDRESS_COMPLETE_SQL}
            THEN 1 ELSE 0 END,
            updated_at = ?
          WHERE id = ?`
-      ).bind(needSelfie, needGovId, nowStr, targetId).run();
+      ).bind(nowStr, targetId).run();
 
       const previousRoleSlugs = Array.isArray(targetRbac && targetRbac.roles)
         ? targetRbac.roles.map((r) => (typeof r === 'string' ? r : r.slug || r.id))
@@ -589,6 +590,7 @@ export async function onRequestPatch(context) {
 
       const fields = {
         displayName: String(targetUser.display_name || ''),
+        gender: normalizeGender(targetUser.gender),
         addressLine1: String(targetUser.address_line1 || ''),
         addressLine2: String(targetUser.address_line2 || ''),
         city: String(targetUser.city || ''),
@@ -600,6 +602,22 @@ export async function onRequestPatch(context) {
       };
 
       const changedFields = [];
+
+      if (body.gender !== undefined) {
+        if (body.gender === null || body.gender === '') {
+          fields.gender = '';
+        } else if (typeof body.gender === 'string') {
+          const g = body.gender.trim().toLowerCase();
+          if (g === '' || g === 'male' || g === 'female') {
+            fields.gender = g;
+          } else {
+            return jsonResponse({ ok: false, error: 'invalid_gender' }, 400, req, env, cors);
+          }
+        } else {
+          return jsonResponse({ ok: false, error: 'invalid_gender' }, 400, req, env, cors);
+        }
+        changedFields.push('gender');
+      }
 
       if (body.displayName !== undefined) {
         const res = cleanStrictString(body.displayName, 2, 80, true);
@@ -679,29 +697,23 @@ export async function onRequestPatch(context) {
       const clearSelfie = body.clearSelfie === true;
       const fieldsValid = hasValidRequiredFields(fields) ? 1 : 0;
       const policy = await getOnboardingPolicy(db);
-      const targetIsSuper = isTargetSuperAdmin(targetRbac);
-      const needSelfie = policy.requireSelfie && !targetIsSuper ? 1 : 0;
-      const needGovId = policy.requireGovId && !targetIsSuper ? 1 : 0;
 
-      // Atomic batch for clearSelfie + SQL-computed profile_completed (never overwrite concurrent selfie/gov_id state)
+      // Atomic batch for clearSelfie + profile_completed update
       if (clearSelfie) {
         changedFields.push('clearSelfie');
         await db.batch([
           db.prepare('DELETE FROM user_avatars WHERE user_id = ?').bind(targetId),
           db.prepare(
             `UPDATE users
-             SET display_name = ?, address_line1 = ?, address_line2 = ?, city = ?, state = ?,
+             SET display_name = ?, gender = ?, address_line1 = ?, address_line2 = ?, city = ?, state = ?,
                  postal_code = ?, country_code = ?, country_name = ?, phone = ?,
                  avatar_verified = 0, avatar_updated_at = NULL, avatar_meta_json = NULL,
-                 profile_completed = CASE
-                   WHEN ? = 0
-                     AND (? = 0 OR (gov_id_uploaded = 1 AND gov_id_status != 'rejected'))
-                     AND ? = 1
-                   THEN 1 ELSE 0 END,
+                 profile_completed = ?,
                  updated_at = ?
              WHERE id = ?`
           ).bind(
             fields.displayName,
+            fields.gender,
             fields.addressLine1,
             fields.addressLine2,
             fields.city,
@@ -710,8 +722,6 @@ export async function onRequestPatch(context) {
             fields.countryCode,
             fields.countryName,
             fields.phone,
-            needSelfie,
-            needGovId,
             fieldsValid,
             nowStr,
             targetId
@@ -720,17 +730,14 @@ export async function onRequestPatch(context) {
       } else {
         await db.prepare(
           `UPDATE users
-           SET display_name = ?, address_line1 = ?, address_line2 = ?, city = ?, state = ?,
+           SET display_name = ?, gender = ?, address_line1 = ?, address_line2 = ?, city = ?, state = ?,
                postal_code = ?, country_code = ?, country_name = ?, phone = ?,
-               profile_completed = CASE
-                 WHEN (? = 0 OR avatar_verified = 1)
-                   AND (? = 0 OR (gov_id_uploaded = 1 AND gov_id_status != 'rejected'))
-                   AND ? = 1
-                 THEN 1 ELSE 0 END,
+               profile_completed = ?,
                updated_at = ?
            WHERE id = ?`
         ).bind(
           fields.displayName,
+          fields.gender,
           fields.addressLine1,
           fields.addressLine2,
           fields.city,
@@ -739,8 +746,6 @@ export async function onRequestPatch(context) {
           fields.countryCode,
           fields.countryName,
           fields.phone,
-          needSelfie,
-          needGovId,
           fieldsValid,
           nowStr,
           targetId
@@ -827,9 +832,6 @@ export async function onRequestPatch(context) {
 
       const reviewerId = auth.user ? auth.user.id : 'admin';
       const policy = await getOnboardingPolicy(db);
-      const targetIsSuper = isTargetSuperAdmin(targetRbac);
-      const needSelfie = policy.requireSelfie && !targetIsSuper ? 1 : 0;
-      const needGovId = policy.requireGovId && !targetIsSuper ? 1 : 0;
 
       await db.batch([
         db.prepare(
@@ -845,18 +847,11 @@ export async function onRequestPatch(context) {
           `UPDATE users
            SET gov_id_status = ?,
                profile_completed = CASE
-                 WHEN (? = 0 OR ? = 'verified')
-                   AND (? = 0 OR avatar_verified = 1)
-                   AND length(trim(display_name)) BETWEEN 2 AND 80
-                   AND length(trim(address_line1)) BETWEEN 3 AND 160
-                   AND length(trim(city)) BETWEEN 2 AND 80
-                   AND length(trim(state)) BETWEEN 2 AND 80
-                   AND length(trim(postal_code)) BETWEEN 3 AND 16
-                   AND length(trim(country_code)) = 2
+                 WHEN ${PROFILE_ADDRESS_COMPLETE_SQL}
                  THEN 1 ELSE 0 END,
                updated_at = ?
            WHERE id = ?`
-        ).bind(decision, needGovId, decision, needSelfie, nowStr, targetId)
+        ).bind(decision, nowStr, targetId)
       ]);
 
       await writeAuditLog(db, {

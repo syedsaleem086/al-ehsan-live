@@ -292,6 +292,8 @@
     invalid_download_url: ['Android download URL must be a valid HTTPS URL.', 'اینڈرائیڈ ڈاؤن لوڈ لنک درست https:// لنک ہونا چاہیے۔'],
     invalid_android_download_url: ['Android download URL must be a valid HTTPS URL.', 'اینڈرائیڈ ڈاؤن لوڈ لنک درست https:// لنک ہونا چاہیے۔'],
     invalid_setting: ['Invalid verification setting value provided.', 'تصدیقی ترتیب کی غلط قدر درج کی گئی ہے۔'],
+    invalid_gender: ['Please select Male Saalik or Female Saalik.', 'براہِ کرم مرد سالک یا خاتون سالکہ منتخب کریں۔'],
+    not_required_for_female_saalik: ['Live selfie and Government ID are not required for Female Saalik accounts.', 'خاتون سالکہ کے اکاؤنٹ کے لیے لائیو سیلفی اور سرکاری شناختی کارڈ درکار نہیں۔'],
     selfie_disabled: ['Live selfie verification is currently disabled by the administrator.', 'لائیو سیلفی کی تصدیق فی الحال منتظم کی جانب سے غیر فعال ہے۔'],
     gov_id_disabled: ['Government ID verification is currently disabled by the administrator.', 'سرکاری شناختی کارڈ کی تصدیق فی الحال منتظم کی جانب سے غیر فعال ہے۔']
   };
@@ -788,6 +790,7 @@
       id: String(u.id || u.userId || u.user_id || ''),
       email: String(u.email || ''),
       displayName: String(u.displayName || u.display_name || u.name || ''),
+      gender: String(u.gender || '').trim().toLowerCase(),
       avatarUrl: isSafeImageUrl(avatar) ? avatar : '',
       selfieVerified: selfieVerified,
       govIdUploaded: govUploaded,
@@ -1439,14 +1442,22 @@
     var targetSuper = userIsSuperAdmin(u);
     var actorSuper = isSuperAdmin();
 
+    var isFemale = u.gender === 'female';
+    var genderBadge = u.gender
+      ? '<span class="ae-badge ae-badge-emerald">' + AE.esc(isFemale ? AE.t('Female Saalik', 'خاتون سالکہ') : AE.t('Male Saalik', 'مرد سالک')) + '</span>'
+      : '';
     var nameText = u.displayName || AE.t('Unnamed Member', 'بے نام رکن');
     var statusBadge = u.isSuspended
       ? '<span class="ae-badge ae-badge-fard">' + AE.esc(AE.t('Suspended', 'معطل')) + '</span>'
       : '<span class="ae-badge ae-badge-sunnah">' + AE.esc(AE.t('Active', 'فعال')) + '</span>';
     var selfieBadge = u.selfieVerified
       ? '<span class="ae-badge ae-badge-emerald">' + ico('check', 12) + ' ' + AE.esc(AE.t('Verified Selfie', 'سیلفی تصدیق شدہ')) + '</span>'
-      : '<span class="ae-badge ae-badge-wajib">' + AE.esc(AE.t('Pending Selfie', 'سیلفی زیرِ التوا')) + '</span>';
-    var govIdBadge = renderGovIdStatusBadgeHtml(u.govIdStatus);
+      : (isFemale
+          ? ''
+          : '<span class="ae-badge" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t("Selfie Optional (I'tikaf)", 'سیلفی اختیاری (اعتکاف)')) + '</span>');
+    var govIdBadge = (isFemale && !u.govIdUploaded)
+      ? ''
+      : renderGovIdStatusBadgeHtml(u.govIdStatus);
 
     var govTypeLabel = getGovIdTypeLabel(u.govIdType);
     var govMetaParts = [];
@@ -1461,9 +1472,10 @@
       : '<span class="ae-badge" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t('Member', 'رکن')) + '</span>';
 
     var addrHtml = formatAddressHtml(u);
+    var addrLabel = isFemale ? AE.t('Location:', 'مقام:') : AE.t('Address:', 'پتہ:');
     var addrLine = addrHtml
-      ? '<div><strong>' + AE.esc(AE.t('Address:', 'پتہ:')) + '</strong> ' + addrHtml + '</div>'
-      : '<div class="ae-muted">' + AE.esc(AE.t('Address not completed yet', 'پتہ ابھی مکمل نہیں ہوا')) + '</div>';
+      ? '<div><strong>' + AE.esc(addrLabel) + '</strong> ' + addrHtml + '</div>'
+      : '<div class="ae-muted">' + AE.esc(isFemale ? AE.t('City & State not added yet', 'شہر اور ریاست ابھی درج نہیں کیے گئے') : AE.t('Address not completed yet', 'پتہ ابھی مکمل نہیں ہوا')) + '</div>';
 
     var phoneLine = u.phone
       ? '<div><strong>' + AE.esc(AE.t('Phone:', 'فون:')) + '</strong> <bdi dir="ltr">' + AE.esc(u.phone) + '</bdi></div>'
@@ -1525,6 +1537,7 @@
             '<div class="ae-admin-user-name-row">' +
               '<span class="ae-admin-user-name">' + AE.esc(nameText) + '</span>' +
               (isSelf ? '<span class="ae-badge ae-badge-gold">' + AE.esc(AE.t('You', 'آپ')) + '</span>' : '') +
+              genderBadge +
               statusBadge +
               selfieBadge +
               govIdBadge +
@@ -2033,11 +2046,11 @@
         '</div>' +
         '<div id="ae-edit-u-err" class="ae-auth-alert is-danger" hidden></div>' +
         addrFieldsHtml +
-        '<label class="ae-admin-role-opt" style="margin-bottom:0;border-color:var(--warn);">' +
+        '<label class="ae-admin-role-opt" style="margin-bottom:0;border-color:var(--warn);"' + (user.gender === 'female' && !user.selfieVerified ? ' hidden' : '') + '>' +
           '<input type="checkbox" id="ae-edit-u-clear-selfie" class="ae-acl-cb">' +
           '<div class="ae-acl-node-copy">' +
-            '<div class="ae-acl-node-title" style="color:var(--warn);font-weight:700;">' + AE.esc(AE.t('Clear / Require New Live Selfie', 'موجودہ سیلفی صاف کریں اور نئی لائیو سیلفی طلب کریں')) + '</div>' +
-            '<div class="ae-acl-node-desc">' + AE.esc(AE.t('Removes the stored selfie image and prompts this member to complete live face verification again.', 'محفوظ شدہ سیلفی ہٹا دی جائے گی اور صارف سے دوبارہ لائیو سیلفی کی تصدیق طلب کی جائے گی۔')) + '</div>' +
+            '<div class="ae-acl-node-title" style="color:var(--warn);font-weight:700;">' + AE.esc(AE.t('Clear Stored Live Selfie', 'محفوظ شدہ لائیو سیلفی صاف کریں')) + '</div>' +
+            '<div class="ae-acl-node-desc">' + AE.esc(AE.t("Removes the stored selfie image. Male Saalik can retake a live selfie anytime in Profile for I'tikaf registration.", 'محفوظ شدہ سیلفی ہٹا دی جائے گی۔ مرد سالک اعتکاف کی رجسٹریشن کے لیے پروفائل میں دوبارہ لائیو سیلفی لے سکتے ہیں۔')) + '</div>' +
           '</div>' +
         '</label>' +
         '<div class="ae-admin-sheet-actions">' +
@@ -2066,7 +2079,8 @@
           var userHadAddress = Boolean(user.addressLine1 || user.city || user.state || user.postalCode);
           var formHasAddressInput = Boolean(
             addrVals.addressLine1 || addrVals.addressLine2 || addrVals.state || addrVals.postalCode || addrVals.phone ||
-            (addrVals.city && addrVals.city !== user.city)
+            (addrVals.city && addrVals.city !== user.city) ||
+            (addrVals.gender && addrVals.gender !== user.gender)
           );
           var shouldValidateFullAddress = userHadAddress || formHasAddressInput || !clearSelfie;
 
@@ -2087,20 +2101,33 @@
             }
           }
 
+          var isFemaleEdit = String(addrVals.gender || '').trim().toLowerCase() === 'female';
           var payload = {
             userId: user.id,
             action: 'edit_profile',
             clearSelfie: clearSelfie
           };
+          if (addrVals.gender !== undefined) payload.gender = addrVals.gender;
           if (displayName) payload.displayName = displayName;
-          if (addrVals.addressLine1) payload.addressLine1 = addrVals.addressLine1;
-          if (addrVals.addressLine2 || user.addressLine2) payload.addressLine2 = addrVals.addressLine2 || '';
-          if (addrVals.city) payload.city = addrVals.city;
-          if (addrVals.state) payload.state = addrVals.state;
-          if (addrVals.postalCode) payload.postalCode = addrVals.postalCode;
-          if (addrVals.countryCode && (addrVals.addressLine1 || userHadAddress)) payload.countryCode = addrVals.countryCode;
-          if (addrVals.countryName && (addrVals.addressLine1 || userHadAddress)) payload.countryName = addrVals.countryName;
-          if (addrVals.phone || user.phone) payload.phone = addrVals.phone || '';
+          if (isFemaleEdit) {
+            payload.addressLine1 = '';
+            payload.addressLine2 = '';
+            payload.postalCode = '';
+            payload.countryCode = '';
+            payload.countryName = '';
+            payload.phone = '';
+            if (addrVals.city) payload.city = addrVals.city;
+            if (addrVals.state) payload.state = addrVals.state;
+          } else {
+            if (addrVals.addressLine1) payload.addressLine1 = addrVals.addressLine1;
+            if (addrVals.addressLine2 || user.addressLine2) payload.addressLine2 = addrVals.addressLine2 || '';
+            if (addrVals.city) payload.city = addrVals.city;
+            if (addrVals.state) payload.state = addrVals.state;
+            if (addrVals.postalCode) payload.postalCode = addrVals.postalCode;
+            if (addrVals.countryCode && (addrVals.addressLine1 || userHadAddress)) payload.countryCode = addrVals.countryCode;
+            if (addrVals.countryName && (addrVals.addressLine1 || userHadAddress)) payload.countryName = addrVals.countryName;
+            if (addrVals.phone || user.phone) payload.phone = addrVals.phone || '';
+          }
 
           saveBtn.disabled = true;
           apiCall('/api/admin/users', { method: 'PATCH', body: payload }).then(function (res) {
@@ -3107,7 +3134,7 @@
       ? '<span class="ae-badge ae-badge-emerald' + urCls + '">' + ico('check', 13) + ' ' + AE.esc(AE.t('Government ID: Enabled', 'سرکاری شناختی کارڈ: فعال')) + '</span>'
       : '<span class="ae-badge' + urCls + '" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t('Government ID: Disabled', 'سرکاری شناختی کارڈ: غیر فعال')) + '</span>';
 
-    var superChip = '<span class="ae-badge ae-badge-gold' + urCls + '">' + ico('shield', 13) + ' ' + AE.esc(AE.t('Super Admin: Always Optional', 'سپر ایڈمن: ہمیشہ اختیاری')) + '</span>';
+    var superChip = '<span class="ae-badge ae-badge-gold' + urCls + '">' + ico('shield', 13) + ' ' + AE.esc(AE.t("Post-Login: Direct App Access | Female: Exempt | Male: Optional (I'tikaf)", 'لاگ ان کے بعد براہِ راست ایپ | خواتین: مستثنیٰ | مرد: اختیاری (اعتکاف)')) + '</span>';
 
     return (
       '<div class="ae-admin-panel">' +
@@ -3146,8 +3173,8 @@
               '</span>' +
               '<span class="ae-acl-node-desc' + urCls + '">' +
                 AE.esc(AE.t(
-                  'When enabled, members must capture a live front-camera selfie during onboarding (Super Admin accounts are always optional). Disabling hides and skips the Live Selfie option for all users.',
-                  'فعال ہونے پر اراکین کو آن بورڈنگ کے دوران فرنٹ کیمرے سے لائیو سیلفی لینا لازمی ہوگا (سپر ایڈمن اکاؤنٹس کے لیے ہمیشہ اختیاری ہے)۔ غیر فعال کرنے پر تمام صارفین کے لیے لائیو سیلفی کا اختیار پوشیدہ اور غیر لازمی ہو جائے گا۔'
+                  "When enabled, Male Saalik can optionally complete a live front-camera selfie in Profile (required for I'tikaf registration). App entry after login is never blocked, and Live Selfie is never required or shown for Female Saalik.",
+                  'فعال ہونے پر مرد سالکین پروفائل میں اختیاری طور پر لائیو سیلفی مکمل کر سکتے ہیں (اعتکاف کی رجسٹریشن کے لیے درکار)۔ لاگ ان کے بعد ایپ میں داخلہ کبھی نہیں روکا جاتا اور خواتین سالکات کے لیے سیلفی درکار نہیں۔'
                 )) +
               '</span>' +
             '</span>' +
@@ -3161,8 +3188,8 @@
               '</span>' +
               '<span class="ae-acl-node-desc' + urCls + '">' +
                 AE.esc(AE.t(
-                  'When enabled, members must upload a clear Government ID during onboarding (Super Admin accounts are always optional). Disabling hides and skips the Government ID option for all users.',
-                  'فعال ہونے پر اراکین کو آن بورڈنگ کے دوران واضح سرکاری شناختی کارڈ اپ لوڈ کرنا لازمی ہوگا (سپر ایڈمن اکاؤنٹس کے لیے ہمیشہ اختیاری ہے)۔ غیر فعال کرنے پر تمام صارفین کے لیے سرکاری شناختی کارڈ کا اختیار پوشیدہ اور غیر لازمی ہو جائے گا۔'
+                  "When enabled, Male Saalik can optionally upload a clear Government ID in Profile (required for I'tikaf registration). App entry after login is never blocked, and Government ID is never required or shown for Female Saalik.",
+                  'فعال ہونے پر مرد سالکین پروفائل میں اختیاری طور پر واضح سرکاری شناختی کارڈ اپ لوڈ کر سکتے ہیں (اعتکاف کی رجسٹریشن کے لیے درکار)۔ لاگ ان کے بعد ایپ میں داخلہ کبھی نہیں روکا جاتا اور خواتین سالکات کے لیے شناختی کارڈ درکار نہیں۔'
                 )) +
               '</span>' +
             '</span>' +

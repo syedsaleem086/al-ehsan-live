@@ -119,72 +119,85 @@ export async function saveOnboardingPolicy(db, policy, updatedBy) {
   };
 }
 
+const _genderColEnsured = new WeakSet();
+
+export function normalizeGender(raw) {
+  if (raw === undefined || raw === null) return '';
+  const s = String(raw).trim().toLowerCase();
+  if (s === 'male' || s === 'm' || s === 'man' || s === 'men') return 'male';
+  if (s === 'female' || s === 'f' || s === 'woman' || s === 'women') return 'female';
+  return '';
+}
+
+export async function ensureUsersGenderColumn(db) {
+  if (!db || _genderColEnsured.has(db)) return;
+  try {
+    await db.prepare("ALTER TABLE users ADD COLUMN gender TEXT NOT NULL DEFAULT ''").run();
+    _genderColEnsured.add(db);
+  } catch (err) {
+    const msg = String((err && err.message) || err || '').toLowerCase();
+    if (msg.includes('duplicate column')) {
+      _genderColEnsured.add(db);
+    }
+  }
+}
+
+export const PROFILE_ADDRESS_COMPLETE_SQL = `(
+  length(trim(display_name)) BETWEEN 2 AND 80
+  AND length(trim(city)) BETWEEN 2 AND 80
+  AND length(trim(state)) BETWEEN 2 AND 80
+  AND (
+    lower(trim(coalesce(gender, ''))) = 'female'
+    OR (
+      length(trim(address_line1)) BETWEEN 3 AND 160
+      AND length(trim(postal_code)) BETWEEN 3 AND 16
+      AND length(trim(country_code)) = 2
+    )
+  )
+)`;
+
 export function hasValidProfileAddress(row) {
   if (!row || typeof row !== 'object') return false;
   const displayName = String(row.display_name || '').trim();
-  const addressLine1 = String(row.address_line1 || '').trim();
   const city = String(row.city || '').trim();
   const state = String(row.state || '').trim();
+  if (
+    displayName.length < 2 || displayName.length > 80 ||
+    city.length < 2 || city.length > 80 ||
+    state.length < 2 || state.length > 80
+  ) {
+    return false;
+  }
+  if (normalizeGender(row.gender) === 'female') {
+    return true;
+  }
+  const addressLine1 = String(row.address_line1 || '').trim();
   const postalCode = String(row.postal_code || '').trim();
   const countryCode = String(row.country_code || '').trim();
   return (
-    displayName.length >= 2 && displayName.length <= 80 &&
     addressLine1.length >= 3 && addressLine1.length <= 160 &&
-    city.length >= 2 && city.length <= 80 &&
-    state.length >= 2 && state.length <= 80 &&
     postalCode.length >= 3 && postalCode.length <= 16 &&
     countryCode.length === 2
   );
 }
 
-export function computeProfileCompleted(userRow, rbac, policy) {
-  const p = normalizeOnboardingPolicy(policy);
-  const isSuper = Boolean(rbac && rbac.isSuperAdmin);
-  const needSelfie = p.requireSelfie && !isSuper;
-  const needGovId = p.requireGovId && !isSuper;
-  const selfieOk = !needSelfie || Boolean(userRow && userRow.avatar_verified);
-  const govIdOk = !needGovId || (Boolean(userRow && userRow.gov_id_uploaded) && userRow.gov_id_status !== 'rejected');
-  return Boolean(hasValidProfileAddress(userRow) && selfieOk && govIdOk);
+export function computeProfileCompleted(userRow) {
+  // Selfie and Government ID are not required for Female Saalik and are optional
+  // for Male Saalik (required only for I'tikaf registration), so profile completion
+  // depends solely on the user's gender-appropriate profile/location details.
+  return Boolean(hasValidProfileAddress(userRow));
 }
 
-export async function recomputeAllUsersProfileCompleted(db, policy) {
+export async function recomputeAllUsersProfileCompleted(db) {
   if (!db) return;
-  const p = normalizeOnboardingPolicy(policy);
+  await ensureUsersGenderColumn(db);
   await db
     .prepare(
       `UPDATE users
        SET profile_completed = CASE
-         WHEN length(trim(display_name)) BETWEEN 2 AND 80
-           AND length(trim(address_line1)) BETWEEN 3 AND 160
-           AND length(trim(city)) BETWEEN 2 AND 80
-           AND length(trim(state)) BETWEEN 2 AND 80
-           AND length(trim(postal_code)) BETWEEN 3 AND 16
-           AND length(trim(country_code)) = 2
-           AND (
-             (? = 0)
-             OR EXISTS (
-               SELECT 1 FROM user_roles ur
-               JOIN roles r ON r.id = ur.role_id
-               LEFT JOIN role_permissions rp ON rp.role_id = r.id AND rp.resource_id = 'AlEhsan::all'
-               WHERE ur.user_id = users.id
-                 AND (r.resource_access = 'all' OR r.slug = 'super_admin' OR rp.resource_id IS NOT NULL)
-             )
-             OR avatar_verified = 1
-           )
-           AND (
-             (? = 0)
-             OR EXISTS (
-               SELECT 1 FROM user_roles ur2
-               JOIN roles r2 ON r2.id = ur2.role_id
-               LEFT JOIN role_permissions rp2 ON rp2.role_id = r2.id AND rp2.resource_id = 'AlEhsan::all'
-               WHERE ur2.user_id = users.id
-                 AND (r2.resource_access = 'all' OR r2.slug = 'super_admin' OR rp2.resource_id IS NOT NULL)
-             )
-             OR (gov_id_uploaded = 1 AND gov_id_status != 'rejected')
-           )
+         WHEN ${PROFILE_ADDRESS_COMPLETE_SQL}
          THEN 1 ELSE 0 END`
     )
-    .bind(p.requireSelfie ? 1 : 0, p.requireGovId ? 1 : 0)
     .run();
 }
 
@@ -493,6 +506,7 @@ export function serializeUser(userRow, rbac, opts = {}) {
     id: row.id || '',
     email: row.email || '',
     displayName: row.display_name || '',
+    gender: normalizeGender(row.gender),
     addressLine1: row.address_line1 || '',
     addressLine2: row.address_line2 || '',
     city: row.city || '',
@@ -557,6 +571,7 @@ export async function resolveAuthContext(request, env) {
 
   let row = null;
   try {
+    await ensureUsersGenderColumn(db);
     const tokenHash = await sha256Hex(token);
     row = await db
       .prepare(
@@ -571,6 +586,7 @@ export async function resolveAuthContext(request, env) {
            u.email,
            u.email_verified,
            u.display_name,
+           u.gender,
            u.address_line1,
            u.address_line2,
            u.city,
@@ -844,6 +860,7 @@ export async function revokeUserSessions(db, userId, exceptSessionId = null) {
 }
 
 export async function upsertGoogleUser(db, env, claims) {
+  await ensureUsersGenderColumn(db);
   const googleSub = sanitizeText(claims && claims.sub, 128);
   const email = sanitizeText(claims && claims.email, 160).toLowerCase();
   if (!googleSub || !isValidEmail(email)) {

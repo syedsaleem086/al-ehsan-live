@@ -579,8 +579,61 @@ html[dir="rtl"] .ae-offline-lease-pill {
   min-width: 0;
 }
 
+.ae-form-field[hidden] {
+  display: none !important;
+}
+
 .ae-form-field.is-full {
   grid-column: 1 / -1;
+}
+
+.ae-gender-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ae-gender-btn {
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+@media (hover: hover) {
+  .ae-gender-btn:hover {
+    border-color: var(--accent-emerald, var(--accent));
+  }
+}
+
+.ae-gender-btn.is-active {
+  border-color: var(--accent-emerald, var(--accent));
+  background: var(--accent-soft);
+  color: var(--accent-emerald, var(--accent));
+  font-weight: 700;
+}
+
+[data-theme="dark-luxury"] .ae-gender-btn.is-active {
+  border-color: #6ee7b7;
+  background: var(--emerald-soft, rgba(16, 185, 129, 0.16));
+  color: #6ee7b7;
+}
+
+.ae-female-privacy-note {
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
 }
 
 .ae-form-label {
@@ -2079,6 +2132,7 @@ html[lang="ur"] .ae-onboard-title,
 html[lang="ur"] .ae-onboard-section-title,
 html[lang="ur"] .ae-onboard-step-pill,
 html[lang="ur"] .ae-form-label,
+html[lang="ur"] .ae-gender-btn,
 html[lang="ur"] .ae-selfie-title,
 html[lang="ur"] .ae-selfie-pill,
 html[lang="ur"] .ae-selfie-conf,
@@ -2159,6 +2213,9 @@ html[lang="ur"] .ae-govid-thumb-hint,
 html[lang="ur"] .ae-govid-status-pill,
 html[lang="ur"] .ae-govid-autofill-banner,
 html[lang="ur"] .ae-profile-danger-body,
+html[lang="ur"] .ae-female-privacy-note,
+.ae-female-privacy-note.ae-ur,
+.ae-gender-btn.ae-ur,
 .ae-auth-subtitle.ae-ur,
 .ae-auth-alert.ae-ur,
 .ae-auth-note.ae-ur,

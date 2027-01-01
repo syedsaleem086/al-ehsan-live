@@ -1,4 +1,5 @@
 import {
+  ensureUsersGenderColumn,
   getDb,
   getOnboardingPolicy,
   parseSqliteUtcMs,
@@ -117,6 +118,7 @@ export async function onRequestPost(context) {
     }
   }
 
+  await ensureUsersGenderColumn(db);
   const tokenHash = await sha256Hex(decoded.sessionToken);
   const row = await db
     .prepare(

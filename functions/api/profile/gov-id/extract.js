@@ -5,7 +5,7 @@ import {
   readJsonBody,
   verifyCsrf
 } from '../../../_lib/http.js';
-import { getDb, getOnboardingPolicy, requireAuth } from '../../../_lib/auth.js';
+import { getDb, getOnboardingPolicy, normalizeGender, requireAuth } from '../../../_lib/auth.js';
 import {
   createEmptyExtracted,
   extractGovIdWithWorkersAI,
@@ -70,6 +70,20 @@ export async function onRequestPost(context) {
   const csrf = verifyCsrf(req, env);
   if (!csrf.ok) {
     return jsonResponse({ ok: false, error: csrf.error || 'csrf_invalid' }, csrf.status || 403, req, env, cors);
+  }
+
+  if (normalizeGender(auth.user && auth.user.gender) === 'female') {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'not_required_for_female_saalik',
+        message: 'Government ID verification is not required for Female Saalik accounts.'
+      },
+      403,
+      req,
+      env,
+      cors
+    );
   }
 
   const db = getDb(env);

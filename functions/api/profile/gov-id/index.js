@@ -7,8 +7,10 @@ import {
   verifyCsrf
 } from '../../../_lib/http.js';
 import {
+  PROFILE_ADDRESS_COMPLETE_SQL,
   getDb,
   getOnboardingPolicy,
+  normalizeGender,
   requireAuth,
   resolveUserRbac,
   serializeUser,
@@ -165,6 +167,20 @@ export async function onRequestPost(context) {
   const db = getDb(env);
   if (!db) {
     return jsonResponse({ ok: false, error: 'db_not_configured' }, 503, req, env, cors);
+  }
+
+  if (normalizeGender(auth.user && auth.user.gender) === 'female') {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'not_required_for_female_saalik',
+        message: 'Government ID verification is not required for Female Saalik accounts.'
+      },
+      403,
+      req,
+      env,
+      cors
+    );
   }
 
   const policy = await getOnboardingPolicy(db);
@@ -379,7 +395,6 @@ export async function onRequestPost(context) {
     const nowStr = toSqliteUtc();
     const totalByteSize = frontImg.byteSize + (backImg ? backImg.byteSize : 0);
     const extractedJson = JSON.stringify(storedExtracted);
-    const needSelfie = policy.requireSelfie && !auth.isSuperAdmin ? 1 : 0;
 
     // Atomic batch + SQL-computed profile_completed eliminates TOCTOU races across concurrent profile/selfie/gov-id writes
     await db.batch([
@@ -425,13 +440,7 @@ export async function onRequestPost(context) {
              gov_id_last4 = ?,
              gov_id_updated_at = ?,
              profile_completed = CASE
-               WHEN (? = 0 OR avatar_verified = 1)
-                 AND length(trim(display_name)) BETWEEN 2 AND 80
-                 AND length(trim(address_line1)) BETWEEN 3 AND 160
-                 AND length(trim(city)) BETWEEN 2 AND 80
-                 AND length(trim(state)) BETWEEN 2 AND 80
-                 AND length(trim(postal_code)) BETWEEN 3 AND 16
-                 AND length(trim(country_code)) = 2
+               WHEN ${PROFILE_ADDRESS_COMPLETE_SQL}
                THEN 1 ELSE 0 END,
              updated_at = ?
          WHERE id = ?`
@@ -439,7 +448,6 @@ export async function onRequestPost(context) {
         idType,
         idLast4,
         nowStr,
-        needSelfie,
         nowStr,
         auth.user.id
       )
@@ -529,8 +537,6 @@ export async function onRequestDelete(context) {
 
     const nowStr = toSqliteUtc();
     const policy = await getOnboardingPolicy(db);
-    const needSelfie = policy.requireSelfie && !auth.isSuperAdmin ? 1 : 0;
-    const needGovId = policy.requireGovId && !auth.isSuperAdmin ? 1 : 0;
 
     await db.batch([
       db.prepare('DELETE FROM user_gov_ids WHERE user_id = ?').bind(auth.user.id),
@@ -542,18 +548,11 @@ export async function onRequestDelete(context) {
              gov_id_last4 = '',
              gov_id_updated_at = NULL,
              profile_completed = CASE
-               WHEN ? = 0
-                 AND (? = 0 OR avatar_verified = 1)
-                 AND length(trim(display_name)) BETWEEN 2 AND 80
-                 AND length(trim(address_line1)) BETWEEN 3 AND 160
-                 AND length(trim(city)) BETWEEN 2 AND 80
-                 AND length(trim(state)) BETWEEN 2 AND 80
-                 AND length(trim(postal_code)) BETWEEN 3 AND 16
-                 AND length(trim(country_code)) = 2
+               WHEN ${PROFILE_ADDRESS_COMPLETE_SQL}
                THEN 1 ELSE 0 END,
              updated_at = ?
          WHERE id = ?`
-      ).bind(needGovId, needSelfie, nowStr, auth.user.id)
+      ).bind(nowStr, auth.user.id)
     ]);
 
     await writeAuditLog(db, {

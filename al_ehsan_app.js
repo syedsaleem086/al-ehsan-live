@@ -3404,7 +3404,8 @@
     var customProfName = (rawProfName && rawProfName !== 'Seeker of Ihsan') ? rawProfName : '';
     var drawerHeaderHtml = '';
     if (authUser) {
-      var drawerAvatarSrc = (authUser.avatarVerified && authUser.avatarUrl && typeof authApi.resolveAvatarUrl === 'function')
+      var drawerIsFemale = Boolean(typeof authApi.isFemaleSaalik === 'function' && authApi.isFemaleSaalik(authUser));
+      var drawerAvatarSrc = (!drawerIsFemale && authUser.avatarVerified && authUser.avatarUrl && typeof authApi.resolveAvatarUrl === 'function')
         ? authApi.resolveAvatarUrl(authUser.avatarUrl)
         : '';
       var drawerRolePill = isSuperAdmin
@@ -6017,20 +6018,24 @@
     var dangerBottomHtml = '';
 
     if (authUser) {
+      var userGender = (typeof authApi.normalizeGender === 'function')
+        ? authApi.normalizeGender(authUser.gender)
+        : String(authUser.gender || '').trim().toLowerCase();
+      var isFemale = userGender === 'female';
       var hasSelfie = Boolean(authUser.avatarVerified);
-      var avatarSrc = (hasSelfie && authUser.avatarUrl && typeof authApi.resolveAvatarUrl === 'function')
+      var avatarSrc = (!isFemale && hasSelfie && authUser.avatarUrl && typeof authApi.resolveAvatarUrl === 'function')
         ? authApi.resolveAvatarUrl(authUser.avatarUrl)
         : '';
       var hasAdmin = Boolean(typeof authApi.hasAdminAccess === 'function' && authApi.hasAdminAccess());
       var isSuper = Boolean(typeof authApi.isSuperAdmin === 'function' && authApi.isSuperAdmin());
       var selfieEnabled = (typeof authApi.isSelfieEnabled === 'function') ? Boolean(authApi.isSelfieEnabled()) : true;
       var govIdEnabled = (typeof authApi.isGovIdEnabled === 'function') ? Boolean(authApi.isGovIdEnabled()) : true;
-      var selfieRequired = (typeof authApi.isSelfieRequiredForUser === 'function')
-        ? Boolean(authApi.isSelfieRequiredForUser(authUser))
-        : (selfieEnabled && !isSuper);
-      var govIdRequired = (typeof authApi.isGovIdRequiredForUser === 'function')
-        ? Boolean(authApi.isGovIdRequiredForUser(authUser))
-        : (govIdEnabled && !isSuper);
+
+      var genderBadgeHtml = userGender
+        ? '<span id="ae-prof-gender-badge" class="ae-badge ae-badge-emerald' + urCls + '">' +
+            AE.esc(userGender === 'female' ? AE.t('Female Saalik', 'خاتون سالکہ') : AE.t('Male Saalik', 'مرد سالک')) +
+          '</span>'
+        : '<span id="ae-prof-gender-badge" class="ae-badge ae-badge-emerald' + urCls + '" hidden></span>';
 
       var roleBadgesHtml = '';
       if (Array.isArray(authUser.roles) && authUser.roles.length) {
@@ -6057,12 +6062,12 @@
       }
 
       var selfieStatusBadge = '';
-      if (hasSelfie) {
-        selfieStatusBadge = '<span class="ae-badge ae-badge-sunnah' + urCls + '">' + AE.esc(AE.t('Verified Selfie', 'تصدیق شدہ سیلفی')) + '</span>';
-      } else if (selfieEnabled) {
-        selfieStatusBadge = selfieRequired
-          ? '<span class="ae-badge ae-badge-wajib' + urCls + '">' + AE.esc(AE.t('Selfie Required', 'سیلفی درکار ہے')) + '</span>'
-          : '<span class="ae-badge ae-badge-gold' + urCls + '">' + AE.esc(AE.t('Selfie Optional', 'سیلفی اختیاری ہے')) + '</span>';
+      if (selfieEnabled) {
+        if (hasSelfie) {
+          selfieStatusBadge = '<span id="ae-prof-selfie-badge" class="ae-badge ae-badge-sunnah' + urCls + '"' + (isFemale ? ' hidden' : '') + '>' + AE.esc(AE.t('Verified Selfie', 'تصدیق شدہ سیلفی')) + '</span>';
+        } else {
+          selfieStatusBadge = '<span id="ae-prof-selfie-badge" class="ae-badge ae-badge-gold' + urCls + '"' + (isFemale ? ' hidden' : '') + '>' + AE.esc(AE.t("Selfie Optional (I'tikaf)", 'سیلفی اختیاری (اعتکاف)')) + '</span>';
+        }
       }
 
       var avatarInnerHtml = avatarSrc
@@ -6100,10 +6105,7 @@
         if (st === 'rejected') {
           return '<span class="ae-badge ae-badge-fard' + urCls + '">' + AE.esc(AE.t('Rejected', 'مسترد')) + '</span>';
         }
-        if (!govIdRequired) {
-          return '<span class="ae-badge ae-badge-gold' + urCls + '">' + AE.esc(AE.t('Optional', 'اختیاری')) + '</span>';
-        }
-        return '<span class="ae-badge ae-badge-wajib' + urCls + '">' + AE.esc(AE.t('Required', 'درکار ہے')) + '</span>';
+        return '<span class="ae-badge ae-badge-gold' + urCls + '">' + AE.esc(AE.t("Optional (For I'tikaf)", 'اختیاری (برائے اعتکاف)')) + '</span>';
       }
       function buildGovIdMetaHtml(typeCode, last4) {
         var parts = [];
@@ -6123,34 +6125,38 @@
       var govIdRejectReason = String(authUser.govIdRejectReason || authUser.gov_id_reject_reason || authUser.govIdReviewReason || '').trim();
       var govIdMetaHtml = buildGovIdMetaHtml(govIdType, govIdLast4);
 
+      var itikafReady = hasSelfie && govIdStatus === 'verified';
+      var itikafPending = hasSelfie && govIdUploaded && govIdStatus === 'pending_review';
+      var itikafStatusHtml = itikafReady
+        ? '<div class="ae-badge ae-badge-sunnah' + urCls + '" style="margin-bottom:10px;">' + AE.esc(AE.t("I'tikaf Verification Ready", 'اعتکاف کی تصدیق مکمل')) + '</div>'
+        : (itikafPending
+            ? '<div class="ae-badge ae-badge-gold' + urCls + '" style="margin-bottom:10px;">' + AE.esc(AE.t("I'tikaf Verification: Gov ID Pending Review", 'اعتکاف کی تصدیق: شناختی کارڈ جائزے کے تحت')) + '</div>'
+            : '');
+
       var govIdCardHtml = govIdEnabled
-        ? '<div class="ae-card" id="ae-prof-govid-card">' +
+        ? '<div class="ae-card" id="ae-prof-govid-card"' + (isFemale ? ' hidden' : '') + '>' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' +
               '<div class="ae-section-title' + urCls + '" style="margin:0;display:inline-flex;align-items:center;gap:8px;">' +
                 '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('badge', 20) + '' +
-                '<span>' + AE.esc(AE.t('Government ID Verification', 'سرکاری شناختی کارڈ کی تصدیق')) + '</span>' +
+                '<span>' + AE.esc(AE.t("Government ID Verification (For I'tikaf)", 'سرکاری شناختی کارڈ کی تصدیق (برائے اعتکاف)')) + '</span>' +
               '</div>' +
               '<span id="ae-prof-govid-status">' + buildGovIdBadgeHtml(govIdStatus) + '</span>' +
             '</div>' +
+            itikafStatusHtml +
             '<div id="ae-prof-govid-meta" style="font-size:0.88rem;font-weight:600;color:var(--text);margin-bottom:6px;"' + (govIdMetaHtml ? '' : ' hidden') + '>' +
               govIdMetaHtml +
             '</div>' +
             '<div class="ae-muted' + urCls + '" style="font-size:0.84rem;line-height:1.5;margin-bottom:12px;">' +
-              AE.esc(govIdRequired
-                ? AE.t(
-                    'Clear Government ID is required for member verification and auto-fills your address.',
-                    'رکن کی تصدیق کے لیے واضح سرکاری شناختی کارڈ درکار ہے اور یہ آپ کا پتہ خودکار پُر کر دیتا ہے۔'
-                  )
-                : AE.t(
-                    'Government ID is optional for Super Admin accounts. You can still upload one anytime to auto-fill your address.',
-                    'سپر ایڈمن اکاؤنٹس کے لیے سرکاری شناختی کارڈ اختیاری ہے۔ آپ اپنا پتہ خودکار پُر کرنے کے لیے کسی بھی وقت اپ لوڈ کر سکتے ہیں۔'
-                  )) +
+              AE.esc(AE.t(
+                "Optional for Male Saalik for general app use. Both Live Selfie and a clear Government ID are required for I'tikaf registration. Not required for Female Saalik.",
+                'عام ایپ استعمال کے لیے مرد سالکین کے لیے اختیاری ہے۔ اعتکاف کی رجسٹریشن کے لیے لائیو سیلفی اور واضح سرکاری شناختی کارڈ دونوں درکار ہیں۔ خواتین سالکات کے لیے درکار نہیں۔'
+              )) +
             '</div>' +
             '<div id="ae-prof-govid-reject-box" class="ae-auth-alert is-danger' + urCls + '" style="margin-bottom:12px;"' + (govIdStatus === 'rejected' && govIdRejectReason ? '' : ' hidden') + '>' +
               '<strong>' + AE.esc(AE.t('Review Note:', 'جائزہ نوٹ:')) + '</strong> ' + AE.esc(govIdRejectReason) +
             '</div>' +
             '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
-              '<button type="button" id="ae-prof-govid-btn" class="ae-btn ' + ((govIdStatus === 'verified' || !govIdRequired) ? 'ae-btn-outline' : 'ae-btn-emerald') + ' ae-btn-sm' + urCls + '" style="min-height:48px;">' +
+              '<button type="button" id="ae-prof-govid-btn" class="ae-btn ae-btn-outline ae-btn-sm' + urCls + '" style="min-height:48px;">' +
                 '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('upload_file', 18) + '' +
                 '<span>' + AE.esc(AE.t('Upload / Update Clear Government ID', 'واضح سرکاری شناختی کارڈ اپ لوڈ / اپڈیٹ کریں')) + '</span>' +
               '</button>' +
@@ -6161,18 +6167,18 @@
       accountTopHtml =
         '<div class="ae-card ae-profile-account-card">' +
           '<div class="ae-profile-account-head">' +
-            '<div class="ae-selfie-avatar-frame' + (hasSelfie ? ' is-verified' : '') + '" id="ae-prof-avatar-frame">' + avatarInnerHtml + '</div>' +
+            '<div class="ae-selfie-avatar-frame' + (!isFemale && hasSelfie ? ' is-verified' : '') + '" id="ae-prof-avatar-frame">' + avatarInnerHtml + '</div>' +
             '<div class="ae-profile-identity">' +
               '<div class="ae-profile-name">' + AE.esc(authUser.displayName || profInputVal || authUser.email) + '</div>' +
               '<div class="ae-profile-email"><bdi dir="ltr">' + AE.esc(authUser.email || '') + '</bdi></div>' +
-              '<div class="ae-profile-badges">' + selfieStatusBadge + roleBadgesHtml + '</div>' +
+              '<div class="ae-profile-badges">' + genderBadgeHtml + selfieStatusBadge + roleBadgesHtml + '</div>' +
             '</div>' +
           '</div>' +
           '<div class="ae-profile-account-actions">' +
             (selfieEnabled
-              ? '<button type="button" id="ae-prof-selfie-btn" class="ae-btn ' + ((hasSelfie || !selfieRequired) ? 'ae-btn-outline' : 'ae-btn-emerald') + ' ae-btn-sm' + urCls + '">' +
+              ? '<button type="button" id="ae-prof-selfie-btn" class="ae-btn ae-btn-outline ae-btn-sm' + urCls + '"' + (isFemale ? ' hidden' : '') + '>' +
                   '' + (global.AEAuth && global.AEAuth.icon ? global.AEAuth.icon : function(){return '';})('photo_camera_front', 18) + '' +
-                  '<span>' + AE.esc(AE.t(hasSelfie ? 'Retake Live Selfie' : 'Take Live Selfie', hasSelfie ? 'لائیو سیلفی دوبارہ لیں' : 'لائیو سیلفی لیں')) + '</span>' +
+                  '<span>' + AE.esc(AE.t(hasSelfie ? 'Retake Live Selfie' : "Take Live Selfie (For I'tikaf)", hasSelfie ? 'لائیو سیلفی دوبارہ لیں' : 'لائیو سیلفی لیں (برائے اعتکاف)')) + '</span>' +
                 '</button>'
               : '') +
             (hasAdmin
@@ -6191,21 +6197,25 @@
           '</div>' +
         '</div>' +
 
-        govIdCardHtml +
-
         '<div class="ae-card" id="ae-prof-address-card">' +
-          '<div class="ae-section-title' + urCls + '" style="margin-top:0;">' + AE.esc(AE.t('Personal Details & Address', 'ذاتی تفصیلات اور پتہ')) + '</div>' +
-          '<div class="ae-muted' + urCls + '" style="font-size:0.82rem;margin-bottom:12px;">' +
-            AE.esc(AE.t('Keep your full name and mailing address up to date for community verification.', 'کمیونٹی تصدیق کے لیے اپنا مکمل نام اور پتہ اپڈیٹ رکھیں۔')) +
+          '<div id="ae-prof-addr-title" class="ae-section-title' + urCls + '" style="margin-top:0;">' +
+            AE.esc(isFemale ? AE.t('Personal Details & Location', 'ذاتی تفصیلات اور مقام') : AE.t('Personal Details & Address', 'ذاتی تفصیلات اور پتہ')) +
+          '</div>' +
+          '<div id="ae-prof-addr-sub" class="ae-muted' + urCls + '" style="font-size:0.82rem;margin-bottom:12px;">' +
+            AE.esc(isFemale
+              ? AE.t('Only your name, state, and city are needed for Female Saalik.', 'خاتون سالکہ کے لیے صرف نام، ریاست اور شہر درکار ہے۔')
+              : AE.t("Keep your details up to date. Live Selfie and Government ID are optional for Male Saalik and required for I'tikaf registration.", 'اپنی تفصیلات اپڈیٹ رکھیں۔ مرد سالکین کے لیے لائیو سیلفی اور سرکاری شناختی کارڈ اختیاری ہیں اور اعتکاف کی رجسٹریشن کے لیے درکار ہیں۔')) +
           '</div>' +
           addrFieldsHtml +
           '<div id="ae-prof-addr-err" class="ae-auth-alert is-danger' + urCls + '" role="alert" style="margin-top:12px;" hidden></div>' +
           '<div style="display:flex;justify-content:flex-end;margin-top:14px;">' +
             '<button type="button" id="ae-prof-addr-save" class="ae-btn ae-btn-emerald' + urCls + '" style="min-height:48px;">' +
-              AE.esc(AE.t('Save Address & Profile', 'پتہ اور پروفائل محفوظ کریں')) +
+              AE.esc(isFemale ? AE.t('Save Profile', 'پروفائل محفوظ کریں') : AE.t('Save Address & Profile', 'پتہ اور پروفائل محفوظ کریں')) +
             '</button>' +
           '</div>' +
-        '</div>';
+        '</div>' +
+
+        govIdCardHtml;
 
       dangerBottomHtml =
         '<div class="ae-card ae-profile-danger-card" id="ae-prof-danger-card" style="margin-top:18px;">' +
@@ -6527,6 +6537,34 @@
       if (addrCard && typeof authApi.bindAddressFormEnhancements === 'function') {
         authApi.bindAddressFormEnhancements(addrCard, 'prof');
       }
+      var profGenderEl = document.getElementById('prof-gender');
+      if (profGenderEl) {
+        profGenderEl.addEventListener('change', function () {
+          var nextFemale = String(profGenderEl.value || '').trim().toLowerCase() === 'female';
+          // Keep Selfie/Gov ID hidden if the saved account is still Female (must save as Male first)
+          var hideVerif = nextFemale || isFemale;
+          var sBtn = document.getElementById('ae-prof-selfie-btn');
+          var sBadge = document.getElementById('ae-prof-selfie-badge');
+          var gCard = document.getElementById('ae-prof-govid-card');
+          var aTitle = document.getElementById('ae-prof-addr-title');
+          var aSub = document.getElementById('ae-prof-addr-sub');
+          var aSave = document.getElementById('ae-prof-addr-save');
+          var aErr = document.getElementById('ae-prof-addr-err');
+          if (sBtn) sBtn.hidden = hideVerif;
+          if (sBadge) sBadge.hidden = hideVerif;
+          if (gCard) gCard.hidden = hideVerif;
+          if (aErr) aErr.hidden = true;
+          if (aTitle) aTitle.textContent = nextFemale ? AE.t('Personal Details & Location', 'ذاتی تفصیلات اور مقام') : AE.t('Personal Details & Address', 'ذاتی تفصیلات اور پتہ');
+          if (aSub) {
+            aSub.textContent = nextFemale
+              ? AE.t('Only your name, state, and city are needed for Female Saalik.', 'خاتون سالکہ کے لیے صرف نام، ریاست اور شہر درکار ہے۔')
+              : AE.t("Keep your details up to date. Live Selfie and Government ID are optional for Male Saalik and required for I'tikaf registration.", 'اپنی تفصیلات اپڈیٹ رکھیں۔ مرد سالکین کے لیے لائیو سیلفی اور سرکاری شناختی کارڈ اختیاری ہیں اور اعتکاف کی رجسٹریشن کے لیے درکار ہیں۔');
+          }
+          if (aSave && !aSave.disabled) {
+            aSave.textContent = nextFemale ? AE.t('Save Profile', 'پروفائل محفوظ کریں') : AE.t('Save Address & Profile', 'پتہ اور پروفائل محفوظ کریں');
+          }
+        });
+      }
       if (pendingGovIdExtract) {
         if (Date.now() <= pendingGovIdExtract.expiresAt) {
           applyExtractedAddressToProfileForm(pendingGovIdExtract.data);
@@ -6560,19 +6598,22 @@
           authApi.saveProfileAddress(vals).then(function (res) {
             if (res && res.ok) {
               pendingGovIdExtract = null;
-              AE.toast(AE.t('Profile & address saved.', 'پروفائل اور پتہ محفوظ ہو گیا۔'));
+              var savedFemale = String((vals && vals.gender) || '').trim().toLowerCase() === 'female';
+              AE.toast(savedFemale ? AE.t('Profile saved.', 'پروفائل محفوظ ہو گیا۔') : AE.t('Profile & address saved.', 'پروفائل اور پتہ محفوظ ہو گیا۔'));
               AE.rerender(true);
             } else {
               addrSaveBtn.disabled = false;
-              addrSaveBtn.textContent = AE.t('Save Address & Profile', 'پتہ اور پروفائل محفوظ کریں');
+              var curFemale = String((document.getElementById('prof-gender') || {}).value || '').trim().toLowerCase() === 'female';
+              addrSaveBtn.textContent = curFemale ? AE.t('Save Profile', 'پروفائل محفوظ کریں') : AE.t('Save Address & Profile', 'پتہ اور پروفائل محفوظ کریں');
               if (errBox) {
-                errBox.textContent = (res && res.message) || AE.t('Could not save address. Please try again.', 'پتہ محفوظ نہ ہو سکا۔ دوبارہ کوشش کریں۔');
+                errBox.textContent = (res && res.message) || AE.t('Could not save profile. Please try again.', 'پروفائل محفوظ نہ ہو سکا۔ دوبارہ کوشش کریں۔');
                 errBox.hidden = false;
               }
             }
           }).catch(function () {
             addrSaveBtn.disabled = false;
-            addrSaveBtn.textContent = AE.t('Save Address & Profile', 'پتہ اور پروفائل محفوظ کریں');
+            var curFemaleErr = String((document.getElementById('prof-gender') || {}).value || '').trim().toLowerCase() === 'female';
+            addrSaveBtn.textContent = curFemaleErr ? AE.t('Save Profile', 'پروفائل محفوظ کریں') : AE.t('Save Address & Profile', 'پتہ اور پروفائل محفوظ کریں');
             if (errBox) {
               errBox.textContent = AE.t('Network error while saving profile. Check your connection.', 'نیٹ ورک کی خرابی۔ اپنا انٹرنیٹ چیک کریں۔');
               errBox.hidden = false;

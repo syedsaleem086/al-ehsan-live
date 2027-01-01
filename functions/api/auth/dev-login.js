@@ -2,9 +2,12 @@ import {
   SESSION_COOKIE,
   SESSION_TTL_SEC,
   createSessionForUser,
+  ensureUsersGenderColumn,
   getDb,
+  getOnboardingPolicy,
   getSuperAdminEmails,
   isLocalDevBypassAllowed,
+  normalizeGender,
   resolveUserRbac,
   serializeUser,
   toSqliteUtc,
@@ -79,10 +82,13 @@ export async function onRequestPost(context) {
   }
 
   const displayName = sanitizeText(body.displayName || email.split('@')[0], 120);
+  const gender = normalizeGender(body.gender);
   const googleSub = sanitizeText(body.googleSub || ('dev:' + email), 128);
   const status = body.status === 'suspended' ? 'suspended' : 'active';
   const suspendedReason = sanitizeText(body.suspendedReason || '', 240);
   const nowStr = toSqliteUtc();
+
+  await ensureUsersGenderColumn(db);
 
   let existing = await db
     .prepare('SELECT * FROM users WHERE email = ? OR google_sub = ? LIMIT 1')
@@ -99,18 +105,19 @@ export async function onRequestPost(context) {
     await db
       .prepare(
         `INSERT INTO users (
-           id, google_sub, email, email_verified, display_name,
+           id, google_sub, email, email_verified, display_name, gender,
            address_line1, address_line2, city, state, postal_code,
            country_code, country_name, phone,
            avatar_verified, avatar_updated_at, profile_completed,
            status, suspended_reason, last_login_at, created_at, updated_at
-         ) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         ) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         userId,
         googleSub,
         email,
         displayName,
+        gender,
         sanitizeText(body.addressLine1 || '', 180),
         sanitizeText(body.addressLine2 || '', 180),
         sanitizeText(body.city || '', 100),
@@ -132,6 +139,7 @@ export async function onRequestPost(context) {
   } else {
     userId = existing.id;
     const nextDisplayName = body.displayName !== undefined ? displayName : existing.display_name;
+    const nextGender = body.gender !== undefined ? gender : normalizeGender(existing.gender);
     const nextProfileCompleted = body.profileCompleted !== undefined
       ? (body.profileCompleted ? 1 : 0)
       : existing.profile_completed;
@@ -150,6 +158,7 @@ export async function onRequestPost(context) {
       .prepare(
         `UPDATE users
          SET display_name = ?,
+             gender = ?,
              address_line1 = ?,
              address_line2 = ?,
              city = ?,
@@ -169,6 +178,7 @@ export async function onRequestPost(context) {
       )
       .bind(
         nextDisplayName,
+        nextGender,
         body.addressLine1 !== undefined ? sanitizeText(body.addressLine1, 180) : existing.address_line1,
         body.addressLine2 !== undefined ? sanitizeText(body.addressLine2, 180) : existing.address_line2,
         body.city !== undefined ? sanitizeText(body.city, 100) : existing.city,
@@ -233,8 +243,11 @@ export async function onRequestPost(context) {
     .bind(userId)
     .first();
 
-  const rbac = await resolveUserRbac(db, userId);
-  const user = serializeUser(userRow, rbac);
+  const [rbac, onboardingPolicy] = await Promise.all([
+    resolveUserRbac(db, userId),
+    getOnboardingPolicy(db)
+  ]);
+  const user = serializeUser(userRow, rbac, { onboardingPolicy });
 
   const platform = body.platform === 'android' ? 'android' : 'web';
   const session = await createSessionForUser(db, userId, req, env, platform);

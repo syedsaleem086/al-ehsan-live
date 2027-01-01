@@ -12,6 +12,7 @@ import {
   SESSION_COOKIE,
   getDb,
   getOnboardingPolicy,
+  normalizeGender,
   resolveUserRbac,
   requireAuth,
   revokeUserSessions,
@@ -119,19 +120,43 @@ export async function onRequestPut(context) {
   }
   const body = parsed.data;
 
+  const db = getDb(env);
+  if (!db) {
+    return jsonResponse({ ok: false, error: 'db_not_configured' }, 503, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+  }
+
+  let currentUser = null;
+  try {
+    currentUser = await db.prepare('SELECT id, email, gender FROM users WHERE id = ?').bind(auth.user.id).first();
+  } catch {
+    return jsonResponse({ ok: false, error: 'database_error' }, 500, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+  }
+  if (!currentUser) {
+    return jsonResponse({ ok: false, error: 'user_not_found' }, 404, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+  }
+
+  let effectiveGender = normalizeGender(currentUser.gender);
+  if (body.gender !== undefined) {
+    if (body.gender === null || body.gender === '') {
+      effectiveGender = '';
+    } else if (typeof body.gender === 'string') {
+      const trimmedGender = body.gender.trim().toLowerCase();
+      if (trimmedGender === '') {
+        effectiveGender = '';
+      } else if (trimmedGender === 'male' || trimmedGender === 'female') {
+        effectiveGender = trimmedGender;
+      } else {
+        return jsonResponse({ ok: false, error: 'invalid_gender', message: 'Gender must be male or female.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+      }
+    } else {
+      return jsonResponse({ ok: false, error: 'invalid_gender', message: 'Gender must be male or female.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    }
+  }
+  const isFemale = effectiveGender === 'female';
+
   const displayName = cleanStrictString(body.displayName !== undefined ? body.displayName : body.fullName, 2, 80, true);
   if (!displayName.ok) {
     return jsonResponse({ ok: false, error: 'invalid_display_name', message: 'Display name must be 2 to 80 characters.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
-  }
-
-  const addressLine1 = cleanStrictString(body.addressLine1, 3, 160, true);
-  if (!addressLine1.ok) {
-    return jsonResponse({ ok: false, error: 'invalid_address_line1', message: 'Address line 1 must be 3 to 160 characters.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
-  }
-
-  const addressLine2 = cleanStrictString(body.addressLine2, 0, 160, false);
-  if (!addressLine2.ok) {
-    return jsonResponse({ ok: false, error: 'invalid_address_line2', message: 'Address line 2 must be at most 160 characters.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
 
   const city = cleanStrictString(body.city, 2, 80, true);
@@ -144,19 +169,72 @@ export async function onRequestPut(context) {
     return jsonResponse({ ok: false, error: 'invalid_state', message: 'State or province must be 2 to 80 characters.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
 
-  const postalCode = cleanStrictString(body.postalCode, 3, 16, true);
-  if (!postalCode.ok || !POSTAL_CODE_RE.test(postalCode.value)) {
-    return jsonResponse({ ok: false, error: 'invalid_postal_code', message: 'Postal code must be 3 to 16 alphanumeric characters.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
-  }
+  let addressLine1Val = '';
+  let addressLine2Val = '';
+  let postalCodeVal = '';
+  let rawCountryCode = '';
+  let countryNameVal = '';
 
-  const rawCountryCode = typeof body.countryCode === 'string' ? body.countryCode.trim().toUpperCase() : '';
-  if (!COUNTRY_CODE_RE.test(rawCountryCode)) {
-    return jsonResponse({ ok: false, error: 'invalid_country_code', message: 'Country code must be a 2-letter ISO code.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
-  }
+  if (isFemale) {
+    // No street/postal/country address details required for Female Saalik; only State and City.
+    const a1 = cleanStrictString(body.addressLine1, 0, 160, false);
+    if (!a1.ok) {
+      return jsonResponse({ ok: false, error: 'invalid_address_line1', message: 'Address line 1 must be at most 160 characters.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    }
+    addressLine1Val = a1.value;
 
-  const countryName = cleanStrictString(body.countryName !== undefined ? body.countryName : body.country, 2, 80, true);
-  if (!countryName.ok) {
-    return jsonResponse({ ok: false, error: 'invalid_country_name', message: 'Country name must be 2 to 80 characters.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    const a2 = cleanStrictString(body.addressLine2, 0, 160, false);
+    if (!a2.ok) {
+      return jsonResponse({ ok: false, error: 'invalid_address_line2', message: 'Address line 2 must be at most 160 characters.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    }
+    addressLine2Val = a2.value;
+
+    const pc = cleanStrictString(body.postalCode, 0, 16, false);
+    if (!pc.ok || (pc.value && (pc.value.length < 3 || !POSTAL_CODE_RE.test(pc.value)))) {
+      return jsonResponse({ ok: false, error: 'invalid_postal_code', message: 'Postal code must be 3 to 16 alphanumeric characters.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    }
+    postalCodeVal = pc.value;
+
+    const ccRaw = typeof body.countryCode === 'string' ? body.countryCode.trim().toUpperCase() : '';
+    if (ccRaw && !COUNTRY_CODE_RE.test(ccRaw)) {
+      return jsonResponse({ ok: false, error: 'invalid_country_code', message: 'Country code must be a 2-letter ISO code.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    }
+    rawCountryCode = ccRaw;
+
+    const cn = cleanStrictString(body.countryName !== undefined ? body.countryName : body.country, 0, 80, false);
+    if (!cn.ok) {
+      return jsonResponse({ ok: false, error: 'invalid_country_name', message: 'Country name must be at most 80 characters.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    }
+    countryNameVal = cn.value;
+  } else {
+    const addressLine1 = cleanStrictString(body.addressLine1, 3, 160, true);
+    if (!addressLine1.ok) {
+      return jsonResponse({ ok: false, error: 'invalid_address_line1', message: 'Address line 1 must be 3 to 160 characters.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    }
+    addressLine1Val = addressLine1.value;
+
+    const addressLine2 = cleanStrictString(body.addressLine2, 0, 160, false);
+    if (!addressLine2.ok) {
+      return jsonResponse({ ok: false, error: 'invalid_address_line2', message: 'Address line 2 must be at most 160 characters.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    }
+    addressLine2Val = addressLine2.value;
+
+    const postalCode = cleanStrictString(body.postalCode, 3, 16, true);
+    if (!postalCode.ok || !POSTAL_CODE_RE.test(postalCode.value)) {
+      return jsonResponse({ ok: false, error: 'invalid_postal_code', message: 'Postal code must be 3 to 16 alphanumeric characters.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    }
+    postalCodeVal = postalCode.value;
+
+    rawCountryCode = typeof body.countryCode === 'string' ? body.countryCode.trim().toUpperCase() : '';
+    if (!COUNTRY_CODE_RE.test(rawCountryCode)) {
+      return jsonResponse({ ok: false, error: 'invalid_country_code', message: 'Country code must be a 2-letter ISO code.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    }
+
+    const countryName = cleanStrictString(body.countryName !== undefined ? body.countryName : body.country, 2, 80, true);
+    if (!countryName.ok) {
+      return jsonResponse({ ok: false, error: 'invalid_country_name', message: 'Country name must be 2 to 80 characters.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    }
+    countryNameVal = countryName.value;
   }
 
   const phone = cleanStrictString(body.phone, 0, 20, false);
@@ -164,26 +242,16 @@ export async function onRequestPut(context) {
     return jsonResponse({ ok: false, error: 'invalid_phone', message: 'Phone number format is invalid.' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
 
-  const db = getDb(env);
-  if (!db) {
-    return jsonResponse({ ok: false, error: 'db_not_configured' }, 503, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
-  }
-
   try {
-    const currentUser = await db.prepare('SELECT id, email FROM users WHERE id = ?').bind(auth.user.id).first();
-    if (!currentUser) {
-      return jsonResponse({ ok: false, error: 'user_not_found' }, 404, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
-    }
-
     const nowStr = toSqliteUtc();
     const policy = await getOnboardingPolicy(db);
-    const needSelfie = policy.requireSelfie && !auth.isSuperAdmin ? 1 : 0;
-    const needGovId = policy.requireGovId && !auth.isSuperAdmin ? 1 : 0;
 
-    // Compute profile_completed atomically from live avatar_verified / gov_id_* columns in SQL
+    // Selfie & Gov ID are optional for Male Saalik (required only for I'tikaf registration)
+    // and not required for Female Saalik, so saving valid details completes the profile.
     await db.prepare(
       `UPDATE users
        SET display_name = ?,
+           gender = ?,
            address_line1 = ?,
            address_line2 = ?,
            city = ?,
@@ -192,24 +260,20 @@ export async function onRequestPut(context) {
            country_code = ?,
            country_name = ?,
            phone = ?,
-           profile_completed = CASE
-             WHEN (? = 0 OR avatar_verified = 1)
-               AND (? = 0 OR (gov_id_uploaded = 1 AND gov_id_status != 'rejected'))
-             THEN 1 ELSE 0 END,
+           profile_completed = 1,
            updated_at = ?
        WHERE id = ?`
     ).bind(
       displayName.value,
-      addressLine1.value,
-      addressLine2.value,
+      effectiveGender,
+      addressLine1Val,
+      addressLine2Val,
       city.value,
       state.value,
-      postalCode.value,
+      postalCodeVal,
       rawCountryCode,
-      countryName.value,
+      countryNameVal,
       phone.value,
-      needSelfie,
-      needGovId,
       nowStr,
       auth.user.id
     ).run();
@@ -223,7 +287,9 @@ export async function onRequestPut(context) {
       targetType: 'user',
       targetId: auth.user.id,
       details: {
+        gender: effectiveGender,
         countryCode: rawCountryCode,
+        state: state.value,
         city: city.value,
         profileCompleted: Boolean(updatedRow && updatedRow.profile_completed)
       },

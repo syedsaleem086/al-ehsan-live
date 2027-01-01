@@ -137,6 +137,14 @@
     account_deleted: {
       en: 'Your Al-Ehsan account has been permanently deleted.',
       ur: 'آپ کا الاحسان اکاؤنٹ مستقل طور پر حذف کر دیا گیا ہے۔'
+    },
+    invalid_gender: {
+      en: 'Please select Male Saalik or Female Saalik.',
+      ur: 'براہِ کرم مرد سالک یا خاتون سالکہ منتخب کریں۔'
+    },
+    not_required_for_female_saalik: {
+      en: 'Live selfie and Government ID are not required for Female Saalik accounts.',
+      ur: 'خاتون سالکہ کے اکاؤنٹ کے لیے لائیو سیلفی اور سرکاری شناختی کارڈ درکار نہیں۔'
     }
   };
 
@@ -470,6 +478,7 @@
     var displayName = String(
       rawUser.displayName || rawUser.display_name || rawUser.fullName || rawUser.full_name || rawUser.name || ''
     ).trim();
+    var gender = normalizeGender(rawUser.gender);
     var countryCode = String(rawUser.countryCode || rawUser.country_code || '').trim().toUpperCase();
     var countryName = String(rawUser.countryName || rawUser.country_name || rawUser.country || '').trim();
     if (!countryName && countryCode && global.MQCities && global.MQCities.CC && global.MQCities.CC[countryCode]) {
@@ -520,6 +529,7 @@
       email: String(rawUser.email || '').trim().toLowerCase(),
       displayName: displayName,
       fullName: displayName,
+      gender: gender,
       addressLine1: String(rawUser.addressLine1 || rawUser.address_line1 || '').trim(),
       addressLine2: String(rawUser.addressLine2 || rawUser.address_line2 || '').trim(),
       city: String(rawUser.city || '').trim(),
@@ -621,6 +631,19 @@
     return getOnboardingPolicy();
   }
 
+  function normalizeGender(raw) {
+    if (raw === undefined || raw === null) return '';
+    var s = String(raw).trim().toLowerCase();
+    if (s === 'male' || s === 'm' || s === 'man' || s === 'men') return 'male';
+    if (s === 'female' || s === 'f' || s === 'woman' || s === 'women') return 'female';
+    return '';
+  }
+
+  function isFemaleSaalik(user) {
+    var u = user !== undefined ? user : currentUser;
+    return normalizeGender(u && u.gender) === 'female';
+  }
+
   function isSelfieEnabled() {
     return onboardingPolicy.requireSelfie !== false;
   }
@@ -629,12 +652,22 @@
     return onboardingPolicy.requireGovId !== false;
   }
 
-  function isSelfieRequiredForUser(user) {
-    return isSelfieEnabled() && !(user && user.isSuperAdmin);
+  function isSelfieAvailableForUser(user) {
+    return isSelfieEnabled() && !isFemaleSaalik(user);
   }
 
-  function isGovIdRequiredForUser(user) {
-    return isGovIdEnabled() && !(user && user.isSuperAdmin);
+  function isGovIdAvailableForUser(user) {
+    return isGovIdEnabled() && !isFemaleSaalik(user);
+  }
+
+  function isSelfieRequiredForUser() {
+    // Not required for Female Saalik; optional for Male Saalik (required only for I'tikaf registration)
+    return false;
+  }
+
+  function isGovIdRequiredForUser() {
+    // Not required for Female Saalik; optional for Male Saalik (required only for I'tikaf registration)
+    return false;
   }
 
   function readCachedLease() {
@@ -668,6 +701,7 @@
           id: user.id,
           email: user.email,
           displayName: user.displayName,
+          gender: normalizeGender(user.gender),
           addressLine1: user.addressLine1,
           addressLine2: user.addressLine2,
           city: user.city,
@@ -1002,7 +1036,7 @@
   }
 
   function hydrateAndroidAvatarIfNeeded(user) {
-    if (!isAndroidWebView() || !user || !user.avatarVerified || !user.avatarUrl) return;
+    if (!isAndroidWebView() || !user || isFemaleSaalik(user) || !user.avatarVerified || !user.avatarUrl) return;
     if (localSelfiePreviewUrl) return;
     var token = getNativeBearerToken();
     if (!token) return;
@@ -1457,6 +1491,8 @@
     var p = String(prefix || 'ae-addr').replace(/[^a-zA-Z0-9_-]/g, '');
     var u = (user && typeof user === 'object') ? user : (currentUser || {});
     var uCls = urCls();
+    var selectedGender = normalizeGender(u.gender);
+    var isFemale = selectedGender === 'female';
     var selectedCC = resolveDefaultCountryCode(u);
     var countries = getCountryList();
 
@@ -1471,8 +1507,35 @@
       defaultCity = global.AE.state.cityName;
     }
 
+    var detailHiddenAttr = isFemale ? ' hidden' : '';
+    var detailReqAttr = isFemale ? '' : ' required';
+
     return (
       '<div class="ae-form-grid" data-ae-addr-prefix="' + esc(p) + '">' +
+        '<div class="ae-form-field is-full">' +
+          '<span class="ae-form-label' + uCls + '" id="' + esc(p) + '-gender-label">' +
+            esc(t('Saalik Category', 'سالک کی قسم')) +
+          '</span>' +
+          '<input type="hidden" id="' + esc(p) + '-gender" name="gender" value="' + esc(selectedGender) + '">' +
+          '<div class="ae-gender-toggle" role="group" aria-labelledby="' + esc(p) + '-gender-label">' +
+            '<button type="button" id="' + esc(p) + '-gender-male" class="ae-gender-btn' + (selectedGender === 'male' ? ' is-active' : '') + uCls + '" data-ae-gender="male" aria-pressed="' + (selectedGender === 'male' ? 'true' : 'false') + '">' +
+              esc(t('Male Saalik', 'مرد سالک')) +
+            '</button>' +
+            '<button type="button" id="' + esc(p) + '-gender-female" class="ae-gender-btn' + (selectedGender === 'female' ? ' is-active' : '') + uCls + '" data-ae-gender="female" aria-pressed="' + (selectedGender === 'female' ? 'true' : 'false') + '">' +
+              esc(t('Female Saalik', 'خاتون سالکہ')) +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="ae-form-field is-full" data-ae-female-note="1"' + (isFemale ? '' : ' hidden') + '>' +
+          '<div class="ae-female-privacy-note' + uCls + '" role="note">' +
+            esc(t(
+              'Face selfie, Government ID, and full address are not required for Female Saalik. Only State and City are needed.',
+              'خاتون سالکہ کے لیے سیلفی، سرکاری شناختی کارڈ اور مکمل پتہ درکار نہیں۔ صرف ریاست اور شہر کافی ہے۔'
+            )) +
+          '</div>' +
+        '</div>' +
+
         '<div class="ae-form-field is-full">' +
           '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-fullName">' +
             esc(t('Full Name', 'مکمل نام')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
@@ -1480,25 +1543,25 @@
           '<input id="' + esc(p) + '-fullName" name="displayName" type="text" autocomplete="name" maxlength="80" required value="' + esc(defaultName) + '" placeholder="' + esc(t('Enter your full name', 'اپنا مکمل نام درج کریں')) + '">' +
         '</div>' +
 
-        '<div class="ae-form-field is-full">' +
+        '<div class="ae-form-field is-full" data-ae-addr-detail="1"' + detailHiddenAttr + '>' +
           '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-addressLine1">' +
             esc(t('Street Address / House No.', 'مکان نمبر اور گلی کا پتہ')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
           '</label>' +
-          '<input id="' + esc(p) + '-addressLine1" name="addressLine1" type="text" autocomplete="address-line1" maxlength="160" required value="' + esc(u.addressLine1 || '') + '" placeholder="' + esc(t('House / Flat no., Street name', 'مکان / فلیٹ نمبر، گلی کا نام')) + '">' +
+          '<input id="' + esc(p) + '-addressLine1" name="addressLine1" type="text" autocomplete="address-line1" maxlength="160"' + detailReqAttr + ' value="' + esc(u.addressLine1 || '') + '" placeholder="' + esc(t('House / Flat no., Street name', 'مکان / فلیٹ نمبر، گلی کا نام')) + '">' +
         '</div>' +
 
-        '<div class="ae-form-field is-full">' +
+        '<div class="ae-form-field is-full" data-ae-addr-detail="1"' + detailHiddenAttr + '>' +
           '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-addressLine2">' +
             esc(t('Area / Locality / Landmark (Optional)', 'علاقہ / محلہ / نزدیکی نشانی (اختیاری)')) +
           '</label>' +
           '<input id="' + esc(p) + '-addressLine2" name="addressLine2" type="text" autocomplete="address-line2" maxlength="160" value="' + esc(u.addressLine2 || '') + '" placeholder="' + esc(t('Locality, Colony, or Landmark', 'علاقہ، کالونی یا نزدیکی نشانی')) + '">' +
         '</div>' +
 
-        '<div class="ae-form-field">' +
+        '<div class="ae-form-field" data-ae-addr-detail="1"' + detailHiddenAttr + '>' +
           '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-countryCode">' +
             esc(t('Country', 'ملک')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
           '</label>' +
-          '<select id="' + esc(p) + '-countryCode" name="countryCode" autocomplete="country" required>' +
+          '<select id="' + esc(p) + '-countryCode" name="countryCode" autocomplete="country"' + detailReqAttr + '>' +
             countryOptions +
           '</select>' +
         '</div>' +
@@ -1520,14 +1583,14 @@
           '<input id="' + esc(p) + '-state" name="state" type="text" autocomplete="address-level1" maxlength="80" required value="' + esc(u.state || '') + '" placeholder="' + esc(t('State or Province', 'ریاست یا صوبہ')) + '">' +
         '</div>' +
 
-        '<div class="ae-form-field">' +
+        '<div class="ae-form-field" data-ae-addr-detail="1"' + detailHiddenAttr + '>' +
           '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-postalCode">' +
             esc(t('Postal / ZIP Code', 'پوسٹل / پِن کوڈ')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
           '</label>' +
-          '<input id="' + esc(p) + '-postalCode" name="postalCode" type="text" dir="ltr" autocomplete="postal-code" maxlength="16" required value="' + esc(u.postalCode || '') + '" placeholder="' + esc(t('e.g. 560001', 'مثلاً 560001')) + '">' +
+          '<input id="' + esc(p) + '-postalCode" name="postalCode" type="text" dir="ltr" autocomplete="postal-code" maxlength="16"' + detailReqAttr + ' value="' + esc(u.postalCode || '') + '" placeholder="' + esc(t('e.g. 560001', 'مثلاً 560001')) + '">' +
         '</div>' +
 
-        '<div class="ae-form-field is-full">' +
+        '<div class="ae-form-field is-full" data-ae-addr-detail="1"' + detailHiddenAttr + '>' +
           '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-phone">' +
             esc(t('Phone / WhatsApp (Optional)', 'فون / واٹس ایپ نمبر (اختیاری)')) +
           '</label>' +
@@ -1540,6 +1603,50 @@
   function bindAddressFormEnhancements(rootEl, prefix) {
     var p = String(prefix || 'ae-addr').replace(/[^a-zA-Z0-9_-]/g, '');
     var scope = rootEl || document;
+    var gridEl = scope.querySelector('[data-ae-addr-prefix="' + p + '"]') || scope;
+    var genderInput = scope.querySelector('#' + p + '-gender');
+    var genderBtns = gridEl ? gridEl.querySelectorAll('[data-ae-gender]') : [];
+
+    function syncGenderVisibility(nextGender) {
+      var g = normalizeGender(nextGender);
+      var isFemale = g === 'female';
+      if (genderInput) genderInput.value = g;
+      for (var gi = 0; gi < genderBtns.length; gi++) {
+        var b = genderBtns[gi];
+        var isAct = b.getAttribute('data-ae-gender') === g;
+        b.classList.toggle('is-active', isAct);
+        b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+      }
+      var noteEl = gridEl ? gridEl.querySelector('[data-ae-female-note="1"]') : null;
+      if (noteEl) noteEl.hidden = !isFemale;
+      var detailFields = gridEl ? gridEl.querySelectorAll('[data-ae-addr-detail="1"]') : [];
+      for (var di = 0; di < detailFields.length; di++) {
+        detailFields[di].hidden = isFemale;
+      }
+      var reqIds = ['addressLine1', 'countryCode', 'postalCode'];
+      for (var ri = 0; ri < reqIds.length; ri++) {
+        var reqEl = scope.querySelector('#' + p + '-' + reqIds[ri]);
+        if (reqEl) {
+          if (isFemale) reqEl.removeAttribute('required');
+          else reqEl.setAttribute('required', '');
+        }
+      }
+    }
+
+    if (genderBtns && genderBtns.length) {
+      for (var bi = 0; bi < genderBtns.length; bi++) {
+        genderBtns[bi].addEventListener('click', function () {
+          var chosen = this.getAttribute('data-ae-gender') || '';
+          syncGenderVisibility(chosen);
+          if (genderInput) {
+            try {
+              genderInput.dispatchEvent(new Event('change', { bubbles: true }));
+            } catch (_) {}
+          }
+        });
+      }
+    }
+
     var cityInput = scope.querySelector('#' + p + '-city');
     var listEl = scope.querySelector('#' + p + '-city-list');
     var countrySel = scope.querySelector('#' + p + '-countryCode');
@@ -1583,7 +1690,8 @@
 
     function updateSuggestions() {
       var q = String(cityInput.value || '').trim();
-      var cc = countrySel ? String(countrySel.value || '').toUpperCase() : '';
+      var isFemale = genderInput && normalizeGender(genderInput.value) === 'female';
+      var cc = (!isFemale && countrySel) ? String(countrySel.value || '').toUpperCase() : '';
       var matches = [];
       try {
         matches = global.MQCities.search(q, cc ? { cc: cc, limit: 8 } : { limit: 8 }) || [];
@@ -1654,6 +1762,24 @@
       var el = document.getElementById(p + '-' + suffix);
       return el ? String(el.value || '').trim() : '';
     }
+    var gender = normalizeGender(val('gender'));
+    var fullName = val('fullName');
+    if (gender === 'female') {
+      return {
+        gender: 'female',
+        displayName: fullName,
+        fullName: fullName,
+        addressLine1: '',
+        addressLine2: '',
+        city: val('city'),
+        state: val('state'),
+        countryCode: '',
+        countryName: '',
+        country: '',
+        postalCode: '',
+        phone: ''
+      };
+    }
     var countryCode = val('countryCode').toUpperCase();
     var countryName = '';
     var sel = document.getElementById(p + '-countryCode');
@@ -1663,8 +1789,8 @@
     if (!countryName && countryCode && global.MQCities && global.MQCities.CC && global.MQCities.CC[countryCode]) {
       countryName = global.MQCities.CC[countryCode][0] || '';
     }
-    var fullName = val('fullName');
     return {
+      gender: gender,
       displayName: fullName,
       fullName: fullName,
       addressLine1: val('addressLine1'),
@@ -1689,6 +1815,35 @@
         messageEn: 'Please enter your full name (at least 2 characters).',
         messageUr: 'براہِ کرم اپنا مکمل نام درج کریں (کم از کم 2 حروف)۔'
       };
+    }
+    var isFemale = normalizeGender(v.gender) === 'female';
+    if (isFemale) {
+      if (String(v.state || '').trim().length < 2) {
+        return {
+          ok: false,
+          field: 'state',
+          messageEn: 'Please enter your state or province.',
+          messageUr: 'براہِ کرم اپنی ریاست یا صوبہ درج کریں۔'
+        };
+      }
+      if (String(v.city || '').trim().length < 2) {
+        return {
+          ok: false,
+          field: 'city',
+          messageEn: 'Please enter your city.',
+          messageUr: 'براہِ کرم اپنے شہر کا نام درج کریں۔'
+        };
+      }
+      var fPhone = String(v.phone || '').trim();
+      if (fPhone && (fPhone.length > 20 || !/^\+?[0-9\s\-()]{7,20}$/.test(fPhone))) {
+        return {
+          ok: false,
+          field: 'phone',
+          messageEn: 'Please enter a valid phone number or leave it blank.',
+          messageUr: 'براہِ کرم درست فون نمبر درج کریں یا خالی چھوڑ دیں۔'
+        };
+      }
+      return { ok: true, field: '', messageEn: '', messageUr: '' };
     }
     if (String(v.addressLine1 || '').trim().length < 3) {
       return {
@@ -2743,16 +2898,8 @@
     syncAppStateWithUser(currentUser);
     hydrateAndroidAvatarIfNeeded(currentUser);
 
-    if (!isOnboardingComplete(currentUser) && !(currentUser.isSuperAdmin && superAdminDeferredOnboarding)) {
-      lockAppShell(true);
-      if (loginGate) { loginGate.hidden = true; loginGate.innerHTML = ''; }
-      renderOnboardingGate();
-      updateOfflineBadge();
-      updateShellAccountUi();
-      notifyAuthChanged(notifyExtra);
-      return;
-    }
-
+    // Take authenticated users directly into the app without an onboarding wall;
+    // Selfie & Government ID remain optional in Profile (required for I'tikaf registration for Male Saalik).
     if (loginGate) { loginGate.hidden = true; loginGate.innerHTML = ''; }
     if (onboardGate) { onboardGate.hidden = true; onboardGate.innerHTML = ''; }
     lockAppShell(false);
@@ -3161,6 +3308,13 @@
   }
 
   function openSelfieCapture(onDone) {
+    if (isFemaleSaalik(currentUser)) {
+      toast(t(
+        'Live selfie is not required for Female Saalik accounts.',
+        'خاتون سالکہ کے اکاؤنٹ کے لیے لائیو سیلفی درکار نہیں۔'
+      ));
+      return;
+    }
     if (!isSelfieEnabled()) {
       toast(t(
         'Live selfie verification is currently disabled by the administrator.',
@@ -3239,6 +3393,13 @@
   }
 
   function openGovIdUpload(onDone) {
+    if (isFemaleSaalik(currentUser)) {
+      toast(t(
+        'Government ID is not required for Female Saalik accounts.',
+        'خاتون سالکہ کے اکاؤنٹ کے لیے سرکاری شناختی کارڈ درکار نہیں۔'
+      ));
+      return;
+    }
     if (!isGovIdEnabled()) {
       toast(t(
         'Government ID verification is currently disabled by the administrator.',
@@ -3312,24 +3473,27 @@
       });
     }
     var displayName = String(vals.displayName || vals.fullName || '').trim();
-    var countryCode = String(vals.countryCode || '').trim().toUpperCase();
-    var countryName = String(vals.countryName || vals.country || '').trim();
-    if (!countryName && countryCode && global.MQCities && global.MQCities.CC && global.MQCities.CC[countryCode]) {
+    var gender = normalizeGender(vals.gender);
+    var isFemale = gender === 'female';
+    var countryCode = isFemale ? '' : String(vals.countryCode || '').trim().toUpperCase();
+    var countryName = isFemale ? '' : String(vals.countryName || vals.country || '').trim();
+    if (!isFemale && !countryName && countryCode && global.MQCities && global.MQCities.CC && global.MQCities.CC[countryCode]) {
       countryName = global.MQCities.CC[countryCode][0] || '';
     }
 
     var reqBody = {
+      gender: gender,
       displayName: displayName,
       fullName: displayName,
-      addressLine1: String(vals.addressLine1 || '').trim(),
-      addressLine2: String(vals.addressLine2 || '').trim(),
+      addressLine1: isFemale ? '' : String(vals.addressLine1 || '').trim(),
+      addressLine2: isFemale ? '' : String(vals.addressLine2 || '').trim(),
       city: String(vals.city || '').trim(),
       state: String(vals.state || '').trim(),
-      postalCode: String(vals.postalCode || '').trim(),
+      postalCode: isFemale ? '' : String(vals.postalCode || '').trim(),
       countryCode: countryCode,
       countryName: countryName,
       country: countryName,
-      phone: String(vals.phone || '').trim()
+      phone: isFemale ? '' : String(vals.phone || '').trim()
     };
 
     return apiFetch('/api/profile', {
@@ -3392,7 +3556,7 @@
         btn.setAttribute('aria-label', label);
         btn.setAttribute('title', label);
 
-        var avatarSrc = currentUser.avatarVerified ? resolveAvatarUrl(currentUser.avatarUrl) : '';
+        var avatarSrc = (!isFemaleSaalik(currentUser) && currentUser.avatarVerified) ? resolveAvatarUrl(currentUser.avatarUrl) : '';
         var innerRing = avatarSrc
           ? '<img class="ae-topbar-avatar-img" src="' + esc(avatarSrc) + '" alt="" width="36" height="36">'
           : '<span>' + esc(getUserInitials(currentUser)) + '</span>';
@@ -3519,8 +3683,12 @@
     getAclTree: getAclTree,
     getOnboardingPolicy: getOnboardingPolicy,
     setOnboardingPolicy: setOnboardingPolicy,
+    normalizeGender: normalizeGender,
+    isFemaleSaalik: isFemaleSaalik,
     isSelfieEnabled: isSelfieEnabled,
     isGovIdEnabled: isGovIdEnabled,
+    isSelfieAvailableForUser: isSelfieAvailableForUser,
+    isGovIdAvailableForUser: isGovIdAvailableForUser,
     isSelfieRequiredForUser: isSelfieRequiredForUser,
     isGovIdRequiredForUser: isGovIdRequiredForUser,
     startGoogleLogin: startGoogleLogin,
