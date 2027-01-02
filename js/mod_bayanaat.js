@@ -95,7 +95,8 @@
     open_ext: '<path d="M14 4h6v6M10 14L20 4M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/>',
     youtube: '<rect x="2" y="5" width="20" height="14" rx="4.2" fill="currentColor" fill-opacity="0.16"/><polygon points="10 9 15.5 12 10 15 10 9" fill="currentColor" stroke="none"/>',
     vol_on: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
-    vol_off: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>'
+    vol_off: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>',
+    diary_note: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16.5H6.5A2.5 2.5 0 0 0 4 22V5.5z"/><path d="M8 8h7M8 12h5"/><path d="M16.2 13.8l3-3a1.4 1.4 0 0 1 2 2l-3 3-2.6.6.6-2.6z"/>'
   };
 
   function ico(name, size, extraCls) {
@@ -184,6 +185,7 @@
     if (!Array.isArray(b.liveItems)) b.liveItems = [];
     if (!Array.isArray(b.seenFeedIds)) b.seenFeedIds = [];
     if (typeof b.lastNotifiedId !== 'string') b.lastNotifiedId = '';
+    if (typeof b.lastBgFeedCheckAt !== 'number' || !isFinite(b.lastBgFeedCheckAt)) b.lastBgFeedCheckAt = 0;
     if (typeof b.speed !== 'number' || !isFinite(b.speed) || SPEEDS.indexOf(b.speed) === -1) b.speed = 1;
     return b;
   }
@@ -593,16 +595,33 @@
     }
   }
 
-  function checkLiveFeed(force) {
+  var BG_FEED_THROTTLE_MS = 15 * 60 * 1000;
+
+  function checkLiveFeed(force, opts) {
+    var o = opts && typeof opts === 'object' ? opts : {};
+    var isBackground = Boolean(o.background);
     if (runtime.feedInFlight) return Promise.resolve();
-    if (!force && !isBayanaatScreen()) return Promise.resolve();
+    var bsCheck = getBayState();
+    if (isBackground) {
+      if (!bsCheck.notifyEnabled) return Promise.resolve();
+    } else if (!force && !isBayanaatScreen()) {
+      return Promise.resolve();
+    }
     if (!force && !isEdgeProxyAvailable() && isLocalOrFileHost()) return Promise.resolve();
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve();
     var now = Date.now();
-    if (!force && (now - runtime.feedCheckedAt) < 180000) return Promise.resolve();
+    var lastCheck = isBackground
+      ? Math.max(runtime.feedCheckedAt || 0, Number(bsCheck.lastBgFeedCheckAt) || 0)
+      : (runtime.feedCheckedAt || 0);
+    var minGap = isBackground ? BG_FEED_THROTTLE_MS : 180000;
+    if (!force && (now - lastCheck) < minGap) return Promise.resolve();
 
     runtime.feedInFlight = true;
     runtime.feedCheckedAt = now;
+    if (isBackground) {
+      bsCheck.lastBgFeedCheckAt = now;
+      saveBayState();
+    }
     var url = getFeedEndpoint();
 
     try {
@@ -644,6 +663,12 @@
       runtime.feedInFlight = false;
       return Promise.resolve();
     }
+  }
+
+  function runBackgroundReminderCheck() {
+    var bs = getBayState();
+    if (!bs.notifyEnabled) return Promise.resolve();
+    return checkLiveFeed(false, { background: true });
   }
 
   function markAllUnreadSeen() {
@@ -1730,9 +1755,9 @@
                   '<span data-ae-notify-lbl="1">' + AE.esc(bs.notifyEnabled ? AE.t('Notifying', 'اطلاع فعال') : AE.t('Notify Me', 'اطلاع پائیں')) + '</span>' +
                   (unreadCnt > 0 ? '<span class="ae-bay-bell-badge" data-ae-bay-badge="1">' + (unreadCnt > 9 ? '9+' : unreadCnt) + '</span>' : '<span class="ae-bay-bell-badge" data-ae-bay-badge="1" hidden></span>') +
                 '</button>' +
-                '<a class="ae-bay-yt-sub-btn" href="https://www.youtube.com/@hmstalhaqasmi" target="_blank" rel="noopener noreferrer">' +
+                '<a class="ae-bay-yt-sub-btn" href="https://www.youtube.com/@hmstalhaqasmi?sub_confirmation=1" target="_blank" rel="noopener noreferrer">' +
                   ico('youtube', 18) +
-                  '<span>' + AE.esc(AE.t('YouTube', 'یوٹیوب')) + '</span>' +
+                  '<span>' + AE.esc(AE.t('Subscribe on YouTube', 'یوٹیوب چینل سبسکرائب کریں')) + '</span>' +
                 '</a>' +
               '</div>' +
             '</div>' +
@@ -2595,6 +2620,7 @@
               '</button>' +
             '</div>' +
             '<div class="ae-bay-action-pills">' +
+              '<button type="button" class="ae-bay-pill-btn" id="ae-bay-act-diary" data-bay-diary="1">' + ico('diary_note', 17) + '<span>' + AE.esc(AE.t('Jot Note to Diary', 'ڈائری میں نوٹ لکھیں')) + '</span></button>' +
               '<a class="ae-bay-pill-btn ae-bay-pill-yt" id="ae-bay-act-yt" href="https://www.youtube.com/watch?v=' + AE.esc(encodeURIComponent(vid)) + '" target="_blank" rel="noopener noreferrer">' + ico('youtube', 17) + '<span>' + AE.esc(AE.t('Open on YouTube', 'یوٹیوب پر کھولیں')) + '</span></a>' +
               '<button type="button" class="ae-bay-pill-btn' + (isLiked ? ' is-active' : '') + '" id="ae-bay-act-like">' + ico('heart', 17) + '<span>' + AE.esc(isLiked ? AE.t('Favorited', 'پسندیدہ') : AE.t('Favorite', 'پسند')) + '</span></button>' +
               '<button type="button" class="ae-bay-pill-btn' + (isWL ? ' is-active' : '') + '" id="ae-bay-act-wl">' + ico('clock', 17) + '<span>' + AE.esc(isWL ? AE.t('Saved', 'محفوظ') : AE.t('Save', 'محفوظ کریں')) + '</span></button>' +
@@ -2683,6 +2709,11 @@
 
     var shareBtn = watchRoot.querySelector('#ae-bay-act-share');
     if (shareBtn) shareBtn.addEventListener('click', function () { shareVideo(vid); });
+
+    var diaryBtn = watchRoot.querySelector('#ae-bay-act-diary');
+    if (diaryBtn) diaryBtn.addEventListener('click', function () {
+      openBayanDiarySheet(item, vid);
+    });
 
     // Attach delegation strictly on watchRoot (never #ae-main!) so listeners NEVER stack!
     watchRoot.addEventListener('click', function (ev) {
@@ -3314,6 +3345,114 @@
     };
   });
 
+  function openBayanDiarySheet(item, videoId) {
+    var curSec = Math.floor(Number(runtime.currentTime) || 0);
+    var tsLabel = curSec > 0 ? formatDuration(curSec) : '';
+    var defaultTitle = String((item && item.t) || AE.t('Bayan Note', 'بیان کا نوٹ')).slice(0, 140);
+    var isUr = AE.isUr();
+    var uCls = isUr ? ' ae-ur' : '';
+
+    var html =
+      '<div style="display:flex;flex-direction:column;gap:12px;">' +
+        '<div style="padding:10px 12px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+          '<div style="font-size:0.82rem;color:var(--text-muted);" class="' + uCls.trim() + '">' +
+            AE.esc(AE.t('Saves directly to Personal Diary (Live Bayanaat Notes)', 'براہِ راست ذاتی ڈائری (بیانات کے نوٹس) میں محفوظ ہوگا')) +
+          '</div>' +
+          (tsLabel
+            ? '<button type="button" class="ae-bay-chip" id="ae-bay-diary-insert-ts" style="min-height:36px;">' +
+                ico('clock', 14) + ' <span>+' + AE.esc(tsLabel) + '</span>' +
+              '</button>'
+            : '') +
+        '</div>' +
+        '<div>' +
+          '<label for="ae-bay-diary-title" style="display:block;font-size:0.78rem;font-weight:700;color:var(--text-muted);margin-bottom:5px;" class="' + uCls.trim() + '">' +
+            AE.esc(AE.t('Note Title', 'نوٹ کا عنوان')) +
+          '</label>' +
+          '<input id="ae-bay-diary-title" type="text" maxlength="200" value="' + AE.esc(defaultTitle) + '" style="width:100%;min-height:44px;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:0.9rem;">' +
+        '</div>' +
+        '<div>' +
+          '<label for="ae-bay-diary-body" style="display:block;font-size:0.78rem;font-weight:700;color:var(--text-muted);margin-bottom:5px;" class="' + uCls.trim() + '">' +
+            AE.esc(AE.t('Key Lessons / Reflection', 'اہم نکات اور تاثرات')) +
+          '</label>' +
+          '<textarea id="ae-bay-diary-body" rows="5" placeholder="' + AE.esc(AE.t('Write your lesson, dua point, or takeaway from this bayan...', 'اس بیان کے اہم نکات، نصیحت یا دعا کے الفاظ یہاں لکھیں...')) + '" style="width:100%;min-height:124px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:0.92rem;line-height:1.55;resize:vertical;">' +
+            (tsLabel ? AE.esc('[' + tsLabel + '] ') : '') +
+          '</textarea>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">' +
+          '<button type="button" class="ae-btn" id="ae-bay-diary-cancel" style="min-height:44px;">' + AE.esc(AE.t('Cancel', 'منسوخ')) + '</button>' +
+          '<button type="button" class="ae-btn ae-btn-emerald" id="ae-bay-diary-save" style="min-height:44px;">' +
+            ico('diary_note', 17) + '<span>' + AE.esc(AE.t('Save to Diary', 'ڈائری میں محفوظ کریں')) + '</span>' +
+          '</button>' +
+        '</div>' +
+      '</div>';
+
+    AE.openSheet(AE.t('Jot Note to Diary', 'ڈائری میں نوٹ لکھیں'), html, function (body) {
+      var titleEl = body.querySelector('#ae-bay-diary-title');
+      var bodyEl = body.querySelector('#ae-bay-diary-body');
+      var tsBtn = body.querySelector('#ae-bay-diary-insert-ts');
+      var cancelBtn = body.querySelector('#ae-bay-diary-cancel');
+      var saveBtn = body.querySelector('#ae-bay-diary-save');
+
+      if (bodyEl) {
+        setTimeout(function () {
+          try {
+            bodyEl.focus();
+            bodyEl.setSelectionRange(bodyEl.value.length, bodyEl.value.length);
+          } catch (_) {}
+        }, 60);
+      }
+
+      if (tsBtn && bodyEl) {
+        tsBtn.addEventListener('click', function () {
+          var liveSec = Math.floor(Number(runtime.currentTime) || curSec || 0);
+          var stamp = '[' + (formatDuration(liveSec) || tsLabel || '0:00') + '] ';
+          bodyEl.value = (bodyEl.value ? (bodyEl.value.replace(/\s+$/, '') + '\n') : '') + stamp;
+          bodyEl.focus();
+        });
+      }
+
+      if (cancelBtn) {
+        cancelBtn.addEventListener('click', function () { AE.closeSheet(); });
+      }
+
+      if (saveBtn) {
+        saveBtn.addEventListener('click', function () {
+          var noteText = String((bodyEl && bodyEl.value) || '').trim();
+          var noteTitle = String((titleEl && titleEl.value) || '').trim() || defaultTitle;
+          if (!noteText) {
+            AE.toast(AE.t('Please write a note before saving.', 'محفوظ کرنے سے پہلے نوٹ درج کریں۔'));
+            if (bodyEl) bodyEl.focus();
+            return;
+          }
+          if (!global.AEDiary || typeof global.AEDiary.addEntry !== 'function') {
+            AE.toast(AE.t('Personal Diary module is not ready yet.', 'ذاتی ڈائری ابھی دستیاب نہیں ہے۔'));
+            return;
+          }
+          saveBtn.disabled = true;
+          var watchSec = Math.floor(Number(runtime.currentTime) || curSec || 0);
+          global.AEDiary.addEntry({
+            category: 'bayan_note',
+            title: noteTitle,
+            bodyText: noteText,
+            sourceRef: {
+              type: 'bayanaat',
+              videoId: videoId,
+              title: (item && item.t) || noteTitle,
+              timestampSec: watchSec,
+              url: 'https://www.youtube.com/watch?v=' + encodeURIComponent(videoId)
+            }
+          }).then(function () {
+            AE.closeSheet();
+            AE.toast(AE.t('Saved to Personal Diary (Bayanaat Notes).', 'ذاتی ڈائری (بیانات کے نوٹس) میں محفوظ ہو گیا۔'));
+          }).catch(function () {
+            saveBtn.disabled = false;
+            AE.toast(AE.t('Could not save note to Diary.', 'ڈائری میں نوٹ محفوظ نہیں ہو سکا۔'));
+          });
+        });
+      }
+    });
+  }
+
   // =========================================================================
   // STARTUP HOOKS, DEEP LINKS & PUBLIC API
   // =========================================================================
@@ -3332,10 +3471,14 @@
 
   setTimeout(function () {
     handleDeepLinkHash();
+    updateNavBadges();
+    runBackgroundReminderCheck();
   }, 500);
 
   setInterval(function () {
-    if (document.visibilityState === 'visible' && isBayanaatScreen()) checkLiveFeed(false);
+    if (document.visibilityState !== 'visible') return;
+    if (isBayanaatScreen()) checkLiveFeed(false);
+    else runBackgroundReminderCheck();
   }, 15 * 60 * 1000);
 
   function flushAndPauseOnHide() {
@@ -3349,13 +3492,18 @@
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
       flushAndPauseOnHide();
-    } else if (document.visibilityState === 'visible' && isBayanaatScreen()) {
-      checkLiveFeed(false);
+    } else if (document.visibilityState === 'visible') {
+      if (isBayanaatScreen()) checkLiveFeed(false);
+      else runBackgroundReminderCheck();
     }
+  });
+  document.addEventListener('ae:route', function () {
+    updateNavBadges();
   });
   global.addEventListener('pagehide', flushAndPauseOnHide);
   global.addEventListener('online', function () {
     if (isBayanaatScreen()) checkLiveFeed(true);
+    else runBackgroundReminderCheck();
   });
   global.addEventListener('hashchange', handleDeepLinkHash);
 
@@ -3364,6 +3512,7 @@
     searchCatalog: searchCatalog,
     getUnreadCount: getUnreadCount,
     checkLiveFeed: checkLiveFeed,
+    runBackgroundReminderCheck: runBackgroundReminderCheck,
     pausePlayback: pauseActivePlayback,
     closeMiniPlayer: closeMiniPlayer,
     openVideo: function (videoId, playlistId) {

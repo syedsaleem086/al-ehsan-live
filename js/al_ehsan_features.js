@@ -6,8 +6,32 @@
 (function (global) {
   'use strict';
 
-  var CACHE_KEY = 'ae_features_cache_v1';
+  var CACHE_KEY = 'ae_features_cache_v2';
+  var SCHEMA_VERSION = 4;
   var DEFAULT_TZ = 'Asia/Kolkata';
+
+  var DEPRECATED_FEATURE_IDS = {
+    home_daily_whisper: true,
+    home_progress_strip: true,
+    prog_pill_mamulat: true,
+    prog_pill_tasbeeh: true,
+    prog_pill_goal: true,
+    awrad_ikhlas: true,
+    tilawat_surahs: true,
+    tilawat_surah_36: true,
+    tilawat_surah_67: true,
+    tilawat_surah_56: true,
+    tilawat_surah_18: true,
+    tilawat_surah_55: true,
+    tilawat_surah_73: true,
+    wuquf_60s_timer: true,
+    adaab_duas: true,
+    adaab_dua_taawwuz: true,
+    adaab_dua_tasmiyah: true,
+    adaab_dua_before_tilawah: true,
+    adaab_dua_after_tilawah: true,
+    adaab_dua_kaffarah: true
+  };
 
   var TIMEZONES = [
     { value: 'Asia/Kolkata', labelEn: 'India (IST)', labelUr: 'بھارت (IST)' },
@@ -24,21 +48,23 @@
 
   var GROUPS = [
     { id: 'sections', labelEn: 'Main Sections', labelUr: 'مرکزی حصے', descEn: 'Home screen tiles, sidebar menu, and main app areas', descUr: 'ہوم اسکرین کارڈز، سائیڈ مینو اور بنیادی حصے', icon: 'grid_view' },
-    { id: 'home_widgets', labelEn: 'Home Widgets', labelUr: 'ہوم اسکرین حصے', descEn: 'Prayer bar, banners, progress pills, and side cards on Home', descUr: 'اوقاتِ نماز بار، بینرز، روزانہ کارڈ اور شارٹ کٹس', icon: 'dashboard' },
-    { id: 'tools', labelEn: 'Menu & Tools', labelUr: 'مینو اور سہولیات', descEn: 'Top bar icons, drawer items, search, help, and welcome screen', descUr: 'اوپری بار، مینو، تلاش، مدد اور خوش آمدید اسکرین', icon: 'tune' },
+    { id: 'home_widgets', labelEn: 'Home Widgets', labelUr: 'ہوم اسکرین حصے', descEn: 'Prayer bar, banners, reminders, status panels, and side cards on Home', descUr: 'اوقاتِ نماز بار، بینرز، یاددہانیاں، معمولات پینل اور شارٹ کٹس', icon: 'dashboard' },
+    { id: 'tools', labelEn: 'Menu & Tools', labelUr: 'مینو اور سہولیات', descEn: 'Top bar icons, drawer items, Our Services, Diary, search, help, and welcome screen', descUr: 'اوپری بار، مینو، ہماری خدمات، ذاتی ڈائری، تلاش، مدد اور خوش آمدید اسکرین', icon: 'tune' },
     { id: 'subfeatures', labelEn: 'Inside Modules', labelUr: 'اندرونی حصے', descEn: 'All inner tiles, tabs, and screen controls inside every section', descUr: 'ہر حصے کے اندرونی کارڈز، ٹیبز اور اختیارات', icon: 'layers' }
   ];
 
   var SUBGROUPS = [
     { id: 'quran', labelEn: 'Quran', labelUr: 'قرآنِ کریم' },
-    { id: 'mamulat', labelEn: "Naqshbandi Ma'mulat", labelUr: 'نقشبندی معمولات' },
+    { id: 'salat', labelEn: 'Salat & Saum', labelUr: 'نماز و روزہ' },
     { id: 'zikr', labelEn: 'Zikr & Wazaif', labelUr: 'ذکر و وظائف' },
     { id: 'duas', labelEn: 'Masnoon Duas', labelUr: 'مسنون دعائیں' },
-    { id: 'salat', labelEn: 'Salat', labelUr: 'نماز' },
-    { id: 'masaail', labelEn: 'Masaail', labelUr: 'مسائل' },
+    { id: 'masaail', labelEn: 'Masaail (Hanafi)', labelUr: 'مسائل (حنفی)' },
+    { id: 'mamulat', labelEn: "5 Naqshbandi Ma'mulat", labelUr: '۵ نقشبندی معمولات' },
+    { id: 'majlis_shaik', labelEn: 'Majlis / Shaik Near Me', labelUr: 'مجلس اور شیخِ قریب' },
+    { id: 'hundi', labelEn: 'Digital Hundi & Zakaat', labelUr: 'ڈیجیٹل ہنڈی و زکوٰۃ' },
     { id: 'bayanaat', labelEn: 'Bayanaat', labelUr: 'بیانات' },
     { id: 'announcements', labelEn: 'Announcements', labelUr: 'اعلانات' },
-    { id: 'hundi', labelEn: 'Digital Hundi', labelUr: 'ڈیجیٹل ہنڈی' }
+    { id: 'books', labelEn: 'Books', labelUr: 'کتبِ حضرت' }
   ];
 
   function f(id, group, order, titleEn, titleUr, subEn, subUr, extra) {
@@ -54,117 +80,130 @@
       subUr: subUr,
       icon: x.icon || 'widgets',
       pillar: x.pillar || '',
+      defaultVisible: x.defaultVisible !== false,
+      phase: Number(x.phase) || 1,
       routes: Array.isArray(x.routes) ? x.routes : []
     };
   }
 
-  function l3(id, parent, order, titleEn, titleUr, subEn, subUr, icon, pillar) {
-    return f(id, 'screen_options', order, titleEn, titleUr, subEn, subUr, { parent: parent, icon: icon, pillar: pillar });
+  function l3(id, parent, order, titleEn, titleUr, subEn, subUr, icon, pillar, extra) {
+    var x = Object.assign({}, extra || {}, { parent: parent, icon: icon, pillar: pillar });
+    return f(id, 'screen_options', order, titleEn, titleUr, subEn, subUr, x);
   }
 
   var CATALOG = [
-    // LEVEL 1A: Main Sections (9)
-    f('quran', 'sections', 1, 'Quran', 'قرآنِ کریم', 'Mushaf, Tafsir & Qaidah', 'مصحف، تفسیر اور قاعدہ', {
+    // LEVEL 1A: Main Sections (10 - Slide 9 Canonical Order)
+    f('quran', 'sections', 1, 'Quran', 'قرآنِ کریم', 'Mushaf, Tafsir & Noorani Qaidah', 'مصحف، تفسیر اور نورانی قاعدہ', {
       icon: 'menu_book', pillar: 'quran',
       routes: ['quran', 'quran-surahs', 'quran-paras', 'quran-mushaf', 'quran-reader', 'quran-bookmarks', 'quran-tafsir', 'quran-qaida']
     }),
-    f('mamulat', 'sections', 2, "Naqshbandi Ma'mulat", 'نقشبندی معمولات', 'Daily Routine', 'روزانہ معمولات', {
-      icon: 'spa', pillar: 'mamulat',
-      routes: ['mamulat', 'mamulat-muraqaba', 'mamulat-tasbiyat', 'mamulat-tilawat', 'mamulat-wuquf', 'mamulat-rabt', 'mamulat-card', 'mamulat-report']
+    f('salat', 'sections', 2, 'Salat & Saum', 'نماز و روزہ', 'Timings, Qibla & Qaza', 'اوقات، قبلہ اور قضا', {
+      icon: 'schedule', pillar: 'salat',
+      routes: ['salat', 'salat-timings', 'salat-inflight', 'salat-qibla', 'salat-masjid', 'salat-hijri', 'salat-qaza']
     }),
     f('zikr', 'sections', 3, 'Zikr & Wazaif', 'ذکر و وظائف', 'Tasbeeh, Azkar & Wird', 'تسبیح، اذکار اور وظائف', {
       icon: 'brightness_7', pillar: 'zikr',
       routes: ['zikr', 'zikr-tasbeeh', 'zikr-adaab', 'zikr-morning', 'zikr-evening', 'zikr-quranic', 'zikr-misc']
     }),
-    f('duas', 'sections', 4, 'Masnoon Duas', 'مسنون دعائیں', 'Daily & Protection', 'روزمرہ و حفاظت', {
+    f('duas', 'sections', 4, 'Masnoon Duas', 'مسنون دعائیں', 'Daily Routine & Protection', 'روزمرہ اور حفاظت', {
       icon: 'volunteer_activism', pillar: 'duas',
       routes: ['duas', 'duas-cat']
     }),
-    f('salat', 'sections', 5, 'Salat', 'نماز', 'Timings, Qibla & Qaza', 'اوقات، قبلہ اور قضا', {
-      icon: 'schedule', pillar: 'salat',
-      routes: ['salat', 'salat-timings', 'salat-inflight', 'salat-qibla', 'salat-masjid', 'salat-hijri', 'salat-qaza']
-    }),
-    f('masaail', 'sections', 6, 'Masaail', 'مسائل', 'Hanafi Fiqh', 'حنفی فقہ', {
+    f('masaail', 'sections', 5, 'Masaail (Hanafi)', 'مسائل (حنفی)', 'Hanafi Fiqh', 'حنفی فقہ', {
       icon: 'balance', pillar: 'masaail',
       routes: ['masaail', 'masaail-cat']
     }),
-    f('bayanaat', 'sections', 7, 'Bayanaat', 'بیانات', 'Peer Talha Qasmi DB', 'پیر طلحہ قاسمی دامت برکاتہم', {
+    f('mamulat', 'sections', 6, "5 Naqshbandi Ma'mulat", '۵ نقشبندی معمولات', "Naqshbandi Ma'mulat & Asbaq", 'نقشبندی معمولات و اسباق', {
+      icon: 'spa', pillar: 'mamulat',
+      routes: ['mamulat', 'mamulat-muraqaba', 'mamulat-tasbiyat', 'mamulat-tilawat', 'mamulat-wuquf', 'mamulat-rabt', 'mamulat-card', 'mamulat-report', 'mamulat-asbaq-pdf']
+    }),
+    f('majlis_shaik', 'sections', 7, 'Majlis / Shaik Near Me', 'مجلس اور شیخِ قریب', 'Majalis, FAQs & Khidmat', 'مجالس، سوالات اور خدمت', {
+      icon: 'groups', pillar: 'majlis_shaik',
+      routes: ['majlis-near-me', 'majlis-shaik', 'majlis-finder', 'sulooq-faqs', 'sulooq-ask', 'majlis-khidmat']
+    }),
+    f('hundi', 'sections', 8, 'Digital Hundi & Zakaat', 'ڈیجیٹل ہنڈی و زکوٰۃ', 'Daily Sadaqa & Zakat Calculator', 'روزانہ صدقہ اور زکوٰۃ کیلکولیٹر', {
+      icon: 'savings', pillar: 'hundi',
+      routes: ['hundi', 'hundi-zakaat']
+    }),
+    f('bayanaat', 'sections', 9, 'Bayanaat', 'بیانات', 'YouTube Channel of Hazrath DB & Reminders', 'حضرت دامت برکاتہم کا یوٹیوب چینل و نصیحتیں', {
       icon: 'podcasts', pillar: 'bayanaat',
       routes: ['bayanaat', 'bayanaat-watch', 'bayanaat-shorts']
     }),
-    f('announcements', 'sections', 8, 'Announcements', 'اعلانات', 'Majalis, Khankah & Safar', 'مجالس، خانقاہ اور اسفار', {
+    f('announcements', 'sections', 10, 'Announcements', 'اعلانات', 'Majalis, Khanqah & Important', 'مجالس، خانقاہ اور اہم اعلانات', {
       icon: 'campaign', pillar: 'announcements',
       routes: ['announcements']
     }),
-    f('hundi', 'sections', 9, 'Digital Hundi', 'ڈیجیٹل ہنڈی', 'Daily Sadaqa', 'روزانہ صدقہ', {
-      icon: 'savings', pillar: 'hundi',
-      routes: ['hundi']
+    f('books', 'sections', 11, 'Books', 'کتبِ حضرت', 'Hazrath Peer Zulfiqar DB', 'حضرت پیر ذوالفقار دامت برکاتہم', {
+      icon: 'auto_stories', pillar: 'books',
+      routes: ['books', 'books-reader']
     }),
 
-    // LEVEL 1B: Home Widgets (8)
+    // LEVEL 1B: Home Widgets (9)
     f('home_namaz_widget', 'home_widgets', 1, 'Prayer Times Bar', 'اوقاتِ نماز بار', 'Live countdown and five daily prayer timings', 'اگلی نماز کا وقت اور پانچ نمازوں کا جدول', { icon: 'schedule', pillar: 'salat' }),
     f('home_hundi_banner', 'home_widgets', 2, 'Morning Sadaqa Reminder', 'صبح کے صدقے کی یاددہانی', 'Daily morning Sadaqa reminder banner', 'صبح روزانہ صدقہ ڈالنے کی یاددہانی', { icon: 'wb_sunny', pillar: 'hundi' }),
     f('home_ayah_crest', 'home_widgets', 3, 'Quranic Ayah Banner', 'قرآنی آیت بینر', 'Featured Quranic verse banner at top of Home', 'ہوم اسکرین پر نمایاں قرآنی آیت', { icon: 'auto_stories', pillar: 'quran' }),
-    f('home_progress_strip', 'home_widgets', 4, "Today's Progress Strip", 'آج کی پیش رفت', "Ma'mulat, Tasbeeh, and Reading Goal pills", 'معمولات، تسبیح اور تلاوت کے ہدف کا خلاصہ', { icon: 'insights', pillar: 'mamulat' }),
-    f('home_daily_whisper', 'home_widgets', 5, 'Daily Ayah & Dua Card', 'روزانہ آیت و دعا', 'Rotating daily verse and supplication card', 'روزانہ تلاوت اور مسنون دعا کا کارڈ', { icon: 'auto_awesome', pillar: 'duas' }),
-    f('home_resume_card', 'home_widgets', 6, 'Continue Reading Card', 'تلاوت جاری رکھیں کارڈ', 'Quick button to reopen your last Surah', 'آخری سورت دوبارہ کھولنے کا بٹن', { icon: 'play_circle', pillar: 'quran' }),
-    f('home_quick_access', 'home_widgets', 7, 'Quick Access Shortcuts', 'فوری رسائی بٹن', 'Muraqabah, Hundi, My Report, and Inbox', 'مراقبہ، ہنڈی، رپورٹ اور ان باکس تک فوری رسائی', { icon: 'bolt', pillar: 'zikr' }),
-    f('home_footer_help', 'home_widgets', 8, 'Home Help Link', 'ہوم مدد لنک', 'Help button shown at the bottom of Home', 'ہوم اسکرین کے نیچے مدد کا لنک', { icon: 'help', pillar: 'masaail' }),
+    f('home_view_toggle', 'home_widgets', 4, 'Folder / List View Switcher', 'فولڈر / فہرست ویو سوئچر', 'Switch Home layout between 5x2 Folder tiles and List view', 'ہوم اسکرین کو فولڈر یا فہرست انداز میں دیکھیں', { icon: 'view_module', pillar: 'quran' }),
+    f('home_reminder_panel', 'home_widgets', 5, 'Smart Reminder Panel', 'ذہین یاددہانی پینل', 'Contextual reminders for Wuquf, Nafl Salat, Sadaqa & Azkar', 'وقوفِ قلبی، نوافل، صدقہ اور اذکار کی یاددہانیاں', { icon: 'notifications', pillar: 'mamulat' }),
+    f('home_mamulat_status_panel', 'home_widgets', 6, 'Mamulaat Status Panel', 'معمولات اسٹیٹس پینل', 'At-a-glance status for Muraqaba, Tasbihat, Tilawat, Azkar & Rabta', 'مراقبہ، تسبیحات، تلاوت، اذکار اور ربط کا خلاصہ', { icon: 'insights', pillar: 'mamulat' }),
+    f('home_resume_card', 'home_widgets', 7, 'Continue Reading Card', 'تلاوت جاری رکھیں کارڈ', 'Quick button to reopen your last Surah', 'آخری سورت دوبارہ کھولنے کا بٹن', { icon: 'play_circle', pillar: 'quran' }),
+    f('home_quick_access', 'home_widgets', 8, 'Quick Access Shortcuts', 'فوری رسائی بٹن', 'Muraqabah, Hundi, My Report, Inbox & Quick Wheel', 'مراقبہ، ہنڈی، رپورٹ، ان باکس اور فوری وہیل', { icon: 'bolt', pillar: 'zikr' }),
+    f('home_footer_help', 'home_widgets', 9, 'Home Help Link', 'ہوم مدد لنک', 'Help button shown at the bottom of Home', 'ہوم اسکرین کے نیچے مدد کا لنک', { icon: 'help', pillar: 'masaail' }),
 
     // LEVEL 1C: Menu, Top Bar & Support Tools (9)
     f('qaida', 'tools', 1, 'Noorani Qaida', 'نورانی قاعدہ', 'Complete Hardoi Qaida in sidebar and menu', 'سائیڈبار اور مینو میں مکمل نورانی قاعدہ', { icon: 'school', pillar: 'quran', routes: ['quran-qaida'] }),
-    f('inbox', 'tools', 2, 'Inbox & Receipts', 'ان باکس و رسیدیں', 'Top bar mail button, menu, and receipts', 'اوپری بار، مینو اور ڈیجیٹل رسیدیں', { icon: 'mail', pillar: 'announcements', routes: ['inbox'] }),
+    f('inbox', 'tools', 2, 'Inbox & Receipts', 'ان باکس و رسیدیں', 'Top bar mail button, messages, and receipts', 'اوپری بار، پیغامات اور ڈیجیٹل رسیدیں', { icon: 'mail', pillar: 'announcements', routes: ['inbox'] }),
     f('search', 'tools', 3, 'App Search', 'ایپ تلاش', 'Top bar search icon and full app search', 'اوپری بار اور مکمل ایپ تلاش', { icon: 'search', pillar: 'quran', routes: ['search'] }),
-    f('sulooq_ask', 'tools', 4, 'Ask a Question (Sulooq)', 'سوال پوچھیں (سلوک)', 'Private Sulooq guidance question form', 'سلوک سے متعلق رہنمائی فارم', { icon: 'forum', pillar: 'mamulat', routes: ['sulooq-ask'] }),
-    f('sulooq_faqs', 'tools', 5, 'Saalik FAQs', 'سالکین کے عام سوالات', 'Common Sulooq questions and answers', 'سلوک کے عام سوالات اور جوابات', { icon: 'quiz', pillar: 'mamulat', routes: ['sulooq-faqs'] }),
+    f('our_services', 'tools', 4, 'Our Services', 'ہماری خدمات', 'Official Jamia, Khanqah, YouTube & Islamic study links', 'جامعہ، خانقاہ، یوٹیوب اور دینی تعلیم کے لنکس', { icon: 'link', pillar: 'announcements', routes: ['our-services'] }),
+    f('personal_diary', 'tools', 5, 'My Personal Diary', 'میری ذاتی ڈائری', 'Private PIN-locked spiritual journal, notes & backup', 'نجی پن لاک ڈائری، نوٹس اور بیک اپ', { icon: 'edit', pillar: 'mamulat', routes: ['personal-diary'] }),
     f('offline_manager', 'tools', 6, 'Offline Files', 'آف لائن مواد', 'Save Quran, audio, and books for offline use', 'قرآن، آڈیو اور کتب آف لائن محفوظ کریں', { icon: 'cloud_download', pillar: 'salat', routes: ['offline-manager'] }),
     f('help_center', 'tools', 7, 'Help Center', 'مدد مرکز', 'Top bar help button, app tour, and guides', 'اوپری بار مدد بٹن اور ایپ رہنمائی', { icon: 'help_center', pillar: 'masaail' }),
     f('issue_reporter', 'tools', 8, 'Report an Issue', 'غلطی بتائیں', 'Feedback and screenshot tool in menu', 'مینو میں شکایت اور تجویز بھیجنے کا ٹول', { icon: 'flag', pillar: 'bayanaat' }),
     f('welcome_splash', 'tools', 9, 'Welcome Salam Screen', 'خوش آمدید سلام اسکرین', 'Greeting screen shown when opening the app', 'ایپ کھلنے پر السلام علیکم اسکرین', { icon: 'waving_hand', pillar: 'hundi' }),
 
-    // LEVEL 2: Inside Modules (54 across all 9 Main Sections)
+    // LEVEL 2: Inside Modules (across all 10 Main Sections)
     f('quran_surahs', 'subfeatures', 1, '114 Surahs', '۱۱۴ سورتیں', 'Search & browse', 'تلاش اور فہرست', { parent: 'quran', icon: 'format_list_numbered', pillar: 'quran', routes: ['quran-surahs'] }),
     f('quran_paras', 'subfeatures', 2, 'Paras & Juz', 'پارے اور منازل', '30 Paras · 7 Manzils', '۳۰ پارے · ۷ منازل', { parent: 'quran', icon: 'view_module', pillar: 'quran', routes: ['quran-paras'] }),
     f('quran_mushaf', 'subfeatures', 3, '15-Line Mushaf', '۱۵ سطری مصحف', 'Classic 15-Line', 'روایتی ۱۵ سطری', { parent: 'quran', icon: 'auto_stories', pillar: 'quran', routes: ['quran-mushaf'] }),
-    f('quran_bookmarks', 'subfeatures', 4, 'Bookmarks', 'نشانیاں اور ختم', 'Saved, Notes & Khatm', 'محفوظ آیات اور ختم', { parent: 'quran', icon: 'bookmarks', pillar: 'quran', routes: ['quran-bookmarks'] }),
+    f('quran_bookmarks', 'subfeatures', 4, 'Favorites & Bookmarks', 'پسندیدہ اور نشانیاں', 'Saved, Notes & Khatm', 'محفوظ آیات، نوٹس اور ختم', { parent: 'quran', icon: 'bookmarks', pillar: 'quran', routes: ['quran-bookmarks'] }),
     f('quran_tafsir', 'subfeatures', 5, 'Tafsir & Hifz', 'تفسیر اور حفظ', 'Tafsir & Memorization', 'تفسیر اور حفظ', { parent: 'quran', icon: 'school', pillar: 'quran', routes: ['quran-tafsir'] }),
     f('quran_qaida', 'subfeatures', 6, 'Noorani Qaidah', 'نورانی قاعدہ', '29 Guided Lessons', '۲۹ رہنمائی اسباق', { parent: 'quran', icon: 'menu_book', pillar: 'quran', routes: ['quran-qaida'] }),
 
     f('mamulat_muraqaba', 'subfeatures', 1, 'Muraqaba', 'مراقبہ', 'Silent Contemplation', 'خاموش حضوری و ذکرِ قلب', { parent: 'mamulat', icon: 'self_improvement', pillar: 'mamulat', routes: ['mamulat-muraqaba'] }),
-    f('mamulat_tasbiyat', 'subfeatures', 2, 'Tasbiyat', 'تسبیحات', 'Awrad & Khatmat', 'اوراد اور ختماتِ شریفہ', { parent: 'mamulat', icon: 'spa', pillar: 'mamulat', routes: ['mamulat-tasbiyat'] }),
-    f('mamulat_tilawat', 'subfeatures', 3, 'Tilawat', 'تلاوتِ قرآن', "Daily Qur'an Portion", 'مسنون و معمول سورتیں', { parent: 'mamulat', icon: 'menu_book', pillar: 'mamulat', routes: ['mamulat-tilawat'] }),
+    f('mamulat_tasbiyat', 'subfeatures', 2, 'Tasbihat', 'تسبیحات', 'Morning & Evening Zikr', 'صبح و شام کے اوراد و ذکر', { parent: 'mamulat', icon: 'spa', pillar: 'mamulat', routes: ['mamulat-tasbiyat'] }),
+    f('mamulat_tilawat', 'subfeatures', 3, 'Tilawat', 'تلاوتِ قرآن', "Daily Qur'an Portion", 'روزانہ تلاوتِ قرآن', { parent: 'mamulat', icon: 'menu_book', pillar: 'mamulat', routes: ['mamulat-tilawat'] }),
     f('mamulat_wuquf', 'subfeatures', 4, 'Wuquf-e-Qalbi', 'وقوفِ قلبی', 'Heart Awareness', 'ہر لمحہ دل کی بیداری', { parent: 'mamulat', icon: 'favorite', pillar: 'mamulat', routes: ['mamulat-wuquf'] }),
-    f('mamulat_rabt', 'subfeatures', 5, 'Rabt-e-Shaikh', 'ربطِ شیخ', 'Silsilah & Shajrah', 'سلسلۂ عالیہ و شجرۂ طیبہ', { parent: 'mamulat', icon: 'account_tree', pillar: 'mamulat', routes: ['mamulat-rabt'] }),
-    f('mamulat_report', 'subfeatures', 6, 'My Report', 'میری رپورٹ', 'Private Report & Log', 'میری رپورٹ اور روزنامچہ', { parent: 'mamulat', icon: 'assignment', pillar: 'mamulat', routes: ['mamulat-report'] }),
+    f('mamulat_rabt', 'subfeatures', 5, 'Rabt-e-Shaikh', 'ربطِ شیخ', 'Message & Mulaakhat', 'پیغام اور ملاقات', { parent: 'mamulat', icon: 'account_tree', pillar: 'mamulat', routes: ['mamulat-rabt'] }),
+    f('mamulat_report', 'subfeatures', 6, 'My Report / Digital Parchi', 'میری رپورٹ / ڈیجیٹل پرچی', 'Private Report & Log', 'میری رپورٹ اور ڈیجیٹل پرچی', { parent: 'mamulat', icon: 'assignment', pillar: 'mamulat', routes: ['mamulat-report'] }),
     f('mamulat_card', 'subfeatures', 7, "Ma'mulat Card (PDF)", 'معمولات کارڈ (PDF)', 'Wazaif, Khatmaat & Shajra Tayyiba', 'وظائف، ختمات اور شجرۂ طیبہ', { parent: 'mamulat', icon: 'description', pillar: 'mamulat', routes: ['mamulat-card'] }),
+    f('mamulat_35_asbaq_pdf', 'subfeatures', 8, '35 Asbaq Guide (PDF)', '۳۵ اسباق گائیڈ (PDF)', 'Complete Naqshbandi 35 Asbaq reference PDF', 'نقشبندی ۳۵ اسباق کا مکمل پی ڈی ایف', { parent: 'mamulat', icon: 'auto_stories', pillar: 'mamulat', routes: ['mamulat-asbaq-pdf'] }),
 
     f('zikr_tasbeeh', 'subfeatures', 1, 'Smart Tasbeeh', 'سمارٹ تسبیح', 'Digital Counter', 'ڈیجیٹل تسبیح کاؤنٹر', { parent: 'zikr', icon: 'touch_app', pillar: 'zikr', routes: ['zikr-tasbeeh'] }),
-    f('zikr_adaab', 'subfeatures', 2, 'Adaab-e-Zikr', 'آدابِ ذکر', 'Etiquette & Virtues', 'ذکر کے آداب و فضائل', { parent: 'zikr', icon: 'auto_stories', pillar: 'zikr', routes: ['zikr-adaab'] }),
+    f('zikr_adaab', 'subfeatures', 2, 'Adaab-e-Zikr & Dua', 'آدابِ ذکر و دعا', 'Etiquette & Virtues', 'ذکر، تلاوت اور دعا کے آداب', { parent: 'zikr', icon: 'auto_stories', pillar: 'zikr', routes: ['zikr-adaab'] }),
     f('zikr_morning', 'subfeatures', 3, 'Morning Azkar', 'صبح کے اذکار', 'After Fajr', 'بعد از فجر', { parent: 'zikr', icon: 'wb_sunny', pillar: 'zikr', routes: ['zikr-morning'] }),
     f('zikr_evening', 'subfeatures', 4, 'Evening Azkar', 'شام کے اذکار', 'Night Shield & Duas', 'شام و رات کا حصار', { parent: 'zikr', icon: 'bedtime', pillar: 'zikr', routes: ['zikr-evening'] }),
-    f('zikr_quranic', 'subfeatures', 5, 'Quranic Wazaif', 'قرآنی وظائف', 'Manzil · Shifa · 40', 'منزل · شفا · 40 ربّنا', { parent: 'zikr', icon: 'verified', pillar: 'zikr', routes: ['zikr-quranic'] }),
-    f('zikr_misc', 'subfeatures', 6, 'Misc. Zikr', 'متفرق اذکار', 'Litanies · 99 Names', 'حزب البحر · 99 اسماء', { parent: 'zikr', icon: 'auto_awesome', pillar: 'zikr', routes: ['zikr-misc'] }),
+    f('zikr_quranic', 'subfeatures', 5, 'Quranic Wazaif', 'قرآنی وظائف', 'Manzil · Shifa · 40 Rabbanas', 'منزل · شفا · ۴۰ ربّنا', { parent: 'zikr', icon: 'verified', pillar: 'zikr', routes: ['zikr-quranic'] }),
+    f('zikr_misc', 'subfeatures', 6, 'Extra Zikr/Wazaif', 'اضافی ذکر و وظائف', 'Hizb-ul-Bahr · 99 Names', 'حزب البحر · ۹۹ اسماء', { parent: 'zikr', icon: 'auto_awesome', pillar: 'zikr', routes: ['zikr-misc'] }),
 
     f('duas_daily', 'subfeatures', 1, 'Daily Routines', 'روزمرہ کی دعائیں', 'Waking, Eating, Sleep', 'جاگنا، کھانا، سونا', { parent: 'duas', icon: 'wb_sunny', pillar: 'duas' }),
     f('duas_worship', 'subfeatures', 2, 'Worship & Masjid', 'عبادت اور مسجد', 'Wudu, Adhan, Prayer', 'وضو، اذان، نماز، حج', { parent: 'duas', icon: 'mosque', pillar: 'duas' }),
     f('duas_travel', 'subfeatures', 3, 'Travel & Safar', 'سفر اور سواری', 'Journey, Flight & Return', 'سفر، پرواز اور واپسی', { parent: 'duas', icon: 'flight', pillar: 'duas' }),
     f('duas_social', 'subfeatures', 4, 'Social & Home', 'سماجی و مواقع', 'Sick, Nikah, Greetings', 'عیادت، نکاح، ملاقات', { parent: 'duas', icon: 'groups', pillar: 'duas' }),
     f('duas_protection', 'subfeatures', 5, 'Protection', 'حفاظت و پریشانی', 'Anxiety, Rain, Relief', 'پریشانی، بارش، حفاظت', { parent: 'duas', icon: 'shield', pillar: 'duas' }),
-    f('duas_misc', 'subfeatures', 6, 'Misc. Duas', 'متفرق دعائیں', 'Rabbana, Kalimas, Hajat', 'ربنا، کلمات، حاجات', { parent: 'duas', icon: 'auto_awesome', pillar: 'duas' }),
+    f('duas_misc', 'subfeatures', 6, 'Extra Duas', 'اضافی دعائیں', 'Rabbana, Kalimas, Hajat', 'ربنا، کلمات، حاجات', { parent: 'duas', icon: 'auto_awesome', pillar: 'duas' }),
 
     f('salat_timings', 'subfeatures', 1, 'Prayer Timings', 'اوقاتِ نماز', 'Timetable & Alerts', 'جدول اور اوقات', { parent: 'salat', icon: 'schedule', pillar: 'salat', routes: ['salat-timings'] }),
     f('salat_inflight', 'subfeatures', 2, 'In-Flight Namaz', 'دورانِ پرواز', 'World Map & Cabin', 'عالمی نقشہ و پرواز', { parent: 'salat', icon: 'flight_takeoff', pillar: 'salat', routes: ['salat-inflight'] }),
     f('salat_qibla', 'subfeatures', 3, 'Qibla Compass', 'قبلہ کمپاس', 'Direction to Makkah', 'مکہ مکرمہ کی سمت', { parent: 'salat', icon: 'explore', pillar: 'salat', routes: ['salat-qibla'] }),
     f('salat_masjid', 'subfeatures', 4, 'Masjid Near Me', 'قریبی مساجد', 'Nearby & Iqamah', 'مساجد اور جماعت', { parent: 'salat', icon: 'mosque', pillar: 'salat', routes: ['salat-masjid'] }),
     f('salat_hijri', 'subfeatures', 5, 'Islamic Calendar', 'اسلامی کیلنڈر', 'Fasting & Events', 'روزے اور اسلامی دن', { parent: 'salat', icon: 'calendar_month', pillar: 'salat', routes: ['salat-hijri'] }),
-    f('salat_qaza', 'subfeatures', 6, 'Qaza-e-Umri', 'قضائے عمری', 'Private Tracker', 'قضا نمازوں کا حساب', { parent: 'salat', icon: 'history', pillar: 'salat', routes: ['salat-qaza'] }),
+    f('salat_qaza', 'subfeatures', 6, 'Qaza-e-Umri', 'قضائے عمری', 'Private Tracker', 'قضا نمازوں اور روزوں کا حساب', { parent: 'salat', icon: 'history', pillar: 'salat', routes: ['salat-qaza'] }),
 
     f('masaail_aqaaid', 'subfeatures', 1, 'Aqaaid', 'عقائد و ایمان', 'Beliefs & Foundations', 'توحید، رسالت و ایمان', { parent: 'masaail', icon: 'menu_book', pillar: 'masaail' }),
     f('masaail_taharat', 'subfeatures', 2, 'Taharat', 'طہارت و پاکی', 'Wudu, Ghusl & Purity', 'وضو، غسل اور تیمم', { parent: 'masaail', icon: 'water_drop', pillar: 'masaail' }),
     f('masaail_salat', 'subfeatures', 3, 'Salat', 'مسائلِ نماز', 'How to Pray & 51 Sunnahs', 'طریقۂ نماز اور ۵۱ سنتیں', { parent: 'masaail', icon: 'mosque', pillar: 'masaail' }),
     f('masaail_tijarat', 'subfeatures', 4, 'Tijarat & Mulazimat', 'تجارت و ملازمت', 'Halal Trade & Work', 'حلال روزی و معاملات', { parent: 'masaail', icon: 'balance', pillar: 'masaail' }),
     f('masaail_fasting', 'subfeatures', 5, 'Fasting', 'روزہ و اعتکاف', "Ramadan & I'tikaf", 'رمضان، قضا اور اعتکاف', { parent: 'masaail', icon: 'dark_mode', pillar: 'masaail' }),
-    f('masaail_misc', 'subfeatures', 6, 'Misc. Masaail', 'متفرق مسائل', 'Zakat, Hajj & Nikah', 'زکوٰۃ، حج اور نکاح', { parent: 'masaail', icon: 'layers', pillar: 'masaail' }),
+    f('masaail_misc', 'subfeatures', 6, 'Other Masaail', 'دیگر مسائل', 'Zakat, Hajj & Nikah', 'زکوٰۃ، حج اور نکاح', { parent: 'masaail', icon: 'layers', pillar: 'masaail' }),
 
     f('bayanaat_home', 'subfeatures', 1, 'Home', 'ہوم', 'Featured bayan & channel shelves', 'تازہ ترین بیان اور سلسلے', { parent: 'bayanaat', icon: 'home', pillar: 'bayanaat' }),
     f('bayanaat_videos', 'subfeatures', 2, 'Videos', 'ویڈیوز', 'Full-length bayanaat feed', 'مکمل بیانات کی فہرست', { parent: 'bayanaat', icon: 'play_circle', pillar: 'bayanaat' }),
@@ -173,11 +212,12 @@
     f('bayanaat_playlists', 'subfeatures', 5, 'Series', 'سلسلے', 'Curated playlists & series', 'منتخب بیانات کے سلسلے', { parent: 'bayanaat', icon: 'layers', pillar: 'bayanaat' }),
     f('bayanaat_library', 'subfeatures', 6, 'Library', 'محفوظ', 'Recent, Saved, Favorites & Play Next', 'حالیہ، محفوظ اور پسندیدہ فہرست', { parent: 'bayanaat', icon: 'bookmarks', pillar: 'bayanaat' }),
 
-    f('announcements_cat_majlis', 'subfeatures', 1, 'Majlis & Events Filter', 'مجالس و پروگرام فلٹر', 'Weekly majalis and gatherings tab', 'ہفتہ وار مجالس اور دینی پروگرام', { parent: 'announcements', icon: 'groups', pillar: 'announcements' }),
-    f('announcements_cat_khankah', 'subfeatures', 2, 'Khankah & Madrasa Filter', 'خانقاہ و مدرسہ فلٹر', 'Khankah and Madrasa notices tab', 'خانقاہ اور مدرسہ کے اعلانات', { parent: 'announcements', icon: 'mosque', pillar: 'announcements' }),
-    f('announcements_cat_safar', 'subfeatures', 3, 'Safar & Notice Filter', 'سفر و اطلاع فلٹر', 'Travel updates and notices tab', 'اسفار اور عمومی اطلاعات', { parent: 'announcements', icon: 'flight', pillar: 'announcements' }),
-    f('announcements_contribute_bar', 'subfeatures', 4, 'Direct Contribute Bar', 'براہِ راست تعاون بار', 'Quick amounts & Pay Now inside cards', 'اعلان کارڈ میں فوری رقم اور ادائیگی', { parent: 'announcements', icon: 'savings', pillar: 'announcements' }),
-    f('announcements_whatsapp_share', 'subfeatures', 5, 'Share on WhatsApp', 'واٹس ایپ شیئر', 'Share announcement via WhatsApp button', 'اعلان کو واٹس ایپ پر شیئر کریں', { parent: 'announcements', icon: 'forum', pillar: 'announcements' }),
+    f('announcements_cat_important', 'subfeatures', 1, 'Important Notices Filter', 'اہم اعلانات فلٹر', 'Priority & pinned important announcements tab', 'اہم اور فوری اعلانات کا ٹیب', { parent: 'announcements', icon: 'campaign', pillar: 'announcements' }),
+    f('announcements_cat_majlis', 'subfeatures', 2, 'Majlis & Events Filter', 'مجالس و پروگرام فلٹر', 'Weekly majalis and gatherings tab', 'ہفتہ وار مجالس اور دینی پروگرام', { parent: 'announcements', icon: 'groups', pillar: 'announcements' }),
+    f('announcements_cat_khankah', 'subfeatures', 3, 'Khanqah & Madrasa Filter', 'خانقاہ و مدرسہ فلٹر', 'Khanqah and Madrasa notices tab', 'خانقاہ اور مدرسہ کے اعلانات', { parent: 'announcements', icon: 'mosque', pillar: 'announcements' }),
+    f('announcements_cat_safar', 'subfeatures', 4, 'Safar & Notice Filter', 'سفر و اطلاع فلٹر', 'Travel updates and notices tab', 'اسفار اور عمومی اطلاعات', { parent: 'announcements', icon: 'flight', pillar: 'announcements' }),
+    f('announcements_contribute_bar', 'subfeatures', 5, 'Direct Contribute Bar', 'براہِ راست تعاون بار', 'Quick amounts & Pay Now inside cards', 'اعلان کارڈ میں فوری رقم اور ادائیگی', { parent: 'announcements', icon: 'savings', pillar: 'announcements' }),
+    f('announcements_whatsapp_share', 'subfeatures', 6, 'Share on WhatsApp', 'واٹس ایپ شیئر', 'Share announcement via WhatsApp button', 'اعلان کو واٹس ایپ پر شیئر کریں', { parent: 'announcements', icon: 'forum', pillar: 'announcements' }),
 
     f('hundi_kpi_summary', 'subfeatures', 1, 'Summary KPI Strip', 'ہنڈی خلاصہ کارڈز', 'Balance, Today, Month & Sent totals', 'موجودہ رقم، آج، اس ماہ اور منتقل شدہ', { parent: 'hundi', icon: 'insights', pillar: 'hundi' }),
     f('hundi_jar', 'subfeatures', 2, 'Digital Hundi Jar', 'ڈیجیٹل ہنڈی مرتبان', 'Interactive jar & Send to Rahmat Group', 'انٹرایکٹو ہنڈی جار اور رحمت گروپ بٹن', { parent: 'hundi', icon: 'savings', pillar: 'hundi' }),
@@ -185,8 +225,20 @@
     f('hundi_occasions', 'subfeatures', 4, 'Sadaqa Occasion Chips', 'صدقہ کے ۹ مواقع', '9 quick Sadaqa intention chips', 'صدقہ کے ۹ مواقع کے بٹن', { parent: 'hundi', icon: 'volunteer_activism', pillar: 'hundi' }),
     f('hundi_morning_reminder', 'subfeatures', 5, 'Morning Sadaqa Reminder', 'صبح کے صدقے کی یاددہانی', 'Daily reminder switch and time picker', 'یاددہانی سوئچ اور وقت کا انتخاب', { parent: 'hundi', icon: 'wb_sunny', pillar: 'hundi' }),
     f('hundi_history_tabs', 'subfeatures', 6, 'In Hundi & Sent History', 'اندراجات اور بھیجی گئی تاریخ', 'Pending entries and past receipts tabs', 'موجودہ صدقات اور منتقل شدہ تاریخ', { parent: 'hundi', icon: 'history', pillar: 'hundi' }),
+    f('hundi_zakat_calc', 'subfeatures', 9, 'Hanafi Zakat Calculator', 'حنفی زکوٰۃ کیلکولیٹر', 'Nisab, gold, silver, cash & business assets Zakat calculator', 'نصاب، سونا، چاندی، نقدی اور کاروباری مال کی زکوٰۃ کا حساب', { parent: 'hundi', icon: 'calculate', pillar: 'hundi', routes: ['hundi-zakaat'] }),
 
-    // LEVEL 3: Deep Inner Screen Options (127 across 28 screens)
+    f('majlis_shaik_dir', 'subfeatures', 1, 'Shaik Near Me', 'قریبی شیخ و خلفاء', 'Verified Khulafa & Mashaikh directory by city and country', 'شہر اور ملک کے مطابق مجاز خلفاء و مشائخ کی فہرست', { parent: 'majlis_shaik', icon: 'explore', pillar: 'majlis_shaik', routes: ['majlis-shaik'] }),
+    f('majlis_finder', 'subfeatures', 2, 'Majlis Finder', 'مجالس تلاش کریں', 'Weekly and monthly Islahi Majalis with schedule & maps', 'ہفتہ وار اور ماہانہ اصلاحی مجالس مع اوقات و نقشہ', { parent: 'majlis_shaik', icon: 'mosque', pillar: 'majlis_shaik', routes: ['majlis-finder'] }),
+    f('sulooq_faqs', 'subfeatures', 3, 'Saalik FAQs', 'سالکین کے عام سوالات', 'Common Sulooq questions and answers', 'سلوک کے عام سوالات اور جوابات', { parent: 'majlis_shaik', icon: 'quiz', pillar: 'majlis_shaik', routes: ['sulooq-faqs'] }),
+    f('sulooq_ask', 'subfeatures', 4, 'Ask a Question (Sulooq)', 'سوال پوچھیں (سلوک)', 'Private Sulooq guidance question form', 'سلوک سے متعلق رہنمائی فارم', { parent: 'majlis_shaik', icon: 'forum', pillar: 'majlis_shaik', routes: ['sulooq-ask'] }),
+    f('majlis_khidmat', 'subfeatures', 5, 'Volunteer for Khidmat', 'خدمت کے لیے رضاکار', 'Register skills and availability for Khanqah & Majlis Khidmat', 'خانقاہ اور مجالس کی خدمت کے لیے رضاکارانہ اندراج', { parent: 'majlis_shaik', icon: 'volunteer_activism', pillar: 'majlis_shaik', routes: ['majlis-khidmat'] }),
+
+    f('books_popular', 'subfeatures', 1, 'Most Popular Books Shelf', 'مقبول ترین کتب', 'Admin-curated popular books spotlight', 'انتظامیہ کی منتخب مقبول ترین کتب', { parent: 'books', icon: 'auto_awesome', pillar: 'books' }),
+    f('books_library', 'subfeatures', 2, 'Published Books Collection', 'شائع شدہ کتب', 'Browse and read launched Hazrath DB books', 'حضرت دامت برکاتہم کی شائع شدہ کتب کا مطالعہ', { parent: 'books', icon: 'auto_stories', pillar: 'books', routes: ['books-reader'] }),
+    f('books_coming_soon', 'subfeatures', 3, 'More Books Coming Soon', 'مزید آنے والی کتب', 'Preview upcoming books staged for launch', 'جلد شائع ہونے والی کتب کا تعارف', { parent: 'books', icon: 'schedule', pillar: 'books' }),
+    f('books_bookmarks', 'subfeatures', 4, 'Saved Books & Progress', 'محفوظ کتب اور پیشرفت', 'Continue reading banner and bookmarked volumes', 'مطالعہ جاری رکھیں اور محفوظ کتب', { parent: 'books', icon: 'bookmarks', pillar: 'books' }),
+
+    // LEVEL 3: Deep Inner Screen Options
     l3('muraqaba_tab_practice', 'mamulat_muraqaba', 1, 'Sabaq & Timer Tab', 'سبق و مراقبہ ٹیب', 'Main sitting timer & contemplation tab', 'مراقبہ اور سبق کا بنیادی حصہ', 'self_improvement', 'mamulat'),
     l3('muraqaba_tab_ashghaal', 'mamulat_muraqaba', 2, 'Ashghaal Guide Tab', 'اشغال رہنمائی ٹیب', 'Five Naqshbandi Ashghaal visual guides', 'پانچ نقشبندی اشغال اور تصویری نقشے', 'auto_stories', 'mamulat'),
     l3('muraqaba_tab_history', 'mamulat_muraqaba', 3, 'History & Analytics Tab', 'تاریخچہ و خلاصہ ٹیب', 'Session charts, 30-day heatmap & export', 'نشستوں کا خلاصہ، گراف اور ایکسپورٹ', 'insights', 'mamulat'),
@@ -195,23 +247,27 @@
     l3('muraqaba_voice_audio', 'mamulat_muraqaba', 6, 'Guided Voice & Alarm', 'صوتی رہنمائی اور الارم', 'Hazrat DB guidance voice & end chime', 'حضرت کی آواز اور الارم ترتیبات', 'podcasts', 'mamulat'),
     l3('muraqaba_location_guide', 'mamulat_muraqaba', 7, 'Sabaq Visual Diagram', 'سبق کا روشن مقام و نقشہ', 'Illuminated torso guide & zoom modal', 'تصویری نقشہ اور فل اسکرین زوم', 'explore', 'mamulat'),
     l3('muraqaba_today_card', 'mamulat_muraqaba', 8, "Today's Muraqabah Log", 'آج کا مراقبہ ریکارڈ', "Today's sittings total & My Report link", 'آج کی نشستیں اور کل وقت', 'assignment', 'mamulat'),
+    l3('muraqaba_adaab', 'mamulat_muraqaba', 9, 'Adaab of Muraqabah', 'آدابِ مراقبہ', 'Etiquette and preparation guidelines before sitting', 'مراقبہ سے قبل تیاری اور آداب کی رہنمائی', 'auto_stories', 'mamulat'),
+    l3('muraqaba_timer_mode_toggle', 'mamulat_muraqaba', 10, 'Countdown / Stopwatch Mode', 'الٹی گنتی / اسٹاپ واچ موڈ', 'Switch between fixed countdown and open stopwatch timer', 'مقررہ وقت یا کھلا اسٹاپ واچ ٹائمر منتخب کریں', 'schedule', 'mamulat'),
 
-    l3('tasbiyat_tab_awrad', 'mamulat_tasbiyat', 1, 'Daily Awrad', 'روزانہ اوراد', 'Istighfar, Durood, Kalima & Ikhlas', 'چار روزانہ اوراد، کاؤنٹر اور آڈیو', 'spa', 'mamulat'),
-    l3('tasbiyat_tab_khwajagan', 'mamulat_tasbiyat', 2, "Khatm-e-Jami' Khwajagan", 'ختمِ جمیع خواجگان', 'Mashaikh-gated Khatm-e-Khwajagan', 'ختمِ خواجگان (مشائخ رسائی)', 'verified', 'mamulat'),
-    l3('tasbiyat_tab_khatmat', 'mamulat_tasbiyat', 3, 'Khatmat-e-Sharifah', 'ختماتِ شریفہ', 'Classical Khatmat with step counters', 'ختماتِ شریفہ، کاؤنٹر اور آڈیو', 'auto_stories', 'mamulat'),
-    l3('tasbiyat_display_bar', 'mamulat_tasbiyat', 4, 'Display & Play-All Bar', 'مطالعہ ڈسپلے اور آڈیو بار', 'Language layers, font size & Play All', 'زبانیں، فونٹ اور مسلسل آڈیو', 'tune', 'mamulat'),
+    l3('tasbiyat_tab_awrad', 'mamulat_tasbiyat', 1, 'Daily Awrad', 'روزانہ اوراد', 'Istighfar, Durood & Kalima', 'روزانہ اوراد، کاؤنٹر اور آڈیو', 'spa', 'mamulat'),
+    l3('tasbiyat_display_bar', 'mamulat_tasbiyat', 2, 'Display & Play-All Bar', 'مطالعہ ڈسپلے اور آڈیو بار', 'Language layers, font size & Play All', 'زبانیں، فونٹ اور مسلسل آڈیو', 'tune', 'mamulat'),
 
     l3('tilawat_daily_juz', 'mamulat_tilawat', 1, 'Daily Para / Juz Selector', 'روزانہ پارہ', 'Juz 1-30 stepper with Mushaf launch', 'پارہ ۱ تا ۳۰ اور مصحف لنک', 'view_module', 'mamulat'),
-    l3('tilawat_surahs', 'mamulat_tilawat', 2, '6 Recommended Surahs', '۶ مسنون و معمول سورتیں', 'Yaseen, Mulk, Waqiah, Kahf, Rahman, Muzzammil', 'چھ معمول سورتیں اور نشانیاں', 'menu_book', 'mamulat'),
+    l3('tilawat_daily_goal', 'mamulat_tilawat', 2, 'Daily Tilawat Goal & Pages', 'روزانہ تلاوت ہدف اور صفحات', 'Set daily pages or Juz target and track completion', 'روزانہ صفحات یا پارہ ہدف مقرر اور ٹریک کریں', 'insights', 'mamulat'),
     l3('tilawat_complete_btn', 'mamulat_tilawat', 3, 'Mark Tilawat Complete', 'آج کی تلاوت مکمل بٹن', 'One-tap daily completion button', 'روزانہ تلاوت تکمیل بٹن', 'check', 'mamulat'),
 
     l3('wuquf_intro', 'mamulat_wuquf', 1, 'Wuquf-e-Qalbi Overview', 'وقوفِ قلبی تعارف', 'Naqshbandi heart-awareness explanation', 'وقوفِ قلبی کا مختصر تعارف', 'favorite', 'mamulat'),
-    l3('wuquf_60s_timer', 'mamulat_wuquf', 2, '60-Second Heart Pause', '۶۰ سیکنڈ قلبی توجہ', 'Interactive 60-second ring timer', '۶۰ سیکنڈ کی مشق اور گھنٹی', 'schedule', 'mamulat'),
-    l3('wuquf_reminders', 'mamulat_wuquf', 3, 'Reminder Interval & Check-In', 'یاد دہانی اور حاضری', '30m/60m/2h interval pills & Log Check-In', 'وقفہ یاد دہانی، نوٹیفکیشن اور حاضری', 'bolt', 'mamulat'),
+    l3('wuquf_reminders', 'mamulat_wuquf', 2, 'Reminder Interval & Check-In', 'یاد دہانی اور حاضری', '30m/60m/2h interval pills & Log Check-In', 'وقفہ یاد دہانی، نوٹیفکیشن اور حاضری', 'bolt', 'mamulat'),
+    l3('wuquf_daily_log', 'mamulat_wuquf', 3, 'Daily Wuquf-e-Qalbi Log', 'روزانہ وقوفِ قلبی ریکارڈ', 'Track daily heart-awareness check-ins and streaks', 'روزانہ وقوفِ قلبی حاضریوں اور تسلسل کا ریکارڈ', 'history', 'mamulat'),
 
     l3('rabt_hero', 'mamulat_rabt', 1, 'Etiquette of Rabt-e-Shaikh', 'آدابِ ربطِ شیخ', 'Guidance banner & Mark Complete', 'آداب، تکمیل اور کارڈ لنک', 'account_tree', 'mamulat'),
     l3('rabt_silsilah', 'mamulat_rabt', 2, '41 Golden Links Silsilah', '۴۱ مشائخِ سلسلہ', 'Expandable lineage of 41 Mashaikh', 'سلسلۂ عالیہ کے ۴۱ مشائخ کی فہرست', 'format_list_numbered', 'mamulat'),
-    l3('rabt_shajrah', 'mamulat_rabt', 3, 'Shajrah Tayyibah Reader', 'شجرۂ طیبہ (منظوم)', 'Full poetic Shajrah cards & audio', 'مکمل منظوم شجرۂ طیبہ اور آڈیو', 'auto_stories', 'mamulat'),
+    l3('rabt_my_report_link', 'mamulat_rabt', 3, 'Open My Report / Digital Parchi', 'میری رپورٹ / ڈیجیٹل پرچی لنک', 'Direct shortcut to review and share your Parchi before Rabta', 'ربط سے پہلے اپنی پرچی دیکھنے اور شیئر کرنے کا لنک', 'assignment', 'mamulat'),
+    l3('rabt_note_maker', 'mamulat_rabt', 4, 'Rabta Note Maker', 'ربط نوٹ میکر', 'Prepare concise spiritual points before contacting Hazrath DB', 'ربط یا ملاقات سے پہلے مختصر نکات تحریر کریں', 'edit', 'mamulat'),
+    l3('rabt_history_1yr', 'mamulat_rabt', 5, '1-Year Rabta History', 'ایک سالہ ربط تاریخچہ', 'View last 12 months of Message and Mulaakhat Rabta logs', 'گزشتہ ۱۲ ماہ کے پیغامات اور ملاقاتوں کا ریکارڈ', 'history', 'mamulat'),
+    l3('rabt_request_mulaakhat', 'mamulat_rabt', 6, 'Request Mulaakhat Token', 'ملاقات ٹوکن درخواست', 'Join live Mulaakhat queue when opened by Admin Console', 'لائیو ملاقات سیشن کھلنے پر ٹوکن حاصل کریں', 'groups', 'mamulat'),
+    l3('rabt_queue_status', 'mamulat_rabt', 7, 'Live Mulaakhat Queue Status', 'لائیو ملاقات قطار اسٹیٹس', 'Real-time token number and wait status tracker', 'اپنے ٹوکن نمبر اور قطار کی براہِ راست صورتحال دیکھیں', 'schedule', 'mamulat'),
 
     l3('report_muraqaba_kpi', 'mamulat_report', 1, 'Muraqaba Summary KPIs', 'مراقبہ کا وقت اور نشستیں', 'Total sessions, time, today & avg', 'مراقبہ کا مختصر خلاصہ', 'insights', 'mamulat'),
     l3('report_checklist', 'mamulat_report', 2, "Today's 6-Item Checklist", 'آج کے معمولات (۶/۶)', 'Interactive daily 6-item checklist', 'روزانہ ۶ معمولات کی فہرست', 'check', 'mamulat'),
@@ -219,6 +275,10 @@
     l3('report_reflections', 'mamulat_report', 4, 'Daily Reflection Journal', 'روزانہ تاثرات', 'Mood chips & private journal entries', 'کیفیات اور نجی روزنامچہ', 'edit', 'mamulat'),
     l3('report_share_shaykh', 'mamulat_report', 5, 'Send Report to Hazrat DB', 'حضرت دامت برکاتہم کو رپورٹ بھیجیں', 'WhatsApp, PDF, Copy & Save Text', 'واٹس ایپ، پی ڈی ایف، کاپی اور ٹیکسٹ', 'forum', 'mamulat'),
     l3('report_pin_setup', 'mamulat_report', 6, '4-Digit PIN Lock Settings', 'پن لاک ترتیبات', 'Set, change, or remove private PIN', 'پن محفوظ، تبدیل یا ختم کریں', 'shield', 'mamulat'),
+    l3('report_period_tabs', 'mamulat_report', 7, 'Period Tabs (Daily / Weekly / Monthly)', 'مدت ٹیبز (روزانہ / ہفتہ وار / ماہانہ)', 'Switch Parchi summary across Daily, Weekly & Monthly views', 'روزانہ، ہفتہ وار اور ماہانہ کارکردگی کا موازنہ', 'calendar_month', 'mamulat'),
+    l3('report_daily_wazaif_3', 'mamulat_report', 8, 'Daily 3 Core Wazaif Summary', 'تین بنیادی روزانہ وظائف', 'Track Istighfar, Durood & Kalima completion in Digital Parchi', 'ڈیجیٹل پرچی میں استغفار، درود اور کلمہ کا اندراج', 'spa', 'mamulat'),
+    l3('report_diary_notes', 'mamulat_report', 9, 'Linked Diary Notes in Report', 'رپورٹ میں ذاتی ڈائری نوٹس', 'Include selected Personal Diary notes inside Digital Parchi', 'ڈیجیٹل پرچی کے ساتھ منتخب ڈائری نوٹس شامل کریں', 'description', 'mamulat'),
+    l3('report_pin_email_reset', 'mamulat_report', 10, 'Forgot PIN Email Reset', 'بھولے ہوئے پن کی ای میل بحالی', 'Recover privacy PIN via registered account email', 'رجسٹرڈ ای میل کے ذریعے نجی پن ری سیٹ کریں', 'mail', 'mamulat'),
 
     l3('card_pdf_actions', 'mamulat_card', 1, 'Download / Open PDF Bar', 'پی ڈی ایف ڈاؤن لوڈ / کھولیں', 'Direct PDF download & external view', 'مکمل پی ڈی ایف کارڈ بٹن', 'cloud_download', 'mamulat'),
     l3('card_page_tabs', 'mamulat_card', 2, '4 Page Tabs (EN/UR)', '۴ صفحات (وظائف و شجرہ)', 'Switch EN/UR Wazaif & Shajrah pages', 'انگریزی اور اردو صفحات کا انتخاب', 'description', 'mamulat'),
@@ -231,13 +291,16 @@
 
     l3('adaab_virtues', 'zikr_adaab', 1, "Qur'anic Virtues of Zikr", 'ذکر کے قرآنی فضائل', "Qur'an 13:28 & 2:152 recitation cards", 'ذکرِ الٰہی کی فضیلت کی آیات', 'menu_book', 'zikr'),
     l3('adaab_etiquettes', 'zikr_adaab', 2, 'Core Etiquettes of Zikr', 'بنیادی آدابِ ذکر', 'Wudu, Qiblah, Heart Presence & Voice', 'ذکر کے چار بنیادی آداب', 'auto_stories', 'zikr'),
-    l3('adaab_duas', 'zikr_adaab', 3, 'Duas Before & After Zikr', 'تلاوت و ذکر کی دعائیں', '5 Masnoon duas with audio & copy', 'پانچ مسنون دعائیں اور آڈیو', 'volunteer_activism', 'zikr'),
+    l3('adaab_tilawat', 'zikr_adaab', 3, 'Adaab of Tilawat', 'آدابِ تلاوتِ قرآن', 'Respect, purity, reflection & etiquette of reciting Quran', 'تلاوتِ قرآن کے آداب، طہارت اور تدبر', 'menu_book', 'zikr'),
+    l3('adaab_dua', 'zikr_adaab', 4, 'Adaab of Dua', 'آدابِ دعا', 'Praise, Durood, humility & etiquette of supplication', 'حمد، درود شریف، عاجزی اور دعا کے آداب', 'volunteer_activism', 'zikr'),
 
     l3('azkar_tab_morning', 'zikr_morning', 1, 'Morning Azkar Tab', 'صبح کے اذکار', 'Post-Fajr Masnoon Azkar', 'بعد از فجر مسنون اذکار', 'wb_sunny', 'zikr'),
     l3('azkar_tab_evening', 'zikr_morning', 2, 'Evening Azkar Tab', 'شام کے اذکار', 'Post-Asr/Maghrib Azkar', 'شام کے مسنون اذکار', 'bedtime', 'zikr'),
     l3('azkar_tab_salah', 'zikr_morning', 3, 'After Salah Azkar Tab', 'بعد نماز اذکار', 'Post-Salah remembrances', 'نماز کے بعد کے مسنون اذکار', 'mosque', 'zikr'),
     l3('azkar_tab_jumuah', 'zikr_morning', 4, "Jumu'ah Azkar Tab", 'جمعہ کے اذکار', 'Friday Sunnah remembrances', 'جمعہ کے مسنون اذکار', 'calendar_month', 'zikr'),
     l3('azkar_tab_night', 'zikr_morning', 5, 'Night / Sleep Azkar Tab', 'رات / نیند کے اذکار', 'Bedtime protection shield', 'سونے سے پہلے کا حصار', 'dark_mode', 'zikr'),
+    l3('azkar_carryover_banner', 'zikr_morning', 6, 'Pending Azkar Carryover Banner', 'باقی ماندہ اذکار یاددہانی پٹی', 'Highlights unfinished Morning/Evening Azkar to complete', 'ادھورے صبح و شام کے اذکار مکمل کرنے کی یاددہانی', 'notifications', 'zikr'),
+    l3('azkar_view_controls', 'zikr_morning', 7, 'Azkar Reading & Display Controls', 'اذکار مطالعہ و ڈسپلے کنٹرولز', 'Toggle translation layers, font zoom & compact list view', 'ترجمہ تہیں، خط سائز اور مختصر فہرست کنٹرول', 'tune', 'zikr'),
 
     l3('qw_manzil', 'zikr_quranic', 1, 'Manzil Sharif', 'منزل شریف', "33 Qur'anic passages for protection", 'حفاظت کی ۳۳ قرآنی آیات', 'shield', 'zikr'),
     l3('qw_munjiyat', 'zikr_quranic', 2, 'Seven Munjiyat', 'آیاتِ منجیات', '7 verses of deliverance & tawakkul', 'مصائب سے نجات کی ۷ آیات', 'verified', 'zikr'),
@@ -245,20 +308,23 @@
     l3('qw_shifa', 'zikr_quranic', 4, 'Ayat-e-Shifa', 'آیاتِ شفا', "6 Qur'anic verses of healing", 'جسمانی و روحانی شفا کی ۶ آیات', 'favorite', 'zikr'),
     l3('qw_sakina', 'zikr_quranic', 5, 'Ayat-e-Sakina', 'آیاتِ سکینہ', 'Verses of divine tranquility', 'قلبی سکون و سکینت کی آیات', 'spa', 'zikr'),
     l3('qw_hifazat', 'zikr_quranic', 6, 'Ayat-e-Hifazat', 'آیاتِ حفاظت', "Verses invoking Allah's protection", 'اللہ کی حفاظت کی آیات', 'shield', 'zikr'),
-    l3('qw_five_protection', 'zikr_quranic', 7, '5 Verses of Protection', 'حفاظت کی ۵ آیات', 'Protection from envy, enemies & fitnah', 'حاسدین و فتنہ سے حفاظت کی ۵ آیات', 'verified', 'zikr'),
+    l3('qw_five_protection', 'zikr_quranic', 7, '5 Protection Ayahs', 'حفاظت کی ۵ آیات', 'Protection from envy, enemies & fitnah', 'حاسدین و فتنہ سے حفاظت کی ۵ آیات', 'verified', 'zikr'),
     l3('qw_ruqyah', 'zikr_quranic', 8, 'Ruqyah Shariah', 'رقیہ شرعیہ', "Authentic Qur'anic & Prophetic healing", 'مسنون قرآنی و نبوی دم', 'auto_awesome', 'zikr'),
 
-    l3('misc_tab_litanies', 'zikr_misc', 1, 'Litanies Tab', 'وظائف و درود ٹیب', '8 classical litanies & guides', '۸ مستند وظائف اور درود', 'auto_stories', 'zikr'),
-    l3('misc_tab_names', 'zikr_misc', 2, '99 Names of Allah Tab', '۹۹ اسماء الحسنیٰ ٹیب', 'Asma-ul-Husna study & flashcard quiz', 'اسمائے حسنیٰ فہرست اور حفظ کوئز', 'auto_awesome', 'zikr'),
+    l3('misc_tab_litanies', 'zikr_misc', 1, 'Zikr Collection', 'مجموعہ اذکار', 'Classical litanies & guides', 'مستند وظائف اور اوراد', 'auto_stories', 'zikr'),
+    l3('misc_tab_names', 'zikr_misc', 2, '99 Names of Allah', '۹۹ اسماء الحسنیٰ', 'Asma-ul-Husna study & flashcard quiz', 'اسمائے حسنیٰ فہرست اور حفظ کوئز', 'auto_awesome', 'zikr'),
     l3('misc_tab_studio', 'zikr_misc', 3, 'Wazifa Studio Tab', 'وظیفہ اسٹوڈیو ٹیب', 'Custom Wazifa builder & recitation theater', 'ذاتی وظیفہ ساز اور تلاوت تھیٹر', 'tune', 'zikr'),
     l3('misc_hizbul_bahr', 'zikr_misc', 4, 'Hizb-ul-Bahr', 'حزب البحر الشریف', "Imam Shadhili's protective litany", 'امام شاذلی کا حفاظتی وظیفہ', 'shield', 'zikr'),
     l3('misc_dua_saifi', 'zikr_misc', 5, 'Dua-e-Saifi', 'دعائے سیفی', 'Mashaikh-gated classical litany', 'دعائے سیفی (مشائخ رسائی)', 'verified', 'zikr'),
     l3('misc_ganjul_arsh', 'zikr_misc', 6, 'Dua Ganjul Arsh', 'دعائے گنج العرش', 'Invocation of Divine Names & Tawhid', 'اسمائے الٰہیہ و توحید کی دعا', 'auto_awesome', 'zikr'),
-    l3('misc_durood_col', 'zikr_misc', 7, 'Durood Collection', 'مجموعہ درود شریف', '20 authentic & classical Salawat', '۲۰ مستند درود شریف', 'favorite', 'zikr'),
-    l3('misc_jawami', 'zikr_misc', 8, "Jawami' al-Zikr", 'جوامع الاذکار و استغفار', 'Multiplied prophetic praise & istighfar', 'مضاعف تسبیحات و استغفار', 'spa', 'zikr'),
+    l3('misc_durood_col', 'zikr_misc', 7, 'Durood Collection', 'مجموعہ درود شریف', '20 authentic & classical Salawat', '۲۰ مستند درود شریف', 'favorite', 'zikr', { defaultVisible: false, phase: 2 }),
+    l3('misc_jawami', 'zikr_misc', 8, "Jawami' al-Zikr", 'جوامع الاذکار و استغفار', 'Multiplied prophetic praise & istighfar', 'مضاعف تسبیحات و استغفار', 'spa', 'zikr', { defaultVisible: false, phase: 2 }),
     l3('misc_jumuah', 'zikr_misc', 9, "Jumu'ah Sunnahs", 'جمعہ کی سنتیں اور فضائل', 'Surah Kahf, Ghusl & Friday Durood', 'جمعہ کی سنتیں اور آداب', 'calendar_month', 'zikr'),
     l3('misc_salat_tasbih', 'zikr_misc', 10, 'Salat-ul-Tasbih', 'صلوٰۃ التسبیح کا طریقہ', '4-rakah step-by-step guide (300 tasbih)', 'چار رکعت اور ۳۰۰ تسبیحات', 'mosque', 'zikr'),
     l3('misc_ramadan', 'zikr_misc', 11, 'Ramadan & Laylatul Qadr', 'رمضان اور شبِ قدر', 'Sehri, Iftar, Taraweeh & Qadr duas', 'رمضان اور شبِ قدر کی دعائیں', 'dark_mode', 'zikr'),
+    l3('tasbiyat_tab_khwajagan', 'zikr_misc', 12, "Khatm-e-Jami' Khwajagan", 'ختمِ جمیع خواجگان', 'Mashaikh-gated Khatm-e-Khwajagan', 'ختمِ خواجگان (مشائخ رسائی)', 'verified', 'zikr'),
+    l3('tasbiyat_tab_khatmat', 'zikr_misc', 13, 'Khatmat-e-Sharifah', 'ختماتِ شریفہ', 'Classical Khatmat with step counters', 'ختماتِ شریفہ، کاؤنٹر اور آڈیو', 'auto_stories', 'zikr'),
+    l3('rabt_shajrah', 'zikr_misc', 14, 'Shajrah Tayyibah Reader', 'شجرۂ طیبہ (منظوم)', 'Full poetic Shajrah cards & audio', 'مکمل منظوم شجرۂ طیبہ اور آڈیو', 'auto_stories', 'zikr'),
 
     l3('surahs_voice_search', 'quran_surahs', 1, 'Voice Recitation Search', 'صوتی تلاوت تلاش', 'Speak Arabic, English, or Urdu to search', 'عربی، انگریزی یا اردو میں بول کر تلاش', 'podcasts', 'quran'),
     l3('surahs_filters', 'quran_surahs', 2, 'Favorites & Makki/Madani Filters', 'پسندیدہ اور مکی/مدنی فلٹرز', 'Filter chips for Favorites, Meccan & Medinan', 'پسندیدہ، مکی اور مدنی سورتوں کی چھانٹی', 'tune', 'quran'),
@@ -320,6 +386,7 @@
     l3('qaza_progress_pace', 'salat_qaza', 2, 'Progress Ring & Daily Pace', 'تکمیل دائرہ اور روزانہ ہدف', 'Completion ring & 1/2/3/5 days/day pace', 'فیصد دائرہ اور روزانہ قضا ہدف', 'insights', 'salat'),
     l3('qaza_history', 'salat_qaza', 3, 'Recent Qaza Log', 'حالیہ قضا اندراجات', 'Recent logs & Makruh times note', 'حالیہ ادا شدہ قضا اور مکروہ ہدایت', 'history', 'salat'),
     l3('qaza_pin', 'salat_qaza', 4, '4-Digit Privacy PIN Lock', 'نجی پن لاک', 'Lock Qaza tracker with a 4-digit PIN', '۴ ہندسوں کے پن لاک سے نجی حفاظت', 'shield', 'salat'),
+    l3('salat_qaza_fast', 'salat_qaza', 5, 'Qaza Fast (Roza) Tracker', 'قضا روزے ٹریکر', 'Track missed Ramadan fasts and Qaza completions', 'قضا روزوں کا حساب اور ادائیگی کا ریکارڈ', 'dark_mode', 'salat'),
 
     l3('taharat_wudu_steps', 'masaail_taharat', 1, 'How to Perform Wudu Steps', 'وضو کا ترتیب وار طریقہ', 'Numbered Wudu steps, duas & audio', 'وضو کے مراحل مع دعائیں اور آڈیو', 'water_drop', 'masaail'),
     l3('taharat_ghusl_faraid', 'masaail_taharat', 2, 'Ghusl (3 Fard) Guide', 'غسل (۳ فرائض)', 'Three obligatory acts of Ghusl', 'غسل کے تین فرائض کا کارڈ', 'check', 'masaail'),
@@ -328,10 +395,17 @@
     l3('msalat_rakaat_matrix', 'masaail_salat', 2, "Daily Raka'at Table", 'روزانہ کی رکعتیں', "Complete Hanafi Raka'at matrix", 'پانچوں نمازوں کی رکعات کا جدول', 'view_module', 'masaail'),
     l3('msalat_51_sunnahs', 'masaail_salat', 3, '51 Sunnahs of Salah Checklist', 'نماز کی ۵۱ سنتیں', 'Interactive checklist with 7 stage filters', 'نماز کی ۵۱ سنتوں کی چیک لسٹ', 'check', 'masaail'),
 
-    l3('inbox_filter_hundi', 'inbox', 1, 'Digital Hundi Filter', 'ڈیجیٹل ہنڈی فلٹر', 'Filter receipts from Digital Hundi', 'صرف ڈیجیٹل ہنڈی کی رسیدیں', 'savings', 'hundi'),
-    l3('inbox_filter_announcements', 'inbox', 2, 'Announcements Filter', 'اعلانات فلٹر', 'Filter receipts from Khankah notices', 'صرف اعلانات اور خانقاہ رسیدیں', 'campaign', 'announcements'),
-    l3('inbox_filter_unread', 'inbox', 3, 'Unread Filter', 'غیر خواندہ فلٹر', 'Show unread receipts only', 'صرف غیر خواندہ رسیدیں', 'mail', 'announcements'),
-    l3('inbox_mark_all_read', 'inbox', 4, 'Mark All Read Button', 'سب پڑھا ہوا نشان زد کریں', 'Clear all unread counts in one tap', 'تمام غیر خواندہ پیغامات صاف کریں', 'check', 'announcements'),
+    l3('inbox_messages_pane', 'inbox', 1, 'Messages Tab', 'پیغامات ٹیب', 'Direct and broadcast Khanqah & Admin messages', 'خانقاہ اور انتظامیہ کے پیغامات', 'mail', 'announcements'),
+    l3('inbox_receipts_pane', 'inbox', 2, 'Receipts Tab', 'رسیدیں ٹیب', 'Digital Hundi and contribution receipts', 'ڈیجیٹل ہنڈی اور تعاون کی رسیدیں', 'description', 'hundi'),
+    l3('inbox_filter_hundi', 'inbox', 3, 'Digital Hundi Filter', 'ڈیجیٹل ہنڈی فلٹر', 'Filter receipts from Digital Hundi', 'صرف ڈیجیٹل ہنڈی کی رسیدیں', 'savings', 'hundi'),
+    l3('inbox_filter_announcements', 'inbox', 4, 'Announcements Filter', 'اعلانات فلٹر', 'Filter receipts from Khanqah notices', 'صرف اعلانات اور خانقاہ رسیدیں', 'campaign', 'announcements'),
+    l3('inbox_filter_unread', 'inbox', 5, 'Unread Filter', 'غیر خواندہ فلٹر', 'Show unread messages and receipts only', 'صرف غیر خواندہ پیغامات اور رسیدیں', 'mail', 'announcements'),
+    l3('inbox_mark_all_read', 'inbox', 6, 'Mark All Read Button', 'سب پڑھا ہوا نشان زد کریں', 'Clear all unread counts in one tap', 'تمام غیر خواندہ پیغامات صاف کریں', 'check', 'announcements'),
+    l3('inbox_pdf_download_share', 'inbox', 7, 'PDF Receipt Download & Share', 'پی ڈی ایف رسید ڈاؤن لوڈ و شیئر', 'Download branded PDF receipt or share via WhatsApp', 'پی ڈی ایف رسید ڈاؤن لوڈ یا شیئر کریں', 'cloud_download', 'hundi'),
+    l3('inbox_bulk_delete', 'inbox', 8, 'Bulk Delete Messages', 'متعدد پیغامات حذف کریں', 'Select and delete multiple inbox messages at once', 'متعدد پیغامات منتخب کر کے حذف کریں', 'delete', 'announcements'),
+    l3('diary_pin_lock', 'personal_diary', 1, 'Diary PIN Lock', 'ڈائری پن لاک', 'Protect private diary notes with your 4-digit Privacy PIN', 'ذاتی ڈائری کو ۴ ہندسوں کے پن لاک سے محفوظ رکھیں', 'lock', 'mamulat'),
+    l3('diary_attachments', 'personal_diary', 2, 'Diary Attachments', 'ڈائری منسلکات', 'Attach images or voice notes to diary entries', 'ڈائری اندراجات کے ساتھ تصاویر یا فائلز منسلک کریں', 'description', 'mamulat'),
+    l3('diary_backup', 'personal_diary', 3, 'Diary Backup & Export', 'ڈائری بیک اپ و ایکسپورٹ', 'Export encrypted or JSON diary backup locally', 'اپنی ذاتی ڈائری کا محفوظ بیک اپ محفوظ کریں', 'cloud_download', 'mamulat'),
 
     l3('search_tab_surahs', 'search', 1, 'Surahs Tab', 'سورتیں نتائج', 'Surah spotlight & matching Surahs', 'مطلوبہ سورت اور فہرست', 'menu_book', 'quran'),
     l3('search_tab_topics', 'search', 2, 'Topics & Routes Tab', 'موضوعات اور حصے', 'Curated topics & quick app jumps', 'منتخب موضوعات اور فوری رسائی', 'layers', 'quran'),
@@ -345,24 +419,23 @@
     f("quran_reader", 'subfeatures', 7, "Quran Reader (Normal & WBW)", "قرآن ریڈر (نارمل اور لفظ بلفظ)", "Ayah reader, WBW, audio & tools", "آیت ریڈر، لفظ بلفظ، آڈیو اور ٹولز", { parent: "quran", icon: "menu_book", pillar: "quran", routes: ["quran-reader"] }),
     f("duas_hub_tools", 'subfeatures', 7, "Duas Search & Reader Tools", "دعا تلاش اور مطالعہ ٹولز", "Search bar, need chips, Ayat-e-Karimah & actions", "تلاش بار، ضرورت فلٹرز اور بٹن", { parent: "duas", icon: "tune", pillar: "duas" }),
     f("masaail_reference", 'subfeatures', 7, "Fiqh Reference & Search", "فقہی حوالہ جات اور تلاش", "Masaail search, Rulings Ladder & Fiqh Glossary", "مسائل تلاش، احکام کی اقسام اور اصطلاحات", { parent: "masaail", icon: "auto_stories", pillar: "masaail" }),
-    f("hundi_funds", 'subfeatures', 7, "Donation Funds (5)", "عطیہ کے ۵ شعبے", "Sadaqa, Ahdiya, Zakaat, Khankah & Madrasa", "صدقہ، اہدیہ، زکوٰۃ، خانقاہ اور مدرسہ", { parent: "hundi", icon: "volunteer_activism", pillar: "hundi" }),
+    f("hundi_funds", 'subfeatures', 7, "Donation Funds (5)", "عطیہ کے ۵ شعبے", "Sadaqa, Ahdiya, Zakaat, Khanqah & Madrasa", "صدقہ، اہدیہ، زکوٰۃ، خانقاہ اور مدرسہ", { parent: "hundi", icon: "volunteer_activism", pillar: "hundi" }),
     f("hundi_payment_channels", 'subfeatures', 8, "Payment Channels (UPI / Card / Bank)", "ادائیگی کے ذرائع", "Control UPI, Online Card & Bank / PayID channels", "یو پی آئی، آن لائن کارڈ اور بینک کنٹرول", { parent: "hundi", icon: "verified", pillar: "hundi" }),
     l3("awrad_istighfar", "tasbiyat_tab_awrad", 1, "Istighfar (100x)", "استغفار (۱۰۰ بار)", "Daily Naqshbandi Istighfar wird", "روزانہ نقشبندی استغفار ورد", "spa", "mamulat"),
     l3("awrad_durood", "tasbiyat_tab_awrad", 2, "Durood Sharif (100x)", "درود شریف (۱۰۰ بار)", "Daily Durood Sharif recitation", "روزانہ درود شریف کا ورد", "favorite", "mamulat"),
     l3("awrad_kalima", "tasbiyat_tab_awrad", 3, "Kalima Tayyibah / Ism-e-Zat (100x)", "کلمۂ طیبہ / اسمِ ذات (۱۰۰ بار)", "Daily Kalima & Ism-e-Zat remembrance", "روزانہ کلمۂ طیبہ اور اسمِ ذات", "brightness_7", "mamulat"),
-    l3("awrad_ikhlas", "tasbiyat_tab_awrad", 4, "Surah Al-Ikhlas (3x)", "سورۃ الاخلاص (۳ بار)", "Daily Surah Al-Ikhlas completion", "روزانہ سورۃ الاخلاص کا ورد", "menu_book", "mamulat"),
-    l3("khatmat_opening", "tasbiyat_tab_khatmat", 1, "Opening: Durood Sharif (11x)", "افتتاحیہ: درود شریف (۱۱ بار)", "Opening Durood before Khatmat", "ختمات سے پہلے افتتاحیہ درود", "favorite", "mamulat"),
-    l3("khatmat_jilani", "tasbiyat_tab_khatmat", 2, "Khatm: Shaykh Abdul Qadir Jilani (RA)", "ختم حضرت شیخ عبد القادر جیلانیؒ", "100x Qadiriya Khatm", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "mamulat"),
-    l3("khatmat_naqshband", "tasbiyat_tab_khatmat", 3, "Khatm: Khwaja Bahauddin Naqshband (RA)", "ختم حضرت خواجہ بہاؤ الدین نقشبندؒ", "100x Naqshbandi Khatm", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "mamulat"),
-    l3("khatmat_baqibillah", "tasbiyat_tab_khatmat", 4, "Khatm: Khwaja Baqi Billah (RA)", "ختم حضرت خواجہ باقی باللہؒ", "100x Khatm-e-Sharif", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "mamulat"),
-    l3("khatmat_mujaddid", "tasbiyat_tab_khatmat", 5, "Khatm: Imam Rabbani Mujaddid Alf-e-Thani (RA)", "ختم امام ربانی مجدد الف ثانیؒ", "100x Mujaddidi Khatm", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "mamulat"),
-    l3("khatmat_masoom", "tasbiyat_tab_khatmat", 6, "Khatm: Khwaja Muhammad Ma'soom (RA)", "ختم حضرت خواجہ محمد معصومؒ", "100x Khatm-e-Sharif", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "mamulat"),
-    l3("khatmat_mazhar", "tasbiyat_tab_khatmat", 7, "Khatm: Mirza Mazhar Jan-e-Janan (RA)", "ختم حضرت مرزا مظہر جان جاناں شہیدؒ", "100x Khatm-e-Sharif", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "mamulat"),
-    l3("khatmat_fazalali", "tasbiyat_tab_khatmat", 8, "Khatm: Khwaja Fazal Ali Qureshi (RA)", "ختم حضرت خواجہ فضل علی قریشیؒ", "100x Khatm-e-Sharif", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "mamulat"),
-    l3("khatmat_abdulmalik", "tasbiyat_tab_khatmat", 9, "Khatm: Khwaja Abdul Malik Siddiqui (RA)", "ختم حضرت خواجہ عبد المالک صدیقیؒ", "100x Khatm-e-Sharif", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "mamulat"),
-    l3("khatmat_ghulamhabib", "tasbiyat_tab_khatmat", 10, "Khatm: Pir Ghulam Habib Naqshbandi (RA)", "ختم حضرت پیر غلام حبیب نقشبندیؒ", "100x Khatm-e-Sharif", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "mamulat"),
-    l3("khatmat_zulfiqar", "tasbiyat_tab_khatmat", 11, "Khatm: Pir Zulfiqar Ahmad Naqshbandi", "ختم حضرت پیر ذوالفقار احمد نقشبندی", "100x Khatm-e-Sharif", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "mamulat"),
-    l3("khatmat_talha", "tasbiyat_tab_khatmat", 12, "Khatm: Sayyid Muhammad Talha Qasmi (DB)", "ختم سید محمد طلحہ قاسمی دامت برکاتہم", "100x Khatm-e-Sharif", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "mamulat"),
+    l3("khatmat_opening", "tasbiyat_tab_khatmat", 1, "Opening: Durood Sharif (11x)", "افتتاحیہ: درود شریف (۱۱ بار)", "Opening Durood before Khatmat", "ختمات سے پہلے افتتاحیہ درود", "favorite", "zikr"),
+    l3("khatmat_jilani", "tasbiyat_tab_khatmat", 2, "Khatm: Shaykh Abdul Qadir Jilani (RA)", "ختم حضرت شیخ عبد القادر جیلانیؒ", "100x Qadiriya Khatm", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "zikr"),
+    l3("khatmat_naqshband", "tasbiyat_tab_khatmat", 3, "Khatm: Khwaja Bahauddin Naqshband (RA)", "ختم حضرت خواجہ بہاؤ الدین نقشبندؒ", "100x Naqshbandi Khatm", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "zikr"),
+    l3("khatmat_baqibillah", "tasbiyat_tab_khatmat", 4, "Khatm: Khwaja Baqi Billah (RA)", "ختم حضرت خواجہ باقی باللہؒ", "100x Khatm-e-Sharif", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "zikr"),
+    l3("khatmat_mujaddid", "tasbiyat_tab_khatmat", 5, "Khatm: Imam Rabbani Mujaddid Alf-e-Thani (RA)", "ختم امام ربانی مجدد الف ثانیؒ", "100x Mujaddidi Khatm", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "zikr"),
+    l3("khatmat_masoom", "tasbiyat_tab_khatmat", 6, "Khatm: Khwaja Muhammad Ma'soom (RA)", "ختم حضرت خواجہ محمد معصومؒ", "100x Khatm-e-Sharif", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "zikr"),
+    l3("khatmat_mazhar", "tasbiyat_tab_khatmat", 7, "Khatm: Mirza Mazhar Jan-e-Janan (RA)", "ختم حضرت مرزا مظہر جان جاناں شہیدؒ", "100x Khatm-e-Sharif", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "zikr"),
+    l3("khatmat_fazalali", "tasbiyat_tab_khatmat", 8, "Khatm: Khwaja Fazal Ali Qureshi (RA)", "ختم حضرت خواجہ فضل علی قریشیؒ", "100x Khatm-e-Sharif", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "zikr"),
+    l3("khatmat_abdulmalik", "tasbiyat_tab_khatmat", 9, "Khatm: Khwaja Abdul Malik Siddiqui (RA)", "ختم حضرت خواجہ عبد المالک صدیقیؒ", "100x Khatm-e-Sharif", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "zikr"),
+    l3("khatmat_ghulamhabib", "tasbiyat_tab_khatmat", 10, "Khatm: Pir Ghulam Habib Naqshbandi (RA)", "ختم حضرت پیر غلام حبیب نقشبندیؒ", "100x Khatm-e-Sharif", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "zikr"),
+    l3("khatmat_zulfiqar", "tasbiyat_tab_khatmat", 11, "Khatm: Pir Zulfiqar Ahmad Naqshbandi", "ختم حضرت پیر ذوالفقار احمد نقشبندی", "100x Khatm-e-Sharif", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "zikr"),
+    l3("khatmat_talha", "tasbiyat_tab_khatmat", 12, "Khatm: Sayyid Muhammad Talha Qasmi (DB)", "ختم سید محمد طلحہ قاسمی دامت برکاتہم", "100x Khatm-e-Sharif", "۱۰۰ مرتبہ ختمِ شریف", "auto_stories", "zikr"),
     l3("latifa_qalb", "muraqaba_sabaq_strip", 1, "Latifa-e-Qalb", "لطیفۂ قلب", "Sabaq 1: Heart (below left breast)", "سبق ۱: لطیفۂ قلب", "favorite", "mamulat"),
     l3("latifa_ruh", "muraqaba_sabaq_strip", 2, "Latifa-e-Rooh", "لطیفۂ روح", "Sabaq 2: Spirit (below right breast)", "سبق ۲: لطیفۂ روح", "spa", "mamulat"),
     l3("latifa_sirr", "muraqaba_sabaq_strip", 3, "Latifa-e-Sirr", "لطیفۂ سرّ", "Sabaq 3: Secret (above left breast)", "سبق ۳: لطیفۂ سرّ", "auto_awesome", "mamulat"),
@@ -387,12 +460,6 @@
     l3("muraqaba_voice_short", "muraqaba_voice_audio", 3, "Short Allah 3x Only Mode", "صرف اللہ ۳ بار موڈ", "Short voice start option", "مختصر ابتدائی آواز کا انتخاب", "bolt", "mamulat"),
     l3("muraqaba_voice_prev_start", "muraqaba_voice_audio", 4, "Preview Start Voice Button", "ابتدائی آواز سنیں بٹن", "Test start guidance audio before sitting", "نشست سے پہلے ابتدائی آواز جانچیں", "play_circle", "mamulat"),
     l3("muraqaba_voice_prev_end", "muraqaba_voice_audio", 5, "Preview End Alarm Button", "اختتامی الارم سنیں بٹن", "Test ending Kalima alarm audio", "اختتامی کلمہ الارم جانچیں", "schedule", "mamulat"),
-    l3("tilawat_surah_36", "tilawat_surahs", 1, "Surah Yaseen (36)", "سورۃ یٰسٓ", "After Fajr - Heart of the Quran", "بعد فجر - قرآن کا دل", "menu_book", "mamulat"),
-    l3("tilawat_surah_67", "tilawat_surahs", 2, "Surah Al-Mulk (67)", "سورۃ الملک", "Before Sleep - Shield in the Grave", "سونے سے پہلے - عذابِ قبر سے نجات", "menu_book", "mamulat"),
-    l3("tilawat_surah_56", "tilawat_surahs", 3, "Surah Al-Waqi'ah (56)", "سورۃ الواقعہ", "After Maghrib - Barakah in Provision", "بعد مغرب - رزق میں برکت", "menu_book", "mamulat"),
-    l3("tilawat_surah_18", "tilawat_surahs", 4, "Surah Al-Kahf (18)", "سورۃ الکہف", "Jumuah - Illumination Between Fridays", "جمعہ کے دن - دونوں جمعوں کے درمیان نور", "menu_book", "mamulat"),
-    l3("tilawat_surah_55", "tilawat_surahs", 5, "Surah Ar-Rahman (55)", "سورۃ الرحمن", "Daily Adornment - Gratitude & Mercy", "قرآن کی زینت - شکر و رحمت", "menu_book", "mamulat"),
-    l3("tilawat_surah_73", "tilawat_surahs", 6, "Surah Al-Muzzammil (73)", "سورۃ المزمل", "Tahajjud & Night Devotion", "تہجد اور شب کی عبادت", "menu_book", "mamulat"),
     l3("wuquf_rem_intervals", "wuquf_reminders", 1, "Interval Selector (30m/60m/2h/Off)", "یاد دہانی وقفہ بٹن", "Choose check-in reminder interval", "۳۰ منٹ، ۶۰ منٹ، ۲ گھنٹے یا بند", "schedule", "mamulat"),
     l3("wuquf_rem_notif", "wuquf_reminders", 2, "Enable Notifications Button", "نوٹیفکیشن آن کریں بٹن", "Browser notification permission button", "براؤزر یاد دہانی اجازت بٹن", "campaign", "mamulat"),
     l3("wuquf_rem_checkin", "wuquf_reminders", 3, "Log Heart Check-In Button", "حاضری درج کریں بٹن", "Record Wuquf-e-Qalbi check-in", "وقوفِ قلبی حاضری درج کریں", "check", "mamulat"),
@@ -426,11 +493,6 @@
     l3("adaab_etq_qiblah", "adaab_etiquettes", 2, "Facing the Qiblah with Humility", "قبلہ رخ عاجزی سے بیٹھنا", "Orientation & humility during Zikr", "قبلہ رخ اور عاجزی کا ادب", "explore", "zikr"),
     l3("adaab_etq_hudur", "adaab_etiquettes", 3, "Presence of Heart (Hudur-e-Qalb)", "حضورِ قلب اور دھیان", "Focus & inner attentiveness", "قلبی توجہ اور حضورِ قلب", "favorite", "zikr"),
     l3("adaab_etq_voice", "adaab_etiquettes", 4, "Soft, Measured Voice & Steadiness", "پست آواز، وقار اور استقامت", "Dignified tone & regularity", "وقار، اعتدال اور استقامت", "spa", "zikr"),
-    l3("adaab_dua_taawwuz", "adaab_duas", 1, "Seeking Refuge (Ta'awwuz)", "تعوذ (تلاوت و ذکر سے پہلے)", "Auzu billahi minash shaytanir rajeem", "تلاوت اور ذکر سے پہلے تعوذ", "shield", "zikr"),
-    l3("adaab_dua_tasmiyah", "adaab_duas", 2, "Opening with Bismillah (Tasmiyah)", "تسمیہ (ہر نیک عمل کا آغاز)", "Bismillahir Rahmanir Raheem", "ہر نیک عمل کا آغاز بسم اللہ سے", "auto_awesome", "zikr"),
-    l3("adaab_dua_before_tilawah", "adaab_duas", 3, "Dua Before Tilawah & Study", "تلاوت و ذکر سے پہلے کی دعا", "Opening supplication for guidance", "تلاوت سے پہلے برکت کی دعا", "volunteer_activism", "zikr"),
-    l3("adaab_dua_after_tilawah", "adaab_duas", 4, "Dua After Tilawah of the Quran", "تلاوتِ قرآن کے بعد کی دعا", "Closing supplication after reading", "تلاوتِ قرآن کے بعد کی دعا", "volunteer_activism", "zikr"),
-    l3("adaab_dua_kaffarah", "adaab_duas", 5, "Kaffarat-ul-Majlis", "کفارۂ مجلس", "Closing every sitting & gathering", "مجلس کے اختتام کی مسنون دعا", "verified", "zikr"),
     l3("azkar_m_ayatul_kursi", "azkar_tab_morning", 1, "Ayat-ul-Kursi (Morning)", "آیت الکرسی (صبح)", "Protection until evening (1x)", "شام تک حفاظت (۱ بار)", "shield", "zikr"),
     l3("azkar_m_3quls", "azkar_tab_morning", 2, "Three Quls (Morning)", "تینوں قل (صبح)", "Al-Ikhlas, Al-Falaq & An-Nas (3x)", "اخلاص، فلق، ناس (۳ بار)", "menu_book", "zikr"),
     l3("azkar_m_sayyidul_istighfar", "azkar_tab_morning", 3, "Sayyid-ul-Istighfar (Morning)", "سید الاستغفار (صبح)", "Chief of seeking forgiveness (1x)", "استغفار کی سردار دعا (۱ بار)", "spa", "zikr"),
@@ -586,7 +648,7 @@
     l3("hundi_fund_sadaqa", "hundi_funds", 1, "Sadaqa Fund", "صدقہ شعبہ", "General voluntary Sadaqa fund", "نفلی صدقہ کا شعبہ", "volunteer_activism", "hundi"),
     l3("hundi_fund_ahdiya", "hundi_funds", 2, "Ahdiya Fund", "اہدیہ شعبہ", "Ahdiya / gift contribution fund", "اہدیہ کا شعبہ", "favorite", "hundi"),
     l3("hundi_fund_zakaat", "hundi_funds", 3, "Zakaat Fund", "زکوٰۃ شعبہ", "Obligatory Zakaat fund", "فرض زکوٰۃ کا شعبہ", "balance", "hundi"),
-    l3("hundi_fund_khankah", "hundi_funds", 4, "Khankah Fund", "خانقاہ شعبہ", "Khankah maintenance & hospitality", "خانقاہ کی ضروریات کا شعبہ", "mosque", "hundi"),
+    l3("hundi_fund_khankah", "hundi_funds", 4, "Khanqah Fund", "خانقاہ شعبہ", "Khanqah maintenance & hospitality", "خانقاہ کی ضروریات کا شعبہ", "mosque", "hundi"),
     l3("hundi_fund_madrasa", "hundi_funds", 5, "Madrasa Fund", "مدرسہ شعبہ", "Madrasa students & education fund", "مدرسہ اور طلبہ کا شعبہ", "school", "hundi"),
     l3("pay_channel_upi", "hundi_payment_channels", 1, "UPI / Instant Pay Channel", "یو پی آئی (فوری ادائیگی)", "UPI QR code, ID copy & UPI app deep link", "یو پی آئی کیو آر کوڈ اور لنک", "bolt", "hundi"),
     l3("pay_channel_card", "hundi_payment_channels", 2, "Online Card Channel", "آن لائن کارڈ ادائیگی", "Visa, Mastercard, Apple Pay & RuPay", "آن لائن کارڈ کے ذریعے ادائیگی", "verified", "hundi"),
@@ -610,28 +672,37 @@
     l3("nw_madhab_pill", "home_namaz_widget", 3, "Hanafi / Shafi School Pill", "حنفی / شافعی بٹن", "Asr calculation school pill on Prayer Bar", "فقہی مسلک تبدیل کرنے کا بٹن", "balance", "salat"),
     l3("nw_countdown_pill", "home_namaz_widget", 4, "Live Next-Prayer Countdown", "اگلی نماز الٹی گنتی", "Golden live countdown pill on Prayer Bar", "اگلی نماز کا باقی وقت", "schedule", "salat"),
     l3("nw_makruh_strip", "home_namaz_widget", 5, "Makruh Caution Strip", "مکروہ وقت انتباہ پٹی", "Amber warning during prohibited prayer times", "مکروہ اوقات میں تنبیہی پٹی", "wb_sunny", "salat"),
-    l3("prog_pill_mamulat", "home_progress_strip", 1, "Ma'mulat Progress Pill", "معمولات پیش رفت پِل", "Today's 0-6 Ma'mulat progress bar", "آج کے معمولات کی پیش رفت", "spa", "mamulat"),
-    l3("prog_pill_tasbeeh", "home_progress_strip", 2, "Tasbeeh Count Pill", "تسبیح تعداد پِل", "Today's Tasbeeh count progress bar", "آج کی تسبیحات کی گنتی", "touch_app", "zikr"),
-    l3("prog_pill_goal", "home_progress_strip", 3, "Reading Goal Pill", "تلاوت ہدف پِل", "Daily Quran reading goal progress bar", "روزانہ تلاوتِ قرآن کا ہدف", "menu_book", "quran"),
+    l3("rem_wuquf_dil", "home_reminder_panel", 1, "Wuquf-e-Qalbi Reminder", "وقوفِ قلبی یاددہانی", "Gentle heart-awareness reminder card on Home", "ہوم پر وقوفِ قلبی کی یاددہانی", "favorite", "mamulat"),
+    l3("rem_nafl_salat", "home_reminder_panel", 2, "Nafl Salat Reminder", "نفل نماز یاددہانی", "Ishraq, Chasht, Awwabin & Tahajjud reminder", "اشراق، چاشت، اوابین اور تہجد کی یاددہانی", "mosque", "salat"),
+    l3("rem_fajr_sadaqa", "home_reminder_panel", 3, "Fajr Sadaqa Reminder", "فجر صدقہ یاددہانی", "Morning Sadaqa reminder linked to Digital Hundi", "فجر کے بعد صدقہ کی یاددہانی", "wb_sunny", "hundi"),
+    l3("rem_morning_azkar", "home_reminder_panel", 4, "Morning Azkar Reminder", "صبح کے اذکار یاددہانی", "Prompt to complete Morning Azkar after Fajr", "فجر کے بعد صبح کے اذکار کی یاددہانی", "wb_sunny", "zikr"),
+    l3("rem_evening_azkar", "home_reminder_panel", 5, "Evening Azkar Reminder", "شام کے اذکار یاددہانی", "Prompt to complete Evening Azkar after Asr/Maghrib", "عصر یا مغرب کے بعد شام کے اذکار کی یاددہانی", "bedtime", "zikr"),
+    l3("mstat_muraqaba", "home_mamulat_status_panel", 1, "Muraqaba Status", "مراقبہ اسٹیٹس", "Today's Muraqaba progress inside Status Panel", "اسٹیٹس پینل میں آج کے مراقبہ کی صورتحال", "self_improvement", "mamulat"),
+    l3("mstat_tasbiyat", "home_mamulat_status_panel", 2, "Tasbihat Status", "تسبیحات اسٹیٹس", "Today's Tasbihat completion inside Status Panel", "اسٹیٹس پینل میں تسبیحات کی تکمیل", "spa", "mamulat"),
+    l3("mstat_tilawat", "home_mamulat_status_panel", 3, "Tilawat Status", "تلاوت اسٹیٹس", "Today's Quran Tilawat status inside Status Panel", "اسٹیٹس پینل میں تلاوتِ قرآن کی صورتحال", "menu_book", "mamulat"),
+    l3("mstat_azkar_wazaif", "home_mamulat_status_panel", 4, "Azkar & Wazaif Status", "اذکار و وظائف اسٹیٹس", "Morning & Evening Azkar status inside Status Panel", "اسٹیٹس پینل میں صبح و شام کے اذکار کی صورتحال", "brightness_7", "zikr"),
+    l3("mstat_rabta_monthly", "home_mamulat_status_panel", 5, "Monthly Rabta Status", "ماہانہ ربط اسٹیٹس", "Monthly Rabt-e-Shaikh recency badge inside Status Panel", "اسٹیٹس پینل میں ماہانہ ربطِ شیخ کی صورتحال", "account_tree", "mamulat"),
     l3("qa_btn_muraqaba", "home_quick_access", 1, "Quick Access: Muraqabah", "فوری رسائی: مراقبہ", "One-tap Muraqabah shortcut on Home", "ہوم سے مراقبہ کھولیں", "self_improvement", "mamulat"),
     l3("qa_btn_hundi", "home_quick_access", 2, "Quick Access: Digital Hundi", "فوری رسائی: ڈیجیٹل ہنڈی", "One-tap Digital Hundi shortcut on Home", "ہوم سے ڈیجیٹل ہنڈی کھولیں", "savings", "hundi"),
     l3("qa_btn_report", "home_quick_access", 3, "Quick Access: My Report", "فوری رسائی: میری رپورٹ", "One-tap My Report shortcut on Home", "ہوم سے میری رپورٹ کھولیں", "assignment", "mamulat"),
     l3("qa_btn_inbox", "home_quick_access", 4, "Quick Access: Inbox", "فوری رسائی: ان باکس", "One-tap Inbox shortcut on Home", "ہوم سے ان باکس کھولیں", "mail", "announcements"),
+    l3("qa_customize_wheel", "home_quick_access", 5, "Customize Quick Wheel", "فوری وہیل ترتیب دیں", "Let members pick custom shortcuts on Quick Access wheel", "صارفین کو فوری رسائی وہیل ترتیب دینے کی سہولت", "tune", "zikr"),
     l3("offline_pack_core", "offline_manager", 1, "Core App & 15-Line Mushaf Pack", "بنیادی ایپ اور مصحف پیک", "Core shell & offline 15-Line Mushaf pages", "بنیادی ایپ اور مصحف ڈاؤن لوڈ", "auto_stories", "quran"),
     l3("offline_pack_surahs", "offline_manager", 2, "All 114 Surahs Text Pack", "مکمل ۱۱۴ سورتیں پیک", "Complete Arabic, Urdu & English Quran text", "مکمل قرآن متن آف لائن", "menu_book", "quran"),
     l3("offline_pack_tafsirs", "offline_manager", 3, "Tafsir Commentary Pack", "تفسیرِ قرآن پیک", "Ma'ariful Qur'an & Ibn Kathir offline", "معارف القرآن اور ابنِ کثیر آف لائن", "school", "quran"),
     l3("offline_pack_topics", "offline_manager", 4, "Wazaif, Duas & Masaail Pack", "وظائف، دعائیں اور مسائل پیک", "All Awrad, Khatmat, Duas & Masaail data", "تمام وظائف اور دعائیں آف لائن", "volunteer_activism", "duas"),
     l3("offline_pack_audio", "offline_manager", 5, "Dua & Zikr Audio Pack", "دعا اور ذکر آڈیو پیک", "Offline voice guidance & Masnoon audio", "دعا، ذکر اور مراقبہ آڈیو آف لائن", "play_circle", "zikr"),
     l3("offline_pack_qaida", "offline_manager", 6, "Noorani Qaidah & Search Pack", "نورانی قاعدہ اور تلاش پیک", "Offline Qaida lessons & search index", "نورانی قاعدہ اور تلاش انڈیکس", "school", "quran"),
-    l3("sq_ask_topics", "sulooq_ask", 1, "Sulooq Topic Chips (6)", "سلوک کے ۶ موضوعات", "Tag question by Muraqaba, Ashghaal, Rabta", "سوال کا موضوع منتخب کریں", "layers", "mamulat"),
-    l3("sq_ask_wa_send", "sulooq_ask", 2, "Send via WhatsApp (Rabta)", "واٹس ایپ پر بھیجیں بٹن", "Save & send Sulooq question via WhatsApp", "سوال محفوظ کر کے واٹس ایپ پر بھیجیں", "forum", "mamulat"),
-    l3("sq_ask_saved_list", "sulooq_ask", 3, "Saved Sulooq Questions List", "محفوظ سلوک سوالات فہرست", "Personal list of past Sulooq questions", "سابقہ محفوظ کردہ سوالات دیکھیں", "history", "mamulat"),
-    l3("sfaq_cat_start", "sulooq_faqs", 1, "Starting & Sabaq FAQs", "آغاز اور سبق سوالات", "Questions on starting the Naqshbandi path", "آغازِ سلوک اور سبق کے سوالات", "spa", "mamulat"),
-    l3("sfaq_cat_muraqaba", "sulooq_faqs", 2, "Muraqaba & Lataif FAQs", "مراقبہ اور لطائف سوالات", "Questions on Lataif & sitting practice", "مراقبہ اور لطائف سے متعلق سوالات", "self_improvement", "mamulat"),
-    l3("sfaq_cat_thoughts", "sulooq_faqs", 3, "Thoughts & Distractions FAQs", "خیالات اور وساوس سوالات", "Guidance on stray thoughts during Zikr", "دورانِ ذکر خیالات کے متعلق رہنمائی", "auto_awesome", "mamulat"),
-    l3("sfaq_cat_ashghaal", "sulooq_faqs", 4, "Pas-e-Anfas & Ashghaal FAQs", "پاسِ انفاس اور اشغال سوالات", "Questions on breath & Ashghaal methods", "پاسِ انفاس اور اشغال کے سوالات", "auto_stories", "mamulat"),
-    l3("sfaq_cat_routine", "sulooq_faqs", 5, "Travel, Illness & Routine FAQs", "سفر، بیماری اور معمولات", "Maintaining Ma'mulat during travel or illness", "سفر و بیماری میں معمولات کے سوالات", "flight", "mamulat"),
-    l3("sfaq_cat_rabta", "sulooq_faqs", 6, "Rabta & Family Reports FAQs", "ربط اور گھریلو رپورٹ سوالات", "Questions on Rabta & family profiles", "ربطِ شیخ اور گھریلو رپورٹ سوالات", "groups", "mamulat"),
+    l3("sq_ask_topics", "sulooq_ask", 1, "Sulooq Topic Chips (6)", "سلوک کے ۶ موضوعات", "Tag question by Muraqaba, Ashghaal, Rabta", "سوال کا موضوع منتخب کریں", "layers", "majlis_shaik"),
+    l3("sq_ask_wa_send", "sulooq_ask", 2, "Send via WhatsApp (Rabta)", "واٹس ایپ پر بھیجیں بٹن", "Save & send Sulooq question via WhatsApp", "سوال محفوظ کر کے واٹس ایپ پر بھیجیں", "forum", "majlis_shaik"),
+    l3("sq_ask_saved_list", "sulooq_ask", 3, "Saved Sulooq Questions List", "محفوظ سلوک سوالات فہرست", "Personal list of past Sulooq questions", "سابقہ محفوظ کردہ سوالات دیکھیں", "history", "majlis_shaik"),
+    l3("sq_ask_faq_targeeb", "sulooq_ask", 4, "Read FAQs Before Asking Prompt", "سوال سے پہلے عام سوالات کی ترغیب", "Encourages checking Saalik FAQs before sending a question", "سوال بھیجنے سے پہلے عام سوالات پڑھنے کی ترغیب", "quiz", "majlis_shaik"),
+    l3("sfaq_cat_start", "sulooq_faqs", 1, "Starting & Sabaq FAQs", "آغاز اور سبق سوالات", "Questions on starting the Naqshbandi path", "آغازِ سلوک اور سبق کے سوالات", "spa", "majlis_shaik"),
+    l3("sfaq_cat_muraqaba", "sulooq_faqs", 2, "Muraqaba & Lataif FAQs", "مراقبہ اور لطائف سوالات", "Questions on Lataif & sitting practice", "مراقبہ اور لطائف سے متعلق سوالات", "self_improvement", "majlis_shaik"),
+    l3("sfaq_cat_thoughts", "sulooq_faqs", 3, "Thoughts & Distractions FAQs", "خیالات اور وساوس سوالات", "Guidance on stray thoughts during Zikr", "دورانِ ذکر خیالات کے متعلق رہنمائی", "auto_awesome", "majlis_shaik"),
+    l3("sfaq_cat_ashghaal", "sulooq_faqs", 4, "Pas-e-Anfas & Ashghaal FAQs", "پاسِ انفاس اور اشغال سوالات", "Questions on breath & Ashghaal methods", "پاسِ انفاس اور اشغال کے سوالات", "auto_stories", "majlis_shaik"),
+    l3("sfaq_cat_routine", "sulooq_faqs", 5, "Travel, Illness & Routine FAQs", "سفر، بیماری اور معمولات", "Maintaining Ma'mulat during travel or illness", "سفر و بیماری میں معمولات کے سوالات", "flight", "majlis_shaik"),
+    l3("sfaq_cat_rabta", "sulooq_faqs", 6, "Rabta & Digital Parchi", "ربط اور ڈیجیٹل پرچی", "Questions on Rabta & Digital Parchi", "ربطِ شیخ اور ڈیجیٹل پرچی کے سوالات", "groups", "majlis_shaik"),
     l3("help_app_tour", "help_center", 1, "Guided 6-Step App Tour", "ایپ کا ۶ مراحل تعارف", "Interactive walkthrough tour of Al-Ehsan", "الاحسان ایپ کا انٹرایکٹو تعارف", "explore", "masaail"),
     l3("help_quick_faqs", "help_center", 2, "Quick Help FAQs", "عام سوالات کے فوری جوابات", "Common how-to answers inside Help Center", "ایپ استعمال کے فوری جوابات", "quiz", "masaail"),
     l3("help_support_card", "help_center", 3, "Support & Contact Card", "سپورٹ اور رابطہ کارڈ", "Report Issue & Email Support buttons", "غلطی رپورٹ اور ای میل سپورٹ", "forum", "masaail")
@@ -746,7 +817,7 @@
     return {
       id: meta.id,
       order: meta.order,
-      visible: true,
+      visible: meta.defaultVisible !== false,
       titleEn: '',
       titleUr: '',
       subEn: '',
@@ -764,7 +835,7 @@
       features[CATALOG[i].id] = defaultEntry(CATALOG[i]);
     }
     return {
-      schemaVersion: 2,
+      schemaVersion: SCHEMA_VERSION,
       revision: 1,
       defaultTimezone: DEFAULT_TZ,
       features: features
@@ -802,6 +873,7 @@
       }
     }
     var outFeatures = {};
+    var isLegacyV3 = Number(raw.schemaVersion || 1) < SCHEMA_VERSION;
     for (var i = 0; i < CATALOG.length; i++) {
       var meta = CATALOG[i];
       var src = incoming[meta.id];
@@ -810,10 +882,15 @@
         outFeatures[meta.id].schedule.timezone = tz;
       } else {
         var ord = Number(src.order);
+        var defaultVis = meta.defaultVisible !== false;
+        var resolvedVis = src.visible !== undefined ? Boolean(src.visible) : defaultVis;
+        if (isLegacyV3 && !defaultVis && resolvedVis === true && !src.titleEn && !src.titleUr && !(src.schedule && src.schedule.enabled)) {
+          resolvedVis = false;
+        }
         outFeatures[meta.id] = {
           id: meta.id,
-          order: Number.isInteger(ord) && ord >= 1 && ord <= 500 ? ord : meta.order,
-          visible: src.visible !== false,
+          order: Number.isInteger(ord) && ord >= 1 && ord <= 1000 ? ord : meta.order,
+          visible: resolvedVis,
           titleEn: typeof src.titleEn === 'string' ? src.titleEn.trim().slice(0, 80) : '',
           titleUr: typeof src.titleUr === 'string' ? src.titleUr.trim().slice(0, 100) : '',
           subEn: typeof src.subEn === 'string' ? src.subEn.trim().slice(0, 120) : '',
@@ -826,7 +903,7 @@
       }
     }
     return {
-      schemaVersion: 2,
+      schemaVersion: SCHEMA_VERSION,
       revision: Math.max(1, Number(raw.revision) || 1),
       defaultTimezone: tz,
       updatedAt: raw.updatedAt || null,
@@ -868,8 +945,9 @@
           var cur = cfg.features && cfg.features[meta.id];
           if (!cur) continue;
           var s = cur.schedule || {};
+          var defaultVis = meta.defaultVisible !== false;
           if (
-            cur.order !== meta.order || cur.visible === false ||
+            cur.order !== meta.order || cur.visible !== defaultVis ||
             cur.titleEn || cur.titleUr || cur.subEn || cur.subUr ||
             (cur.audience && cur.audience !== 'all') ||
             cur.noticeEn || cur.noticeUr || s.enabled ||
@@ -879,7 +957,7 @@
           }
         }
         global.localStorage.setItem(CACHE_KEY, JSON.stringify({
-          schemaVersion: cfg.schemaVersion,
+          schemaVersion: SCHEMA_VERSION,
           revision: cfg.revision,
           defaultTimezone: tz,
           updatedAt: cfg.updatedAt || null,
@@ -1372,9 +1450,10 @@
       if (!match) continue;
       var cur = (target.features && target.features[meta.id]) || defaultEntry(meta);
       var def = defaultEntry(meta);
+      var defaultVis = meta.defaultVisible !== false;
       if (
         cur.order !== def.order ||
-        cur.visible !== def.visible ||
+        cur.visible !== defaultVis ||
         cur.titleEn !== def.titleEn ||
         cur.titleUr !== def.titleUr ||
         cur.subEn !== def.subEn ||
@@ -1392,6 +1471,9 @@
 
   var api = {
     CACHE_KEY: CACHE_KEY,
+    SCHEMA_VERSION: SCHEMA_VERSION,
+    FEATURES_SCHEMA_VERSION: SCHEMA_VERSION,
+    DEPRECATED_FEATURE_IDS: DEPRECATED_FEATURE_IDS,
     DEFAULT_TIMEZONE: DEFAULT_TZ,
     TIMEZONES: TIMEZONES,
     GROUPS: GROUPS,

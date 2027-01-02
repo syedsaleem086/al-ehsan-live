@@ -4555,7 +4555,7 @@
       { fid: 'quran_surahs', view: 'quran-surahs', icon: 'surahs', en: '114 Surahs', ur: '۱۱۴ سورتیں', subEn: 'Search & browse', subUr: 'تلاش اور فہرست' },
       { fid: 'quran_paras', view: 'quran-paras', icon: 'paras', en: 'Paras & Juz', ur: 'پارے اور منازل', subEn: '30 Paras · 7 Manzils', subUr: '۳۰ پارے · ۷ منازل' },
       { fid: 'quran_mushaf', view: 'quran-mushaf', icon: 'mushaf', en: '15-Line Mushaf', ur: '۱۵ سطری مصحف', subEn: 'Classic 15-Line', subUr: 'روایتی ۱۵ سطری' },
-      { fid: 'quran_bookmarks', view: 'quran-bookmarks', icon: 'bookmarks', en: 'Bookmarks', ur: 'نشانیاں اور ختم', subEn: 'Saved, Notes & Khatm', subUr: 'محفوظ آیات اور ختم' },
+      { fid: 'quran_bookmarks', view: 'quran-bookmarks', icon: 'bookmarks', en: 'Favorites & Bookmarks', ur: 'پسندیدہ اور نشانیاں', subEn: 'Saved, Notes & Khatm', subUr: 'محفوظ آیات اور ختم' },
       { fid: 'quran_tafsir', view: 'quran-tafsir', icon: 'tafsir', en: 'Tafsir & Hifz', ur: 'تفسیر اور حفظ', subEn: 'Tafsir & Memorization', subUr: 'تفسیر اور حفظ' },
       { fid: 'quran_qaida', view: 'quran-qaida', icon: 'qaida', en: 'Noorani Qaidah', ur: 'نورانی قاعدہ', subEn: '29 Guided Lessons', subUr: '۲۹ رہنمائی اسباق' }
     ];
@@ -7630,7 +7630,7 @@
     if (params && params.tab) rt.bookmarksTab = params.tab;
 
     setTopbar({
-      title: fmTitle('quran_bookmarks', 'Bookmarks & Khatm', 'نشانیاں اور ختم'),
+      title: fmTitle('quran_bookmarks', 'Favorites & Bookmarks', 'پسندیدہ اور نشانیاں'),
       productKey: 'quran',
       showSearch: false
     });

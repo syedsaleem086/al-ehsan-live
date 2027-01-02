@@ -7,7 +7,9 @@ import {
 import {
   getCorsHeaders,
   isDisallowedOrigin,
+  isValidEmail,
   jsonResponse,
+  randomHex,
   readJsonBody,
   verifyCsrf,
   getClientIpHash,
@@ -15,9 +17,13 @@ import {
 } from '../../_lib/http.js';
 import {
   PROFILE_ADDRESS_COMPLETE_SQL,
+  ensureExtendedUsersSchema,
   getDb,
   getOnboardingPolicy,
+  getSuperAdminEmails,
   normalizeGender,
+  normalizeRabtaRecency,
+  normalizeSabaqLevel,
   resolveUserRbac,
   resolveUsersRbacBatch,
   requireAuth,
@@ -32,6 +38,15 @@ const ALLOW_METHODS = 'GET, PATCH, DELETE, OPTIONS';
 const POSTAL_CODE_RE = /^[A-Za-z0-9][A-Za-z0-9\s\-]{1,14}[A-Za-z0-9]$/;
 const COUNTRY_CODE_RE = /^[A-Z]{2}$/;
 const PHONE_RE = /^\+?[0-9\s\-()]{7,20}$/;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+const FEMALE_RESTRICTED_FIELDS = Object.freeze([
+  'dob',
+  'addressLine1',
+  'phone',
+  'whatsappNumber',
+  'contactEmail'
+]);
 
 const OTHER_ACTIVE_SUPER_ADMIN_EXISTS_SQL = `EXISTS (
   SELECT 1
@@ -68,21 +83,42 @@ function isTargetSuperAdmin(rbac) {
   return false;
 }
 
-function hasValidRequiredFields(fields) {
+function parseOptionalDob(raw) {
+  if (raw === undefined || raw === null || raw === '') return { ok: true, value: '' };
+  if (typeof raw !== 'string') return { ok: false };
+  const s = raw.trim();
+  if (!s) return { ok: true, value: '' };
+  if (!ISO_DATE_RE.test(s)) return { ok: false };
+  const [yStr, mStr, dStr] = s.split('-');
+  const y = Number(yStr);
+  const m = Number(mStr);
+  const d = Number(dStr);
+  if (y < 1900 || m < 1 || m > 12 || d < 1 || d > 31) return { ok: false };
+  const dt = new Date(Date.UTC(y, m - 1, d));
   if (
-    fields.displayName.length < 2 || fields.displayName.length > 80 ||
-    fields.city.length < 2 || fields.city.length > 80 ||
-    fields.state.length < 2 || fields.state.length > 80
+    dt.getUTCFullYear() !== y ||
+    dt.getUTCMonth() !== (m - 1) ||
+    dt.getUTCDate() !== d ||
+    dt.getTime() > Date.now()
   ) {
-    return false;
+    return { ok: false };
   }
-  if (normalizeGender(fields.gender) === 'female') {
-    return true;
-  }
+  return { ok: true, value: s };
+}
+
+function parseOptionalItekaafCount(raw) {
+  if (raw === undefined || raw === null || raw === '') return { ok: true, value: 0 };
+  if (typeof raw === 'boolean') return { ok: false };
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0 || n > 100) return { ok: false };
+  return { ok: true, value: n };
+}
+
+function hasValidRequiredFields(fields) {
   return (
-    fields.addressLine1.length >= 3 && fields.addressLine1.length <= 160 &&
-    fields.postalCode.length >= 3 && fields.postalCode.length <= 16 && POSTAL_CODE_RE.test(fields.postalCode) &&
-    COUNTRY_CODE_RE.test(fields.countryCode)
+    fields.displayName.length >= 2 && fields.displayName.length <= 80 &&
+    fields.city.length >= 2 && fields.city.length <= 80 &&
+    fields.state.length >= 2 && fields.state.length <= 80
   );
 }
 
@@ -162,6 +198,7 @@ export async function onRequestGet(context) {
   const qLike = q ? ('%' + q.toLowerCase() + '%') : '';
 
   try {
+    await ensureExtendedUsersSchema(db);
     const listSql = canViewGovId
       ? `SELECT u.*,
                 g.clarity_score AS gov_id_clarity_score,
@@ -278,6 +315,7 @@ export async function onRequestPatch(context) {
   }
 
   try {
+    await ensureExtendedUsersSchema(db);
     const targetUser = await db.prepare('SELECT * FROM users WHERE id = ?').bind(targetId).first();
     if (!targetUser) {
       return jsonResponse({ ok: false, error: 'user_not_found' }, 404, req, env, cors);
@@ -390,10 +428,80 @@ export async function onRequestPatch(context) {
       }
 
       const targetHadSuper = isTargetSuperAdmin(targetRbac);
-      const nextHasSuper = foundRoles.some((r) => {
+      const nextPermSet = new Set();
+      let nextHasSuper = false;
+      for (let i = 0; i < foundRoles.length; i++) {
+        const r = foundRoles[i];
         const perms = rpMap.get(r.id) || [];
-        return r.slug === 'super_admin' || r.id === 'super_admin' || r.resource_access === 'all' || perms.includes(ACL_ROOT_ID);
-      });
+        const roleIsSuper = r.slug === 'super_admin' || r.id === 'super_admin' || r.resource_access === 'all' || perms.includes(ACL_ROOT_ID);
+        if (roleIsSuper) nextHasSuper = true;
+        const expanded = expandPermissions(roleIsSuper ? 'all' : r.resource_access, perms);
+        for (const p of expanded) nextPermSet.add(p);
+      }
+      let nextHasAdminAccess = nextHasSuper || nextPermSet.has('AlEhsan::dashboard');
+      if (!nextHasAdminAccess) {
+        for (const perm of nextPermSet) {
+          if (perm !== 'AlEhsan::sulooq_mashaikh') {
+            nextHasAdminAccess = true;
+            break;
+          }
+        }
+      }
+
+      // Admin Promotion Verification Gate:
+      // Promoting a Saalik to Admin Console access requires Live Selfie + verified Gov ID,
+      // except existing full Admins, super_admin bootstrap emails, or read-only Female SPOC.
+      const currentNonMemberSlugs = Array.isArray(targetRbac && targetRbac.roles)
+        ? targetRbac.roles.map((r) => (typeof r === 'string' ? r : (r.slug || r.id))).filter((s) => s && s !== 'member')
+        : [];
+      const alreadyHasFullAdmin = Boolean(
+        targetRbac &&
+        targetRbac.hasAdminAccess &&
+        currentNonMemberSlugs.length > 0 &&
+        !currentNonMemberSlugs.every((s) => s === 'spoc')
+      );
+      const requestedNonMemberSlugs = foundRoles.map((r) => r.slug).filter((s) => s && s !== 'member');
+      const isSpocOnlyPromotion = requestedNonMemberSlugs.length > 0 && requestedNonMemberSlugs.every((s) => s === 'spoc');
+      const targetGender = normalizeGender(targetUser.gender);
+      const exemptFemaleSpoc = targetGender === 'female' && isSpocOnlyPromotion;
+      const superAdminEmails = getSuperAdminEmails(env);
+      const isSuperAdminBootstrap = superAdminEmails.has(String(targetUser.email || '').trim().toLowerCase());
+
+      if (nextHasAdminAccess && !alreadyHasFullAdmin && !isSuperAdminBootstrap && !exemptFemaleSpoc) {
+        if (targetGender === 'female') {
+          return jsonResponse(
+            {
+              ok: false,
+              error: 'female_admin_selfie_restricted',
+              message: 'Female Saalik accounts cannot upload Selfie or Government ID and can only be assigned the read-only SPOC role for console access.'
+            },
+            422,
+            req,
+            env,
+            cors
+          );
+        }
+        const hasSelfie = Number(targetUser.avatar_verified) === 1;
+        const govIdVerified = targetUser.gov_id_status === 'verified';
+        if (!hasSelfie || !govIdVerified) {
+          const missing = [];
+          if (!hasSelfie) missing.push('selfie');
+          if (!govIdVerified) missing.push('gov_id_verified');
+          return jsonResponse(
+            {
+              ok: false,
+              error: 'admin_verification_required',
+              missing,
+              message: 'User must complete Live Selfie and have a verified Government ID before Admin promotion.'
+            },
+            422,
+            req,
+            env,
+            cors
+          );
+        }
+      }
+
       const assignedBy = auth.user ? auth.user.id : 'admin';
 
       // Atomic Last Super Admin Guard inside db.batch prevents concurrent TOCTOU admin lockout
@@ -444,9 +552,10 @@ export async function onRequestPatch(context) {
          SET profile_completed = CASE
            WHEN ${PROFILE_ADDRESS_COMPLETE_SQL}
            THEN 1 ELSE 0 END,
+           admin_verification_requested = CASE WHEN ? = 1 THEN 0 ELSE admin_verification_requested END,
            updated_at = ?
          WHERE id = ?`
-      ).bind(nowStr, targetId).run();
+      ).bind(nextHasAdminAccess ? 1 : 0, nowStr, targetId).run();
 
       const previousRoleSlugs = Array.isArray(targetRbac && targetRbac.roles)
         ? targetRbac.roles.map((r) => (typeof r === 'string' ? r : r.slug || r.id))
@@ -573,6 +682,107 @@ export async function onRequestPatch(context) {
       );
     }
 
+    if (action === 'request_admin_verification') {
+      if (!hasPermission(auth, 'AlEhsan::rbac_users_assign') && !hasPermission(auth, 'AlEhsan::users_edit')) {
+        return jsonResponse({ ok: false, error: 'forbidden' }, 403, req, env, cors);
+      }
+
+      if (!auth.isSuperAdmin && (isSelf || !canActorManageTarget(auth, targetRbac))) {
+        return jsonResponse(
+          { ok: false, error: 'cannot_manage_target_user', message: 'You cannot request verification for this user.' },
+          403,
+          req,
+          env,
+          cors
+        );
+      }
+
+      if (normalizeGender(targetUser.gender) === 'female') {
+        return jsonResponse(
+          {
+            ok: false,
+            error: 'female_admin_selfie_restricted',
+            message: 'Selfie and Government ID verification cannot be requested for Female Saalik accounts.'
+          },
+          422,
+          req,
+          env,
+          cors
+        );
+      }
+
+      const requestedFlag = body.requested === false ? 0 : 1;
+      await db
+        .prepare('UPDATE users SET admin_verification_requested = ?, updated_at = ? WHERE id = ?')
+        .bind(requestedFlag, nowStr, targetId)
+        .run();
+
+      let inboxMessageId = null;
+      if (requestedFlag === 1) {
+        try {
+          await db.prepare(
+            `CREATE TABLE IF NOT EXISTS user_messages (
+               id TEXT PRIMARY KEY,
+               user_id TEXT DEFAULT NULL,
+               category TEXT NOT NULL DEFAULT 'general',
+               title_en TEXT NOT NULL DEFAULT '',
+               title_ur TEXT NOT NULL DEFAULT '',
+               body_en TEXT NOT NULL DEFAULT '',
+               body_ur TEXT NOT NULL DEFAULT '',
+               sender_en TEXT NOT NULL DEFAULT '',
+               sender_ur TEXT NOT NULL DEFAULT '',
+               created_at_ms INTEGER NOT NULL,
+               expires_at_ms INTEGER DEFAULT NULL
+             )`
+          ).run();
+          inboxMessageId = 'msg_' + randomHex(10);
+          await db
+            .prepare(
+              `INSERT INTO user_messages
+                 (id, user_id, category, title_en, title_ur, body_en, body_ur, sender_en, sender_ur, created_at_ms, expires_at_ms)
+               VALUES (?, ?, 'admin', ?, ?, ?, ?, ?, ?, ?, NULL)`
+            )
+            .bind(
+              inboxMessageId,
+              targetId,
+              'Admin Verification Required',
+              'منتظم تصدیق درکار ہے',
+              'An administrator has requested Live Selfie and Government ID verification before assigning an Admin / SPOC role. Please open My Profile to upload your live selfie and Government ID.',
+              'منتظم / ایس پی او سی کردار تفویض کرنے سے پہلے لائیو سیلفی اور سرکاری شناختی کارڈ کی تصدیق درکار ہے۔ براہ کرم مائی پروفائل کھول کر اپنی لائیو سیلفی اور شناختی کارڈ اپ لوڈ کریں۔',
+              'Al-Ehsan Administration',
+              'الاحسان انتظامیہ',
+              Date.now()
+            )
+            .run();
+        } catch {
+          inboxMessageId = null;
+        }
+      }
+
+      await writeAuditLog(db, {
+        actorUserId: auth.user ? auth.user.id : null,
+        actorEmail: auth.user ? auth.user.email : '',
+        action: 'user.request_admin_verification',
+        targetType: 'user',
+        targetId,
+        details: { targetEmail: targetUser.email, requested: Boolean(requestedFlag), inboxMessageId },
+        ipHash
+      });
+
+      const [freshUser, freshRbac, policy] = await Promise.all([
+        db.prepare('SELECT * FROM users WHERE id = ?').bind(targetId).first(),
+        resolveUserRbac(db, targetId),
+        getOnboardingPolicy(db)
+      ]);
+      return jsonResponse(
+        { ok: true, inboxMessageId, user: formatPatchUserResponse(auth, freshUser, freshRbac, policy) },
+        200,
+        req,
+        env,
+        cors
+      );
+    }
+
     if (action === 'edit_profile') {
       if (!hasPermission(auth, 'AlEhsan::users_edit')) {
         return jsonResponse({ ok: false, error: 'forbidden' }, 403, req, env, cors);
@@ -588,9 +798,25 @@ export async function onRequestPatch(context) {
         );
       }
 
+      if (body.clearSelfie === true && targetRbac && targetRbac.hasAdminAccess) {
+        return jsonResponse(
+          {
+            ok: false,
+            error: 'admin_cannot_clear_selfie',
+            message: 'Cannot clear verified selfie for an account holding Admin Console access.'
+          },
+          409,
+          req,
+          env,
+          cors
+        );
+      }
+
       const fields = {
         displayName: String(targetUser.display_name || ''),
+        fatherHusbandName: String(targetUser.father_husband_name || ''),
         gender: normalizeGender(targetUser.gender),
+        dob: String(targetUser.dob || ''),
         addressLine1: String(targetUser.address_line1 || ''),
         addressLine2: String(targetUser.address_line2 || ''),
         city: String(targetUser.city || ''),
@@ -598,7 +824,17 @@ export async function onRequestPatch(context) {
         postalCode: String(targetUser.postal_code || ''),
         countryCode: String(targetUser.country_code || '').toUpperCase(),
         countryName: String(targetUser.country_name || ''),
-        phone: String(targetUser.phone || '')
+        phone: String(targetUser.phone || ''),
+        whatsappNumber: String(targetUser.whatsapp_number || ''),
+        contactEmail: String(targetUser.contact_email || ''),
+        profession: String(targetUser.profession || ''),
+        deeniAcademics: String(targetUser.deeni_academics || ''),
+        baithWhen: String(targetUser.baith_when || ''),
+        shaikName: String(targetUser.shaik_name || ''),
+        itekaafCount: Number.isFinite(Number(targetUser.itekaaf_count)) ? Math.max(0, Math.floor(Number(targetUser.itekaaf_count))) : 0,
+        sabaqLevel: normalizeSabaqLevel(targetUser.sabaq_level) || '',
+        rabtaMessageRecency: normalizeRabtaRecency(targetUser.rabta_message_recency) || '',
+        rabtaMulaakhatRecency: normalizeRabtaRecency(targetUser.rabta_mulaakhat_recency) || ''
       };
 
       const changedFields = [];
@@ -619,13 +855,47 @@ export async function onRequestPatch(context) {
         changedFields.push('gender');
       }
 
+      const isFemaleTarget = fields.gender === 'female';
+      if (isFemaleTarget) {
+        for (let i = 0; i < FEMALE_RESTRICTED_FIELDS.length; i++) {
+          const restrictedField = FEMALE_RESTRICTED_FIELDS[i];
+          const rawVal = body[restrictedField];
+          if (rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== '') {
+            return jsonResponse(
+              {
+                ok: false,
+                error: 'female_restricted_field',
+                field: restrictedField,
+                message: 'This field is restricted for Female Saalik profiles for privacy protection.'
+              },
+              400,
+              req,
+              env,
+              cors
+            );
+          }
+        }
+      }
+
       if (body.displayName !== undefined) {
         const res = cleanStrictString(body.displayName, 2, 80, true);
         if (!res.ok) return jsonResponse({ ok: false, error: 'invalid_display_name' }, 400, req, env, cors);
         fields.displayName = res.value;
         changedFields.push('displayName');
       }
-      if (body.addressLine1 !== undefined) {
+      if (body.fatherHusbandName !== undefined) {
+        const res = cleanStrictString(body.fatherHusbandName, 0, 100, false);
+        if (!res.ok) return jsonResponse({ ok: false, error: 'invalid_father_husband_name' }, 400, req, env, cors);
+        fields.fatherHusbandName = res.value;
+        changedFields.push('fatherHusbandName');
+      }
+      if (!isFemaleTarget && body.dob !== undefined) {
+        const res = parseOptionalDob(body.dob);
+        if (!res.ok) return jsonResponse({ ok: false, error: 'invalid_dob' }, 400, req, env, cors);
+        fields.dob = res.value;
+        changedFields.push('dob');
+      }
+      if (!isFemaleTarget && body.addressLine1 !== undefined) {
         const isBlank = body.addressLine1 === '' || body.addressLine1 === null;
         const res = isBlank ? { ok: true, value: '' } : cleanStrictString(body.addressLine1, 3, 160, true);
         if (!res.ok) return jsonResponse({ ok: false, error: 'invalid_address_line1' }, 400, req, env, cors);
@@ -685,7 +955,7 @@ export async function onRequestPatch(context) {
         fields.countryName = res.value;
         changedFields.push('countryName');
       }
-      if (body.phone !== undefined) {
+      if (!isFemaleTarget && body.phone !== undefined) {
         const res = cleanStrictString(body.phone, 0, 20, false);
         if (!res.ok || (res.value && !PHONE_RE.test(res.value))) {
           return jsonResponse({ ok: false, error: 'invalid_phone' }, 400, req, env, cors);
@@ -693,27 +963,140 @@ export async function onRequestPatch(context) {
         fields.phone = res.value;
         changedFields.push('phone');
       }
+      if (!isFemaleTarget && body.whatsappNumber !== undefined) {
+        const res = cleanStrictString(body.whatsappNumber, 0, 20, false);
+        if (!res.ok || (res.value && !PHONE_RE.test(res.value))) {
+          return jsonResponse({ ok: false, error: 'invalid_whatsapp_number' }, 400, req, env, cors);
+        }
+        fields.whatsappNumber = res.value;
+        changedFields.push('whatsappNumber');
+      }
+      if (!isFemaleTarget && body.contactEmail !== undefined) {
+        const res = cleanStrictString(body.contactEmail, 0, 160, false);
+        if (!res.ok) return jsonResponse({ ok: false, error: 'invalid_contact_email' }, 400, req, env, cors);
+        const lowered = res.value.toLowerCase();
+        if (lowered && !isValidEmail(lowered)) {
+          return jsonResponse({ ok: false, error: 'invalid_contact_email' }, 400, req, env, cors);
+        }
+        fields.contactEmail = lowered;
+        changedFields.push('contactEmail');
+      }
+      if (body.profession !== undefined) {
+        const res = cleanStrictString(body.profession, 0, 120, false);
+        if (!res.ok) return jsonResponse({ ok: false, error: 'invalid_profession' }, 400, req, env, cors);
+        fields.profession = res.value;
+        changedFields.push('profession');
+      }
+      if (body.deeniAcademics !== undefined) {
+        const res = cleanStrictString(body.deeniAcademics, 0, 240, false);
+        if (!res.ok) return jsonResponse({ ok: false, error: 'invalid_deeni_academics' }, 400, req, env, cors);
+        fields.deeniAcademics = res.value;
+        changedFields.push('deeniAcademics');
+      }
+      if (body.baithWhen !== undefined) {
+        const res = cleanStrictString(body.baithWhen, 0, 80, false);
+        if (!res.ok) return jsonResponse({ ok: false, error: 'invalid_baith_when' }, 400, req, env, cors);
+        fields.baithWhen = res.value;
+        changedFields.push('baithWhen');
+      }
+      if (body.shaikName !== undefined) {
+        const res = cleanStrictString(body.shaikName, 0, 120, false);
+        if (!res.ok) return jsonResponse({ ok: false, error: 'invalid_shaik_name' }, 400, req, env, cors);
+        fields.shaikName = res.value;
+        changedFields.push('shaikName');
+      }
+      if (body.itekaafCount !== undefined) {
+        const res = parseOptionalItekaafCount(body.itekaafCount);
+        if (!res.ok) return jsonResponse({ ok: false, error: 'invalid_itekaaf_count' }, 400, req, env, cors);
+        fields.itekaafCount = res.value;
+        changedFields.push('itekaafCount');
+      }
+      if (body.sabaqLevel !== undefined) {
+        const norm = normalizeSabaqLevel(body.sabaqLevel);
+        if (norm === null) return jsonResponse({ ok: false, error: 'invalid_sabaq_level' }, 400, req, env, cors);
+        fields.sabaqLevel = norm;
+        changedFields.push('sabaqLevel');
+      }
+      if (body.rabtaMessageRecency !== undefined) {
+        const norm = normalizeRabtaRecency(body.rabtaMessageRecency);
+        if (norm === null) return jsonResponse({ ok: false, error: 'invalid_rabta_message_recency' }, 400, req, env, cors);
+        fields.rabtaMessageRecency = norm;
+        changedFields.push('rabtaMessageRecency');
+      }
+      if (body.rabtaMulaakhatRecency !== undefined) {
+        const norm = normalizeRabtaRecency(body.rabtaMulaakhatRecency);
+        if (norm === null) return jsonResponse({ ok: false, error: 'invalid_rabta_mulaakhat_recency' }, 400, req, env, cors);
+        fields.rabtaMulaakhatRecency = norm;
+        changedFields.push('rabtaMulaakhatRecency');
+      }
 
       const clearSelfie = body.clearSelfie === true;
       const fieldsValid = hasValidRequiredFields(fields) ? 1 : 0;
       const policy = await getOnboardingPolicy(db);
 
-      // Atomic batch for clearSelfie + profile_completed update
-      if (clearSelfie) {
+      if (isFemaleTarget) {
+        // Strict Female privacy scrub + atomic Male->Female purge
+        await db.batch([
+          db.prepare('DELETE FROM user_avatars WHERE user_id = ?').bind(targetId),
+          db.prepare('DELETE FROM user_photos WHERE user_id = ?').bind(targetId),
+          db.prepare('DELETE FROM user_gov_ids WHERE user_id = ?').bind(targetId),
+          db.prepare(
+            `UPDATE users
+             SET display_name = ?, father_husband_name = ?, gender = 'female',
+                 dob = '', address_line1 = '', address_line2 = ?, city = ?, state = ?,
+                 postal_code = ?, country_code = ?, country_name = ?,
+                 phone = '', whatsapp_number = '', contact_email = '',
+                 profession = ?, deeni_academics = ?, baith_when = ?, shaik_name = ?,
+                 itekaaf_count = ?, sabaq_level = ?, rabta_message_recency = ?, rabta_mulaakhat_recency = ?,
+                 avatar_verified = 0, avatar_updated_at = NULL, avatar_meta_json = NULL,
+                 gov_id_uploaded = 0, gov_id_status = 'missing', gov_id_type = '', gov_id_last4 = '', gov_id_updated_at = NULL,
+                 photo_uploaded = 0, photo_updated_at = NULL,
+                 profile_completed = ?,
+                 updated_at = ?
+             WHERE id = ?`
+          ).bind(
+            fields.displayName,
+            fields.fatherHusbandName,
+            fields.addressLine2,
+            fields.city,
+            fields.state,
+            fields.postalCode,
+            fields.countryCode,
+            fields.countryName,
+            fields.profession,
+            fields.deeniAcademics,
+            fields.baithWhen,
+            fields.shaikName,
+            fields.itekaafCount,
+            fields.sabaqLevel,
+            fields.rabtaMessageRecency,
+            fields.rabtaMulaakhatRecency,
+            fieldsValid,
+            nowStr,
+            targetId
+          )
+        ]);
+      } else if (clearSelfie) {
         changedFields.push('clearSelfie');
         await db.batch([
           db.prepare('DELETE FROM user_avatars WHERE user_id = ?').bind(targetId),
           db.prepare(
             `UPDATE users
-             SET display_name = ?, gender = ?, address_line1 = ?, address_line2 = ?, city = ?, state = ?,
-                 postal_code = ?, country_code = ?, country_name = ?, phone = ?,
+             SET display_name = ?, father_husband_name = ?, gender = ?,
+                 dob = ?, address_line1 = ?, address_line2 = ?, city = ?, state = ?,
+                 postal_code = ?, country_code = ?, country_name = ?,
+                 phone = ?, whatsapp_number = ?, contact_email = ?,
+                 profession = ?, deeni_academics = ?, baith_when = ?, shaik_name = ?,
+                 itekaaf_count = ?, sabaq_level = ?, rabta_message_recency = ?, rabta_mulaakhat_recency = ?,
                  avatar_verified = 0, avatar_updated_at = NULL, avatar_meta_json = NULL,
                  profile_completed = ?,
                  updated_at = ?
              WHERE id = ?`
           ).bind(
             fields.displayName,
+            fields.fatherHusbandName,
             fields.gender,
+            fields.dob,
             fields.addressLine1,
             fields.addressLine2,
             fields.city,
@@ -722,6 +1105,16 @@ export async function onRequestPatch(context) {
             fields.countryCode,
             fields.countryName,
             fields.phone,
+            fields.whatsappNumber,
+            fields.contactEmail,
+            fields.profession,
+            fields.deeniAcademics,
+            fields.baithWhen,
+            fields.shaikName,
+            fields.itekaafCount,
+            fields.sabaqLevel,
+            fields.rabtaMessageRecency,
+            fields.rabtaMulaakhatRecency,
             fieldsValid,
             nowStr,
             targetId
@@ -730,14 +1123,20 @@ export async function onRequestPatch(context) {
       } else {
         await db.prepare(
           `UPDATE users
-           SET display_name = ?, gender = ?, address_line1 = ?, address_line2 = ?, city = ?, state = ?,
-               postal_code = ?, country_code = ?, country_name = ?, phone = ?,
+           SET display_name = ?, father_husband_name = ?, gender = ?,
+               dob = ?, address_line1 = ?, address_line2 = ?, city = ?, state = ?,
+               postal_code = ?, country_code = ?, country_name = ?,
+               phone = ?, whatsapp_number = ?, contact_email = ?,
+               profession = ?, deeni_academics = ?, baith_when = ?, shaik_name = ?,
+               itekaaf_count = ?, sabaq_level = ?, rabta_message_recency = ?, rabta_mulaakhat_recency = ?,
                profile_completed = ?,
                updated_at = ?
            WHERE id = ?`
         ).bind(
           fields.displayName,
+          fields.fatherHusbandName,
           fields.gender,
+          fields.dob,
           fields.addressLine1,
           fields.addressLine2,
           fields.city,
@@ -746,6 +1145,16 @@ export async function onRequestPatch(context) {
           fields.countryCode,
           fields.countryName,
           fields.phone,
+          fields.whatsappNumber,
+          fields.contactEmail,
+          fields.profession,
+          fields.deeniAcademics,
+          fields.baithWhen,
+          fields.shaikName,
+          fields.itekaafCount,
+          fields.sabaqLevel,
+          fields.rabtaMessageRecency,
+          fields.rabtaMulaakhatRecency,
           fieldsValid,
           nowStr,
           targetId
@@ -761,7 +1170,8 @@ export async function onRequestPatch(context) {
         details: {
           targetEmail: targetUser.email,
           changedFields,
-          clearSelfie
+          clearSelfie,
+          femalePrivacyPurged: isFemaleTarget
         },
         ipHash
       });
@@ -934,6 +1344,7 @@ export async function onRequestDelete(context) {
   }
 
   try {
+    await ensureExtendedUsersSchema(db);
     const targetUser = await db.prepare('SELECT * FROM users WHERE id = ?').bind(targetId).first();
     if (!targetUser) {
       return jsonResponse({ ok: false, error: 'user_not_found' }, 404, req, env, cors);

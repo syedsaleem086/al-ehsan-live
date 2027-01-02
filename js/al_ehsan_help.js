@@ -115,47 +115,49 @@
             art: 'icons/help_hero_sanctuary.webp',
             title: 'Getting Started',
             titleUr: 'ایپ کا استعمال',
-            sub: 'Home · Prayer Bar · Side Menu · Search',
-            subUr: 'ہوم · اوقاتِ نماز · سائیڈ مینو · تلاش',
-            desc: 'Everything in Al-Ehsan starts from one calm Home screen with live prayer times, today\'s dates, 9 main sections, and quick shortcuts.',
-            descUr: 'الاحسان کی سادہ ہوم اسکرین پر آج کے اوقاتِ نماز، تاریخیں، تمام 9 حصے اور فوری رسائی کے بٹن یکجا موجود ہیں۔',
+            sub: 'Home · Clickable Hijri Date · 5-Group Side Menu · Search',
+            subUr: 'ہوم · اسلامی تاریخ · ۵ حصوں کا مینو · تلاش',
+            desc: 'Everything in Al-Ehsan starts from one calm Home screen with live prayer times, a clickable Top Bar date pill, unified 5-group Side Panel, and direct access to all sections.',
+            descUr: 'الاحسان کی سادہ ہوم اسکرین پر آج کے اوقاتِ نماز، قابلِ کلک اسلامی تاریخ، ۵ حصوں پر مشتمل سائیڈ پینل اور تمام سہولیات تک فوری رسائی موجود ہے۔',
             sandbox: 'quick-jump',
             guides: [
                 {
                     id: 'home-layout',
                     icon: 'home',
-                    title: 'Home Screen, Prayer Bar & Dates',
-                    titleUr: 'ہوم اسکرین، اوقاتِ نماز اور تاریخ',
-                    hint: '9 tiles · Live countdown · Bangalore Islamic date',
-                    hintUr: '9 حصے · لائیو کاؤنٹ ڈاؤن · بنگلور اسلامی تاریخ',
-                    desc: 'The top bar shows today\'s English date alongside the Bangalore Islamic date. Below it, the Prayer Bar highlights the current prayer, live countdown, and Makruh alerts.',
-                    descUr: 'اوپر بار میں آج کی انگریزی اور بنگلور کی اسلامی تاریخ نظر آتی ہے۔ اس کے نیچے اوقاتِ نماز، اگلی نماز کا وقت اور مکروہ اوقات کی اطلاع دکھائی دیتی ہے۔',
+                    title: 'Home Screen, Prayer Bar & Clickable Date Pill',
+                    titleUr: 'ہوم اسکرین، اوقاتِ نماز اور اسلامی تاریخ بٹن',
+                    hint: 'Clickable Top Bar Date -> Hijri Calendar · Live countdown',
+                    hintUr: 'اوپر تاریخ پر ٹیپ -> اسلامی کیلنڈر · لائیو کاؤنٹ ڈاؤن',
+                    desc: 'The top bar shows today\'s English and Bangalore Islamic date in a clickable pill that jumps straight to the Hijri Calendar. Below it, the Prayer Bar highlights the current prayer, live countdown, and Makruh alerts.',
+                    descUr: 'اوپر بار میں آج کی انگریزی اور بنگلور اسلامی تاریخ کے بٹن پر ٹیپ کر کے براہِ راست اسلامی کیلنڈر کھولیں۔ نیچے اوقاتِ نماز بار میں موجودہ نماز، اگلی نماز کا وقت اور مکروہ اوقات کی اطلاع ملتی ہے۔',
                     steps: [
-                        ['Tap any prayer time on Home to open the full daily schedule, or tap your city / school pill to change them.', 'مکمل اوقاتِ نماز کے لیے کسی بھی وقت پر ٹیپ کریں، یا شہر اور مسلک بدلنے کے لیے شہر کے نام پر ٹیپ کریں۔'],
-                        ['Use the 9 Home tiles or the Quick Access card (Muraqabah, Digital Hundi, My Report, Inbox) to jump straight in.', 'ہوم کے 9 خانوں یا فوری رسائی (مراقبہ، ڈیجیٹل ہنڈی، میری رپورٹ، ان باکس) سے سیدھا مطلوبہ حصے میں جائیں۔']
+                        ['Tap the Top Bar Date pill anytime to jump directly to the Islamic (Hijri) Calendar, or tap any prayer time on Home to open the full daily schedule.', 'اسلامی کیلنڈر کھولنے کے لیے کسی بھی وقت اوپر تاریخ کے بٹن پر ٹیپ کریں، یا مکمل جدول کے لیے کسی بھی نماز کے وقت پر ٹیپ کریں۔'],
+                        ['Use Home tiles and Quick Access shortcuts to open Muraqabah, My Personal Diary, Majlis / Shaik Near Me, Digital Hundi & Zakaat, and Messages & Receipts.', 'ہوم کارڈز اور فوری رسائی سے مراقبہ، میری ذاتی ڈائری، مجلس / قریبی شیخ، ڈیجیٹل ہنڈی و زکوٰۃ اور پیغامات و رسیدیں براہِ راست کھولیں۔']
                     ],
                     tip: ['A brief Assalamu Alaikum greeting appears on launch so your Home screen stays clean and uncluttered.', 'ایپ کھولتے وقت مختصر سلام اسکرین آتی ہے تاکہ ہوم اسکرین صاف اور پُرسکون رہے۔'],
                     actions: [
                         { label: 'Go to Home', labelUr: 'ہوم پر جائیں', act: 'open-home' },
-                        { label: 'Open Inbox', labelUr: 'ان باکس کھولیں', act: 'open-inbox' }
+                        { label: 'Islamic Calendar', labelUr: 'اسلامی کیلنڈر', act: 'open-calendar' },
+                        { label: 'Messages & Receipts', labelUr: 'پیغامات و رسیدیں', act: 'open-inbox' }
                     ]
                 },
                 {
                     id: 'menu-search',
                     icon: 'search',
-                    title: 'Side Menu, Voice Search & Shortcuts',
-                    titleUr: 'سائیڈ مینو، صوتی تلاش اور شارٹ کٹس',
-                    hint: 'Logo toggles desktop menu · Voice search in AR / EN / UR',
-                    hintUr: 'ڈیسک ٹاپ پر لوگو سے مینو · عربی، انگریزی اور اردو تلاش',
-                    desc: 'Find any Surah, Ayah, Dua, Masaail, Zikr, Bayan, or Qaida lesson in one place, and open navigation cleanly whenever you need it.',
-                    descUr: 'کسی بھی سورت، آیت، دعا، مسئلے، ذکر، بیان یا نورانی قاعدہ کے سبق کو ایک جگہ تلاش کریں۔',
+                    title: 'Unified 5-Group Side Panel & Voice Search',
+                    titleUr: '۵ حصوں کا سائیڈ پینل اور صوتی تلاش',
+                    hint: '5 clean groups · Logo toggles desktop menu · AR / EN / UR voice search',
+                    hintUr: '۵ منظم گروپس · لوگو سے مینو · عربی، انگریزی اور اردو تلاش',
+                    desc: 'The Side Panel organizes the entire app into 5 clean groups (Worship & Study, Khanqah & Guidance, Personal & Community, Support & Services, and Settings), while Search finds any Surah, Ayah, Dua, Masaail, Zikr, Bayan, or directory tool.',
+                    descUr: 'سائیڈ پینل پوری ایپ کو ۵ صاف حصوں میں ترتیب دیتا ہے، اور تلاش کے ذریعے آپ کسی بھی سورت، آیت، دعا، مسئلے، ذکر، بیان یا مجلس ڈائریکٹری کو فوری ڈھونڈ سکتے ہیں۔',
                     steps: [
-                        ['On desktop, click the Al-Ehsan logo in the top bar to show or hide the side menu. On mobile, tap the menu button or logo.', 'ڈیسک ٹاپ پر سائیڈ مینو کھولنے یا چھپانے کے لیے اوپر الاحسان لوگو پر کلک کریں۔ موبائل پر مینو بٹن استعمال کریں۔'],
+                        ['On desktop, click the Al-Ehsan logo in the top bar to show or hide the unified 5-group side panel. On mobile, tap the menu button or logo.', 'ڈیسک ٹاپ پر سائیڈ پینل کھولنے یا چھپانے کے لیے اوپر الاحسان لوگو پر کلک کریں۔ موبائل پر مینو بٹن استعمال کریں۔'],
                         ['Tap the Search icon (or press / on desktop) to type or speak by voice in Arabic, English, or Urdu.', 'تلاش کے نشان پر ٹیپ کریں (یا ڈیسک ٹاپ پر / دبائیں) اور عربی، انگریزی یا اردو میں لکھیں یا بول کر تلاش کریں۔']
                     ],
-                    tip: ['Tap the envelope icon in the top bar anytime to open your Messages & Receipts Inbox.', 'اپنی رسیدیں اور پیغامات دیکھنے کے لیے کسی بھی وقت اوپر لفافے کے نشان پر ٹیپ کریں۔'],
+                    tip: ['Tap the envelope icon in the top bar anytime to open your Split-Window Messages & Receipts Inbox with PDF share.', 'اپنے پیغامات، ڈیجیٹل رسیدیں اور پی ڈی ایف شیئر کے لیے کسی بھی وقت اوپر لفافے کے نشان پر ٹیپ کریں۔'],
                     actions: [
-                        { label: 'Open Search', labelUr: 'تلاش کھولیں', act: 'open-search' }
+                        { label: 'Open Search', labelUr: 'تلاش کھولیں', act: 'open-search' },
+                        { label: 'Our Services', labelUr: 'ہماری خدمات', act: 'open-services' }
                     ]
                 }
             ]
@@ -193,17 +195,18 @@
                 {
                     id: 'tafsir-qaida',
                     icon: 'school',
-                    title: 'Tafsir, Hifz, Bookmarks & Noorani Qaida',
-                    titleUr: 'تفسیر، حفظ، بک مارکس اور نورانی قاعدہ',
-                    hint: 'Offline Tafsir · Word Roots · 29-lesson Hardoi Qaida',
-                    hintUr: 'آف لائن تفسیر · الفاظ کے مادے · 29 اسباق نورانی قاعدہ',
-                    desc: 'Read Ma\'ariful Qur\'an Tafsir offline, check word roots and similar Ayahs, track Khatm progress and bookmarks, or learn with the 29-lesson Hardoi Noorani Qaida.',
-                    descUr: 'آف لائن معارف القرآن پڑھیں، الفاظ کے مادے اور متشابہات دیکھیں، ختمِ قرآن اور بک مارکس محفوظ رکھیں، یا 29 اسباق والے نورانی قاعدہ سے سیکھیں۔',
+                    title: 'Tafsir, Hifz, Favorites & Bookmarks & Qaida',
+                    titleUr: 'تفسیر، حفظ، پسندیدہ و نشانیاں اور نورانی قاعدہ',
+                    hint: 'Offline Tafsir · Favorites & Bookmarks · 29-lesson Hardoi Qaida',
+                    hintUr: 'آف لائن تفسیر · پسندیدہ اور نشانیاں · 29 اسباق نورانی قاعدہ',
+                    desc: 'Read Ma\'ariful Qur\'an Tafsir offline, check word roots and similar Ayahs, organize Favorites & Bookmarks with Khatm progress, or learn with the 29-lesson Hardoi Noorani Qaida.',
+                    descUr: 'آف لائن معارف القرآن پڑھیں، الفاظ کے مادے اور متشابہات دیکھیں، پسندیدہ اور نشانیاں و ختمِ قرآن محفوظ رکھیں، یا 29 اسباق والے نورانی قاعدہ سے سیکھیں۔',
                     steps: [
-                        ['Open Tafsir & Hifz from any Ayah or the Qur\'an hub to read commentary or hide words while memorizing.', 'کسی بھی آیت یا قرآن ہب سے تفسیر و حفظ کھولیں اور حفظ کی مشق کے لیے الفاظ چھپائیں۔'],
-                        ['Open Noorani Qaida for 29 guided lessons with Makharij diagrams, audio drills, practice quizzes, and book pages.', 'مخارج، آڈیو مشقوں، کوئز اور کتاب کے صفحات کے ساتھ 29 اسباق کے لیے نورانی قاعدہ کھولیں۔']
+                        ['Open Favorites & Bookmarks from the Qur\'an hub to jump back to saved Ayahs, starred Surahs, personal notes, and your Khatm-ul-Qur\'an planner.', 'محفوظ آیات، پسندیدہ سورتوں، ذاتی نوٹس اور ختمِ قرآن منصوبے کے لیے قرآن ہب سے "پسندیدہ اور نشانیاں" کھولیں۔'],
+                        ['Open Tafsir & Hifz to study commentary or hide words while memorizing, or open Noorani Qaida for 29 guided lessons with audio drills and quizzes.', 'تفسیر و حفظ میں مطالعہ یا حفظ کی مشق کریں، یا آڈیو مشقوں اور کوئز کے ساتھ 29 اسباق کے لیے نورانی قاعدہ کھولیں۔']
                     ],
                     actions: [
+                        { label: 'Favorites & Bookmarks', labelUr: 'پسندیدہ اور نشانیاں', act: 'open-bookmarks' },
                         { label: 'Open Tafsir & Hifz', labelUr: 'تفسیر و حفظ کھولیں', act: 'open-tafsir' },
                         { label: 'Open Noorani Qaida', labelUr: 'نورانی قاعدہ کھولیں', act: 'open-qaidah' }
                     ]
@@ -214,12 +217,12 @@
             id: 'mamulat',
             icon: 'self_improvement',
             art: 'icons/help_wazifa_worship.webp',
-            title: 'Ma\'mulat, Muraqabah & My Report',
-            titleUr: 'معمولات، مراقبہ اور میری رپورٹ',
-            sub: 'Hazrat DB Audio · End & Save · Ashghaal · My Report',
-            subUr: 'حضرت دامت برکاتہم آواز · ختم اور محفوظ · اشغال · میری رپورٹ',
-            desc: 'Practice daily Naqshbandi Muraqabah with authentic voice guidance from Hazrat Shaykh Sayyed Muhammad Talha Qasmi DB, visual Sabaq guides, and your private My Report.',
-            descUr: 'حضرت شیخ سید محمد طلحہ قاسمی دامت برکاتہم کی اصل آواز میں رہنمائی، سبق کے مقام کی تصویر اور نجی میری رپورٹ کے ساتھ روزانہ نقشبندی معمولات ادا کریں۔',
+            title: 'Ma\'mulat, Muraqabah & Personal Diary',
+            titleUr: 'معمولات، مراقبہ اور ذاتی ڈائری',
+            sub: 'Hazrat DB Audio · My Report · My Personal Diary',
+            subUr: 'حضرت دامت برکاتہم آواز · میری رپورٹ · میری ذاتی ڈائری',
+            desc: 'Practice daily Naqshbandi Muraqabah with authentic voice guidance from Hazrat Shaykh Sayyed Muhammad Talha Qasmi DB, visual Sabaq guides, My Report, and your private My Personal Diary.',
+            descUr: 'حضرت شیخ سید محمد طلحہ قاسمی دامت برکاتہم کی اصل آواز میں رہنمائی، سبق گائیڈ، میری رپورٹ اور نجی میری ذاتی ڈائری کے ساتھ روزانہ نقشبندی معمولات ادا کریں۔',
             guides: [
                 {
                     id: 'muraqabah-guide',
@@ -255,6 +258,74 @@
                     actions: [
                         { label: 'Open Ma\'mulat', labelUr: 'معمولات کھولیں', act: 'open-mamulat' },
                         { label: 'Open My Report', labelUr: 'میری رپورٹ کھولیں', act: 'open-report' }
+                    ]
+                },
+                {
+                    id: 'personal-diary-guide',
+                    icon: 'edit_note',
+                    title: 'My Personal Diary (Private Spiritual Journal)',
+                    titleUr: 'میری ذاتی ڈائری (نجی روحانی روزنامچہ)',
+                    hint: 'Daily reflections · Gratitude · Private on your device',
+                    hintUr: 'روزانہ تاثرات · شکرگزاری · صرف آپ کے فون پر محفوظ',
+                    desc: 'Record private spiritual reflections, daily Muhasabah, gratitude notes, and lessons from Bayanaat in My Personal Diary, cleanly separated from your Rabt-e-Shaikh reports.',
+                    descUr: 'میری ذاتی ڈائری میں اپنے نجی روحانی تاثرات، روزانہ محاسبہ، شکرگزاری اور بیانات کے نکات محفوظ رکھیں، جو ربطِ شیخ کی رپورٹ سے الگ رہتے ہیں۔',
+                    steps: [
+                        ['Open My Personal Diary from Home or the Side Panel to write a dated entry, pick a reflection mood or prompt, and search past entries anytime.', 'ہوم یا سائیڈ پینل سے میری ذاتی ڈائری کھول کر تاریخ وار اندراج لکھیں اور پرانی تحریریں کسی بھی وقت تلاش کریں۔'],
+                        ['Keep sensitive personal notes protected using your app PIN Lock in Settings › Advanced Settings.', 'ترتیبات ← مزید ترتیبات میں پن لاک کے ذریعے اپنی ذاتی تحریروں کو مزید محفوظ رکھیں۔']
+                    ],
+                    actions: [
+                        { label: 'Open Personal Diary', labelUr: 'میری ذاتی ڈائری کھولیں', act: 'open-diary' }
+                    ]
+                }
+            ]
+        },
+        {
+            id: 'majlis_directory',
+            icon: 'groups',
+            art: 'icons/help_hero_sanctuary.webp',
+            title: 'Majlis / Shaik Near Me & Khidmat',
+            titleUr: 'مجلس / قریبی شیخ اور خدمت',
+            sub: 'Shaik Near Me · Majlis Finder · Sulook FAQs · Khidmat',
+            subUr: 'قریبی شیخ · مجلس تلاش · سلوک سوالات · خدمت',
+            desc: 'Find authorized Khulafa and local or online Majalis near you, check Sulook FAQs before asking a question, or volunteer for Khanqah Khidmat.',
+            descUr: 'اپنے قریب مجاز خلفاء اور مقامی یا آن لائن مجالس تلاش کریں، سوال پوچھنے سے پہلے سلوک کے عام سوالات دیکھیں، یا خانقاہ کی خدمت کے لیے رجسٹر ہوں۔',
+            guides: [
+                {
+                    id: 'shaik-majlis-finder',
+                    icon: 'location_on',
+                    title: 'Shaik Near Me & Majlis Finder',
+                    titleUr: 'قریبی شیخ اور مجلس تلاش کریں',
+                    hint: 'Filter by Country, State, City · Optional GPS Nearest Sort',
+                    hintUr: 'ملک، ریاست اور شہر فلٹر · اختیاری قریبی GPS ترتیب',
+                    desc: 'Browse the Khanqah-maintained directory of authorized Khulafa and scheduled Majalis (weekly, monthly, daily, or special), including Masturaat sessions, Google Maps, and live stream links.',
+                    descUr: 'خانقاہ کی جانب سے شائع کردہ مجاز خلفاء اور ہفتہ وار، ماہانہ یا خصوصی مجالس کی فہرست دیکھیں، مع مستورات کی سہولت، گوگل میپس اور آن لائن نشریات کے لنکس۔',
+                    steps: [
+                        ['Open Majlis / Shaik Near Me and tap Shaik Near Me or Majlis Finder, then filter by Country, State, City, Frequency, or Audience.', 'مجلس / قریبی شیخ کھول کر قریبی شیخ یا مجلس تلاش منتخب کریں اور ملک، ریاست، شہر، دورانیے یا شرکاء کے مطابق فلٹر کریں۔'],
+                        ['Tap Sort by Nearest (GPS) if you want entries ordered by distance from your current location.', 'اپنے موجودہ مقام سے فاصلے کے مطابق ترتیب دینے کے لیے "قریبی ترتیب (GPS)" پر ٹیپ کریں۔']
+                    ],
+                    actions: [
+                        { label: 'Majlis / Shaik Hub', labelUr: 'مجلس / قریبی شیخ', act: 'open-majlis' },
+                        { label: 'Shaik Near Me', labelUr: 'قریبی شیخ', act: 'open-majlis-shaik' },
+                        { label: 'Majlis Finder', labelUr: 'مجلس تلاش', act: 'open-majlis-finder' }
+                    ]
+                },
+                {
+                    id: 'sulooq-faqs-khidmat',
+                    icon: 'volunteer_activism',
+                    title: 'Sulook FAQs, Ask a Question & Volunteer for Khidmat',
+                    titleUr: 'سلوک سوالات، سوال پوچھیں اور خدمت رضاکار',
+                    hint: 'Check FAQs first · Privacy-safe Khidmat signup',
+                    hintUr: 'پہلے عام سوالات دیکھیں · محفوظ خدمت رجسٹریشن',
+                    desc: 'To respect Hazrath DB\'s precious time, Ask a Question includes a quick FAQ check first so common Muraqaba and Ma\'mulat doubts are answered immediately. You can also register for Khanqah Khidmat areas cleanly.',
+                    descUr: 'حضرت دامت برکاتہم کے قیمتی وقت کے ادب کے لیے "سوال پوچھیں" سے پہلے فوری FAQ تلاش شامل ہے۔ آپ اعتکاف، مجالس، میڈیا، لنگر یا ٹیکنالوجی کی خدمت کے لیے بھی نام درج کرا سکتے ہیں۔',
+                    steps: [
+                        ['Open Sulook FAQs anytime to search answered guidance on Muraqaba, Lataif, Pas-e-Anfas, travel, illness, and Digital Parchi.', 'مراقبہ، لطائف، پاسِ انفاس، سفر، بیماری اور ڈیجیٹل پرچی کے جوابات کے لیے سلوک سوالات کھولیں۔'],
+                        ['Open Volunteer for Khidmat, pick one or more Khidmat areas, set your availability, and submit. Female Saaliks are never asked for phone numbers or personal street addresses.', 'خدمت کے لیے رضاکار بنیں کھول کر شعبے اور دستیابی منتخب کر کے درخواست بھیجیں۔ مستورات سے فون نمبر یا ذاتی پتہ ہرگز نہیں مانگا جاتا۔']
+                    ],
+                    actions: [
+                        { label: 'Sulook FAQs', labelUr: 'سلوک سوالات', act: 'open-sulooq-faqs' },
+                        { label: 'Ask a Question', labelUr: 'سوال پوچھیں', act: 'open-sulooq-ask' },
+                        { label: 'Volunteer for Khidmat', labelUr: 'خدمت کے لیے رضاکار', act: 'open-khidmat' }
                     ]
                 }
             ]
@@ -299,7 +370,7 @@
                     desc: 'Combine Surahs, Ayah ranges, Durood, and Duas into your own daily Wazifa, listen with Qari audio, save checkpoints, or print a clean PDF.',
                     descUr: 'سورتوں، آیات، درود اور دعاؤں کو جوڑ کر اپنا روزانہ وظیفہ بنائیں، قاری کی آواز میں سنیں یا پی ڈی ایف محفوظ کریں۔',
                     steps: [
-                        ['Open Zikr & Wazaif › Misc. Zikr › Wazifa Studio, then start from one of 8 Ready Wazaif or tap New Wazifa.', 'ذکر و وظائف میں وظیفہ اسٹوڈیو کھولیں اور 8 تیار وظائف میں سے چنیں یا نیا وظیفہ بنائیں۔'],
+                        ['Open Zikr & Wazaif › Extra Zikr/Wazaif › Wazifa Studio, then start from one of 8 Ready Wazaif or tap New Wazifa.', 'ذکر و وظائف ← اضافی ذکر و وظائف ← وظیفہ اسٹوڈیو کھولیں اور 8 تیار وظائف میں سے چنیں یا نیا وظیفہ بنائیں۔'],
                         ['Tap Play to listen step by step with repeat counts, or tap Read to mark off each step manually.', 'ترتیب وار سننے کے لیے پلے دبائیں یا خود پڑھتے ہوئے ہر مرحلے پر نشان لگائیں۔']
                     ],
                     actions: [
@@ -342,20 +413,20 @@
                 {
                     id: 'calendar-inflight-qaza',
                     icon: 'flight',
-                    title: 'Islamic Calendar, In-Flight Namaz & Qaza-e-Umri',
-                    titleUr: 'اسلامی کیلنڈر، دورانِ پرواز نماز اور قضائے عمری',
-                    hint: 'Bangalore moon sighting · Airplane mode ready · Private Qaza',
-                    hintUr: 'بنگلور چاند کی تاریخ · ایئرپلین موڈ · نجی قضائے عمری',
-                    desc: 'Check Islamic dates and Sunnah fasts, calculate prayer times mid-flight without Wi-Fi, and steadily track Qaza-e-Umri prayers privately.',
-                    descUr: 'اسلامی تاریخیں اور مسنون روزے دیکھیں، بغیر انٹرنیٹ دورانِ پرواز اوقاتِ نماز نکالیں، اور نجی قضائے عمری کا حساب رکھیں۔',
+                    title: 'Islamic Calendar, In-Flight Namaz, Qaza Salah & Qaza Fasts',
+                    titleUr: 'اسلامی کیلنڈر، دورانِ پرواز نماز، قضا نماز اور قضا روزے',
+                    hint: 'Clickable Top Bar Date · Hanafi Qaza Salah + Qaza Fast (Roza) Tracker',
+                    hintUr: 'اوپر تاریخ بٹن · حنفی قضا نماز اور قضا روزوں کا حساب',
+                    desc: 'Check Islamic dates and Sunnah fasts, calculate prayer times mid-flight without Wi-Fi, and track both Qaza-e-Umri Salah and Hanafi Qaza Fasts (Roza) privately under one PIN-protected screen.',
+                    descUr: 'اسلامی تاریخیں اور مسنون روزے دیکھیں، بغیر انٹرنیٹ دورانِ پرواز اوقاتِ نماز نکالیں، اور ایک ہی پن لاک اسکرین پر قضائے عمری نمازوں اور حنفی قضا روزوں دونوں کا حساب رکھیں۔',
                     steps: [
-                        ['Islamic Calendar defaults to Bangalore moon sighting (-1 day from Umm al-Qura). Tap -1d / 0d / +1d anytime to adjust, and both the Top Bar and Home Prayer Bar update together.', 'اسلامی کیلنڈر بنگلور کے مطابق سیٹ ہے۔ چاند کی تاریخ بدلنے کے لیے -1d / 0d / +1d دبائیں، جس سے اوپر بار اور ہوم اسکرین بھی اپڈیٹ ہو جائیں گی۔'],
-                        ['Use In-Flight Namaz by selecting departure and arrival airports plus takeoff time, and use Qaza-e-Umri to estimate and log missed prayers privately on your phone.', 'دورانِ پرواز نماز میں روانگی و آمد کے ایئرپورٹ اور وقت درج کریں، اور قضائے عمری میں اپنی قضا نمازیں نجی طور پر درج کریں۔']
+                        ['Tap the Top Bar Date pill anytime to jump straight to the Islamic Calendar (Bangalore moon sighting -1d by default, adjustable by -1d / 0d / +1d).', 'اسلامی کیلنڈر کھولنے کے لیے کسی بھی وقت اوپر تاریخ کے بٹن پر ٹیپ کریں (بنگلور رؤیتِ ہلال کے مطابق -1d پر سیٹ ہے، جسے -1d / 0d / +1d سے بدلا جا سکتا ہے)۔'],
+                        ['Open Qaza-e-Umri to track both missed prayers (with Witr) and the Hanafi Qaza Fast (Roza) Tracker below it, including Hayd/Nifas Ramadan fasts, 1-tap +1/+5 logging, Undo, and concise Hanafi rules.', 'قضائے عمری کھول کر قضا نمازوں (مع وتر) کے ساتھ نیچے حنفی قضا روزوں کا حساب بھی رکھیں، جس میں حیض/نفاس کے روزے، فوری +1/+5 اندراج، واپسی اور ضروری حنفی مسائل شامل ہیں۔']
                     ],
                     actions: [
                         { label: 'Islamic Calendar', labelUr: 'اسلامی کیلنڈر', act: 'open-calendar' },
                         { label: 'In-Flight Namaz', labelUr: 'دورانِ پرواز نماز', act: 'open-inflight' },
-                        { label: 'Qaza-e-Umri', labelUr: 'قضائے عمری', act: 'open-qaza' }
+                        { label: 'Qaza & Fast Tracker', labelUr: 'قضا نماز و روزہ', act: 'open-qaza' }
                     ]
                 }
             ]
@@ -442,12 +513,12 @@
             id: 'hundi_announcements',
             icon: 'volunteer_activism',
             art: 'icons/help_hero_sanctuary.webp',
-            title: 'Announcements & Digital Hundi',
-            titleUr: 'اعلانات اور ڈیجیٹل ہنڈی',
-            sub: '7-Day Notices · Daily Sadaqa · Receipts',
-            subUr: '7 روزہ اعلانات · روزانہ صدقہ · رسیدیں',
-            desc: 'Stay updated with 7-day Announcements, set aside daily Sadaqa or Ahdiya in Digital Hundi, and keep every Digital Receipt in your Inbox.',
-            descUr: 'تازہ 7 روزہ اعلانات دیکھیں، ڈیجیٹل ہنڈی میں روزانہ صدقہ یا اہدیہ جمع کریں اور تمام رسیدیں ان باکس میں محفوظ رکھیں۔',
+            title: 'Announcements, Digital Hundi & Zakaat',
+            titleUr: 'اعلانات، ڈیجیٹل ہنڈی اور زکوٰۃ',
+            sub: '7-Day Notices · Daily Sadaqa · Zakaat Calculator · PDF Receipts',
+            subUr: '7 روزہ اعلانات · روزانہ صدقہ · زکوٰۃ کیلکولیٹر · پی ڈی ایف رسیدیں',
+            desc: 'Stay updated with 7-day Khanqah Announcements, track daily Sadaqa and calculate Hanafi Zakaat inside Digital Hundi & Zakaat, and view or share PDF receipts in your Split-Window Inbox.',
+            descUr: 'تازہ 7 روزہ خانقاہ اعلانات دیکھیں، ڈیجیٹل ہنڈی و زکوٰۃ میں روزانہ صدقہ و حنفی زکوٰۃ کا حساب لگائیں، اور اسپلٹ ونڈو ان باکس میں پی ڈی ایف رسیدیں محفوظ یا شیئر کریں۔',
             sandbox: 'community-jump',
             guides: [
                 {
@@ -455,13 +526,13 @@
                     icon: 'campaign',
                     title: 'Announcements (7-Day)',
                     titleUr: 'اعلانات (7 دن)',
-                    hint: 'Majlis, Khankah & Safar updates · Direct Pay button',
+                    hint: 'Majlis, Khanqah & Safar updates · Direct Pay button',
                     hintUr: 'مجالس، خانقاہ اور سفر کے اعلانات · براہِ راست تعاون',
-                    desc: 'Receive Majlis, Khankah, Madrasa, and Safar notices in one place. Old notices automatically clear after 7 days so only fresh updates stay visible.',
+                    desc: 'Receive Majlis, Khanqah, Madrasa, and Safar notices in one place. Old notices automatically clear after 7 days so only fresh updates stay visible.',
                     descUr: 'مجالس، خانقاہ، مدرسہ اور اسفار کے اعلانات ایک جگہ دیکھیں۔ پرانے اعلانات 7 دن بعد خود بخود ہٹ جاتے ہیں۔',
                     steps: [
-                        ['Filter notices by Majlis & Events, Khankah & Madrasa, or Safar & Notice, or share any notice on WhatsApp.', 'مجالس، خانقاہ و مدرسہ یا سفر کے مطابق اعلانات دیکھیں یا واٹس ایپ پر شیئر کریں۔'],
-                        ['When a Khankah or Madrasa notice includes a Contribute bar, enter your amount (INR, USD, or SAR) and tap Pay Now to receive an instant Digital Receipt.', 'جس اعلان میں تعاون کا بٹن ہو وہاں رقم (INR، USD یا SAR) درج کر کے فوری ادائیگی کریں اور ڈیجیٹل رسید حاصل کریں۔']
+                        ['Filter notices by Majlis & Events, Khanqah & Madrasa, or Safar & Notice, or share any notice on WhatsApp.', 'مجالس، خانقاہ و مدرسہ یا سفر کے مطابق اعلانات دیکھیں یا واٹس ایپ پر شیئر کریں۔'],
+                        ['When a Khanqah or Madrasa notice includes a Contribute bar, enter your amount (INR, USD, or SAR) and tap Pay Now to receive an instant Digital Receipt.', 'جس اعلان میں تعاون کا بٹن ہو وہاں رقم (INR، USD یا SAR) درج کر کے فوری ادائیگی کریں اور ڈیجیٹل رسید حاصل کریں۔']
                     ],
                     actions: [
                         { label: 'Open Announcements', labelUr: 'اعلانات کھولیں', act: 'open-announcements' }
@@ -470,19 +541,19 @@
                 {
                     id: 'hundi-inbox-guide',
                     icon: 'volunteer_activism',
-                    title: 'Digital Hundi & Messages / Receipts Inbox',
-                    titleUr: 'ڈیجیٹل ہنڈی اور پیغامات و رسیدیں',
-                    hint: '9 Sadaqa occasions · INR / USD / SAR · Instant receipts',
-                    hintUr: 'صدقہ کے 9 مواقع · INR / USD / SAR · فوری رسیدیں',
-                    desc: 'Set aside daily Sadaqa in your Digital Hundi for gratitude, travel, sickness, or daily habit. At the end of the month or anytime, tap Send to Rahmat Group.',
-                    descUr: 'شکرگزاری، سفر، بیماری یا روزانہ کی عادت کے لیے ڈیجیٹل ہنڈی میں صدقہ جمع کرتے جائیں اور مہینے کے آخر یا جب چاہیں رحمت گروپ کو بھیج دیں۔',
+                    title: 'Digital Hundi, Zakaat Calculator & Split-Window Receipts',
+                    titleUr: 'ڈیجیٹل ہنڈی، زکوٰۃ کیلکولیٹر اور پیغامات و رسیدیں',
+                    hint: 'Zakaat Calculator · 9 Sadaqa occasions · Split-Window Inbox + PDF Share',
+                    hintUr: 'زکوٰۃ کیلکولیٹر · 9 مواقع · اسپلٹ ونڈو ان باکس اور پی ڈی ایف شیئر',
+                    desc: 'Set aside daily Sadaqa in Digital Hundi, calculate annual Hanafi Zakaat using the built-in Zakaat Calculator, and manage all messages and receipts in the Split-Window Inbox with one-tap PDF export and share.',
+                    descUr: 'ڈیجیٹل ہنڈی میں روزانہ صدقہ جمع کریں، بلٹ ان زکوٰۃ کیلکولیٹر سے سالانہ حنفی زکوٰۃ کا حساب نکالیں، اور اسپلٹ ونڈو ان باکس میں تمام پیغامات و رسیدیں پی ڈی ایف میں محفوظ یا شیئر کریں۔',
                     steps: [
-                        ['Pick your currency (INR, USD, or SAR), Fund, and Occasion (from 9 occasions), enter an amount, and tap Add to Hundi. Enable Morning Sadaqa Reminder if desired.', 'کرنسی (INR، USD یا SAR)، مد اور موقع منتخب کریں، رقم لکھیں اور ہنڈی میں شامل کریں۔ چاہیں تو صبح کی یاد دہانی آن کریں۔'],
-                        ['Tap Send to Rahmat Group whenever ready. Every Digital Hundi transfer and Khankah contribution automatically saves a Digital Receipt to your Inbox (envelope icon in the top bar) to view, print/PDF, or email.', 'جب چاہیں "رحمت گروپ کو بھیجیں" پر ٹیپ کریں۔ ہر ادائیگی کی ڈیجیٹل رسید خود بخود آپ کے ان باکس (اوپر لفافے کے نشان) میں محفوظ ہو جاتی ہے جسے آپ دیکھ، پرنٹ یا ای میل کر سکتے ہیں۔']
+                        ['Pick your currency (INR, USD, or SAR), Fund (Sadaqa, Zakaat, Ahdiya), or open the built-in Hanafi Zakaat Calculator to compute Nisab and 2.5% Zakaat payable.', 'کرنسی (INR، USD یا SAR) اور مد منتخب کریں، یا بلٹ ان حنفی زکوٰۃ کیلکولیٹر سے نصاب اور 2.5% واجب زکوٰۃ کا حساب لگائیں۔'],
+                        ['Every Digital Hundi transfer and Khanqah contribution saves a Digital Receipt to your Split-Window Messages & Receipts Inbox (envelope icon in the top bar), where Messages and Receipts appear cleanly side by side with instant PDF download and WhatsApp/email share.', 'ہر ادائیگی کی ڈیجیٹل رسید خود بخود آپ کے اسپلٹ ونڈو پیغامات و رسیدیں ان باکس (اوپر لفافے کے نشان) میں محفوظ ہو جاتی ہے جہاں سے آپ پی ڈی ایف محفوظ یا شیئر کر سکتے ہیں۔']
                     ],
                     actions: [
-                        { label: 'Open Digital Hundi', labelUr: 'ڈیجیٹل ہنڈی کھولیں', act: 'open-hundi' },
-                        { label: 'Open Inbox', labelUr: 'ان باکس کھولیں', act: 'open-inbox' }
+                        { label: 'Digital Hundi & Zakaat', labelUr: 'ڈیجیٹل ہنڈی اور زکوٰۃ', act: 'open-hundi' },
+                        { label: 'Messages & Receipts', labelUr: 'پیغامات و رسیدیں', act: 'open-inbox' }
                     ]
                 }
             ]
@@ -564,12 +635,12 @@
             kickerUr: 'مرحلہ 1 از 6 · خوش آمدید',
             title: 'Welcome to Al-Ehsan',
             titleUr: 'الاحسان میں خوش آمدید',
-            text: 'A calm app for daily worship and study. Live prayer times, today\'s English and Bangalore Islamic dates, and your main sections sit cleanly on Home.',
-            textUr: 'روزمرہ عبادت اور دینی مطالعہ کے لیے ایک پُرسکون، اشتہارات سے پاک ایپ۔ اوقاتِ نماز، آج کی انگریزی و بنگلور اسلامی تاریخ اور تمام 9 حصے ہوم اسکرین پر موجود ہیں۔',
+            text: 'A calm app for daily worship and study. Live prayer times, a clickable Top Bar date pill, unified 5-group Side Panel, and all sections sit cleanly on Home.',
+            textUr: 'روزمرہ عبادت اور دینی مطالعہ کے لیے ایک پُرسکون، اشتہارات سے پاک ایپ۔ اوقاتِ نماز، قابلِ کلک اسلامی تاریخ، ۵ حصوں کا سائیڈ پینل اور تمام سہولیات ہوم اسکرین پر موجود ہیں۔',
             bullets: [
                 ['Clear IndoPak Hanafi script & Jameel Noori Nastaleeq Urdu', 'واضح انڈوپاک حنفی رسم الخط اور جمیل نوری نستعلیق اردو'],
                 ['3 themes (Golden Glint, Dark Luxury, Classic Light) & Large Text', '3 تھیمز (سنہری جھلک، شاہی تاریک، کلاسک روشن) اور بڑی تحریر'],
-                ['Click the Al-Ehsan logo on desktop to show or hide the side menu', 'ڈیسک ٹاپ پر سائیڈ مینو کھولنے یا چھپانے کے لیے الاحسان لوگو پر کلک کریں']
+                ['Tap the Top Bar Date pill for Hijri Calendar; click the logo for the 5-group Side Panel', 'اسلامی کیلنڈر کے لیے اوپر تاریخ پر ٹیپ کریں؛ ۵ حصوں کے سائیڈ پینل کے لیے لوگو دبائیں']
             ],
             action: { label: 'Go to Home', labelUr: 'ہوم پر جائیں', act: 'open-home' }
         },
@@ -627,9 +698,9 @@
             text: 'Listen to Hazrat DB\'s Bayanaat & Short Clips, read 7-day Announcements, add daily Sadaqa or Ahdiya to Digital Hundi, and keep every receipt in your Inbox.',
             textUr: 'حضرت دامت برکاتہم کے بیانات اور مختصر کلپس سنیں، 7 روزہ اعلانات دیکھیں، ڈیجیٹل ہنڈی میں روزانہ صدقہ یا اہدیہ جمع کریں اور ان باکس میں رسیدیں رکھیں۔',
             bullets: [
-                ['Bayanaat: Videos, Short Clips, Live Majalis, Series & Sleep Timer', 'بیانات: ویڈیوز، مختصر کلپس، لائیو مجالس، سلسلے اور سلیپ ٹائمر'],
-                ['Announcements: 7-day fresh notices + direct Khankah/Madrasa Pay', 'اعلانات: 7 دن کے تازہ اعلانات اور خانقاہ/مدرسہ تعاون'],
-                ['Digital Hundi: 9 Sadaqa occasions, INR/USD/SAR, Morning Reminder & Inbox Receipts', 'ڈیجیٹل ہنڈی: 9 مواقع، INR/USD/SAR، صبح کی یاد دہانی اور ان باکس رسیدیں']
+                ['Bayanaat, Majlis / Shaik Near Me, Sulook FAQs & Volunteer for Khidmat', 'بیانات، مجلس / قریبی شیخ، سلوک سوالات اور خدمت رضاکار'],
+                ['Announcements: 7-day fresh notices + direct Khanqah/Madrasa Pay', 'اعلانات: 7 دن کے تازہ اعلانات اور خانقاہ/مدرسہ تعاون'],
+                ['Digital Hundi & Zakaat Calculator + Split-Window Receipts & PDF Share', 'ڈیجیٹل ہنڈی و زکوٰۃ کیلکولیٹر اور اسپلٹ ونڈو پی ڈی ایف رسیدیں']
             ],
             action: { label: 'Open Digital Hundi', labelUr: 'ڈیجیٹل ہنڈی کھولیں', act: 'open-hundi' }
         },
@@ -639,8 +710,8 @@
             kickerUr: 'مرحلہ 6 از 6 · نماز اور پرائیویسی',
             title: 'Salat, Qibla, In-Flight & Privacy Controls',
             titleUr: 'نماز، قبلہ، پرواز اور پرائیویسی ترتیبات',
-            text: 'View Hanafi timings, Qibla compass, Masjid Near Me, Bangalore Islamic Calendar, In-Flight Namaz, and private Qaza-e-Umri, with full offline privacy.',
-            textUr: 'حنفی اوقاتِ نماز، قبلہ کمپاس، قریبی مساجد، بنگلور اسلامی کیلنڈر، دورانِ پرواز نماز اور نجی قضائے عمری مکمل پرائیویسی کے ساتھ استعمال کریں۔',
+            text: 'View Hanafi timings, Qibla compass, Masjid Near Me, Bangalore Islamic Calendar, In-Flight Namaz, and private Qaza-e-Umri Salah + Qaza Fast Tracker, plus My Personal Diary.',
+            textUr: 'حنفی اوقاتِ نماز، قبلہ کمپاس، قریبی مساجد، بنگلور اسلامی کیلنڈر، دورانِ پرواز نماز، نجی قضائے عمری نماز و روزہ حساب اور میری ذاتی ڈائری مکمل پرائیویسی کے ساتھ استعمال کریں۔',
             bullets: [
                 ['Core study and worship tools work offline once saved', 'بنیادی عبادت و مطالعہ کی سہولیات آف لائن بھی دستیاب ہیں'],
                 ['Settings › Advanced Settings: Wudu Reminder, PIN Lock, Backup & Mashaikh Access', 'ترتیبات ← مزید ترتیبات: وضو کی یاد دہانی، پن لاک، بیک اپ اور مشائخ رسائی'],
@@ -659,11 +730,11 @@
             act: { label: 'Open Muraqabah', labelUr: 'مراقبہ کھولیں', id: 'open-muraqaba' }
         },
         {
-            q: 'How does Digital Hundi work and where do my receipts go?',
-            qUr: 'ڈیجیٹل ہنڈی کیسے کام کرتی ہے اور میری رسیدیں کہاں محفوظ ہوتی ہیں؟',
-            a: 'Add daily Sadaqa in INR, USD, or SAR across 9 occasions and let it total automatically. Whenever ready, tap Send to Rahmat Group. Every Digital Hundi transfer and Khankah/Madrasa announcement contribution automatically saves a Digital Receipt in your Inbox (envelope icon in the top bar), where you can view, print/PDF, or email it.',
-            aUr: '9 مواقع کے مطابق INR، USD یا SAR میں روزانہ صدقہ جمع کرتے جائیں۔ جب چاہیں "رحمت گروپ کو بھیجیں" پر ٹیپ کریں۔ ہر ادائیگی کی ڈیجیٹل رسید خود بخود آپ کے ان باکس (اوپر لفافے کے نشان) میں محفوظ ہو جاتی ہے جسے آپ دیکھ، پرنٹ یا ای میل کر سکتے ہیں۔',
-            act: { label: 'Open Digital Hundi', labelUr: 'ڈیجیٹل ہنڈی کھولیں', id: 'open-hundi' }
+            q: 'How do Digital Hundi, Zakaat Calculator, and Split-Window PDF Receipts work?',
+            qUr: 'ڈیجیٹل ہنڈی، زکوٰۃ کیلکولیٹر اور پی ڈی ایف رسیدیں کیسے کام کرتی ہیں؟',
+            a: 'Add daily Sadaqa in INR, USD, or SAR across 9 occasions or compute your annual 2.5% Hanafi Zakaat using the built-in Zakaat Calculator. Every Digital Hundi transfer and Khanqah/Madrasa announcement contribution automatically saves a Digital Receipt in your Split-Window Messages & Receipts Inbox (envelope icon in the top bar), where you can view, download PDF, or share it.',
+            aUr: '9 مواقع کے مطابق INR، USD یا SAR میں روزانہ صدقہ جمع کریں یا بلٹ ان زکوٰۃ کیلکولیٹر سے سالانہ حنفی زکوٰۃ کا حساب لگائیں۔ ہر ادائیگی کی ڈیجیٹل رسید خود بخود آپ کے اسپلٹ ونڈو پیغامات و رسیدیں ان باکس (اوپر لفافے کے نشان) میں محفوظ ہو جاتی ہے جسے آپ پی ڈی ایف میں محفوظ یا شیئر کر سکتے ہیں۔',
+            act: { label: 'Digital Hundi & Zakaat', labelUr: 'ڈیجیٹل ہنڈی اور زکوٰۃ', id: 'open-hundi' }
         },
         {
             q: 'Why do Announcements disappear after 7 days?',
@@ -673,18 +744,32 @@
             act: { label: 'Open Announcements', labelUr: 'اعلانات کھولیں', id: 'open-announcements' }
         },
         {
-            q: 'How is the Islamic date calculated, and can I adjust it?',
-            qUr: 'اسلامی تاریخ کیسے شمار ہوتی ہے، اور کیا میں اسے بدل سکتا ہوں؟',
-            a: 'By default, Al-Ehsan follows Bangalore (India) moon sighting (-1 day from Umm al-Qura) across the Top Bar, Home Prayer Bar, and Islamic Calendar. You can adjust it anytime by -1d, 0d, or +1d inside Salat › Islamic Calendar.',
-            aUr: 'الاحسان میں اوپر بار، ہوم اوقاتِ نماز اور اسلامی کیلنڈر بنگلور (بھارت) کی رؤیتِ ہلال کے مطابق سیٹ ہیں۔ آپ نماز ← اسلامی کیلنڈر میں جا کر کسی بھی وقت -1d، 0d یا +1d تبدیلی کر سکتے ہیں۔',
+            q: 'How do I find a Shaik, Majlis near me, or volunteer for Khidmat?',
+            qUr: 'قریبی شیخ، مجلس تلاش یا خدمت کے لیے رضاکار کیسے بنیں؟',
+            a: 'Open Majlis / Shaik Near Me from Home or the Side Panel to browse authorized Khulafa (Shaik Near Me), filter local/online Majalis (Majlis Finder), read Sulook FAQs before asking a question, or register for Khanqah Khidmat areas privately.',
+            aUr: 'ہوم یا سائیڈ پینل سے "مجلس / قریبی شیخ" کھول کر مجاز خلفاء، مقامی و آن لائن مجالس، سلوک کے عام سوالات یا خدمت رضاکار فارم تک رسائی حاصل کریں۔',
+            act: { label: 'Majlis / Shaik Near Me', labelUr: 'مجلس / قریبی شیخ', id: 'open-majlis' }
+        },
+        {
+            q: 'How do I track Qaza Fasts (Roza) alongside Qaza-e-Umri Salah?',
+            qUr: 'قضا نمازوں کے ساتھ قضا روزوں کا حساب کیسے رکھیں؟',
+            a: 'Open Salat › Qaza-e-Umri. Below the Salah Qaza tracker (inside the same PIN-locked screen), you will find the Hanafi Qaza Fast (Roza) Tracker with a calculator for full missed Ramadans, extra days, and Hayd/Nifas days (which add to Qaza fasts in Hanafi Fiqh), plus 1-tap +1 and +5 logging.',
+            aUr: 'نماز ← قضائے عمری کھولیں۔ قضا نمازوں کے نیچے اسی پن لاک اسکرین پر حنفی قضا روزوں کا ٹریکر موجود ہے جس میں مکمل رمضان، اضافی دن اور حیض/نفاس کے دنوں کا حساب اور فوری +1/+5 اندراج کی سہولت ہے۔',
+            act: { label: 'Qaza & Fast Tracker', labelUr: 'قضا نماز و روزہ', id: 'open-qaza' }
+        },
+        {
+            q: 'How is the Islamic date calculated, and how do I open the Hijri Calendar quickly?',
+            qUr: 'اسلامی تاریخ کیسے شمار ہوتی ہے، اور ہجری کیلنڈر فوری کیسے کھولیں؟',
+            a: 'Tap the clickable Date pill in the Top Bar anytime to jump directly to the Islamic Calendar. By default, Al-Ehsan follows Bangalore (India) moon sighting (-1 day from Umm al-Qura) across the Top Bar, Home Prayer Bar, and Islamic Calendar, and you can adjust it by -1d, 0d, or +1d anytime.',
+            aUr: 'اسلامی کیلنڈر فوری کھولنے کے لیے کسی بھی وقت اوپر بار میں تاریخ کے بٹن پر ٹیپ کریں۔ الاحسان بنگلور رؤیتِ ہلال (-1 دن) کے مطابق سیٹ ہے اور آپ اسے کسی بھی وقت -1d، 0d یا +1d سے بدل سکتے ہیں۔',
             act: { label: 'Open Islamic Calendar', labelUr: 'اسلامی کیلنڈر کھولیں', id: 'open-calendar' }
         },
         {
-            q: 'How do I open or hide the side menu on desktop?',
-            qUr: 'ڈیسک ٹاپ پر سائیڈ مینو کیسے کھولیں یا چھپائیں؟',
-            a: 'To keep your screen clean, the side panel starts hidden on desktop (in both English and Urdu). Click the Al-Ehsan logo in the top bar anytime to open or hide it.',
-            aUr: 'صاف ستھرے منظر کے لیے ڈیسک ٹاپ پر سائیڈ پینل پہلے سے بند رہتا ہے۔ اسے کھولنے یا چھپانے کے لیے کسی بھی وقت اوپر الاحسان لوگو پر کلک کریں۔',
-            act: { label: 'Go to Home', labelUr: 'ہوم پر جائیں', id: 'open-home' }
+            q: 'How is the unified 5-group Side Panel organized?',
+            qUr: '۵ حصوں پر مشتمل سائیڈ پینل کیسے ترتیب دیا گیا ہے؟',
+            a: 'All app navigation is grouped into 5 clear sections inside the Side Panel so you can reach Worship, Khanqah & Majlis tools, My Personal Diary, Our Services, and Settings in one tap. Click the Al-Ehsan logo in the top bar on desktop (or menu button on mobile) to open or hide it.',
+            aUr: 'پوری ایپ کی سہولیات سائیڈ پینل میں ۵ واضح حصوں میں منظم ہیں تاکہ عبادت، خانقاہ و مجالس، ذاتی ڈائری، ہماری خدمات اور ترتیبات ایک ٹیپ میں کھل سکیں۔ ڈیسک ٹاپ پر اوپر الاحسان لوگو پر کلک کر کے اسے کھولیں یا چھپائیں۔',
+            act: { label: 'Open Personal Diary', labelUr: 'میری ذاتی ڈائری', id: 'open-diary' }
         },
         {
             q: 'Where are Dua-e-Saifi and Khatm-e-Jami Khwajagan?',
@@ -769,11 +854,38 @@
                     case 'open-quran':
                         navigateAE('quran');
                         break;
+                    case 'open-bookmarks':
+                        navigateAE('quran-bookmarks');
+                        break;
                     case 'open-tafsir':
                         navigateAE('quran-tafsir');
                         break;
                     case 'open-qaidah':
                         navigateAE('quran-qaida');
+                        break;
+                    case 'open-diary':
+                        navigateAE('personal-diary');
+                        break;
+                    case 'open-majlis':
+                        navigateAE('majlis-near-me');
+                        break;
+                    case 'open-majlis-shaik':
+                        navigateAE('majlis-shaik');
+                        break;
+                    case 'open-majlis-finder':
+                        navigateAE('majlis-finder');
+                        break;
+                    case 'open-khidmat':
+                        navigateAE('majlis-khidmat');
+                        break;
+                    case 'open-sulooq-faqs':
+                        navigateAE('sulooq-faqs');
+                        break;
+                    case 'open-sulooq-ask':
+                        navigateAE('sulooq-ask');
+                        break;
+                    case 'open-services':
+                        navigateAE('our-services');
                         break;
                     case 'open-mamulat':
                     case 'open-worship':
@@ -916,15 +1028,19 @@
         if (kind === 'quick-jump') {
             const pills = [
                 { act: 'open-mushaf', ico: 'auto_stories', lbl: t('15-Line Mushaf', '15 سطری مصحف') },
+                { act: 'open-bookmarks', ico: 'bookmarks', lbl: t('Favorites & Bookmarks', 'پسندیدہ اور نشانیاں') },
                 { act: 'open-muraqaba', ico: 'self_improvement', lbl: t('Muraqabah', 'مراقبہ') },
+                { act: 'open-diary', ico: 'edit_note', lbl: t('My Personal Diary', 'میری ذاتی ڈائری') },
+                { act: 'open-majlis', ico: 'groups', lbl: t('Majlis / Shaik Near Me', 'مجلس / قریبی شیخ') },
                 { act: 'open-zikr', ico: 'fingerprint', lbl: t('Zikr & Wazaif', 'ذکر و وظائف') },
-                { act: 'open-salat-timings', ico: 'mosque', lbl: t('Salat', 'نماز') },
+                { act: 'open-salat-timings', ico: 'mosque', lbl: t('Salat & Qaza', 'نماز اور قضا') },
                 { act: 'open-duas', ico: 'favorite', lbl: t('Masnoon Duas', 'مسنون دعائیں') },
                 { act: 'open-masaail', ico: 'balance', lbl: t('Masaail', 'مسائل') },
                 { act: 'open-bayanaat', ico: 'play_circle', lbl: t('Bayanaat', 'بیانات') },
                 { act: 'open-announcements', ico: 'campaign', lbl: t('Announcements', 'اعلانات') },
-                { act: 'open-hundi', ico: 'volunteer_activism', lbl: t('Digital Hundi', 'ڈیجیٹل ہنڈی') },
-                { act: 'open-inbox', ico: 'mail', lbl: t('Inbox', 'ان باکس') }
+                { act: 'open-hundi', ico: 'volunteer_activism', lbl: t('Digital Hundi & Zakaat', 'ڈیجیٹل ہنڈی و زکوٰۃ') },
+                { act: 'open-inbox', ico: 'mail', lbl: t('Messages & Receipts', 'پیغامات و رسیدیں') },
+                { act: 'open-services', ico: 'public', lbl: t('Our Services', 'ہماری خدمات') }
             ];
             return `
                 <div class="aeh-sandbox">
@@ -940,8 +1056,9 @@
         if (kind === 'community-jump') {
             const pills = [
                 { act: 'open-announcements', ico: 'campaign', lbl: t('Announcements', 'اعلانات') },
-                { act: 'open-hundi', ico: 'volunteer_activism', lbl: t('Digital Hundi', 'ڈیجیٹل ہنڈی') },
-                { act: 'open-inbox', ico: 'mail', lbl: t('Messages & Receipts', 'پیغامات و رسیدیں') }
+                { act: 'open-hundi', ico: 'volunteer_activism', lbl: t('Digital Hundi & Zakaat', 'ڈیجیٹل ہنڈی اور زکوٰۃ') },
+                { act: 'open-inbox', ico: 'mail', lbl: t('Messages & Receipts', 'پیغامات و رسیدیں') },
+                { act: 'open-majlis', ico: 'groups', lbl: t('Majlis / Shaik Near Me', 'مجلس / قریبی شیخ') }
             ];
             return `
                 <div class="aeh-sandbox">
@@ -1032,8 +1149,8 @@
                         </div>
                         <div class="aeh-flow-step">
                             <span class="aeh-step-num">3</span>
-                            <strong>${esc(t('Calendar & Qaza', 'کیلنڈر اور قضا'))}</strong>
-                            <span>${esc(t('Bangalore Islamic date & private Qaza tracker', 'بنگلور اسلامی تاریخ اور نجی قضا حساب'))}</span>
+                            <strong>${esc(t('Calendar, Qaza & Fasts', 'کیلنڈر، قضا نماز و روزے'))}</strong>
+                            <span>${esc(t('Clickable Hijri date, Qaza Salah & Qaza Fast Tracker', 'اسلامی کیلنڈر، قضا نماز اور قضا روزوں کا حساب'))}</span>
                         </div>
                     </div>
                 </div>`;
@@ -1392,7 +1509,7 @@
             </div>
             <div class="aeh-search-wrap">
                 <span class="material-symbols-rounded aeh-search-ico" aria-hidden="true">search</span>
-                <input type="search" id="aeh-search-input" class="aeh-search-input" value="${esc(state.query)}" placeholder="${esc(t('Search muraqabah, hundi, bayanaat, mushaf...', 'مراقبہ، ہنڈی، بیانات، مصحف تلاش کریں...'))}" aria-label="${esc(t('Search Help topics', 'مدد کے موضوعات تلاش کریں'))}">
+                <input type="search" id="aeh-search-input" class="aeh-search-input" value="${esc(state.query)}" placeholder="${esc(t('Search muraqabah, zakaat, majlis, diary, qaza...', 'مراقبہ، زکوٰۃ، مجلس، ڈائری، قضا تلاش کریں...'))}" aria-label="${esc(t('Search Help topics', 'مدد کے موضوعات تلاش کریں'))}">
                 <button type="button" id="aeh-search-clear" class="aeh-search-clear" data-aeh-clear-search="1" aria-label="${esc(t('Clear search', 'تلاش صاف کریں'))}"${state.query ? '' : ' hidden'}>
                     <span class="material-symbols-rounded" style="font-size:18px;" aria-hidden="true">close</span>
                 </button>

@@ -28,7 +28,7 @@
         var br = window.AndroidBridge;
         var ls = window.localStorage;
         if (!br || !ls || typeof br.saveNativeKv !== 'function' || typeof br.loadAllNativeKvJson !== 'function') return;
-        var MIRROR = { 'ae_state_v1': 1, 'ae_auth_cache_v1': 1, 'ae_features_cache_v1': 1, 'ae_recent_searches_v1': 1, 'ae_wazifa_studio_v1': 1, 'ae_wazifa_draft_v1': 1, 'ae_wazifa_checkpoints_v1': 1, 'ae_wazifa_settings_v1': 1, 'nq_state_v1': 1 };
+        var MIRROR = { 'ae_state_v1': 1, 'ae_auth_cache_v1': 1, 'ae_features_cache_v1': 1, 'ae_features_cache_v2': 1, 'ae_books_cache_v1': 1, 'ae_recent_searches_v1': 1, 'ae_wazifa_studio_v1': 1, 'ae_wazifa_draft_v1': 1, 'ae_wazifa_checkpoints_v1': 1, 'ae_wazifa_settings_v1': 1, 'nq_state_v1': 1 };
         var origSet = Storage.prototype.setItem;
         var origRem = Storage.prototype.removeItem;
         var origClr = Storage.prototype.clear;
@@ -207,7 +207,9 @@
     <link rel="stylesheet" href="js/al_ehsan_help.css">
     <link rel="stylesheet" href="js/al_ehsan_wazifa_studio.css">
     <link rel="stylesheet" href="js/al_ehsan_bayanaat.css">
+    <link rel="stylesheet" href="js/al_ehsan_books.css">
     <link rel="stylesheet" href="js/al_ehsan_hundi_ann.css">
+    <link rel="stylesheet" href="js/al_ehsan_diary.css">
     <link rel="stylesheet" href="js/al_ehsan_admin.css">
   </noscript>
 </head>
@@ -234,7 +236,7 @@
       </span>
     </button>
 
-    <div id="ae-topbar-datetime" class="ae-topbar-datetime" role="group" aria-label="Today's Date"></div>
+    <button id="ae-topbar-datetime" class="ae-topbar-datetime" type="button" title="Today's Date - Open Hijri Calendar"></button>
 
     <div class="ae-topbar-actions">
       <button id="ae-btn-inbox" class="ae-icon-btn ae-inbox-topbtn" type="button" aria-label="Inbox" style="position:relative;">
@@ -296,7 +298,7 @@
         if (window.AE && typeof window.AE.ensureRouteScripts === 'function') {
           window.AE.ensureRouteScripts('admin');
         } else {
-          ['js/al_ehsan_admin_features.js', 'js/al_ehsan_admin.js'].forEach(function (src) {
+          ['data/books_catalog.js', 'js/al_ehsan_admin_features.js', 'js/al_ehsan_admin_books.js', 'js/al_ehsan_admin.js'].forEach(function (src) {
             if (!document.querySelector('script[src="' + src + '"]')) {
               var s = document.createElement('script');
               s.src = src;
@@ -312,7 +314,9 @@
         'js/al_ehsan_help.css',
         'js/al_ehsan_wazifa_studio.css',
         'js/al_ehsan_bayanaat.css',
-        'js/al_ehsan_hundi_ann.css'
+        'js/al_ehsan_books.css',
+        'js/al_ehsan_hundi_ann.css',
+        'js/al_ehsan_diary.css'
       ];
       if (!isAdminRoute) AE_LAZY_STYLES.push('js/al_ehsan_admin.css');
       var AE_LAZY_SCRIPTS = [
@@ -323,12 +327,17 @@
         'js/al_ehsan_selfie.js',
         'js/al_ehsan_govid.js',
         'data/announcements_seed.js',
+        'js/ae_pdf_receipt.js',
         'js/mod_hundi_announcements.js',
+        'js/mod_our_services.js',
+        'js/mod_diary.js',
         './js/ae_recitation_ui.js',
         'js/mod_sulooq_guidance.js',
+        'js/mod_majlis_directory.js',
         'data/azkar_data.js',
         'data/asma_ul_husna.js',
         'data/taleem_audio_map.js',
+        'js/ae_hizbul_bahr_guide.js',
         'js/mod_mamulat_zikr.js',
         'data/tajweed.js',
         'js/mod_quran.js',
@@ -339,10 +348,13 @@
         'js/mod_search.js',
         'data/bayanaat_catalog.js',
         'js/mod_bayanaat.js',
+        'data/books_catalog.js',
+        'js/mod_books.js',
         'js/al_ehsan_wazifa_studio.js',
         'js/al_ehsan_help.js',
         'js/al_ehsan_reporter.js',
         'js/al_ehsan_admin_features.js',
+        'js/al_ehsan_admin_books.js',
         'js/al_ehsan_admin.js',
         'data/roman_urdu_engine.js',
         'data/qaida_curriculum.js',

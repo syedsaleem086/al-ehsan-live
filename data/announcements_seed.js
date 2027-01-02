@@ -10,18 +10,41 @@
 
   global.AE_ANNOUNCEMENTS_TTL_MS = SEVEN_DAYS_MS;
 
+  // Supported TTL options (in days; 0 = until manually removed) for 'important' announcements
+  global.AE_ANNOUNCEMENTS_IMPORTANT_TTL_OPTIONS = [7, 14, 30, 0];
+
+  // Clean example/template structure compatible with the 'important' category
+  // (Kept outside AE_ANNOUNCEMENTS_SEED so seed counts remain 3 active + 1 expired.)
+  global.AE_ANNOUNCEMENTS_IMPORTANT_EXAMPLE = {
+    id: 'ann-important-template',
+    category: 'important',
+    pinned: true,
+    ttlDays: 14,
+    noExpiry: false,
+    arabicOpening: 'إِنَّا لِلّٰهِ وَإِنَّاۤ إِلَيْهِ رَاجِعُوْنَ',
+    titleEn: 'Urgent Dua / Notice (Important Template)',
+    titleUr: 'ہنگامی دعا / اہم اطلاع (نمونہ)',
+    bodyEn: 'Use the Important / Critical category for urgent death announcements, collective Dua requests, or Do Not Disturb notices from the Khanqah.',
+    bodyUr: 'اہم و ہنگامی زمرہ وفات کی اطلاع، خصوصی دعا کی درخواست یا خانقاہ کی جانب سے عدمِ مداخلت کے اعلانات کے لیے استعمال کریں۔',
+    senderEn: 'Khanqah Office',
+    senderUr: 'دفترِ خانقاہ',
+    sourceLabelEn: 'Critical Notice · Admin',
+    sourceLabelUr: 'ہنگامی اعلان · انتظامیہ',
+    paymentEnabled: false
+  };
+
   // Configurable Online Contribution Channel Settings
   global.AE_RG_PAYMENT_CONFIG = {
-    orgNameEn: 'Khankah Darul Ehsan Official',
+    orgNameEn: 'Khanqah Darul Ehsan Official',
     orgNameUr: 'خانقاہ دارالاحسان آفیشل',
-    khankahNameEn: 'Khankah Darul Ehsan & Madrasa Trust',
+    khankahNameEn: 'Khanqah Darul Ehsan & Madrasa Trust',
     khankahNameUr: 'خانقاہ دارالاحسان و مدرسہ ٹرسٹ',
     upiId: 'rahmatgroup@upi',
-    upiPayeeName: 'Khankah Darul Ehsan',
+    upiPayeeName: 'Khanqah Darul Ehsan',
     upiConfigurableNoteEn: 'Official UPI ID',
     upiConfigurableNoteUr: 'آفیشل یو پی آئی',
-    bankName: 'Khankah Darul Ehsan Welfare & Treasury',
-    accountName: 'Khankah Darul Ehsan',
+    bankName: 'Khanqah Darul Ehsan Welfare & Treasury',
+    accountName: 'Khanqah Darul Ehsan',
     accountNumber: 'RG-TRUST-0048-9210',
     ifscOrBsb: 'RGIF0001086 / PayID: donations@rahmatgroup.org',
     bankConfigurableNoteEn: 'Bank / PayID Details',
@@ -45,7 +68,7 @@
       titleUr: 'ہفتہ وار اصلاحی مجلس اور حلقۂ مراقبہ',
       bodyEn: 'The weekly Islahi Majlis, Zikr-e-Qalbi, and Muraqabah will be held this Thursday after Maghrib, InshaAllah. All brothers and families joining from home are encouraged to sit with Wudu, keep a notebook for Mamulat points, and participate in the collective Dua.',
       bodyUr: 'ان شاء اللہ اس جمعرات بعد نمازِ مغرب ہفتہ وار اصلاحی مجلس، ذکرِ قلبی اور حلقۂ مراقبہ منعقد ہوگا۔ گھر سے شریک ہونے والے احباب اور مستورات باوضو ہو کر شریک ہوں، معمولات کے نکات نوٹ فرمائیں اور اجتماعی دعا میں شرکت کریں۔',
-      senderEn: 'Khankah Office',
+      senderEn: 'Khanqah Office',
       senderUr: 'دفترِ خانقاہ',
       sourceLabelEn: 'Official Notice · Admin',
       sourceLabelUr: 'دفتری اعلان · انتظامیہ',
@@ -57,11 +80,11 @@
       category: 'khankah',
       pinned: true,
       arabicOpening: 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ',
-      titleEn: 'Khankah Darul Ehsan Monthly Maintenance & Langar Contribution',
+      titleEn: 'Khanqah Darul Ehsan Monthly Maintenance & Langar Contribution',
       titleUr: 'خانقاہ دارالاحسان ماہانہ اخراجات اور لنگر میں شرکت',
-      bodyEn: 'Alhamdulillah, guests, seekers, and attendees of the weekly Majalis are served daily meals and hospitality at Khankah Darul Ehsan. Ahbab wishing to contribute toward monthly Khankah utilities, upkeep, and Langar (Ahdiya or Sadaqa) may contribute directly below and receive an instant digital receipt.',
+      bodyEn: 'Alhamdulillah, guests, seekers, and attendees of the weekly Majalis are served daily meals and hospitality at Khanqah Darul Ehsan. Ahbab wishing to contribute toward monthly Khanqah utilities, upkeep, and Langar (Ahdiya or Sadaqa) may contribute directly below and receive an instant digital receipt.',
       bodyUr: 'الحمد للہ خانقاہ دارالاحسان میں مہمانوں، سالکین اور مجالس میں شریک ہونے والے احباب کے لیے روزانہ لنگر اور مہمان نوازی کا سلسلہ جاری ہے۔ جو احباب خانقاہ کے ماہانہ اخراجات اور لنگر میں اہدیہ یا صدقہ کے ذریعے شرکت فرمانا چاہیں، وہ نیچے دیے گئے مستند آن لائن چینل سے براہِ راست ادائیگی کر کے فوری ڈیجیٹل رسید حاصل کر سکتے ہیں۔',
-      senderEn: 'Khankah Intizamia',
+      senderEn: 'Khanqah Intizamia',
       senderUr: 'انتظامیہ خانقاہ',
       sourceLabelEn: 'Official Notice · Admin',
       sourceLabelUr: 'دفتری اعلان · انتظامیہ',

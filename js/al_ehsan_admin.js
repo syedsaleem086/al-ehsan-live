@@ -180,6 +180,79 @@
       ]
     },
     {
+      id: 'AlEhsan::mulaakhat',
+      title: 'Mulaakhat Sessions & Queue',
+      titleUr: 'ملاقات سیشن اور قطار',
+      description: 'Manage Mulaakhat sessions, live token queues, and SPOC attendee desk.',
+      descriptionUr: 'ملاقات سیشنز، لائیو ٹوکن قطار اور ایس پی او سی ڈیسک کا انتظام۔',
+      children: [
+        {
+          id: 'AlEhsan::mulaakhat_session_control',
+          title: 'Control Mulaakhat Sessions',
+          titleUr: 'ملاقات سیشن کنٹرول',
+          description: 'Create, open, pause, close Mulaakhat sessions, and toggle queue requests.',
+          descriptionUr: 'ملاقات سیشن بنانا، کھولنا، روکنا، بند کرنا اور درخواستیں آن/آف کرنا۔',
+          children: []
+        },
+        {
+          id: 'AlEhsan::mulaakhat_queue_manage',
+          title: 'Manage Mulaakhat Queue',
+          titleUr: 'ملاقات قطار انتظام',
+          description: 'Call tokens, update attendee queue status, and record Rabta logs.',
+          descriptionUr: 'ٹوکن بلانا، قطار کی صورتحال بدلنا اور ربط ریکارڈ کرنا۔',
+          children: []
+        },
+        {
+          id: 'AlEhsan::mulaakhat_spoc_view',
+          title: 'SPOC Queue & Basic Profile View',
+          titleUr: 'ایس پی او سی قطار و بنیادی معلومات',
+          description: 'Read-only Mulaakhat queue view with safe basic Saalik info (Sabaq levels and Female restricted PII hidden).',
+          descriptionUr: 'صرف مطالعہ ایس پی او سی فہرست (سبق لیول اور خواتین کی نجی معلومات پوشیدہ)۔',
+          children: []
+        }
+      ]
+    },
+    {
+      id: 'AlEhsan::directory_manage',
+      title: 'Manage Khulafa & Majalis Directory',
+      titleUr: 'خلفاء و مجالس ڈائریکٹری انتظام',
+      description: 'Create, edit, and maintain official Khulafa and Majalis directories.',
+      descriptionUr: 'آفیشل خلفاء اور مجالس کی فہرست بنانا اور ترمیم کرنا۔',
+      children: []
+    },
+    {
+      id: 'AlEhsan::khidmat_manage',
+      title: 'Manage Khidmat Volunteers',
+      titleUr: 'خدمت رضاکار انتظام',
+      description: 'Review, approve, and coordinate Khidmat volunteer registrations.',
+      descriptionUr: 'خدمت رضاکاروں کی درخواستوں کا جائزہ، منظوری اور رابطہ۔',
+      children: []
+    },
+    {
+      id: 'AlEhsan::services_manage',
+      title: 'Manage Khanqah Services',
+      titleUr: 'خانقاہ خدمات انتظام',
+      description: 'Configure and manage Khanqah service links and official resources.',
+      descriptionUr: 'خانقاہ کی خدمات کے لنکس اور وسائل کی ترتیب۔',
+      children: []
+    },
+    {
+      id: 'AlEhsan::books_manage',
+      title: 'Manage Hazrath DB Books & Popular List',
+      titleUr: 'کتبِ حضرت اور مقبول کتب انتظام',
+      description: 'Publish books of Hazrath Peer Zulfiqar DB, add new titles, and control Most Popular ranking.',
+      descriptionUr: 'حضرت پیر ذوالفقار دامت برکاتہم کی کتب شائع کریں اور مقبول ترین فہرست ترتیب دیں۔',
+      children: []
+    },
+    {
+      id: 'AlEhsan::messages_send',
+      title: 'Send Member Messages & Broadcasts',
+      titleUr: 'پیغامات و نشریات ارسال',
+      description: 'Send direct or broadcast messages to Al-Ehsan members.',
+      descriptionUr: 'اراکین کو براہِ راست یا اجتماعی پیغامات ارسال کرنا۔',
+      children: []
+    },
+    {
       id: 'AlEhsan::rbac',
       title: 'Roles & Team Access',
       titleUr: 'عہدے اور ٹیم اختیارات',
@@ -252,6 +325,19 @@
     { value: 'user.unsuspend',                    en: 'Restored Account',              ur: 'اکاؤنٹ بحال کیا گیا' },
     { value: 'user.admin_edit',                   en: 'Admin Edited Member',           ur: 'ایڈمن نے پروفائل ترمیم کی' },
     { value: 'user.admin_delete',                 en: 'Deleted Member Account',        ur: 'رکن کا اکاؤنٹ حذف کیا گیا' },
+    { value: 'user.request_admin_verification',   en: 'Requested Admin Verification',  ur: 'ایڈمن تصدیق کی درخواست کی' },
+    { value: 'mulaakhat.session_create',          en: 'Created Mulaakhat Session',     ur: 'ملاقات سیشن بنایا گیا' },
+    { value: 'mulaakhat.session_update',          en: 'Updated Mulaakhat Session',     ur: 'ملاقات سیشن اپ ڈیٹ کیا' },
+    { value: 'mulaakhat.queue_update',            en: 'Updated Mulaakhat Queue',       ur: 'ملاقات قطار اپ ڈیٹ کی' },
+    { value: 'directory.shaikh_create',           en: 'Added Shaikh to Directory',     ur: 'ڈائریکٹری میں شیخ شامل کیا' },
+    { value: 'directory.shaikh_update',           en: 'Updated Shaikh Entry',          ur: 'شیخ اندراج اپ ڈیٹ کیا' },
+    { value: 'directory.shaikh_delete',           en: 'Removed Shaikh Entry',          ur: 'شیخ اندراج حذف کیا' },
+    { value: 'directory.majlis_create',           en: 'Added Majlis to Directory',     ur: 'ڈائریکٹری میں مجلس شامل کی' },
+    { value: 'directory.majlis_update',           en: 'Updated Majlis Entry',          ur: 'مجلس اندراج اپ ڈیٹ کیا' },
+    { value: 'directory.majlis_delete',           en: 'Removed Majlis Entry',          ur: 'مجلس اندراج حذف کیا' },
+    { value: 'khidmat.review',                    en: 'Reviewed Khidmat Volunteer',    ur: 'خدمت رضاکار کا جائزہ لیا' },
+    { value: 'services.update',                   en: 'Updated Our Services Links',    ur: 'ہماری خدمات لنکس اپ ڈیٹ کیے' },
+    { value: 'message.send',                      en: 'Sent Inbox Message',            ur: 'ان باکس پیغام ارسال کیا' },
     { value: 'announcement.create',               en: 'Published Announcement',        ur: 'اعلان شائع کیا گیا' },
     { value: 'settings.app_version_update',       en: 'Updated App Release',           ur: 'ایپ اپ ڈیٹ پالیسی بدلی گئی' },
     { value: 'settings.onboarding_policy_update', en: 'Updated Verification Options',  ur: 'تصدیقی ترتیبات بدلی گئیں' }
@@ -307,7 +393,22 @@
     invalid_gender: ['Please select Male Saalik or Female Saalik.', 'براہِ کرم مرد سالک یا خاتون سالکہ منتخب کریں۔'],
     not_required_for_female_saalik: ['Live selfie and Government ID are not required for Female Saalik accounts.', 'خاتون سالکہ کے اکاؤنٹ کے لیے لائیو سیلفی اور سرکاری شناختی کارڈ درکار نہیں۔'],
     selfie_disabled: ['Live selfie verification is currently turned off.', 'لائیو سیلفی کی تصدیق فی الحال بند ہے۔'],
-    gov_id_disabled: ['Government ID verification is currently turned off.', 'سرکاری شناختی کارڈ کی تصدیق فی الحال بند ہے۔']
+    gov_id_disabled: ['Government ID verification is currently turned off.', 'سرکاری شناختی کارڈ کی تصدیق فی الحال بند ہے۔'],
+    admin_verification_required: ['Member must complete Live Selfie and have a verified Government ID before Admin promotion.', 'ایڈمن عہدے کے لیے رکن کی لائیو سیلفی اور تصدیق شدہ سرکاری شناختی کارڈ ضروری ہے۔'],
+    female_admin_selfie_restricted: ['Female Saalik accounts cannot upload Selfie or Government ID and can only be assigned the read-only SPOC role for console access.', 'خاتون سالکہ کے اکاؤنٹ کے لیے سیلفی یا شناختی کارڈ اپ لوڈ نہیں ہوتا، کنسول کے لیے صرف ریڈ اونلی ایس پی او سی عہدہ تفویض کیا جا سکتا ہے۔'],
+    admin_cannot_clear_selfie: ['Cannot clear verified selfie for an account holding Admin Console access.', 'ایڈمن کنسول کی رسائی رکھنے والے اکاؤنٹ کی تصدیق شدہ سیلفی صاف نہیں کی جا سکتی۔'],
+    session_not_open: ['Session must be open before turning on Request Mulaakhat.', 'ملاقات کی درخواستیں آن کرنے سے پہلے سیشن کھلا ہونا ضروری ہے۔'],
+    session_not_found: ['Mulaakhat session could not be found.', 'ملاقات سیشن نہیں ملا۔'],
+    ticket_not_found: ['Queue ticket could not be found.', 'قطار ٹوکن نہیں ملا۔'],
+    invalid_service_url: ['Service link must start with https://, http://, or mailto:.', 'سروس لنک https://، http:// یا mailto: سے شروع ہونا چاہیے۔'],
+    missing_title_or_body: ['Please enter both a message title and message body.', 'براہِ کرم پیغام کا عنوان اور متن دونوں درج کریں۔'],
+    recipient_not_found: ['Recipient account could not be found.', 'مطلوبہ رکن کا اکاؤنٹ نہیں ملا۔'],
+    invalid_name_en: ['English name must be between 2 and 140 characters.', 'انگریزی نام 2 سے 140 حروف کے درمیان ہونا چاہیے۔'],
+    invalid_title_en: ['English title must be between 2 and 160 characters.', 'انگریزی عنوان 2 سے 160 حروف کے درمیان ہونا چاہیے۔'],
+    invalid_map_url: ['Map URL must be a valid http:// or https:// address.', 'نقشے کا لنک درست http:// یا https:// پتہ ہونا چاہیے۔'],
+    invalid_stream_url: ['Stream URL must be a valid http:// or https:// address.', 'لائیو اسٹریم لنک درست http:// یا https:// پتہ ہونا چاہیے۔'],
+    invalid_whatsapp: ['Please enter a valid WhatsApp number.', 'براہِ کرم درست واٹس ایپ نمبر درج کریں۔'],
+    invalid_email: ['Please enter a valid email address.', 'براہِ کرم درست ای میل پتہ درج کریں۔']
   };
 
   // =========================================================================
@@ -315,6 +416,7 @@
   // =========================================================================
   var ADMIN_SVGS = {
     features: '<line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="var(--surface,#fff)"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2" fill="var(--surface,#fff)"/>',
+    books: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16.5H6.5A2.5 2.5 0 0 0 4 22V5.5z"/><path d="M8 7.5h8M8 11.5h6"/>',
     shield: '<path d="M12 2.5l7.5 3v6.2c0 4.6-3.2 8.4-7.5 9.8-4.3-1.4-7.5-5.2-7.5-9.8V5.5l7.5-3z"/><polyline points="9.2 12.2 11.2 14.2 15.2 10"/>',
     dashboard: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/>',
     users: '<path d="M16 20v-1.8a3.8 3.8 0 0 0-3.8-3.8H6.8A3.8 3.8 0 0 0 3 18.2V20"/><circle cx="9.5" cy="7.5" r="3.5"/><path d="M21 20v-1.5a3.5 3.5 0 0 0-2.6-3.4"/><path d="M15.8 4.4a3.3 3.3 0 0 1 0 6.4"/>',
@@ -333,7 +435,14 @@
     home: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>',
     warn: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13.5"/><circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none"/>',
     idcard: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6.5 16c.6-1.4 1.5-2 2.5-2s1.9.6 2.5 2"/><line x1="14" y1="10" x2="18.5" y2="10"/><line x1="14" y1="14" x2="18.5" y2="14"/>',
-    app_update: '<rect x="5.5" y="2.5" width="13" height="19" rx="2.5"/><path d="M12 7v7"/><polyline points="9 11.5 12 14.5 15 11.5"/><line x1="10" y1="18" x2="14" y2="18"/>'
+    app_update: '<rect x="5.5" y="2.5" width="13" height="19" rx="2.5"/><path d="M12 7v7"/><polyline points="9 11.5 12 14.5 15 11.5"/><line x1="10" y1="18" x2="14" y2="18"/>',
+    queue: '<circle cx="12" cy="12" r="9.5"/><polyline points="12 7 12 12 15.5 14"/>',
+    spoc: '<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+    directory: '<path d="M12 21s-6.5-5.3-6.5-11a6.5 6.5 0 1 1 13 0c0 5.7-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/>',
+    khidmat: '<path d="M12 20.5s-7-4.4-7-9.5a4.2 4.2 0 0 1 7-3.1A4.2 4.2 0 0 1 19 11c0 5.1-7 9.5-7 9.5z"/>',
+    services: '<circle cx="12" cy="12" r="9.5"/><line x1="2.5" y1="12" x2="21.5" y2="12"/><path d="M12 2.5a15.3 15.3 0 0 1 4 9.5 15.3 15.3 0 0 1-4 9.5 15.3 15.3 0 0 1-4-9.5 15.3 15.3 0 0 1 4-9.5z"/>',
+    download: '<path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 19h16"/>',
+    send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>'
   };
 
   function ico(name, size) {
@@ -414,10 +523,84 @@
       error: '',
       success: '',
       policy: null
+    },
+    queue: {
+      loading: false,
+      loaded: false,
+      busy: false,
+      error: '',
+      sessions: [],
+      selectedSessionId: '',
+      activeSession: null,
+      queue: [],
+      counts: null,
+      statusFilter: ''
+    },
+    spoc: {
+      loading: false,
+      loaded: false,
+      error: '',
+      q: '',
+      city: '',
+      gender: '',
+      page: 1,
+      limit: 50,
+      total: 0,
+      session: null,
+      queue: [],
+      saaliks: []
+    },
+    directory: {
+      subTab: 'shaikhs',
+      loading: false,
+      loadedShaikhs: false,
+      loadedMajalis: false,
+      error: '',
+      q: '',
+      shaikhs: [],
+      majalis: []
+    },
+    khidmat: {
+      loading: false,
+      loaded: false,
+      busyId: '',
+      error: '',
+      status: '',
+      q: '',
+      items: [],
+      total: 0
+    },
+    services: {
+      subTab: 'links',
+      loading: false,
+      loaded: false,
+      saving: false,
+      error: '',
+      success: '',
+      items: [],
+      isDefault: true,
+      updatedAt: '',
+      msgSending: false,
+      msgError: '',
+      msgSuccess: '',
+      msgTargetMode: 'broadcast',
+      msgUserId: '',
+      msgCategory: 'admin',
+      msgSenderEn: 'Khanqah Admin',
+      msgSenderUr: 'انتظامیہ خانقاہ',
+      msgTitleEn: '',
+      msgTitleUr: '',
+      msgBodyEn: '',
+      msgBodyUr: '',
+      msgTtlDays: '',
+      sentHistory: []
     }
   };
 
   var userSearchDebounce = null;
+  var spocSearchDebounce = null;
+  var dirSearchDebounce = null;
+  var khidmatSearchDebounce = null;
 
   function auth() {
     return global.AEAuth || null;
@@ -716,11 +899,26 @@
       ? rawGovStatus
       : (govUploaded ? 'pending_review' : 'missing');
     var addr = (u.address && typeof u.address === 'object') ? u.address : {};
+    var normGender = String(u.gender || '').trim().toLowerCase();
+    var rawElig = (u.adminEligible && typeof u.adminEligible === 'object') ? u.adminEligible : null;
+    var adminEligible = rawElig
+      ? {
+          hasSelfie: Boolean(rawElig.hasSelfie),
+          hasGovId: Boolean(rawElig.hasGovId),
+          govIdVerified: Boolean(rawElig.govIdVerified),
+          eligible: Boolean(rawElig.eligible)
+        }
+      : {
+          hasSelfie: selfieVerified && normGender !== 'female',
+          hasGovId: govUploaded && normGender !== 'female',
+          govIdVerified: govStatus === 'verified' && normGender !== 'female',
+          eligible: Boolean(selfieVerified && govStatus === 'verified' && normGender !== 'female')
+        };
     return {
       id: String(u.id || u.userId || u.user_id || ''),
       email: String(u.email || ''),
       displayName: String(u.displayName || u.display_name || u.name || ''),
-      gender: String(u.gender || '').trim().toLowerCase(),
+      gender: normGender,
       avatarUrl: isSafeImageUrl(avatar) ? avatar : '',
       selfieVerified: selfieVerified,
       govIdUploaded: govUploaded,
@@ -731,6 +929,12 @@
       govIdRejectReason: String(u.govIdRejectReason || u.gov_id_reject_reason || u.govIdReviewReason || u.gov_id_review_reason || '').trim(),
       govIdImageUrl: govFrontUrl,
       govIdBackImageUrl: govBackUrl,
+      adminEligible: adminEligible,
+      adminVerificationRequested: Boolean(u.adminVerificationRequested || u.admin_verification_requested),
+      hasAdminAccess: Boolean(u.hasAdminAccess || u.has_admin_access),
+      sabaqLevel: String(u.sabaqLevel || u.sabaq_level || '').trim(),
+      rabtaMessageRecency: String(u.rabtaMessageRecency || u.rabta_message_recency || '').trim(),
+      rabtaMulaakhatRecency: String(u.rabtaMulaakhatRecency || u.rabta_mulaakhat_recency || '').trim(),
       profileCompleted: Boolean(u.profileCompleted || u.profile_completed || u.isProfileComplete),
       status: isSusp ? 'suspended' : 'active',
       isSuspended: isSusp,
@@ -873,6 +1077,24 @@
     }
     if (hasPermission('AlEhsan::dashboard')) {
       tabs.push({ id: 'dashboard', icon: 'dashboard', en: 'Overview', ur: 'جائزہ' });
+    }
+    if (hasPermission('AlEhsan::mulaakhat_session_control') || hasPermission('AlEhsan::mulaakhat_queue_manage')) {
+      tabs.push({ id: 'queue', icon: 'queue', en: 'Queue Manager', ur: 'ملاقات قطار' });
+    }
+    if (hasPermission('AlEhsan::mulaakhat_spoc_view')) {
+      tabs.push({ id: 'spoc', icon: 'spoc', en: 'SPOC View', ur: 'ایس پی او سی' });
+    }
+    if (hasPermission('AlEhsan::directory_manage')) {
+      tabs.push({ id: 'directory', icon: 'directory', en: 'Directory', ur: 'ڈائریکٹری' });
+    }
+    if (hasPermission('AlEhsan::khidmat_manage')) {
+      tabs.push({ id: 'khidmat', icon: 'khidmat', en: 'Khidmat', ur: 'خدمت' });
+    }
+    if (hasPermission('AlEhsan::services_manage') || hasPermission('AlEhsan::messages_send')) {
+      tabs.push({ id: 'services', icon: 'services', en: 'Services & Inbox', ur: 'خدمات و پیغامات' });
+    }
+    if (isSuperAdmin() || hasPermission('AlEhsan::books_manage') || hasPermission('AlEhsan::services_manage') || hasPermission('AlEhsan::bayanaat_manage')) {
+      tabs.push({ id: 'books', icon: 'books', en: 'Books & Popular', ur: 'کتب و مقبول' });
     }
     if (hasPermission('AlEhsan::users_view')) {
       tabs.push({ id: 'users', icon: 'users', en: 'Members', ur: 'اراکین' });
@@ -1795,6 +2017,32 @@
     });
   }
 
+  function roleGrantsAdminAccess(role) {
+    if (!role) return false;
+    if (role.slug === 'super_admin' || role.resourceAccess === 'all') return true;
+    if (role.slug === 'member' || role.slug === 'mashaikh') return false;
+    var perms = Array.isArray(role.permissions) ? role.permissions : [];
+    for (var i = 0; i < perms.length; i++) {
+      if (perms[i] && perms[i] !== 'AlEhsan::sulooq_mashaikh') return true;
+    }
+    return role.slug === 'admin' || role.slug === 'spoc';
+  }
+
+  function userAlreadyHasFullAdmin(user) {
+    if (!user || !Array.isArray(user.roles)) return false;
+    if (userIsSuperAdmin(user)) return true;
+    var nonMember = [];
+    for (var i = 0; i < user.roles.length; i++) {
+      var slug = user.roles[i].slug;
+      if (slug && slug !== 'member' && slug !== 'mashaikh') nonMember.push(user.roles[i]);
+    }
+    if (!nonMember.length) return false;
+    for (var j = 0; j < nonMember.length; j++) {
+      if (nonMember[j].slug !== 'spoc' && roleGrantsAdminAccess(nonMember[j])) return true;
+    }
+    return false;
+  }
+
   // --- Sheet: Assign Roles ---
   function openAssignRolesSheet(user) {
     var ensure = state.roles.loaded ? Promise.resolve(state.roles.items) : loadRoles(true, true);
@@ -1810,6 +2058,16 @@
         if (user.roles[i].slug === 'super_admin' || user.roles[i].resourceAccess === 'all') hadSuper = true;
       }
 
+      var isFemale = user.gender === 'female';
+      var alreadyFullAdmin = userAlreadyHasFullAdmin(user);
+      var elig = user.adminEligible || {
+        hasSelfie: Boolean(user.selfieVerified && !isFemale),
+        hasGovId: Boolean(user.govIdUploaded && !isFemale),
+        govIdVerified: Boolean(user.govIdStatus === 'verified' && !isFemale),
+        eligible: Boolean(user.selfieVerified && user.govIdStatus === 'verified' && !isFemale)
+      };
+      var isEligible = Boolean(elig.eligible);
+
       var rowsHtml = '';
       if (!list.length) {
         rowsHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('No roles available to assign.', 'تفویض کے لیے کوئی رول دستیاب نہیں ہے۔')) + '</div>';
@@ -1818,7 +2076,25 @@
           var r = list[j];
           var checked = Boolean(currentRoleIds[r.id] || currentRoleIds[r.slug]);
           var isSuperRole = r.slug === 'super_admin' || r.resourceAccess === 'all';
-          var disabled = (!actorSuper && (isSuperRole || r.priority >= actorPriority));
+          var isSpocRole = r.slug === 'spoc';
+          var grantsAdmin = roleGrantsAdminAccess(r);
+          var privDisabled = (!actorSuper && (isSuperRole || r.priority >= actorPriority));
+          var verifBlocked = false;
+          var verifReason = '';
+
+          if (grantsAdmin && !alreadyFullAdmin && !checked) {
+            if (isFemale) {
+              if (!isSpocRole) {
+                verifBlocked = true;
+                verifReason = AE.t('Female Saalik: read-only SPOC role only', 'خاتون سالکہ: صرف ریڈ اونلی ایس پی او سی عہدہ');
+              }
+            } else if (!isEligible) {
+              verifBlocked = true;
+              verifReason = AE.t('Requires Live Selfie & Verified Gov ID', 'لائیو سیلفی اور تصدیق شدہ شناختی کارڈ درکار ہے');
+            }
+          }
+
+          var disabled = privDisabled || verifBlocked;
           var accessTxt = r.resourceAccess === 'all'
             ? AE.t('All Resources', 'تمام اختیارات')
             : AE.t('Custom (' + r.permissions.length + ' permissions)', 'کسٹم (' + r.permissions.length + ' اختیارات)');
@@ -1831,14 +2107,57 @@
                   '<span class="ae-acl-node-label" style="flex:0 1 auto;">' + AE.esc(AE.t(r.name, r.nameUr || r.name)) + '</span>' +
                   '<span class="ae-badge ' + (isSuperRole ? 'ae-badge-gold' : 'ae-badge-emerald') + '">' + AE.esc(accessTxt) + '</span>' +
                   '<span class="ae-badge" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t('Priority ' + r.priority, 'ترجیح ' + r.priority)) + '</span>' +
+                  (isFemale && isSpocRole ? '<span class="ae-badge ae-badge-emerald">' + AE.esc(AE.t('Female SPOC Allowed', 'خاتون ایس پی او سی مجاز')) + '</span>' : '') +
                 '</div>' +
                 '<div class="ae-acl-node-desc">' +
                   '<bdi dir="ltr">' + AE.esc(r.slug) + '</bdi>' +
                   (r.description ? ' - ' + AE.esc(r.description) : '') +
-                  (disabled ? ' (' + AE.esc(AE.t('Requires higher privilege', 'اعلیٰ اختیار درکار ہے')) + ')' : '') +
+                  (privDisabled ? ' (' + AE.esc(AE.t('Requires higher privilege', 'اعلیٰ اختیار درکار ہے')) + ')' : '') +
+                  (!privDisabled && verifReason ? ' (' + AE.esc(verifReason) + ')' : '') +
                 '</div>' +
               '</div>' +
             '</label>';
+        }
+      }
+
+      var verifNoticeHtml = '';
+      if (!alreadyFullAdmin) {
+        if (isFemale) {
+          verifNoticeHtml =
+            '<div class="ae-auth-alert is-warn" style="margin-bottom:12px;">' +
+              '<strong>' + AE.esc(AE.t('Female Saalik Purdah Rule:', 'خاتون سالکہ پردہ اصول:')) + '</strong> ' +
+              AE.esc(AE.t(
+                'Female Saalik accounts never upload Selfie or Government ID. You may assign the read-only SPOC role for console access; other Admin Console roles remain disabled.',
+                'خاتون سالکہ کے اکاؤنٹ میں سیلفی یا شناختی کارڈ اپ لوڈ نہیں ہوتا۔ کنسول رسائی کے لیے صرف ریڈ اونلی ایس پی او سی عہدہ تفویض کیا جا سکتا ہے، دیگر ایڈمن عہدے بند رہتے ہیں۔'
+              )) +
+            '</div>';
+        } else if (!isEligible) {
+          var missingParts = [];
+          if (!elig.hasSelfie) missingParts.push(AE.t('Live Selfie', 'لائیو سیلفی'));
+          if (!elig.govIdVerified) {
+            missingParts.push(elig.hasGovId
+              ? AE.t('Government ID Approval (currently pending/rejected)', 'سرکاری شناختی کارڈ کی منظوری')
+              : AE.t('Verified Government ID', 'تصدیق شدہ سرکاری شناختی کارڈ'));
+          }
+          verifNoticeHtml =
+            '<div class="ae-auth-alert is-warn ae-admin-verif-gate" id="ae-assign-verif-notice" style="margin-bottom:12px;">' +
+              '<div style="display:flex;flex-direction:column;gap:8px;">' +
+                '<div>' +
+                  '<strong>' + AE.esc(AE.t('Admin Verification Required:', 'ایڈمن تصدیق درکار ہے:')) + '</strong> ' +
+                  AE.esc(AE.t(
+                    'Admin Console roles are disabled until this Saalik completes: ' + missingParts.join(' & ') + '.',
+                    'ایڈمن کنسول کے عہدے اس وقت تک بند ہیں جب تک رکن یہ مکمل نہ کر لے: ' + missingParts.join(' اور ') + '۔'
+                  )) +
+                '</div>' +
+                '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+                  (user.adminVerificationRequested
+                    ? '<span class="ae-badge ae-badge-emerald" id="ae-verif-req-badge">' + ico('check', 12) + ' ' + AE.esc(AE.t('Verification Requested (Profile Upload Unlocked)', 'تصدیق کی درخواست فعال (پروفائل اپ لوڈ کھلا ہے)')) + '</span>'
+                    : '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-req-admin-verif-btn">' +
+                        ico('shield', 15) + '<span>' + AE.esc(AE.t('Request Admin Verification', 'ایڈمن تصدیق کی درخواست کریں')) + '</span>' +
+                      '</button>') +
+                '</div>' +
+              '</div>' +
+            '</div>';
         }
       }
 
@@ -1847,6 +2166,7 @@
           '<div style="font-weight:700;color:var(--text);">' + AE.esc(user.displayName || user.email) + '</div>' +
           '<div class="ae-muted" style="font-size:0.86rem;"><bdi dir="ltr">' + AE.esc(user.email) + '</bdi></div>' +
         '</div>' +
+        verifNoticeHtml +
         '<div id="ae-assign-super-warn" class="ae-auth-alert is-warn" style="margin-bottom:12px;" hidden>' +
           AE.esc(AE.t(
             'Warning: Removing Super Admin from this account will be blocked if this is the last Super Admin. Verify another Super Admin exists.',
@@ -1865,6 +2185,7 @@
         var errEl = bodyEl.querySelector('#ae-assign-err');
         var saveBtn = bodyEl.querySelector('#ae-assign-save');
         var cancelBtn = bodyEl.querySelector('#ae-assign-cancel');
+        var reqVerifBtn = bodyEl.querySelector('#ae-req-admin-verif-btn');
 
         function updateSuperWarn() {
           if (!warnEl || !hadSuper) return;
@@ -1874,6 +2195,36 @@
 
         bodyEl.addEventListener('change', updateSuperWarn);
         updateSuperWarn();
+
+        if (reqVerifBtn) {
+          reqVerifBtn.addEventListener('click', function () {
+            if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
+            reqVerifBtn.disabled = true;
+            apiCall('/api/admin/users', {
+              method: 'PATCH',
+              body: { userId: user.id, action: 'request_admin_verification', requested: true }
+            }).then(function (res) {
+              reqVerifBtn.disabled = false;
+              if (!res.ok || !res.data || res.data.ok === false) {
+                if (errEl) {
+                  errEl.textContent = extractError(res, 'Could not request admin verification.', 'ایڈمن تصدیق کی درخواست نہیں بھیجی جا سکی۔');
+                  errEl.hidden = false;
+                }
+                return;
+              }
+              user.adminVerificationRequested = true;
+              var wrap = reqVerifBtn.parentNode;
+              if (wrap) {
+                wrap.innerHTML = '<span class="ae-badge ae-badge-emerald" id="ae-verif-req-badge">' + ico('check', 12) + ' ' + AE.esc(AE.t('Verification Requested (Profile Upload Unlocked)', 'تصدیق کی درخواست فعال (پروفائل اپ لوڈ کھلا ہے)')) + '</span>';
+              }
+              AE.toast(AE.t(
+                'Admin verification requested. Profile Selfie & Gov ID upload cards are now unlocked for this Saalik.',
+                'ایڈمن تصدیق کی درخواست فعال کر دی گئی۔ اب اس رکن کے پروفائل میں سیلفی اور شناختی کارڈ اپ لوڈ کھل گیا ہے۔'
+              ));
+              loadUsers(true);
+            });
+          });
+        }
 
         if (cancelBtn) cancelBtn.addEventListener('click', function () { AE.closeSheet(); });
         if (saveBtn) {
@@ -1979,7 +2330,7 @@
           '<input type="checkbox" id="ae-edit-u-clear-selfie" class="ae-acl-cb">' +
           '<div class="ae-acl-node-copy">' +
             '<div class="ae-acl-node-title" style="color:var(--warn);font-weight:700;">' + AE.esc(AE.t('Clear Stored Live Selfie', 'محفوظ شدہ لائیو سیلفی صاف کریں')) + '</div>' +
-            '<div class="ae-acl-node-desc">' + AE.esc(AE.t("Removes the stored selfie image. Male Saalik can retake a live selfie anytime in Profile for I'tikaf registration.", 'محفوظ شدہ سیلفی ہٹا دی جائے گی۔ مرد سالک اعتکاف کی رجسٹریشن کے لیے پروفائل میں دوبارہ لائیو سیلفی لے سکتے ہیں۔')) + '</div>' +
+            '<div class="ae-acl-node-desc">' + AE.esc(AE.t('Removes the stored selfie image. Male members can retake a live selfie anytime in Profile for Admin / SPOC verification.', 'محفوظ شدہ سیلفی ہٹا دی جائے گی۔ مرد اراکین منتظم / ایس پی او سی کی تصدیق کے لیے پروفائل میں دوبارہ لائیو سیلفی لے سکتے ہیں۔')) + '</div>' +
           '</div>' +
         '</label>' +
         '<div class="ae-admin-sheet-actions">' +
@@ -2565,7 +2916,7 @@
         '<div class="ae-admin-panel-head">' +
           '<div>' +
             '<h3 class="ae-admin-panel-title">' + ico('roles', 18) + '<span>' + AE.esc(AE.t('Team Roles & Access', 'ٹیم عہدے اور اختیارات')) + '</span></h3>' +
-            '<div class="ae-muted" style="font-size:0.84rem;margin-top:2px;">' + AE.esc(AE.t('Decide which team members can view or manage each part of Admin Center.', 'طے کریں کہ کون سا رکن ایڈمن سینٹر کے کون سے حصے استعمال کر سکتا ہے۔')) + '</div>' +
+            '<div class="ae-muted" style="font-size:0.84rem;margin-top:2px;">' + AE.esc(AE.t('Decide which team members can view or manage each part of Admin Console.', 'طے کریں کہ کون سا رکن ایڈمن کنسول کے کون سے حصے استعمال کر سکتا ہے۔')) + '</div>' +
           '</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
             '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-admin-roles-refresh"' + (rs.loading ? ' disabled' : '') + '>' +
@@ -3075,7 +3426,7 @@
       ? '<span class="ae-badge ae-badge-emerald' + urCls + '">' + ico('check', 13) + ' ' + AE.esc(AE.t('Government ID: Enabled', 'سرکاری شناختی کارڈ: فعال')) + '</span>'
       : '<span class="ae-badge' + urCls + '" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t('Government ID: Off', 'سرکاری شناختی کارڈ: بند')) + '</span>';
 
-    var superChip = '<span class="ae-badge ae-badge-gold' + urCls + '">' + ico('shield', 13) + ' ' + AE.esc(AE.t("Direct App Access · Female: Exempt · Male: Optional (I'tikaf)", 'براہِ راست ایپ رسائی · خواتین: مستثنیٰ · مرد: اختیاری (اعتکاف)')) + '</span>';
+    var superChip = '<span class="ae-badge ae-badge-gold' + urCls + '">' + ico('shield', 13) + ' ' + AE.esc(AE.t('Direct App Access · Female: Exempt · Male: Required for Admin / SPOC', 'براہِ راست ایپ رسائی · خواتین: مستثنیٰ · مرد: منتظم / ایس پی او سی کے لیے ضروری')) + '</span>';
 
     return (
       '<div class="ae-admin-panel">' +
@@ -3103,7 +3454,7 @@
           '<label class="ae-adm-switch-card" for="ae-verif-require-selfie">' +
             '<span class="ae-adm-switch-copy">' +
               '<span class="ae-adm-switch-title' + urCls + '">' + AE.esc(AE.t('Enable Live Selfie Verification', 'لائیو سیلفی کی تصدیق فعال کریں')) + '</span>' +
-              '<span class="ae-adm-switch-desc' + urCls + '">' + AE.esc(AE.t("Allows Male Saalik to optionally verify a live selfie in Profile for I'tikaf registration. Female Saalik are always exempt.", 'مرد سالکین کو اعتکاف رجسٹریشن کے لیے پروفائل میں اختیاری لائیو سیلفی کی سہولت دیتا ہے۔ خواتین سالکات ہمیشہ مستثنیٰ ہیں۔')) + '</span>' +
+              '<span class="ae-adm-switch-desc' + urCls + '">' + AE.esc(AE.t('Allows Male members to verify a live selfie in Profile (required when promoted to Admin / SPOC roles). Female Saalik are always exempt.', 'مرد اراکین کو پروفائل میں لائیو سیلفی کی تصدیق کی سہولت دیتا ہے (منتظم / ایس پی او سی کے کردار کے لیے ضروری)۔ خواتین سالکات ہمیشہ مستثنیٰ ہیں۔')) + '</span>' +
             '</span>' +
             '<span class="ae-switch"><input id="ae-verif-require-selfie" name="requireSelfie" type="checkbox"' + (p.requireSelfie ? ' checked' : '') + '><span class="ae-switch-track"></span></span>' +
           '</label>' +
@@ -3111,7 +3462,7 @@
           '<label class="ae-adm-switch-card" for="ae-verif-require-govid">' +
             '<span class="ae-adm-switch-copy">' +
               '<span class="ae-adm-switch-title' + urCls + '">' + AE.esc(AE.t('Enable Government ID Verification', 'سرکاری شناختی کارڈ کی تصدیق فعال کریں')) + '</span>' +
-              '<span class="ae-adm-switch-desc' + urCls + '">' + AE.esc(AE.t("Allows Male Saalik to optionally upload a Government ID in Profile for I'tikaf registration. Female Saalik are always exempt.", 'مرد سالکین کو اعتکاف رجسٹریشن کے لیے پروفائل میں سرکاری شناختی کارڈ اپ لوڈ کرنے کی سہولت دیتا ہے۔ خواتین سالکات ہمیشہ مستثنیٰ ہیں۔')) + '</span>' +
+              '<span class="ae-adm-switch-desc' + urCls + '">' + AE.esc(AE.t('Allows Male members to upload a Government ID in Profile (required when promoted to Admin / SPOC roles). Female Saalik are always exempt.', 'مرد اراکین کو پروفائل میں سرکاری شناختی کارڈ اپ لوڈ کرنے کی سہولت دیتا ہے (منتظم / ایس پی او سی کے کردار کے لیے ضروری)۔ خواتین سالکات ہمیشہ مستثنیٰ ہیں۔')) + '</span>' +
             '</span>' +
             '<span class="ae-switch"><input id="ae-verif-require-govid" name="requireGovId" type="checkbox"' + (p.requireGovId ? ' checked' : '') + '><span class="ae-switch-track"></span></span>' +
           '</label>' +
@@ -3425,6 +3776,1718 @@
   }
 
   // =========================================================================
+  // 11C. NEW ADMIN CONSOLE TABS: QUEUE MANAGER, SPOC, DIRECTORY, KHIDMAT, SERVICES & INBOX
+  // =========================================================================
+  var RABTA_RECENCY_LABELS = {
+    last_month: ['Within 1 Month', 'گزشتہ ماہ میں'],
+    '1_to_3_months': ['1-3 Months Ago', '1 تا 3 ماہ پہلے'],
+    '3_to_6_months': ['3-6 Months Ago', '3 تا 6 ماہ پہلے'],
+    '6_to_12_months': ['6-12 Months Ago', '6 تا 12 ماہ پہلے'],
+    over_1_year: ['Over 1 Year Ago', 'ایک سال سے زیادہ'],
+    never: ['Never', 'کبھی نہیں']
+  };
+
+  function formatRabtaRecency(code) {
+    var k = String(code || '').trim().toLowerCase();
+    if (!k) return AE.t('Not set', 'درج نہیں');
+    if (Object.prototype.hasOwnProperty.call(RABTA_RECENCY_LABELS, k)) {
+      return AE.t(RABTA_RECENCY_LABELS[k][0], RABTA_RECENCY_LABELS[k][1]);
+    }
+    return k.replace(/_/g, ' ');
+  }
+
+  function formatSabaqLabel(code) {
+    var k = String(code || '').trim();
+    if (!k) return AE.t('Not set', 'درج نہیں');
+    return k.replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  }
+
+  function queueStatusBadgeHtml(status) {
+    var s = String(status || 'waiting').toLowerCase();
+    if (s === 'in_session') return '<span class="ae-badge ae-badge-emerald">' + AE.esc(AE.t('In Session', 'ملاقات جاری')) + '</span>';
+    if (s === 'called') return '<span class="ae-badge ae-badge-gold">' + AE.esc(AE.t('Called', 'بلایا گیا')) + '</span>';
+    if (s === 'completed') return '<span class="ae-badge ae-badge-sunnah">' + ico('check', 12) + ' ' + AE.esc(AE.t('Completed', 'مکمل')) + '</span>';
+    if (s === 'skipped') return '<span class="ae-badge ae-badge-wajib">' + AE.esc(AE.t('Skipped', 'چھوڑا گیا')) + '</span>';
+    if (s === 'no_show') return '<span class="ae-badge ae-badge-fard">' + AE.esc(AE.t('No Show', 'غیر حاضر')) + '</span>';
+    if (s === 'cancelled') return '<span class="ae-badge" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t('Cancelled', 'منسوخ')) + '</span>';
+    return '<span class="ae-badge" style="background:var(--accent-soft);color:var(--accent);border:1px solid var(--border-strong);">' + AE.esc(AE.t('Waiting', 'منتظر')) + '</span>';
+  }
+
+  function sessionStatusBadgeHtml(status) {
+    var s = String(status || 'closed').toLowerCase();
+    if (s === 'open') return '<span class="ae-badge ae-badge-emerald">' + AE.esc(AE.t('Open', 'کھلا ہے')) + '</span>';
+    if (s === 'paused') return '<span class="ae-badge ae-badge-gold">' + AE.esc(AE.t('Paused', 'موقوف')) + '</span>';
+    if (s === 'scheduled') return '<span class="ae-badge ae-badge-wajib">' + AE.esc(AE.t('Scheduled', 'طے شدہ')) + '</span>';
+    return '<span class="ae-badge ae-badge-fard">' + AE.esc(AE.t('Closed', 'بند')) + '</span>';
+  }
+
+  // ---- TAB: QUEUE MANAGER ----
+  function loadQueueManager(force) {
+    var canSess = hasPermission('AlEhsan::mulaakhat_session_control');
+    var canQ = hasPermission('AlEhsan::mulaakhat_queue_manage');
+    if (!canSess && !canQ) return Promise.resolve();
+    var qs = state.queue;
+    if (qs.loading && !force) return Promise.resolve();
+    qs.loading = true;
+    qs.error = '';
+    renderActiveTabBody();
+    var seq = state.renderSeq;
+
+    var sessPromise = canSess
+      ? apiCall('/api/admin/mulaakhat/session', { method: 'GET', cache: 'no-store' })
+      : Promise.resolve({ ok: true, data: { sessions: [], activeSession: null } });
+
+    return sessPromise.then(function (sRes) {
+      if (seq !== state.renderSeq) return;
+      if (canSess && (!sRes.ok || !sRes.data || sRes.data.ok === false)) {
+        qs.loading = false;
+        qs.error = extractError(sRes, 'Could not load Mulaakhat sessions.', 'ملاقات سیشنز لوڈ نہیں ہو سکے۔');
+        renderActiveTabBody();
+        return;
+      }
+      if (canSess && sRes.data) {
+        qs.sessions = Array.isArray(sRes.data.sessions) ? sRes.data.sessions : [];
+        if (qs.selectedSessionId) {
+          var found = qs.sessions.find(function (s) { return s.id === qs.selectedSessionId; });
+          qs.activeSession = found || sRes.data.activeSession || qs.sessions[0] || null;
+        } else {
+          qs.activeSession = sRes.data.activeSession || qs.sessions[0] || null;
+        }
+        qs.selectedSessionId = qs.activeSession ? qs.activeSession.id : '';
+      }
+
+      if (!canQ) {
+        qs.loading = false;
+        qs.loaded = true;
+        renderActiveTabBody();
+        return;
+      }
+
+      var qParams = [];
+      if (qs.selectedSessionId) qParams.push('sessionId=' + encodeURIComponent(qs.selectedSessionId));
+      if (qs.statusFilter) qParams.push('status=' + encodeURIComponent(qs.statusFilter));
+      var qUrl = '/api/admin/mulaakhat/queue' + (qParams.length ? ('?' + qParams.join('&')) : '');
+
+      return apiCall(qUrl, { method: 'GET', cache: 'no-store' }).then(function (qRes) {
+        qs.loading = false;
+        if (seq !== state.renderSeq) return;
+        if (!qRes.ok || !qRes.data || qRes.data.ok === false) {
+          qs.error = extractError(qRes, 'Could not load Mulaakhat queue.', 'ملاقات قطار لوڈ نہیں ہو سکی۔');
+        } else {
+          qs.loaded = true;
+          if (!canSess && qRes.data.session) {
+            qs.activeSession = qRes.data.session;
+            qs.selectedSessionId = qRes.data.session.id || '';
+          }
+          qs.queue = Array.isArray(qRes.data.queue) ? qRes.data.queue : [];
+          qs.counts = qRes.data.counts || null;
+        }
+        renderActiveTabBody();
+      });
+    });
+  }
+
+  function openCreateSessionSheet() {
+    if (!hasPermission('AlEhsan::mulaakhat_session_control')) return;
+    var todayIso = new Date().toISOString().slice(0, 10);
+    var html =
+      '<div class="ae-admin-shell" style="padding:0;">' +
+        '<div class="ae-auth-alert is-warn">' +
+          AE.esc(AE.t(
+            'For safety, Request Mulaakhat starts OFF by default. Turn the big switch ON whenever you are ready to accept live tokens.',
+            'احتیاط کے طور پر ملاقات درخواستیں شروع میں بند رہتی ہیں۔ جب آپ لائیو ٹوکن شروع کرنا چاہیں تو بڑا سوئچ آن کر دیں۔'
+          )) +
+        '</div>' +
+        '<div id="ae-mses-err" class="ae-auth-alert is-danger" hidden></div>' +
+        '<div class="ae-form-grid">' +
+          '<div class="ae-form-field is-full">' +
+            '<label class="ae-form-label" for="ae-mses-title-en">' + AE.esc(AE.t('Session Title (English)', 'سیشن کا عنوان (انگریزی)')) + ' *</label>' +
+            '<input id="ae-mses-title-en" type="text" class="ae-input" maxlength="160" placeholder="' + AE.esc(AE.t('e.g. Friday Mulaakhat Session', 'مثلاً جمعہ ملاقات سیشن')) + '">' +
+          '</div>' +
+          '<div class="ae-form-field is-full">' +
+            '<label class="ae-form-label" for="ae-mses-title-ur">' + AE.esc(AE.t('Session Title (Urdu)', 'سیشن کا عنوان (اردو)')) + '</label>' +
+            '<input id="ae-mses-title-ur" type="text" class="ae-input ae-ur" dir="rtl" maxlength="180" placeholder="مثلاً جمعہ ملاقات سیشن">' +
+          '</div>' +
+          '<div class="ae-form-field">' +
+            '<label class="ae-form-label" for="ae-mses-loc-en">' + AE.esc(AE.t('Location (English)', 'مقام (انگریزی)')) + '</label>' +
+            '<input id="ae-mses-loc-en" type="text" class="ae-input" maxlength="200" placeholder="' + AE.esc(AE.t('e.g. Khanqah Darul Ehsan', 'مثلاً خانقاہ دارالاحسان')) + '">' +
+          '</div>' +
+          '<div class="ae-form-field">' +
+            '<label class="ae-form-label" for="ae-mses-date">' + AE.esc(AE.t('Session Date', 'تاریخ')) + '</label>' +
+            '<input id="ae-mses-date" type="date" dir="ltr" class="ae-input" value="' + AE.esc(todayIso) + '">' +
+          '</div>' +
+          '<div class="ae-form-field">' +
+            '<label class="ae-form-label" for="ae-mses-status">' + AE.esc(AE.t('Initial Status', 'ابتدائی حالت')) + '</label>' +
+            '<select id="ae-mses-status" class="ae-select">' +
+              '<option value="open">' + AE.esc(AE.t('Open', 'کھلا')) + '</option>' +
+              '<option value="scheduled">' + AE.esc(AE.t('Scheduled', 'طے شدہ')) + '</option>' +
+              '<option value="paused">' + AE.esc(AE.t('Paused', 'موقوف')) + '</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="ae-form-field">' +
+            '<label class="ae-form-label" for="ae-mses-slots">' + AE.esc(AE.t('Max Slots (0 = unlimited)', 'زیادہ سے زیادہ ٹوکن (0 = لامحدود)')) + '</label>' +
+            '<input id="ae-mses-slots" type="number" dir="ltr" min="0" max="10000" class="ae-input" value="0">' +
+          '</div>' +
+          '<div class="ae-form-field is-full">' +
+            '<label class="ae-form-label" for="ae-mses-notes">' + AE.esc(AE.t('Notes (Optional)', 'نوٹس (اختیاری)')) + '</label>' +
+            '<textarea id="ae-mses-notes" rows="2" maxlength="800"></textarea>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ae-admin-sheet-actions">' +
+          '<button type="button" class="ae-btn ae-btn-outline" id="ae-mses-cancel">' + AE.esc(AE.t('Cancel', 'منسوخ')) + '</button>' +
+          '<button type="button" class="ae-btn ae-btn-emerald" id="ae-mses-save">' + ico('plus', 16) + '<span>' + AE.esc(AE.t('Create Session', 'سیشن بنائیں')) + '</span></button>' +
+        '</div>' +
+      '</div>';
+
+    AE.openSheet(AE.t('New Mulaakhat Session', 'نیا ملاقات سیشن'), html, function (bodyEl) {
+      var errEl = bodyEl.querySelector('#ae-mses-err');
+      var saveBtn = bodyEl.querySelector('#ae-mses-save');
+      var cancelBtn = bodyEl.querySelector('#ae-mses-cancel');
+      if (cancelBtn) cancelBtn.addEventListener('click', function () { AE.closeSheet(); });
+      if (saveBtn) {
+        saveBtn.addEventListener('click', function () {
+          var v = function (id) { var el = bodyEl.querySelector('#' + id); return el ? String(el.value || '').trim() : ''; };
+          var titleEn = v('ae-mses-title-en');
+          if (titleEn.length < 2) {
+            if (errEl) { errEl.textContent = AE.t('Please enter a session title (at least 2 characters).', 'براہِ کرم سیشن کا عنوان درج کریں۔'); errEl.hidden = false; }
+            return;
+          }
+          if (errEl) errEl.hidden = true;
+          saveBtn.disabled = true;
+          apiCall('/api/admin/mulaakhat/session', {
+            method: 'POST',
+            body: {
+              titleEn: titleEn,
+              titleUr: v('ae-mses-title-ur'),
+              locationEn: v('ae-mses-loc-en'),
+              sessionDate: v('ae-mses-date'),
+              status: v('ae-mses-status') || 'open',
+              requestsEnabled: false,
+              maxSlots: parseInt(v('ae-mses-slots'), 10) || 0,
+              notesEn: v('ae-mses-notes')
+            }
+          }).then(function (res) {
+            saveBtn.disabled = false;
+            if (!res.ok || !res.data || res.data.ok === false) {
+              if (errEl) { errEl.textContent = extractError(res, 'Could not create session.', 'سیشن نہیں بن سکا۔'); errEl.hidden = false; }
+              return;
+            }
+            AE.closeSheet();
+            if (res.data.session && res.data.session.id) {
+              state.queue.selectedSessionId = res.data.session.id;
+            }
+            AE.toast(AE.t('Mulaakhat session created (Request Mulaakhat is OFF).', 'ملاقات سیشن بن گیا (درخواستیں فی الحال بند ہیں)۔'));
+            loadQueueManager(true);
+          });
+        });
+      }
+    });
+  }
+
+  function patchMulaakhatSession(sessionId, patchObj, successMsg) {
+    if (!sessionId || state.queue.busy) return;
+    state.queue.busy = true;
+    state.queue.error = '';
+    renderActiveTabBody();
+    apiCall('/api/admin/mulaakhat/session', {
+      method: 'PATCH',
+      body: Object.assign({ id: sessionId }, patchObj)
+    }).then(function (res) {
+      state.queue.busy = false;
+      if (!res.ok || !res.data || res.data.ok === false) {
+        state.queue.error = extractError(res, 'Could not update session.', 'سیشن اپ ڈیٹ نہیں ہو سکا۔');
+        renderActiveTabBody();
+        return;
+      }
+      if (successMsg) AE.toast(successMsg);
+      loadQueueManager(true);
+    });
+  }
+
+  function patchQueueTicket(ticketId, patchObj) {
+    if (!ticketId || state.queue.busy) return;
+    state.queue.busy = true;
+    state.queue.error = '';
+    renderActiveTabBody();
+    apiCall('/api/admin/mulaakhat/queue', {
+      method: 'PATCH',
+      body: Object.assign({ id: ticketId }, patchObj)
+    }).then(function (res) {
+      state.queue.busy = false;
+      if (!res.ok || !res.data || res.data.ok === false) {
+        state.queue.error = extractError(res, 'Could not update queue ticket.', 'ٹوکن اپ ڈیٹ نہیں ہو سکا۔');
+        renderActiveTabBody();
+        return;
+      }
+      if (res.data.rabtaLogged) {
+        AE.toast(AE.t('Mulaakhat completed and Rabta logged automatically.', 'ملاقات مکمل ہوئی اور ربط خودکار درج ہو گیا۔'));
+      } else {
+        AE.toast(AE.t('Queue ticket updated.', 'قطار ٹوکن اپ ڈیٹ ہو گیا۔'));
+      }
+      loadQueueManager(true);
+    });
+  }
+
+  function openQueueNoteSheet(ticket) {
+    if (!ticket) return;
+    var s = ticket.saalik || {};
+    var html =
+      '<div class="ae-admin-shell" style="padding:0;">' +
+        '<div style="font-weight:700;">' + AE.esc('#' + ticket.tokenNumber + ' ' + (s.displayName || '')) + '</div>' +
+        '<div id="ae-qnote-err" class="ae-auth-alert is-danger" hidden></div>' +
+        '<div class="ae-form-field">' +
+          '<label class="ae-form-label" for="ae-qnote-prio">' + AE.esc(AE.t('Priority (-10 to 100, higher called first)', 'ترجیح (-10 تا 100، زیادہ پہلے بلایا جائے گا)')) + '</label>' +
+          '<input id="ae-qnote-prio" type="number" dir="ltr" min="-10" max="100" class="ae-input" value="' + AE.esc(String(ticket.priorityLevel || 0)) + '">' +
+        '</div>' +
+        '<div class="ae-form-field">' +
+          '<label class="ae-form-label" for="ae-qnote-txt">' + AE.esc(AE.t('Coordinator / SPOC Notes', 'منتظم نوٹس')) + '</label>' +
+          '<textarea id="ae-qnote-txt" rows="3" maxlength="1000">' + AE.esc(ticket.spocNotes || '') + '</textarea>' +
+        '</div>' +
+        '<div class="ae-admin-sheet-actions">' +
+          '<button type="button" class="ae-btn ae-btn-outline" id="ae-qnote-cancel">' + AE.esc(AE.t('Cancel', 'منسوخ')) + '</button>' +
+          '<button type="button" class="ae-btn ae-btn-emerald" id="ae-qnote-save">' + ico('check', 16) + '<span>' + AE.esc(AE.t('Save Note', 'نوٹ محفوظ کریں')) + '</span></button>' +
+        '</div>' +
+      '</div>';
+
+    AE.openSheet(AE.t('Queue Ticket Details', 'ٹوکن تفصیلات'), html, function (bodyEl) {
+      var cancelBtn = bodyEl.querySelector('#ae-qnote-cancel');
+      var saveBtn = bodyEl.querySelector('#ae-qnote-save');
+      if (cancelBtn) cancelBtn.addEventListener('click', function () { AE.closeSheet(); });
+      if (saveBtn) {
+        saveBtn.addEventListener('click', function () {
+          var prioEl = bodyEl.querySelector('#ae-qnote-prio');
+          var txtEl = bodyEl.querySelector('#ae-qnote-txt');
+          var prio = parseInt(prioEl ? prioEl.value : '0', 10);
+          if (isNaN(prio)) prio = 0;
+          AE.closeSheet();
+          patchQueueTicket(ticket.id, { priorityLevel: prio, spocNotes: txtEl ? String(txtEl.value || '').trim() : '' });
+        });
+      }
+    });
+  }
+
+  function renderQueueTabHtml() {
+    var qs = state.queue;
+    var canSess = hasPermission('AlEhsan::mulaakhat_session_control');
+    var canQ = hasPermission('AlEhsan::mulaakhat_queue_manage');
+    var ses = qs.activeSession;
+    var counts = qs.counts || { waiting: 0, called: 0, inSession: 0, completed: 0, skipped: 0, noShow: 0, total: 0 };
+
+    var sessionCtrlHtml = '';
+    if (canSess) {
+      var sessOptions = qs.sessions.map(function (s) {
+        var lbl = (AE.isUr() && s.titleUr ? s.titleUr : s.titleEn) + (s.sessionDate ? (' (' + s.sessionDate + ')') : '') + ' [' + s.status + ']';
+        return '<option value="' + AE.esc(s.id) + '"' + (ses && ses.id === s.id ? ' selected' : '') + '>' + AE.esc(lbl) + '</option>';
+      }).join('');
+
+      var reqOn = Boolean(ses && ses.requestsEnabled && ses.status === 'open');
+      sessionCtrlHtml =
+        '<div class="ae-admin-panel" style="margin-bottom:14px;">' +
+          '<div class="ae-admin-panel-head">' +
+            '<h3 class="ae-admin-panel-title">' + ico('queue', 18) + '<span>' + AE.esc(AE.t('Mulaakhat Session Control', 'ملاقات سیشن کنٹرول')) + '</span></h3>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-q-refresh"' + (qs.loading ? ' disabled' : '') + '>' + ico('refresh', 16) + '<span>' + AE.esc(AE.t('Refresh', 'تازہ کریں')) + '</span></button>' +
+              '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-q-new-session">' + ico('plus', 16) + '<span>' + AE.esc(AE.t('New Session', 'نیا سیشن')) + '</span></button>' +
+            '</div>' +
+          '</div>' +
+          (qs.sessions.length
+            ? '<div class="ae-admin-toolbar" style="margin-bottom:12px;">' +
+                '<select id="ae-q-session-sel" class="ae-select" aria-label="' + AE.esc(AE.t('Select Session', 'سیشن منتخب کریں')) + '">' + sessOptions + '</select>' +
+                (ses
+                  ? '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
+                      sessionStatusBadgeHtml(ses.status) +
+                      (ses.status !== 'open' ? '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" data-q-ses-status="open"' + (qs.busy ? ' disabled' : '') + '>' + AE.esc(AE.t('Open', 'کھولیں')) + '</button>' : '') +
+                      (ses.status === 'open' ? '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-q-ses-status="paused"' + (qs.busy ? ' disabled' : '') + '>' + AE.esc(AE.t('Pause', 'روکیں')) + '</button>' : '') +
+                      (ses.status !== 'closed' ? '<button type="button" class="ae-btn ae-btn-danger-outline ae-btn-sm" data-q-ses-status="closed"' + (qs.busy ? ' disabled' : '') + '>' + AE.esc(AE.t('Close Session', 'سیشن بند کریں')) + '</button>' : '') +
+                    '</div>'
+                  : '') +
+              '</div>'
+            : '<div class="ae-admin-empty" style="margin-bottom:10px;">' + AE.esc(AE.t('No Mulaakhat sessions created yet. Click New Session to start.', 'ابھی کوئی ملاقات سیشن نہیں بنایا گیا۔ نیا سیشن بنائیں۔')) + '</div>') +
+          (ses
+            ? '<label class="ae-adm-switch-card ae-q-req-master' + (reqOn ? ' is-live' : '') + '" for="ae-q-req-toggle">' +
+                '<span class="ae-adm-switch-copy">' +
+                  '<span class="ae-adm-switch-title">' + AE.esc(AE.t('Request Mulaakhat Queue', 'ملاقات ٹوکن درخواستیں')) + ' ' +
+                    '<span class="ae-badge ' + (reqOn ? 'ae-badge-emerald' : 'ae-badge-fard') + '">' + AE.esc(reqOn ? AE.t('ON - Accepting Tokens', 'آن - ٹوکن جاری ہیں') : AE.t('OFF (Default)', 'بند (ڈیفالٹ)')) + '</span>' +
+                  '</span>' +
+                  '<span class="ae-adm-switch-desc">' + AE.esc(ses.status === 'open'
+                    ? AE.t('Turn ON when Hazrath DB is accepting live Mulaakhat queue tokens. Turn OFF to stop new requests while finishing current tokens.', 'جب ملاقات کے ٹوکن شروع کرنے ہوں تو آن کریں۔ نئے ٹوکن روکنے کے لیے آف کر دیں۔')
+                    : AE.t('Open this session first to enable Request Mulaakhat tokens.', 'ٹوکن آن کرنے کے لیے پہلے اس سیشن کو کھولیں۔')) + '</span>' +
+                '</span>' +
+                '<span class="ae-switch"><input id="ae-q-req-toggle" type="checkbox"' + (reqOn ? ' checked' : '') + (ses.status !== 'open' || qs.busy ? ' disabled' : '') + '><span class="ae-switch-track"></span></span>' +
+              '</label>'
+            : '') +
+        '</div>';
+    }
+
+    var queueHtml = '';
+    if (canQ) {
+      var nextWaiting = qs.queue.find(function (t) { return t.status === 'waiting'; });
+      var rowsHtml = '';
+      if (qs.loading && !qs.loaded) {
+        rowsHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading live queue...', 'لائیو قطار لوڈ ہو رہی ہے...')) + '</div>';
+      } else if (!ses) {
+        rowsHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('No active Mulaakhat session right now.', 'اس وقت کوئی فعال ملاقات سیشن موجود نہیں۔')) + '</div>';
+      } else if (!qs.queue.length) {
+        rowsHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('No Saaliks in this queue filter yet.', 'اس فلٹر میں ابھی کوئی سالک موجود نہیں۔')) + '</div>';
+      } else {
+        rowsHtml = '<div class="ae-admin-users-list">' + qs.queue.map(function (t) {
+          var s = t.saalik || {};
+          var isFemale = s.gender === 'female';
+          var locParts = [s.city, s.state, s.countryName || s.countryCode].filter(Boolean);
+          var btns = [];
+          if (t.status === 'waiting' || t.status === 'skipped') {
+            btns.push('<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" data-q-act="called" data-q-id="' + AE.esc(t.id) + '"' + (qs.busy ? ' disabled' : '') + '>' + AE.esc(AE.t('Call', 'بلائیں')) + '</button>');
+          }
+          if (t.status === 'waiting' || t.status === 'called') {
+            btns.push('<button type="button" class="ae-btn ae-btn-primary ae-btn-sm" data-q-act="in_session" data-q-id="' + AE.esc(t.id) + '"' + (qs.busy ? ' disabled' : '') + '>' + AE.esc(AE.t('In Session', 'ملاقات جاری')) + '</button>');
+          }
+          if (t.status === 'waiting' || t.status === 'called' || t.status === 'in_session') {
+            btns.push('<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" data-q-act="completed" data-q-id="' + AE.esc(t.id) + '"' + (qs.busy ? ' disabled' : '') + '>' + ico('check', 14) + '<span>' + AE.esc(AE.t('Complete', 'مکمل')) + '</span></button>');
+            btns.push('<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-q-act="skipped" data-q-id="' + AE.esc(t.id) + '"' + (qs.busy ? ' disabled' : '') + '>' + AE.esc(AE.t('Skip', 'چھوڑیں')) + '</button>');
+            btns.push('<button type="button" class="ae-btn ae-btn-danger-outline ae-btn-sm" data-q-act="no_show" data-q-id="' + AE.esc(t.id) + '"' + (qs.busy ? ' disabled' : '') + '>' + AE.esc(AE.t('No Show', 'غیر حاضر')) + '</button>');
+          }
+          btns.push('<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-q-note="' + AE.esc(t.id) + '">' + ico('edit', 14) + '<span>' + AE.esc(AE.t('Note', 'نوٹ')) + '</span></button>');
+
+          return (
+            '<article class="ae-admin-user-card ae-q-card">' +
+              '<div class="ae-admin-user-top">' +
+                '<div class="ae-q-token-pill" aria-label="' + AE.esc(AE.t('Token', 'ٹوکن')) + '">#' + AE.esc(String(t.tokenNumber)) + '</div>' +
+                '<div class="ae-admin-user-main">' +
+                  '<div class="ae-admin-user-name-row">' +
+                    '<span class="ae-admin-user-name">' + AE.esc(s.displayName || AE.t('Saalik', 'سالک')) + '</span>' +
+                    queueStatusBadgeHtml(t.status) +
+                    '<span class="ae-badge ae-badge-gold">' + AE.esc(AE.t('Sabaq: ', 'سبق: ') + formatSabaqLabel(s.sabaqLevel)) + '</span>' +
+                    (isFemale ? '<span class="ae-badge ae-badge-emerald">' + AE.esc(AE.t('Female (PII Redacted)', 'خاتون (نجی معلومات پوشیدہ)')) + '</span>' : '') +
+                    (t.priorityLevel ? '<span class="ae-admin-chip">' + AE.esc(AE.t('Priority ', 'ترجیح ') + t.priorityLevel) + '</span>' : '') +
+                  '</div>' +
+                  '<div class="ae-admin-user-meta">' +
+                    (s.fatherHusbandName ? '<div><strong>' + AE.esc(AE.t('Father/Husband:', 'والد/شوہر:')) + '</strong> ' + AE.esc(s.fatherHusbandName) + '</div>' : '') +
+                    (locParts.length ? '<div><strong>' + AE.esc(AE.t('Location:', 'مقام:')) + '</strong> ' + AE.esc(locParts.join(', ')) + '</div>' : '') +
+                    (!isFemale && (s.phone || s.whatsappNumber)
+                      ? '<div><strong>' + AE.esc(AE.t('Contact:', 'رابطہ:')) + '</strong> <bdi dir="ltr">' + AE.esc(s.phone || s.whatsappNumber) + '</bdi></div>'
+                      : '') +
+                    '<div><strong>' + AE.esc(AE.t('Rabta Info:', 'ربط معلومات:')) + '</strong> ' +
+                      AE.esc(AE.t('Message: ', 'پیغام: ') + formatRabtaRecency(s.rabtaMessageRecency) + ' | ' + AE.t('Mulaakhat: ', 'ملاقات: ') + formatRabtaRecency(s.rabtaMulaakhatRecency)) +
+                    '</div>' +
+                    (s.baithWhen || s.shaikName || s.itekaafCount
+                      ? '<div>' + AE.esc([
+                          s.shaikName ? (AE.t('Shaikh: ', 'شیخ: ') + s.shaikName) : '',
+                          s.baithWhen ? (AE.t('Baith: ', 'بیعت: ') + s.baithWhen) : '',
+                          s.itekaafCount ? (AE.t('Itekaaf: ', 'اعتکاف: ') + s.itekaafCount) : ''
+                        ].filter(Boolean).join(' | ')) + '</div>'
+                      : '') +
+                    (t.purpose ? '<div><strong>' + AE.esc(AE.t('Purpose:', 'مقصد:')) + '</strong> ' + AE.esc(t.purpose) + '</div>' : '') +
+                    (t.spocNotes ? '<div><strong>' + AE.esc(AE.t('Notes:', 'نوٹس:')) + '</strong> ' + AE.esc(t.spocNotes) + '</div>' : '') +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ae-admin-user-actions">' + btns.join('') + '</div>' +
+            '</article>'
+          );
+        }).join('') + '</div>';
+      }
+
+      queueHtml =
+        '<div class="ae-admin-panel">' +
+          '<div class="ae-admin-panel-head">' +
+            '<h3 class="ae-admin-panel-title">' + ico('users', 18) + '<span>' + AE.esc(AE.t('Live Waiting Queue', 'لائیو ملاقات قطار')) + '</span></h3>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+              (nextWaiting
+                ? '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-q-call-next" data-q-next-id="' + AE.esc(nextWaiting.id) + '"' + (qs.busy ? ' disabled' : '') + '>' +
+                    AE.esc(AE.t('Call Next (#' + nextWaiting.tokenNumber + ')', 'اگلا بلائیں (#' + nextWaiting.tokenNumber + ')')) +
+                  '</button>'
+                : '') +
+              (!canSess ? '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-q-refresh"' + (qs.loading ? ' disabled' : '') + '>' + ico('refresh', 16) + '<span>' + AE.esc(AE.t('Refresh', 'تازہ کریں')) + '</span></button>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="ae-admin-kpi-grid" style="margin-bottom:14px;">' +
+            '<div class="ae-admin-kpi-card"><div class="ae-admin-kpi-val is-gold">' + AE.esc(String(counts.waiting || 0)) + '</div><div class="ae-admin-kpi-label">' + AE.esc(AE.t('Waiting', 'منتظر')) + '</div></div>' +
+            '<div class="ae-admin-kpi-card"><div class="ae-admin-kpi-val">' + AE.esc(String((counts.called || 0) + (counts.inSession || 0))) + '</div><div class="ae-admin-kpi-label">' + AE.esc(AE.t('Called / Active', 'بلائے گئے / جاری')) + '</div></div>' +
+            '<div class="ae-admin-kpi-card"><div class="ae-admin-kpi-val is-emerald">' + AE.esc(String(counts.completed || 0)) + '</div><div class="ae-admin-kpi-label">' + AE.esc(AE.t('Completed', 'مکمل')) + '</div></div>' +
+            '<div class="ae-admin-kpi-card"><div class="ae-admin-kpi-val is-danger">' + AE.esc(String((counts.skipped || 0) + (counts.noShow || 0))) + '</div><div class="ae-admin-kpi-label">' + AE.esc(AE.t('Skipped / No Show', 'چھوڑے / غیر حاضر')) + '</div></div>' +
+          '</div>' +
+          '<div class="ae-admin-toolbar">' +
+            '<select id="ae-q-status-flt" class="ae-select" aria-label="' + AE.esc(AE.t('Filter queue status', 'قطار اسٹیٹس فلٹر')) + '">' +
+              '<option value=""' + (qs.statusFilter === '' ? ' selected' : '') + '>' + AE.esc(AE.t('All Tickets', 'تمام ٹوکن')) + '</option>' +
+              '<option value="waiting"' + (qs.statusFilter === 'waiting' ? ' selected' : '') + '>' + AE.esc(AE.t('Waiting', 'منتظر')) + '</option>' +
+              '<option value="called"' + (qs.statusFilter === 'called' ? ' selected' : '') + '>' + AE.esc(AE.t('Called', 'بلائے گئے')) + '</option>' +
+              '<option value="in_session"' + (qs.statusFilter === 'in_session' ? ' selected' : '') + '>' + AE.esc(AE.t('In Session', 'ملاقات جاری')) + '</option>' +
+              '<option value="completed"' + (qs.statusFilter === 'completed' ? ' selected' : '') + '>' + AE.esc(AE.t('Completed', 'مکمل')) + '</option>' +
+              '<option value="skipped"' + (qs.statusFilter === 'skipped' ? ' selected' : '') + '>' + AE.esc(AE.t('Skipped', 'چھوڑے گئے')) + '</option>' +
+              '<option value="no_show"' + (qs.statusFilter === 'no_show' ? ' selected' : '') + '>' + AE.esc(AE.t('No Show', 'غیر حاضر')) + '</option>' +
+            '</select>' +
+          '</div>' +
+          rowsHtml +
+        '</div>';
+    }
+
+    return (qs.error ? '<div class="ae-auth-alert is-danger" style="margin-bottom:12px;">' + AE.esc(qs.error) + '</div>' : '') + sessionCtrlHtml + queueHtml;
+  }
+
+  function bindQueueTabEvents(body) {
+    var refreshBtn = body.querySelector('#ae-q-refresh');
+    if (refreshBtn) refreshBtn.addEventListener('click', function () { loadQueueManager(true); });
+    var newBtn = body.querySelector('#ae-q-new-session');
+    if (newBtn) newBtn.addEventListener('click', openCreateSessionSheet);
+    var sesSel = body.querySelector('#ae-q-session-sel');
+    if (sesSel) {
+      sesSel.addEventListener('change', function () {
+        state.queue.selectedSessionId = sesSel.value;
+        loadQueueManager(true);
+      });
+    }
+    var reqToggle = body.querySelector('#ae-q-req-toggle');
+    if (reqToggle && state.queue.activeSession) {
+      reqToggle.addEventListener('change', function () {
+        var on = Boolean(reqToggle.checked);
+        patchMulaakhatSession(
+          state.queue.activeSession.id,
+          { requestsEnabled: on },
+          on ? AE.t('Request Mulaakhat is now ON.', 'ملاقات درخواستیں اب آن ہیں۔') : AE.t('Request Mulaakhat turned OFF.', 'ملاقات درخواستیں بند کر دی گئیں۔')
+        );
+      });
+    }
+    body.querySelectorAll('[data-q-ses-status]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (!state.queue.activeSession) return;
+        var st = btn.getAttribute('data-q-ses-status');
+        patchMulaakhatSession(
+          state.queue.activeSession.id,
+          { status: st },
+          AE.t('Session status updated to ' + st + '.', 'سیشن کی حالت اپ ڈیٹ ہو گئی۔')
+        );
+      });
+    });
+    var flt = body.querySelector('#ae-q-status-flt');
+    if (flt) {
+      flt.addEventListener('change', function () {
+        state.queue.statusFilter = flt.value;
+        loadQueueManager(true);
+      });
+    }
+    var callNext = body.querySelector('#ae-q-call-next');
+    if (callNext) {
+      callNext.addEventListener('click', function () {
+        patchQueueTicket(callNext.getAttribute('data-q-next-id'), { status: 'called' });
+      });
+    }
+    body.querySelectorAll('[data-q-act]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        patchQueueTicket(btn.getAttribute('data-q-id'), { status: btn.getAttribute('data-q-act') });
+      });
+    });
+    body.querySelectorAll('[data-q-note]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var tid = btn.getAttribute('data-q-note');
+        var match = state.queue.queue.find(function (x) { return x.id === tid; });
+        if (match) openQueueNoteSheet(match);
+      });
+    });
+  }
+
+  // ---- TAB: SPOC VIEW (READ-ONLY, ZERO SABAQ_LEVEL, ZERO FEMALE PII, SAFE CSV) ----
+  function loadSpocRoster(force) {
+    if (!hasPermission('AlEhsan::mulaakhat_spoc_view')) return Promise.resolve();
+    var sp = state.spoc;
+    if (sp.loading && !force) return Promise.resolve();
+    sp.loading = true;
+    sp.error = '';
+    renderActiveTabBody();
+    var seq = state.renderSeq;
+    var qs = [
+      'q=' + encodeURIComponent(sp.q || ''),
+      'city=' + encodeURIComponent(sp.city || ''),
+      'gender=' + encodeURIComponent(sp.gender || ''),
+      'page=' + encodeURIComponent(String(sp.page || 1)),
+      'limit=' + encodeURIComponent(String(sp.limit || 50))
+    ].join('&');
+    return apiCall('/api/spoc/roster?' + qs, { method: 'GET', cache: 'no-store' }).then(function (res) {
+      sp.loading = false;
+      if (seq !== state.renderSeq) return;
+      if (!res.ok || !res.data || res.data.ok === false) {
+        sp.error = extractError(res, 'Could not load SPOC roster.', 'ایس پی او سی فہرست لوڈ نہیں ہو سکی۔');
+      } else {
+        sp.loaded = true;
+        sp.session = res.data.session || null;
+        sp.queue = Array.isArray(res.data.queue) ? res.data.queue : [];
+        sp.saaliks = Array.isArray(res.data.saaliks) ? res.data.saaliks : [];
+        sp.total = Number(res.data.total || sp.saaliks.length || 0);
+      }
+      renderActiveTabBody();
+    });
+  }
+
+  function csvSafeCell(raw) {
+    var s = String(raw === undefined || raw === null ? '' : raw).replace(/\r?\n/g, ' ').trim();
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+
+  function exportSpocSafeCsv() {
+    var rows = state.spoc.saaliks || [];
+    if (!rows.length) {
+      AE.toast(AE.t('No roster rows to export.', 'برآمد کرنے کے لیے کوئی ریکارڈ نہیں۔'));
+      return;
+    }
+    var headers = [
+      'Display Name', 'Father/Husband Name', 'Gender', 'City', 'State', 'Country',
+      'Profession', 'Deeni Academics', 'Baith When', 'Shaikh Name', 'Itekaaf Count',
+      'Phone (Male Only)', 'WhatsApp (Male Only)', 'Rabta Message Recency', 'Rabta Mulaakhat Recency'
+    ];
+    var lines = [headers.map(csvSafeCell).join(',')];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var isFemale = String(r.gender || '').toLowerCase() === 'female';
+      lines.push([
+        r.displayName || '',
+        r.fatherHusbandName || '',
+        r.gender || '',
+        r.city || '',
+        r.state || '',
+        r.countryName || r.countryCode || '',
+        r.profession || '',
+        r.deeniAcademics || '',
+        r.baithWhen || '',
+        r.shaikName || '',
+        Number(r.itekaafCount) || 0,
+        isFemale ? '' : (r.phone || ''),
+        isFemale ? '' : (r.whatsappNumber || ''),
+        r.rabtaMessageRecency || '',
+        r.rabtaMulaakhatRecency || ''
+      ].map(csvSafeCell).join(','));
+    }
+    try {
+      var blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'al-ehsan-spoc-roster-' + new Date().toISOString().slice(0, 10) + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (_) {} }, 5000);
+      AE.toast(AE.t('Safe SPOC CSV exported.', 'محفوظ ایس پی او سی سی ایس وی برآمد ہو گئی۔'));
+    } catch (_) {
+      AE.toast(AE.t('Could not download CSV in this browser.', 'اس براؤزر میں سی ایس وی ڈاؤن لوڈ نہیں ہو سکی۔'));
+    }
+  }
+
+  function openSpocSaalikSheet(saalikId) {
+    if (!saalikId) return;
+    AE.openSheet(AE.t('Saalik Basic Profile & Rabta', 'سالک بنیادی پروفائل و ربط'), '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading...', 'لوڈ ہو رہا ہے...')) + '</div>', function (bodyEl) {
+      apiCall('/api/spoc/saalik/' + encodeURIComponent(saalikId), { method: 'GET', cache: 'no-store' }).then(function (res) {
+        if (!document.contains(bodyEl)) return;
+        if (!res.ok || !res.data || res.data.ok === false || !res.data.saalik) {
+          bodyEl.innerHTML = '<div class="ae-auth-alert is-danger">' + AE.esc(extractError(res, 'Could not load Saalik details.', 'تفصیلات لوڈ نہیں ہو سکیں۔')) + '</div>';
+          return;
+        }
+        var s = res.data.saalik;
+        var isFemale = String(s.gender || '').toLowerCase() === 'female';
+        var hist = Array.isArray(res.data.rabtaHistory) ? res.data.rabtaHistory : [];
+        var loc = [s.city, s.state, s.countryName || s.countryCode].filter(Boolean).join(', ');
+        bodyEl.innerHTML =
+          '<div class="ae-admin-shell" style="padding:0;">' +
+            '<div class="ae-admin-panel">' +
+              '<div class="ae-admin-user-name-row" style="margin-bottom:8px;">' +
+                '<span class="ae-admin-user-name">' + AE.esc(s.displayName || AE.t('Saalik', 'سالک')) + '</span>' +
+                (s.gender ? '<span class="ae-badge ae-badge-emerald">' + AE.esc(isFemale ? AE.t('Female Saalik', 'خاتون سالکہ') : AE.t('Male Saalik', 'مرد سالک')) + '</span>' : '') +
+              '</div>' +
+              '<div class="ae-govid-detail-list">' +
+                (s.fatherHusbandName ? '<div class="ae-govid-detail-row"><span class="ae-govid-detail-lbl">' + AE.esc(AE.t('Father / Husband Name', 'والد / شوہر کا نام')) + '</span><span class="ae-govid-detail-val">' + AE.esc(s.fatherHusbandName) + '</span></div>' : '') +
+                (loc ? '<div class="ae-govid-detail-row"><span class="ae-govid-detail-lbl">' + AE.esc(AE.t('Location', 'مقام')) + '</span><span class="ae-govid-detail-val">' + AE.esc(loc) + '</span></div>' : '') +
+                (!isFemale && s.phone ? '<div class="ae-govid-detail-row"><span class="ae-govid-detail-lbl">' + AE.esc(AE.t('Phone', 'فون')) + '</span><span class="ae-govid-detail-val"><bdi dir="ltr">' + AE.esc(s.phone) + '</bdi></span></div>' : '') +
+                (!isFemale && s.whatsappNumber ? '<div class="ae-govid-detail-row"><span class="ae-govid-detail-lbl">' + AE.esc(AE.t('WhatsApp', 'واٹس ایپ')) + '</span><span class="ae-govid-detail-val"><bdi dir="ltr">' + AE.esc(s.whatsappNumber) + '</bdi></span></div>' : '') +
+                (s.profession ? '<div class="ae-govid-detail-row"><span class="ae-govid-detail-lbl">' + AE.esc(AE.t('Profession', 'پیشہ')) + '</span><span class="ae-govid-detail-val">' + AE.esc(s.profession) + '</span></div>' : '') +
+                (s.deeniAcademics ? '<div class="ae-govid-detail-row"><span class="ae-govid-detail-lbl">' + AE.esc(AE.t('Deeni Academics', 'دینی تعلیم')) + '</span><span class="ae-govid-detail-val">' + AE.esc(s.deeniAcademics) + '</span></div>' : '') +
+                (s.shaikName ? '<div class="ae-govid-detail-row"><span class="ae-govid-detail-lbl">' + AE.esc(AE.t('Shaikh Name', 'شیخ کا نام')) + '</span><span class="ae-govid-detail-val">' + AE.esc(s.shaikName) + '</span></div>' : '') +
+                (s.baithWhen ? '<div class="ae-govid-detail-row"><span class="ae-govid-detail-lbl">' + AE.esc(AE.t('Baith When', 'بیعت کب ہوئی')) + '</span><span class="ae-govid-detail-val">' + AE.esc(s.baithWhen) + '</span></div>' : '') +
+                '<div class="ae-govid-detail-row"><span class="ae-govid-detail-lbl">' + AE.esc(AE.t('Rabta Recency', 'ربط کی تازگی')) + '</span><span class="ae-govid-detail-val">' + AE.esc(AE.t('Message: ', 'پیغام: ') + formatRabtaRecency(s.rabtaMessageRecency) + ' | ' + AE.t('Mulaakhat: ', 'ملاقات: ') + formatRabtaRecency(s.rabtaMulaakhatRecency)) + '</span></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ae-admin-panel">' +
+              '<h4 style="margin:0 0 10px;">' + AE.esc(AE.t('1-Year Rabta History', 'ایک سالہ ربط تاریخچہ')) + '</h4>' +
+              (hist.length
+                ? '<div class="ae-audit-list">' + hist.map(function (h) {
+                    return '<div class="ae-audit-row"><div class="ae-audit-main"><div class="ae-admin-badges"><span class="ae-badge ae-badge-emerald">' + AE.esc(h.rabtaType || 'rabta') + '</span><span>' + AE.esc(h.withWhom || '') + '</span></div>' + (h.summary ? '<div class="ae-muted" style="font-size:0.82rem;margin-top:4px;">' + AE.esc(h.summary) + '</div>' : '') + '</div><div class="ae-audit-time"><bdi dir="ltr">' + AE.esc(formatDateTime(h.occurredAt || h.rabtaAt)) + '</bdi></div></div>';
+                  }).join('') + '</div>'
+                : '<div class="ae-admin-empty">' + AE.esc(AE.t('No recorded Rabta logs in the last 12 months.', 'گزشتہ 12 ماہ میں کوئی ربط درج نہیں۔')) + '</div>') +
+            '</div>' +
+          '</div>';
+      });
+    });
+  }
+
+  function renderSpocTabHtml() {
+    var sp = state.spoc;
+    var totalPages = Math.max(1, Math.ceil((sp.total || 0) / (sp.limit || 50)));
+    var listHtml = '';
+    if (sp.loading && !sp.saaliks.length) {
+      listHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading SPOC roster...', 'ایس پی او سی فہرست لوڈ ہو رہی ہے...')) + '</div>';
+    } else if (!sp.saaliks.length) {
+      listHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('No Saaliks matched your search.', 'آپ کی تلاش کے مطابق کوئی سالک نہیں ملا۔')) + '</div>';
+    } else {
+      listHtml = '<div class="ae-admin-users-list">' + sp.saaliks.map(function (s) {
+        var isFemale = String(s.gender || '').toLowerCase() === 'female';
+        var loc = [s.city, s.state, s.countryName || s.countryCode].filter(Boolean).join(', ');
+        return (
+          '<article class="ae-admin-user-card">' +
+            '<div class="ae-admin-user-top">' +
+              '<div class="ae-admin-user-main">' +
+                '<div class="ae-admin-user-name-row">' +
+                  '<span class="ae-admin-user-name">' + AE.esc(s.displayName || AE.t('Unnamed Saalik', 'بے نام سالک')) + '</span>' +
+                  (s.gender ? '<span class="ae-badge ae-badge-emerald">' + AE.esc(isFemale ? AE.t('Female Saalik', 'خاتون سالکہ') : AE.t('Male Saalik', 'مرد سالک')) + '</span>' : '') +
+                  (isFemale ? '<span class="ae-admin-chip">' + AE.esc(AE.t('Purdah Privacy Active', 'پردہ پرائیویسی فعال')) + '</span>' : '') +
+                '</div>' +
+                '<div class="ae-admin-user-meta">' +
+                  (s.fatherHusbandName ? '<div><strong>' + AE.esc(AE.t('Father/Husband:', 'والد/شوہر:')) + '</strong> ' + AE.esc(s.fatherHusbandName) + '</div>' : '') +
+                  (loc ? '<div><strong>' + AE.esc(AE.t('Location:', 'مقام:')) + '</strong> ' + AE.esc(loc) + '</div>' : '') +
+                  (!isFemale && (s.phone || s.whatsappNumber)
+                    ? '<div><strong>' + AE.esc(AE.t('Phone / WhatsApp:', 'فون / واٹس ایپ:')) + '</strong> <bdi dir="ltr">' + AE.esc([s.phone, s.whatsappNumber].filter(Boolean).join(' / ')) + '</bdi></div>'
+                    : '') +
+                  (s.profession || s.shaikName
+                    ? '<div>' + AE.esc([s.profession ? (AE.t('Profession: ', 'پیشہ: ') + s.profession) : '', s.shaikName ? (AE.t('Shaikh: ', 'شیخ: ') + s.shaikName) : ''].filter(Boolean).join(' | ')) + '</div>'
+                    : '') +
+                  '<div><strong>' + AE.esc(AE.t('Rabta Recency:', 'ربط:')) + '</strong> ' +
+                    AE.esc(AE.t('Message: ', 'پیغام: ') + formatRabtaRecency(s.rabtaMessageRecency) + ' | ' + AE.t('Mulaakhat: ', 'ملاقات: ') + formatRabtaRecency(s.rabtaMulaakhatRecency)) +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ae-admin-user-actions">' +
+              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-spoc-view="' + AE.esc(s.id) + '">' + ico('spoc', 15) + '<span>' + AE.esc(AE.t('Rabta Details', 'ربط تفصیل')) + '</span></button>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join('') + '</div>';
+    }
+
+    return (
+      '<div class="ae-admin-panel">' +
+        '<div class="ae-admin-panel-head">' +
+          '<h3 class="ae-admin-panel-title">' + ico('spoc', 18) + '<span>' + AE.esc(AE.t('SPOC Read-Only Roster', 'ایس پی او سی فہرست (صرف مطالعہ)')) + '</span></h3>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+            '<span class="ae-badge ae-badge-gold">' + AE.esc(AE.t(sp.total + ' Saaliks', sp.total + ' سالکین')) + '</span>' +
+            '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-spoc-csv"' + (!sp.saaliks.length ? ' disabled' : '') + '>' + ico('download', 15) + '<span>' + AE.esc(AE.t('Export Safe CSV', 'محفوظ سی ایس وی')) + '</span></button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ae-auth-alert is-warn" style="margin-bottom:12px;">' +
+          AE.esc(AE.t(
+            'Read-only SPOC view: Sabaq levels, photos, login emails, Government IDs, and Female personal contact details are strictly omitted.',
+            'صرف مطالعہ ایس پی او سی ویو: سبق لیول، تصاویر، لاگ ان ای میلز، شناختی کارڈ اور خواتین کی ذاتی رابطہ معلومات مکمل طور پر پوشیدہ ہیں۔'
+          )) +
+        '</div>' +
+        '<div class="ae-admin-toolbar">' +
+          '<input type="search" id="ae-spoc-q" class="ae-input" value="' + AE.esc(sp.q) + '" placeholder="' + AE.esc(AE.t('Search by name, city, profession, shaikh...', 'نام، شہر، پیشہ یا شیخ سے تلاش کریں...')) + '">' +
+          '<input type="text" id="ae-spoc-city" class="ae-input" value="' + AE.esc(sp.city) + '" placeholder="' + AE.esc(AE.t('Filter by city...', 'شہر فلٹر...')) + '">' +
+          '<select id="ae-spoc-gender" class="ae-select">' +
+            '<option value=""' + (sp.gender === '' ? ' selected' : '') + '>' + AE.esc(AE.t('All Saaliks', 'تمام سالکین')) + '</option>' +
+            '<option value="male"' + (sp.gender === 'male' ? ' selected' : '') + '>' + AE.esc(AE.t('Male Saalik', 'مرد سالک')) + '</option>' +
+            '<option value="female"' + (sp.gender === 'female' ? ' selected' : '') + '>' + AE.esc(AE.t('Female Saalik', 'خاتون سالکہ')) + '</option>' +
+          '</select>' +
+          '<button type="button" id="ae-spoc-refresh" class="ae-btn ae-btn-outline"' + (sp.loading ? ' disabled' : '') + '>' + ico('refresh', 16) + '<span>' + AE.esc(AE.t('Refresh', 'تازہ کریں')) + '</span></button>' +
+        '</div>' +
+        (sp.error ? '<div class="ae-auth-alert is-danger" style="margin-bottom:12px;">' + AE.esc(sp.error) + '</div>' : '') +
+        listHtml +
+        '<div class="ae-admin-pager">' +
+          '<span class="ae-muted" style="font-size:0.86rem;">' + AE.esc(AE.t('Page ' + sp.page + ' of ' + totalPages, 'صفحہ ' + sp.page + ' از ' + totalPages)) + '</span>' +
+          '<div style="display:flex;gap:8px;">' +
+            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-spoc-prev"' + (sp.page <= 1 || sp.loading ? ' disabled' : '') + '>' + AE.esc(AE.t('Prev', 'پچھلا')) + '</button>' +
+            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-spoc-next"' + (sp.page >= totalPages || sp.loading ? ' disabled' : '') + '>' + AE.esc(AE.t('Next', 'اگلا')) + '</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function bindSpocTabEvents(body) {
+    var qInp = body.querySelector('#ae-spoc-q');
+    if (qInp) {
+      qInp.addEventListener('input', function () {
+        state.spoc.q = qInp.value;
+        state.spoc.page = 1;
+        if (spocSearchDebounce) clearTimeout(spocSearchDebounce);
+        spocSearchDebounce = setTimeout(function () { loadSpocRoster(true); }, 320);
+      });
+    }
+    var cInp = body.querySelector('#ae-spoc-city');
+    if (cInp) {
+      cInp.addEventListener('input', function () {
+        state.spoc.city = cInp.value;
+        state.spoc.page = 1;
+        if (spocSearchDebounce) clearTimeout(spocSearchDebounce);
+        spocSearchDebounce = setTimeout(function () { loadSpocRoster(true); }, 320);
+      });
+    }
+    var gSel = body.querySelector('#ae-spoc-gender');
+    if (gSel) {
+      gSel.addEventListener('change', function () {
+        state.spoc.gender = gSel.value;
+        state.spoc.page = 1;
+        loadSpocRoster(true);
+      });
+    }
+    var ref = body.querySelector('#ae-spoc-refresh');
+    if (ref) ref.addEventListener('click', function () { loadSpocRoster(true); });
+    var csvBtn = body.querySelector('#ae-spoc-csv');
+    if (csvBtn) csvBtn.addEventListener('click', exportSpocSafeCsv);
+    var prev = body.querySelector('#ae-spoc-prev');
+    if (prev) prev.addEventListener('click', function () { if (state.spoc.page > 1) { state.spoc.page--; loadSpocRoster(true); } });
+    var next = body.querySelector('#ae-spoc-next');
+    if (next) next.addEventListener('click', function () {
+      var tp = Math.max(1, Math.ceil((state.spoc.total || 0) / (state.spoc.limit || 50)));
+      if (state.spoc.page < tp) { state.spoc.page++; loadSpocRoster(true); }
+    });
+    body.querySelectorAll('[data-spoc-view]').forEach(function (btn) {
+      btn.addEventListener('click', function () { openSpocSaalikSheet(btn.getAttribute('data-spoc-view')); });
+    });
+  }
+
+  // ---- TAB: DIRECTORY (SHAIKS NEAR ME + MAJALIS FINDER FULL CRUD) ----
+  function loadDirectory(force) {
+    if (!hasPermission('AlEhsan::directory_manage')) return Promise.resolve();
+    var ds = state.directory;
+    if (ds.loading && !force) return Promise.resolve();
+    ds.loading = true;
+    ds.error = '';
+    renderActiveTabBody();
+    var seq = state.renderSeq;
+    var qParam = ds.q ? ('?q=' + encodeURIComponent(ds.q)) : '';
+    return Promise.all([
+      apiCall('/api/admin/directory/shaikhs' + qParam, { method: 'GET', cache: 'no-store' }),
+      apiCall('/api/admin/directory/majalis' + qParam, { method: 'GET', cache: 'no-store' })
+    ]).then(function (results) {
+      ds.loading = false;
+      if (seq !== state.renderSeq) return;
+      var sRes = results[0];
+      var mRes = results[1];
+      if (!sRes.ok || !sRes.data || sRes.data.ok === false) {
+        ds.error = extractError(sRes, 'Could not load Shaikhs directory.', 'شیوخ ڈائریکٹری لوڈ نہیں ہو سکی۔');
+      } else {
+        ds.loadedShaikhs = true;
+        ds.shaikhs = Array.isArray(sRes.data.shaikhs) ? sRes.data.shaikhs : [];
+      }
+      if (!mRes.ok || !mRes.data || mRes.data.ok === false) {
+        ds.error = ds.error || extractError(mRes, 'Could not load Majalis directory.', 'مجالس ڈائریکٹری لوڈ نہیں ہو سکی۔');
+      } else {
+        ds.loadedMajalis = true;
+        ds.majalis = Array.isArray(mRes.data.majalis) ? mRes.data.majalis : [];
+      }
+      renderActiveTabBody();
+    });
+  }
+
+  function openShaikhEditorSheet(item) {
+    var isEdit = Boolean(item && item.id);
+    var cur = item || { isActive: true, sortOrder: 100 };
+    var html =
+      '<div class="ae-admin-shell" style="padding:0;">' +
+        '<div id="ae-shk-err" class="ae-auth-alert is-danger" hidden></div>' +
+        '<div class="ae-form-grid">' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-shk-name-en">' + AE.esc(AE.t('Name (English)', 'نام (انگریزی)')) + ' *</label><input id="ae-shk-name-en" class="ae-input" maxlength="140" value="' + AE.esc(cur.nameEn || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-shk-name-ur">' + AE.esc(AE.t('Name (Urdu)', 'نام (اردو)')) + '</label><input id="ae-shk-name-ur" class="ae-input ae-ur" dir="rtl" maxlength="160" value="' + AE.esc(cur.nameUr || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-shk-title-en">' + AE.esc(AE.t('Title / Designation (EN)', 'لقب (انگریزی)')) + '</label><input id="ae-shk-title-en" class="ae-input" maxlength="140" value="' + AE.esc(cur.titleEn || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-shk-title-ur">' + AE.esc(AE.t('Title / Designation (UR)', 'لقب (اردو)')) + '</label><input id="ae-shk-title-ur" class="ae-input ae-ur" dir="rtl" maxlength="160" value="' + AE.esc(cur.titleUr || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-shk-city">' + AE.esc(AE.t('City', 'شہر')) + '</label><input id="ae-shk-city" class="ae-input" maxlength="80" value="' + AE.esc(cur.city || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-shk-state">' + AE.esc(AE.t('State / Province', 'صوبہ / ریاست')) + '</label><input id="ae-shk-state" class="ae-input" maxlength="80" value="' + AE.esc(cur.state || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-shk-cc">' + AE.esc(AE.t('Country Code (2 letters)', 'ملک کوڈ')) + '</label><input id="ae-shk-cc" dir="ltr" class="ae-input" maxlength="2" placeholder="IN" value="' + AE.esc(cur.countryCode || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-shk-cn">' + AE.esc(AE.t('Country Name', 'ملک کا نام')) + '</label><input id="ae-shk-cn" class="ae-input" maxlength="80" value="' + AE.esc(cur.countryName || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-shk-phone">' + AE.esc(AE.t('Phone', 'فون')) + '</label><input id="ae-shk-phone" dir="ltr" class="ae-input" maxlength="24" value="' + AE.esc(cur.phone || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-shk-wa">' + AE.esc(AE.t('WhatsApp', 'واٹس ایپ')) + '</label><input id="ae-shk-wa" dir="ltr" class="ae-input" maxlength="24" value="' + AE.esc(cur.whatsapp || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-shk-email">' + AE.esc(AE.t('Email', 'ای میل')) + '</label><input id="ae-shk-email" dir="ltr" type="email" class="ae-input" maxlength="160" value="' + AE.esc(cur.email || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-shk-sort">' + AE.esc(AE.t('Sort Order', 'ترتیب نمبر')) + '</label><input id="ae-shk-sort" dir="ltr" type="number" class="ae-input" min="0" value="' + AE.esc(String(cur.sortOrder !== undefined ? cur.sortOrder : 100)) + '"></div>' +
+          '<div class="ae-form-field is-full"><label class="ae-form-label" for="ae-shk-addr">' + AE.esc(AE.t('Address', 'پتہ')) + '</label><input id="ae-shk-addr" class="ae-input" maxlength="240" value="' + AE.esc(cur.address || '') + '"></div>' +
+          '<div class="ae-form-field is-full"><label class="ae-form-label" for="ae-shk-notes-en">' + AE.esc(AE.t('Notes (English)', 'نوٹس (انگریزی)')) + '</label><textarea id="ae-shk-notes-en" rows="2" maxlength="1200">' + AE.esc(cur.notesEn || '') + '</textarea></div>' +
+          '<div class="ae-form-field is-full"><label class="ae-form-label" for="ae-shk-notes-ur">' + AE.esc(AE.t('Notes (Urdu)', 'نوٹس (اردو)')) + '</label><textarea id="ae-shk-notes-ur" class="ae-ur" dir="rtl" rows="2" maxlength="1400">' + AE.esc(cur.notesUr || '') + '</textarea></div>' +
+        '</div>' +
+        '<label class="ae-adm-switch-card" for="ae-shk-active">' +
+          '<span class="ae-adm-switch-copy"><span class="ae-adm-switch-title">' + AE.esc(AE.t('Published in Directory', 'ڈائریکٹری میں ظاہر')) + '</span></span>' +
+          '<span class="ae-switch"><input id="ae-shk-active" type="checkbox"' + (cur.isActive !== false ? ' checked' : '') + '><span class="ae-switch-track"></span></span>' +
+        '</label>' +
+        '<div class="ae-admin-sheet-actions">' +
+          '<button type="button" class="ae-btn ae-btn-outline" id="ae-shk-cancel">' + AE.esc(AE.t('Cancel', 'منسوخ')) + '</button>' +
+          '<button type="button" class="ae-btn ae-btn-emerald" id="ae-shk-save">' + ico('check', 16) + '<span>' + AE.esc(isEdit ? AE.t('Save Shaikh', 'محفوظ کریں') : AE.t('Add Shaikh', 'شیخ شامل کریں')) + '</span></button>' +
+        '</div>' +
+      '</div>';
+
+    AE.openSheet(isEdit ? AE.t('Edit Shaikh Entry', 'شیخ اندراج ترمیم') : AE.t('Add Shaikh Near Me', 'نیا شیخ شامل کریں'), html, function (bodyEl) {
+      var errEl = bodyEl.querySelector('#ae-shk-err');
+      var saveBtn = bodyEl.querySelector('#ae-shk-save');
+      var cancelBtn = bodyEl.querySelector('#ae-shk-cancel');
+      if (cancelBtn) cancelBtn.addEventListener('click', function () { AE.closeSheet(); });
+      if (saveBtn) {
+        saveBtn.addEventListener('click', function () {
+          var v = function (id) { var el = bodyEl.querySelector('#' + id); return el ? String(el.value || '').trim() : ''; };
+          var payload = {
+            nameEn: v('ae-shk-name-en'),
+            nameUr: v('ae-shk-name-ur'),
+            titleEn: v('ae-shk-title-en'),
+            titleUr: v('ae-shk-title-ur'),
+            city: v('ae-shk-city'),
+            state: v('ae-shk-state'),
+            countryCode: v('ae-shk-cc').toUpperCase(),
+            countryName: v('ae-shk-cn'),
+            phone: v('ae-shk-phone'),
+            whatsapp: v('ae-shk-wa'),
+            email: v('ae-shk-email'),
+            address: v('ae-shk-addr'),
+            notesEn: v('ae-shk-notes-en'),
+            notesUr: v('ae-shk-notes-ur'),
+            sortOrder: parseInt(v('ae-shk-sort'), 10) || 100,
+            isActive: Boolean(bodyEl.querySelector('#ae-shk-active') && bodyEl.querySelector('#ae-shk-active').checked)
+          };
+          if (isEdit) payload.id = cur.id;
+          if (errEl) errEl.hidden = true;
+          saveBtn.disabled = true;
+          apiCall('/api/admin/directory/shaikhs', { method: isEdit ? 'PUT' : 'POST', body: payload }).then(function (res) {
+            saveBtn.disabled = false;
+            if (!res.ok || !res.data || res.data.ok === false) {
+              if (errEl) { errEl.textContent = extractError(res, 'Could not save Shaikh entry.', 'اندراج محفوظ نہیں ہو سکا۔'); errEl.hidden = false; }
+              return;
+            }
+            AE.closeSheet();
+            AE.toast(isEdit ? AE.t('Shaikh updated.', 'شیخ اندراج اپ ڈیٹ ہو گیا۔') : AE.t('Shaikh added to directory.', 'شیخ ڈائریکٹری میں شامل ہو گیا۔'));
+            loadDirectory(true);
+          });
+        });
+      }
+    });
+  }
+
+  function openMajlisEditorSheet(item) {
+    var isEdit = Boolean(item && item.id);
+    var cur = item || { isActive: true, sortOrder: 100, frequency: 'weekly', genderScope: 'all', timezone: 'Asia/Kolkata' };
+    var khalifaOpts = '<option value="">' + AE.esc(AE.t('None / Standalone Majlis', 'کوئی نہیں / علیحدہ مجلس')) + '</option>' +
+      (state.directory.shaikhs || []).map(function (sh) {
+        return '<option value="' + AE.esc(sh.id) + '"' + (cur.khalifaId === sh.id ? ' selected' : '') + '>' + AE.esc(sh.nameEn + (sh.city ? (' (' + sh.city + ')') : '')) + '</option>';
+      }).join('');
+
+    var html =
+      '<div class="ae-admin-shell" style="padding:0;">' +
+        '<div id="ae-maj-err" class="ae-auth-alert is-danger" hidden></div>' +
+        '<div class="ae-form-grid">' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-maj-title-en">' + AE.esc(AE.t('Majlis Title (English)', 'مجلس عنوان (انگریزی)')) + ' *</label><input id="ae-maj-title-en" class="ae-input" maxlength="160" value="' + AE.esc(cur.titleEn || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-maj-title-ur">' + AE.esc(AE.t('Majlis Title (Urdu)', 'مجلس عنوان (اردو)')) + '</label><input id="ae-maj-title-ur" class="ae-input ae-ur" dir="rtl" maxlength="180" value="' + AE.esc(cur.titleUr || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-maj-khalifa">' + AE.esc(AE.t('Linked Shaikh / Khalifa', 'متعلقہ شیخ / خلیفہ')) + '</label><select id="ae-maj-khalifa" class="ae-select">' + khalifaOpts + '</select></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-maj-host-en">' + AE.esc(AE.t('Host Name (EN)', 'میزبان / خطیب')) + '</label><input id="ae-maj-host-en" class="ae-input" maxlength="140" value="' + AE.esc(cur.hostNameEn || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-maj-day">' + AE.esc(AE.t('Day of Week', 'دن')) + '</label><input id="ae-maj-day" class="ae-input" maxlength="40" placeholder="Thursday / Friday" value="' + AE.esc(cur.dayOfWeek || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-maj-time">' + AE.esc(AE.t('Time', 'وقت')) + '</label><input id="ae-maj-time" class="ae-input" maxlength="80" placeholder="After Maghrib" value="' + AE.esc(cur.timeText || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-maj-freq">' + AE.esc(AE.t('Frequency', 'تکرار')) + '</label>' +
+            '<select id="ae-maj-freq" class="ae-select">' +
+              '<option value="weekly"' + (cur.frequency === 'weekly' ? ' selected' : '') + '>' + AE.esc(AE.t('Weekly', 'ہفتہ وار')) + '</option>' +
+              '<option value="monthly"' + (cur.frequency === 'monthly' ? ' selected' : '') + '>' + AE.esc(AE.t('Monthly', 'ماہانہ')) + '</option>' +
+              '<option value="daily"' + (cur.frequency === 'daily' ? ' selected' : '') + '>' + AE.esc(AE.t('Daily', 'روزانہ')) + '</option>' +
+              '<option value="special"' + (cur.frequency === 'special' ? ' selected' : '') + '>' + AE.esc(AE.t('Special', 'خصوصی')) + '</option>' +
+            '</select></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-maj-scope">' + AE.esc(AE.t('Audience', 'شرکاء')) + '</label>' +
+            '<select id="ae-maj-scope" class="ae-select">' +
+              '<option value="all"' + ((cur.genderScope || 'all') === 'all' ? ' selected' : '') + '>' + AE.esc(AE.t('All (Brothers & Sisters)', 'سب کے لیے')) + '</option>' +
+              '<option value="male"' + (cur.genderScope === 'male' ? ' selected' : '') + '>' + AE.esc(AE.t('Brothers Only', 'صرف مرد حضرات')) + '</option>' +
+              '<option value="female"' + (cur.genderScope === 'female' ? ' selected' : '') + '>' + AE.esc(AE.t('Sisters Only', 'صرف خواتین')) + '</option>' +
+            '</select></div>' +
+          '<div class="ae-form-field is-full"><label class="ae-form-label" for="ae-maj-venue-en">' + AE.esc(AE.t('Venue / Masjid (EN)', 'مقام / مسجد')) + '</label><input id="ae-maj-venue-en" class="ae-input" maxlength="240" value="' + AE.esc(cur.venueEn || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-maj-city">' + AE.esc(AE.t('City', 'شہر')) + '</label><input id="ae-maj-city" class="ae-input" maxlength="80" value="' + AE.esc(cur.city || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-maj-state">' + AE.esc(AE.t('State', 'ریاست')) + '</label><input id="ae-maj-state" class="ae-input" maxlength="80" value="' + AE.esc(cur.state || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-maj-cc">' + AE.esc(AE.t('Country Code', 'ملک کوڈ')) + '</label><input id="ae-maj-cc" dir="ltr" class="ae-input" maxlength="2" placeholder="IN" value="' + AE.esc(cur.countryCode || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-maj-cn">' + AE.esc(AE.t('Country Name', 'ملک کا نام')) + '</label><input id="ae-maj-cn" class="ae-input" maxlength="80" value="' + AE.esc(cur.countryName || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-maj-map">' + AE.esc(AE.t('Google Maps URL', 'گوگل میپس لنک')) + '</label><input id="ae-maj-map" dir="ltr" type="url" class="ae-input" maxlength="512" value="' + AE.esc(cur.mapUrl || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-maj-stream">' + AE.esc(AE.t('Live Stream URL', 'لائیو لنک')) + '</label><input id="ae-maj-stream" dir="ltr" type="url" class="ae-input" maxlength="512" value="' + AE.esc(cur.streamUrl || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-maj-phone">' + AE.esc(AE.t('Contact Phone', 'رابطہ فون')) + '</label><input id="ae-maj-phone" dir="ltr" class="ae-input" maxlength="24" value="' + AE.esc(cur.contactPhone || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-maj-sort">' + AE.esc(AE.t('Sort Order', 'ترتیب نمبر')) + '</label><input id="ae-maj-sort" dir="ltr" type="number" class="ae-input" min="0" value="' + AE.esc(String(cur.sortOrder !== undefined ? cur.sortOrder : 100)) + '"></div>' +
+          '<div class="ae-form-field is-full"><label class="ae-form-label" for="ae-maj-notes-en">' + AE.esc(AE.t('Notes (EN)', 'نوٹس')) + '</label><textarea id="ae-maj-notes-en" rows="2" maxlength="1200">' + AE.esc(cur.notesEn || '') + '</textarea></div>' +
+        '</div>' +
+        '<label class="ae-adm-switch-card" for="ae-maj-active">' +
+          '<span class="ae-adm-switch-copy"><span class="ae-adm-switch-title">' + AE.esc(AE.t('Published in Majalis Finder', 'مجالس فائنڈر میں ظاہر')) + '</span></span>' +
+          '<span class="ae-switch"><input id="ae-maj-active" type="checkbox"' + (cur.isActive !== false ? ' checked' : '') + '><span class="ae-switch-track"></span></span>' +
+        '</label>' +
+        '<div class="ae-admin-sheet-actions">' +
+          '<button type="button" class="ae-btn ae-btn-outline" id="ae-maj-cancel">' + AE.esc(AE.t('Cancel', 'منسوخ')) + '</button>' +
+          '<button type="button" class="ae-btn ae-btn-emerald" id="ae-maj-save">' + ico('check', 16) + '<span>' + AE.esc(isEdit ? AE.t('Save Majlis', 'محفوظ کریں') : AE.t('Add Majlis', 'مجلس شامل کریں')) + '</span></button>' +
+        '</div>' +
+      '</div>';
+
+    AE.openSheet(isEdit ? AE.t('Edit Majlis Entry', 'مجلس اندراج ترمیم') : AE.t('Add Majlis to Finder', 'نئی مجلس شامل کریں'), html, function (bodyEl) {
+      var errEl = bodyEl.querySelector('#ae-maj-err');
+      var saveBtn = bodyEl.querySelector('#ae-maj-save');
+      var cancelBtn = bodyEl.querySelector('#ae-maj-cancel');
+      if (cancelBtn) cancelBtn.addEventListener('click', function () { AE.closeSheet(); });
+      if (saveBtn) {
+        saveBtn.addEventListener('click', function () {
+          var v = function (id) { var el = bodyEl.querySelector('#' + id); return el ? String(el.value || '').trim() : ''; };
+          var payload = {
+            titleEn: v('ae-maj-title-en'),
+            titleUr: v('ae-maj-title-ur'),
+            khalifaId: v('ae-maj-khalifa') || null,
+            hostNameEn: v('ae-maj-host-en'),
+            dayOfWeek: v('ae-maj-day'),
+            timeText: v('ae-maj-time'),
+            frequency: v('ae-maj-freq') || 'weekly',
+            genderScope: v('ae-maj-scope') || 'all',
+            venueEn: v('ae-maj-venue-en'),
+            city: v('ae-maj-city'),
+            state: v('ae-maj-state'),
+            countryCode: v('ae-maj-cc').toUpperCase(),
+            countryName: v('ae-maj-cn'),
+            mapUrl: v('ae-maj-map'),
+            streamUrl: v('ae-maj-stream'),
+            contactPhone: v('ae-maj-phone'),
+            notesEn: v('ae-maj-notes-en'),
+            sortOrder: parseInt(v('ae-maj-sort'), 10) || 100,
+            isActive: Boolean(bodyEl.querySelector('#ae-maj-active') && bodyEl.querySelector('#ae-maj-active').checked)
+          };
+          if (isEdit) payload.id = cur.id;
+          if (errEl) errEl.hidden = true;
+          saveBtn.disabled = true;
+          apiCall('/api/admin/directory/majalis', { method: isEdit ? 'PUT' : 'POST', body: payload }).then(function (res) {
+            saveBtn.disabled = false;
+            if (!res.ok || !res.data || res.data.ok === false) {
+              if (errEl) { errEl.textContent = extractError(res, 'Could not save Majlis entry.', 'مجلس محفوظ نہیں ہو سکی۔'); errEl.hidden = false; }
+              return;
+            }
+            AE.closeSheet();
+            AE.toast(isEdit ? AE.t('Majlis updated.', 'مجلس اپ ڈیٹ ہو گئی۔') : AE.t('Majlis added to directory.', 'مجلس ڈائریکٹری میں شامل ہو گئی۔'));
+            loadDirectory(true);
+          });
+        });
+      }
+    });
+  }
+
+  function confirmDeleteDirectoryItem(kind, id, label) {
+    var ep = kind === 'shaikh' ? '/api/admin/directory/shaikhs' : '/api/admin/directory/majalis';
+    var html =
+      '<div class="ae-admin-shell" style="padding:0;">' +
+        '<div class="ae-auth-alert is-danger">' + AE.esc(AE.t('Remove "' + label + '" permanently from the directory?', 'کیا "' + label + '" کو ڈائریکٹری سے مستقل حذف کیا جائے؟')) + '</div>' +
+        '<div id="ae-ddel-err" class="ae-auth-alert is-danger" hidden></div>' +
+        '<div class="ae-admin-sheet-actions">' +
+          '<button type="button" class="ae-btn ae-btn-outline" id="ae-ddel-cancel">' + AE.esc(AE.t('Cancel', 'منسوخ')) + '</button>' +
+          '<button type="button" class="ae-btn ae-btn-danger" id="ae-ddel-go">' + ico('trash', 16) + '<span>' + AE.esc(AE.t('Delete', 'حذف کریں')) + '</span></button>' +
+        '</div>' +
+      '</div>';
+    AE.openSheet(AE.t('Confirm Delete', 'حذف کی تصدیق'), html, function (bodyEl) {
+      var cBtn = bodyEl.querySelector('#ae-ddel-cancel');
+      var gBtn = bodyEl.querySelector('#ae-ddel-go');
+      var eEl = bodyEl.querySelector('#ae-ddel-err');
+      if (cBtn) cBtn.addEventListener('click', function () { AE.closeSheet(); });
+      if (gBtn) {
+        gBtn.addEventListener('click', function () {
+          gBtn.disabled = true;
+          apiCall(ep + '?id=' + encodeURIComponent(id), { method: 'DELETE' }).then(function (res) {
+            gBtn.disabled = false;
+            if (!res.ok || !res.data || res.data.ok === false) {
+              if (eEl) { eEl.textContent = extractError(res, 'Could not delete entry.', 'حذف نہیں ہو سکا۔'); eEl.hidden = false; }
+              return;
+            }
+            AE.closeSheet();
+            AE.toast(AE.t('Directory entry deleted.', 'ڈائریکٹری اندراج حذف ہو گیا۔'));
+            loadDirectory(true);
+          });
+        });
+      }
+    });
+  }
+
+  function renderDirectoryTabHtml() {
+    var ds = state.directory;
+    var isShaikhs = ds.subTab !== 'majalis';
+    var items = isShaikhs ? ds.shaikhs : ds.majalis;
+    var listHtml = '';
+
+    if (ds.loading && !items.length) {
+      listHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading directory...', 'ڈائریکٹری لوڈ ہو رہی ہے...')) + '</div>';
+    } else if (!items.length) {
+      listHtml = '<div class="ae-admin-empty">' + AE.esc(isShaikhs ? AE.t('No Shaiks listed yet. Click Add Shaikh to add one.', 'ابھی کوئی شیخ شامل نہیں۔ نیا شیخ شامل کریں۔') : AE.t('No Majalis listed yet. Click Add Majlis to add one.', 'ابھی کوئی مجلس شامل نہیں۔ نئی مجلس شامل کریں۔')) + '</div>';
+    } else if (isShaikhs) {
+      listHtml = '<div class="ae-admin-users-list">' + items.map(function (sh) {
+        var loc = [sh.city, sh.state, sh.countryName || sh.countryCode].filter(Boolean).join(', ');
+        return (
+          '<article class="ae-admin-user-card">' +
+            '<div class="ae-admin-user-top"><div class="ae-admin-user-main">' +
+              '<div class="ae-admin-user-name-row">' +
+                '<span class="ae-admin-user-name">' + AE.esc(AE.t(sh.nameEn, sh.nameUr || sh.nameEn)) + '</span>' +
+                '<span class="ae-badge ' + (sh.isActive ? 'ae-badge-emerald' : 'ae-badge-fard') + '">' + AE.esc(sh.isActive ? AE.t('Active', 'فعال') : AE.t('Hidden', 'پوشیدہ')) + '</span>' +
+                (sh.titleEn ? '<span class="ae-admin-chip">' + AE.esc(AE.t(sh.titleEn, sh.titleUr || sh.titleEn)) + '</span>' : '') +
+              '</div>' +
+              '<div class="ae-admin-user-meta">' +
+                (loc ? '<div><strong>' + AE.esc(AE.t('Location:', 'مقام:')) + '</strong> ' + AE.esc(loc) + '</div>' : '') +
+                (sh.phone || sh.whatsapp ? '<div><strong>' + AE.esc(AE.t('Phone / WhatsApp:', 'فون / واٹس ایپ:')) + '</strong> <bdi dir="ltr">' + AE.esc([sh.phone, sh.whatsapp].filter(Boolean).join(' / ')) + '</bdi></div>' : '') +
+                (sh.address ? '<div>' + AE.esc(sh.address) + '</div>' : '') +
+              '</div>' +
+            '</div></div>' +
+            '<div class="ae-admin-user-actions">' +
+              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-dir-edit-shaikh="' + AE.esc(sh.id) + '">' + ico('edit', 15) + '<span>' + AE.esc(AE.t('Edit', 'ترمیم')) + '</span></button>' +
+              '<button type="button" class="ae-btn ae-btn-danger-outline ae-btn-sm" data-dir-del-shaikh="' + AE.esc(sh.id) + '">' + ico('trash', 15) + '<span>' + AE.esc(AE.t('Delete', 'حذف')) + '</span></button>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join('') + '</div>';
+    } else {
+      listHtml = '<div class="ae-admin-users-list">' + items.map(function (mj) {
+        var loc = [mj.venueEn, mj.city, mj.state, mj.countryName || mj.countryCode].filter(Boolean).join(', ');
+        var sched = [mj.frequency, mj.dayOfWeek, mj.timeText].filter(Boolean).join(' | ');
+        return (
+          '<article class="ae-admin-user-card">' +
+            '<div class="ae-admin-user-top"><div class="ae-admin-user-main">' +
+              '<div class="ae-admin-user-name-row">' +
+                '<span class="ae-admin-user-name">' + AE.esc(AE.t(mj.titleEn, mj.titleUr || mj.titleEn)) + '</span>' +
+                '<span class="ae-badge ' + (mj.isActive ? 'ae-badge-emerald' : 'ae-badge-fard') + '">' + AE.esc(mj.isActive ? AE.t('Active', 'فعال') : AE.t('Hidden', 'پوشیدہ')) + '</span>' +
+                '<span class="ae-badge ae-badge-gold">' + AE.esc(mj.genderScope || 'all') + '</span>' +
+              '</div>' +
+              '<div class="ae-admin-user-meta">' +
+                (sched ? '<div><strong>' + AE.esc(AE.t('Schedule:', 'اوقات:')) + '</strong> ' + AE.esc(sched) + '</div>' : '') +
+                (mj.khalifaNameEn || mj.hostNameEn ? '<div><strong>' + AE.esc(AE.t('Shaikh / Host:', 'شیخ / میزبان:')) + '</strong> ' + AE.esc(mj.khalifaNameEn || mj.hostNameEn) + '</div>' : '') +
+                (loc ? '<div><strong>' + AE.esc(AE.t('Venue:', 'مقام:')) + '</strong> ' + AE.esc(loc) + '</div>' : '') +
+              '</div>' +
+            '</div></div>' +
+            '<div class="ae-admin-user-actions">' +
+              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-dir-edit-majlis="' + AE.esc(mj.id) + '">' + ico('edit', 15) + '<span>' + AE.esc(AE.t('Edit', 'ترمیم')) + '</span></button>' +
+              '<button type="button" class="ae-btn ae-btn-danger-outline ae-btn-sm" data-dir-del-majlis="' + AE.esc(mj.id) + '">' + ico('trash', 15) + '<span>' + AE.esc(AE.t('Delete', 'حذف')) + '</span></button>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join('') + '</div>';
+    }
+
+    return (
+      '<div class="ae-admin-panel">' +
+        '<div class="ae-admin-panel-head">' +
+          '<h3 class="ae-admin-panel-title">' + ico('directory', 18) + '<span>' + AE.esc(AE.t('Shaiks & Majalis Directory', 'شیوخ اور مجالس ڈائریکٹری')) + '</span></h3>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+            '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-dir-add-btn">' + ico('plus', 16) + '<span>' + AE.esc(isShaikhs ? AE.t('Add Shaikh', 'شیخ شامل کریں') : AE.t('Add Majlis', 'مجلس شامل کریں')) + '</span></button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ae-admin-subtabs" role="tablist">' +
+          '<button type="button" role="tab" class="ae-admin-subtab' + (isShaikhs ? ' is-active' : '') + '" data-dir-sub="shaikhs">' + AE.esc(AE.t('Shaiks Near Me (' + ds.shaikhs.length + ')', 'قریبی شیخ (' + ds.shaikhs.length + ')')) + '</button>' +
+          '<button type="button" role="tab" class="ae-admin-subtab' + (!isShaikhs ? ' is-active' : '') + '" data-dir-sub="majalis">' + AE.esc(AE.t('Majalis Finder (' + ds.majalis.length + ')', 'مجالس فائنڈر (' + ds.majalis.length + ')')) + '</button>' +
+        '</div>' +
+        '<div class="ae-admin-toolbar">' +
+          '<input type="search" id="ae-dir-q" class="ae-input" value="' + AE.esc(ds.q) + '" placeholder="' + AE.esc(AE.t('Search by name, title, city, state, country...', 'نام، شہر، ریاست یا ملک سے تلاش کریں...')) + '">' +
+          '<button type="button" id="ae-dir-refresh" class="ae-btn ae-btn-outline"' + (ds.loading ? ' disabled' : '') + '>' + ico('refresh', 16) + '<span>' + AE.esc(AE.t('Refresh', 'تازہ کریں')) + '</span></button>' +
+        '</div>' +
+        (ds.error ? '<div class="ae-auth-alert is-danger" style="margin-bottom:12px;">' + AE.esc(ds.error) + '</div>' : '') +
+        listHtml +
+      '</div>'
+    );
+  }
+
+  function bindDirectoryTabEvents(body) {
+    body.querySelectorAll('[data-dir-sub]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.directory.subTab = btn.getAttribute('data-dir-sub');
+        renderActiveTabBody();
+      });
+    });
+    var qInp = body.querySelector('#ae-dir-q');
+    if (qInp) {
+      qInp.addEventListener('input', function () {
+        state.directory.q = qInp.value;
+        if (dirSearchDebounce) clearTimeout(dirSearchDebounce);
+        dirSearchDebounce = setTimeout(function () { loadDirectory(true); }, 320);
+      });
+    }
+    var ref = body.querySelector('#ae-dir-refresh');
+    if (ref) ref.addEventListener('click', function () { loadDirectory(true); });
+    var addBtn = body.querySelector('#ae-dir-add-btn');
+    if (addBtn) {
+      addBtn.addEventListener('click', function () {
+        if (state.directory.subTab === 'majalis') openMajlisEditorSheet(null);
+        else openShaikhEditorSheet(null);
+      });
+    }
+    body.querySelectorAll('[data-dir-edit-shaikh]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-dir-edit-shaikh');
+        var it = state.directory.shaikhs.find(function (x) { return x.id === id; });
+        if (it) openShaikhEditorSheet(it);
+      });
+    });
+    body.querySelectorAll('[data-dir-del-shaikh]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-dir-del-shaikh');
+        var it = state.directory.shaikhs.find(function (x) { return x.id === id; });
+        if (it) confirmDeleteDirectoryItem('shaikh', it.id, it.nameEn || it.id);
+      });
+    });
+    body.querySelectorAll('[data-dir-edit-majlis]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-dir-edit-majlis');
+        var it = state.directory.majalis.find(function (x) { return x.id === id; });
+        if (it) openMajlisEditorSheet(it);
+      });
+    });
+    body.querySelectorAll('[data-dir-del-majlis]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-dir-del-majlis');
+        var it = state.directory.majalis.find(function (x) { return x.id === id; });
+        if (it) confirmDeleteDirectoryItem('majlis', it.id, it.titleEn || it.id);
+      });
+    });
+  }
+
+  // ---- TAB: KHIDMAT VOLUNTEERS ----
+  function loadKhidmatSubmissions(force) {
+    if (!hasPermission('AlEhsan::khidmat_manage')) return Promise.resolve();
+    var ks = state.khidmat;
+    if (ks.loading && !force) return Promise.resolve();
+    ks.loading = true;
+    ks.error = '';
+    renderActiveTabBody();
+    var seq = state.renderSeq;
+    var qs = [
+      'status=' + encodeURIComponent(ks.status || ''),
+      'q=' + encodeURIComponent(ks.q || ''),
+      'limit=100'
+    ].join('&');
+    return apiCall('/api/admin/khidmat?' + qs, { method: 'GET', cache: 'no-store' }).then(function (res) {
+      ks.loading = false;
+      if (seq !== state.renderSeq) return;
+      if (!res.ok || !res.data || res.data.ok === false) {
+        ks.error = extractError(res, 'Could not load Khidmat volunteer submissions.', 'خدمت رضاکار درخواستیں لوڈ نہیں ہو سکیں۔');
+      } else {
+        ks.loaded = true;
+        ks.items = Array.isArray(res.data.submissions) ? res.data.submissions : [];
+        ks.total = Number(res.data.total || ks.items.length || 0);
+      }
+      renderActiveTabBody();
+    });
+  }
+
+  function patchKhidmatSubmission(id, status, adminNotes) {
+    if (!id || state.khidmat.busyId) return;
+    state.khidmat.busyId = id;
+    renderActiveTabBody();
+    var body = { id: id };
+    if (status !== undefined) body.status = status;
+    if (adminNotes !== undefined) body.adminNotes = adminNotes;
+    apiCall('/api/admin/khidmat', { method: 'PATCH', body: body }).then(function (res) {
+      state.khidmat.busyId = '';
+      if (!res.ok || !res.data || res.data.ok === false) {
+        state.khidmat.error = extractError(res, 'Could not update Khidmat submission.', 'درخواست اپ ڈیٹ نہیں ہو سکی۔');
+        renderActiveTabBody();
+        return;
+      }
+      AE.toast(AE.t('Khidmat submission updated.', 'خدمت درخواست اپ ڈیٹ ہو گئی۔'));
+      loadKhidmatSubmissions(true);
+    });
+  }
+
+  function khidmatStatusBadgeHtml(status) {
+    var s = String(status || 'pending').toLowerCase();
+    if (s === 'approved') return '<span class="ae-badge ae-badge-emerald">' + ico('check', 12) + ' ' + AE.esc(AE.t('Approved', 'منظور شدہ')) + '</span>';
+    if (s === 'active') return '<span class="ae-badge ae-badge-gold">' + AE.esc(AE.t('Reviewed', 'جائزہ مکمل')) + '</span>';
+    if (s === 'inactive') return '<span class="ae-badge" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t('Archived', 'محفوظ شدہ')) + '</span>';
+    if (s === 'rejected') return '<span class="ae-badge ae-badge-fard">' + AE.esc(AE.t('Rejected', 'مسترد')) + '</span>';
+    return '<span class="ae-badge ae-badge-wajib">' + AE.esc(AE.t('Pending', 'زیرِ غور')) + '</span>';
+  }
+
+  function renderKhidmatTabHtml() {
+    var ks = state.khidmat;
+    var listHtml = '';
+    if (ks.loading && !ks.items.length) {
+      listHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading Khidmat submissions...', 'خدمت درخواستیں لوڈ ہو رہی ہیں...')) + '</div>';
+    } else if (!ks.items.length) {
+      listHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('No volunteer submissions found for this filter.', 'اس فلٹر کے مطابق کوئی رضاکار درخواست نہیں ملی۔')) + '</div>';
+    } else {
+      listHtml = '<div class="ae-admin-users-list">' + ks.items.map(function (it) {
+        var s = it.saalik || {};
+        var isFemale = s.gender === 'female';
+        var loc = [it.city || s.city, it.state || s.state, it.countryName || s.countryName || it.countryCode].filter(Boolean).join(', ');
+        var areas = Array.isArray(it.khidmatAreas) && it.khidmatAreas.length ? it.khidmatAreas : (it.area ? [it.area] : []);
+        var busy = ks.busyId === it.id;
+        return (
+          '<article class="ae-admin-user-card">' +
+            '<div class="ae-admin-user-top"><div class="ae-admin-user-main">' +
+              '<div class="ae-admin-user-name-row">' +
+                '<span class="ae-admin-user-name">' + AE.esc(s.displayName || AE.t('Volunteer', 'رضاکار')) + '</span>' +
+                khidmatStatusBadgeHtml(it.status) +
+                (s.gender ? '<span class="ae-badge ae-badge-emerald">' + AE.esc(isFemale ? AE.t('Female Saalik', 'خاتون سالکہ') : AE.t('Male Saalik', 'مرد سالک')) + '</span>' : '') +
+              '</div>' +
+              (areas.length ? '<div class="ae-admin-badges" style="margin:4px 0;">' + areas.map(function (a) { return '<span class="ae-admin-chip">' + AE.esc(a) + '</span>'; }).join('') + '</div>' : '') +
+              '<div class="ae-admin-user-meta">' +
+                (loc ? '<div><strong>' + AE.esc(AE.t('Location:', 'مقام:')) + '</strong> ' + AE.esc(loc) + '</div>' : '') +
+                (it.availability ? '<div><strong>' + AE.esc(AE.t('Availability:', 'دستیابی:')) + '</strong> ' + AE.esc(it.availability) + '</div>' : '') +
+                (it.skills ? '<div><strong>' + AE.esc(AE.t('Skills:', 'مہارتیں:')) + '</strong> ' + AE.esc(it.skills) + '</div>' : '') +
+                (it.notes ? '<div><strong>' + AE.esc(AE.t('Notes:', 'نوٹس:')) + '</strong> ' + AE.esc(it.notes) + '</div>' : '') +
+                (!isFemale && (s.phone || s.whatsappNumber) ? '<div><strong>' + AE.esc(AE.t('Contact:', 'رابطہ:')) + '</strong> <bdi dir="ltr">' + AE.esc([s.phone, s.whatsappNumber].filter(Boolean).join(' / ')) + '</bdi></div>' : '') +
+                (it.adminNotes ? '<div><strong>' + AE.esc(AE.t('Admin Note:', 'ایڈمن نوٹ:')) + '</strong> ' + AE.esc(it.adminNotes) + '</div>' : '') +
+                '<div><strong>' + AE.esc(AE.t('Submitted:', 'تاریخ:')) + '</strong> <bdi dir="ltr">' + AE.esc(formatDateTime(it.createdAt)) + '</bdi></div>' +
+              '</div>' +
+            '</div></div>' +
+            '<div class="ae-admin-user-actions">' +
+              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-kh-status="reviewed" data-kh-id="' + AE.esc(it.id) + '"' + (busy ? ' disabled' : '') + '>' + AE.esc(AE.t('Reviewed', 'جائزہ مکمل')) + '</button>' +
+              '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" data-kh-status="approved" data-kh-id="' + AE.esc(it.id) + '"' + (busy ? ' disabled' : '') + '>' + ico('check', 14) + '<span>' + AE.esc(AE.t('Approved', 'منظور')) + '</span></button>' +
+              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-kh-status="archived" data-kh-id="' + AE.esc(it.id) + '"' + (busy ? ' disabled' : '') + '>' + AE.esc(AE.t('Archived', 'آرکائیو')) + '</button>' +
+              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-kh-note="' + AE.esc(it.id) + '">' + ico('edit', 14) + '<span>' + AE.esc(AE.t('Note', 'نوٹ')) + '</span></button>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join('') + '</div>';
+    }
+
+    return (
+      '<div class="ae-admin-panel">' +
+        '<div class="ae-admin-panel-head">' +
+          '<h3 class="ae-admin-panel-title">' + ico('khidmat', 18) + '<span>' + AE.esc(AE.t('Volunteer for Khidmat Submissions', 'خدمت رضاکار درخواستیں')) + '</span></h3>' +
+          '<span class="ae-badge ae-badge-gold">' + AE.esc(AE.t(ks.total + ' Submissions', ks.total + ' درخواستیں')) + '</span>' +
+        '</div>' +
+        '<div class="ae-admin-toolbar">' +
+          '<input type="search" id="ae-khidmat-q" class="ae-input" value="' + AE.esc(ks.q) + '" placeholder="' + AE.esc(AE.t('Search by name, area, city, skills...', 'نام، شعبہ، شہر یا مہارت سے تلاش کریں...')) + '">' +
+          '<select id="ae-khidmat-status" class="ae-select">' +
+            '<option value=""' + (ks.status === '' ? ' selected' : '') + '>' + AE.esc(AE.t('All Statuses', 'تمام اسٹیٹس')) + '</option>' +
+            '<option value="pending"' + (ks.status === 'pending' ? ' selected' : '') + '>' + AE.esc(AE.t('Pending', 'زیرِ غور')) + '</option>' +
+            '<option value="reviewed"' + (ks.status === 'reviewed' ? ' selected' : '') + '>' + AE.esc(AE.t('Reviewed', 'جائزہ مکمل')) + '</option>' +
+            '<option value="approved"' + (ks.status === 'approved' ? ' selected' : '') + '>' + AE.esc(AE.t('Approved', 'منظور شدہ')) + '</option>' +
+            '<option value="archived"' + (ks.status === 'archived' ? ' selected' : '') + '>' + AE.esc(AE.t('Archived', 'آرکائیو')) + '</option>' +
+            '<option value="rejected"' + (ks.status === 'rejected' ? ' selected' : '') + '>' + AE.esc(AE.t('Rejected', 'مسترد')) + '</option>' +
+          '</select>' +
+          '<button type="button" id="ae-khidmat-refresh" class="ae-btn ae-btn-outline"' + (ks.loading ? ' disabled' : '') + '>' + ico('refresh', 16) + '<span>' + AE.esc(AE.t('Refresh', 'تازہ کریں')) + '</span></button>' +
+        '</div>' +
+        (ks.error ? '<div class="ae-auth-alert is-danger" style="margin-bottom:12px;">' + AE.esc(ks.error) + '</div>' : '') +
+        listHtml +
+      '</div>'
+    );
+  }
+
+  function bindKhidmatTabEvents(body) {
+    var qInp = body.querySelector('#ae-khidmat-q');
+    if (qInp) {
+      qInp.addEventListener('input', function () {
+        state.khidmat.q = qInp.value;
+        if (khidmatSearchDebounce) clearTimeout(khidmatSearchDebounce);
+        khidmatSearchDebounce = setTimeout(function () { loadKhidmatSubmissions(true); }, 320);
+      });
+    }
+    var sSel = body.querySelector('#ae-khidmat-status');
+    if (sSel) {
+      sSel.addEventListener('change', function () {
+        state.khidmat.status = sSel.value;
+        loadKhidmatSubmissions(true);
+      });
+    }
+    var ref = body.querySelector('#ae-khidmat-refresh');
+    if (ref) ref.addEventListener('click', function () { loadKhidmatSubmissions(true); });
+    body.querySelectorAll('[data-kh-status]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        patchKhidmatSubmission(btn.getAttribute('data-kh-id'), btn.getAttribute('data-kh-status'));
+      });
+    });
+    body.querySelectorAll('[data-kh-note]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-kh-note');
+        var it = state.khidmat.items.find(function (x) { return x.id === id; });
+        if (!it) return;
+        var html =
+          '<div class="ae-admin-shell" style="padding:0;">' +
+            '<div class="ae-form-field"><label class="ae-form-label" for="ae-khn-txt">' + AE.esc(AE.t('Admin Review Notes', 'ایڈمن جائزہ نوٹس')) + '</label><textarea id="ae-khn-txt" rows="3" maxlength="1200">' + AE.esc(it.adminNotes || '') + '</textarea></div>' +
+            '<div class="ae-admin-sheet-actions">' +
+              '<button type="button" class="ae-btn ae-btn-outline" id="ae-khn-cancel">' + AE.esc(AE.t('Cancel', 'منسوخ')) + '</button>' +
+              '<button type="button" class="ae-btn ae-btn-emerald" id="ae-khn-save">' + ico('check', 15) + '<span>' + AE.esc(AE.t('Save Note', 'محفوظ کریں')) + '</span></button>' +
+            '</div>' +
+          '</div>';
+        AE.openSheet(AE.t('Khidmat Admin Note', 'خدمت ایڈمن نوٹ'), html, function (bEl) {
+          var cBtn = bEl.querySelector('#ae-khn-cancel');
+          var sBtn = bEl.querySelector('#ae-khn-save');
+          if (cBtn) cBtn.addEventListener('click', function () { AE.closeSheet(); });
+          if (sBtn) sBtn.addEventListener('click', function () {
+            var txt = bEl.querySelector('#ae-khn-txt');
+            AE.closeSheet();
+            patchKhidmatSubmission(it.id, undefined, txt ? String(txt.value || '').trim() : '');
+          });
+        });
+      });
+    });
+  }
+
+  // ---- TAB: SERVICES & INBOX ----
+  function loadServicesTab(force) {
+    var canSvc = hasPermission('AlEhsan::services_manage');
+    var canMsg = hasPermission('AlEhsan::messages_send') || hasPermission('AlEhsan::announcements_create');
+    if (!canSvc && !canMsg) return Promise.resolve();
+    var sv = state.services;
+    if (!canSvc && sv.subTab === 'links') sv.subTab = 'inbox';
+    if (!canMsg && sv.subTab === 'inbox') sv.subTab = 'links';
+    if (!canSvc) {
+      renderActiveTabBody();
+      return Promise.resolve();
+    }
+    if (sv.loading && !force) return Promise.resolve();
+    sv.loading = true;
+    sv.error = '';
+    renderActiveTabBody();
+    var seq = state.renderSeq;
+    return apiCall('/api/admin/services', { method: 'GET', cache: 'no-store' }).then(function (res) {
+      sv.loading = false;
+      if (seq !== state.renderSeq) return;
+      if (!res.ok || !res.data || res.data.ok === false) {
+        sv.error = extractError(res, 'Could not load Our Services links.', 'ہماری خدمات لنکس لوڈ نہیں ہو سکے۔');
+      } else {
+        sv.loaded = true;
+        sv.items = Array.isArray(res.data.services) ? res.data.services.map(function (x) { return Object.assign({}, x); }) : [];
+        sv.isDefault = Boolean(res.data.isDefault);
+        sv.updatedAt = res.data.updatedAt || '';
+      }
+      renderActiveTabBody();
+    });
+  }
+
+  function saveServicesList() {
+    var sv = state.services;
+    if (sv.saving || !hasPermission('AlEhsan::services_manage')) return;
+    sv.saving = true;
+    sv.error = '';
+    sv.success = '';
+    renderActiveTabBody();
+    apiCall('/api/admin/services', {
+      method: 'PUT',
+      body: { services: sv.items }
+    }).then(function (res) {
+      sv.saving = false;
+      if (!res.ok || !res.data || res.data.ok === false) {
+        sv.error = extractError(res, 'Could not save Our Services links.', 'خدمات لنکس محفوظ نہیں ہو سکے۔');
+        renderActiveTabBody();
+        return;
+      }
+      sv.items = Array.isArray(res.data.services) ? res.data.services : sv.items;
+      sv.isDefault = false;
+      sv.updatedAt = res.data.updatedAt || '';
+      sv.success = AE.t('Our Services links saved and published.', 'ہماری خدمات کے لنکس محفوظ اور شائع ہو گئے۔');
+      AE.toast(sv.success);
+      renderActiveTabBody();
+    });
+  }
+
+  function openServiceLinkEditorSheet(idx) {
+    var isEdit = typeof idx === 'number' && idx >= 0 && idx < state.services.items.length;
+    var cur = isEdit ? state.services.items[idx] : { id: '', titleEn: '', titleUr: '', descEn: '', descUr: '', url: 'https://', icon: 'link', category: 'general' };
+    var iconOpts = ['mosque', 'heart', 'youtube', 'book', 'mail', 'link', 'school', 'globe'].map(function (ic) {
+      return '<option value="' + ic + '"' + (cur.icon === ic ? ' selected' : '') + '>' + ic + '</option>';
+    }).join('');
+    var catOpts = ['institute', 'khanqah', 'media', 'education', 'support', 'general'].map(function (ct) {
+      return '<option value="' + ct + '"' + (cur.category === ct ? ' selected' : '') + '>' + ct + '</option>';
+    }).join('');
+
+    var html =
+      '<div class="ae-admin-shell" style="padding:0;">' +
+        '<div id="ae-svc-err" class="ae-auth-alert is-danger" hidden></div>' +
+        '<div class="ae-form-grid">' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-svc-ten">' + AE.esc(AE.t('Title (English)', 'عنوان (انگریزی)')) + ' *</label><input id="ae-svc-ten" class="ae-input" maxlength="120" value="' + AE.esc(cur.titleEn || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-svc-tur">' + AE.esc(AE.t('Title (Urdu)', 'عنوان (اردو)')) + '</label><input id="ae-svc-tur" class="ae-input ae-ur" dir="rtl" maxlength="140" value="' + AE.esc(cur.titleUr || '') + '"></div>' +
+          '<div class="ae-form-field is-full"><label class="ae-form-label" for="ae-svc-url">' + AE.esc(AE.t('Link URL (https://, http://, or mailto:)', 'لنک پتہ')) + ' *</label><input id="ae-svc-url" dir="ltr" class="ae-input" maxlength="512" value="' + AE.esc(cur.url || '') + '"></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-svc-icon">' + AE.esc(AE.t('Icon', 'آئیکن')) + '</label><select id="ae-svc-icon" class="ae-select">' + iconOpts + '</select></div>' +
+          '<div class="ae-form-field"><label class="ae-form-label" for="ae-svc-cat">' + AE.esc(AE.t('Category', 'زمرہ')) + '</label><select id="ae-svc-cat" class="ae-select">' + catOpts + '</select></div>' +
+          '<div class="ae-form-field is-full"><label class="ae-form-label" for="ae-svc-den">' + AE.esc(AE.t('Description (English)', 'تفصیل (انگریزی)')) + '</label><textarea id="ae-svc-den" rows="2" maxlength="400">' + AE.esc(cur.descEn || '') + '</textarea></div>' +
+          '<div class="ae-form-field is-full"><label class="ae-form-label" for="ae-svc-dur">' + AE.esc(AE.t('Description (Urdu)', 'تفصیل (اردو)')) + '</label><textarea id="ae-svc-dur" class="ae-ur" dir="rtl" rows="2" maxlength="450">' + AE.esc(cur.descUr || '') + '</textarea></div>' +
+        '</div>' +
+        '<div class="ae-admin-sheet-actions">' +
+          '<button type="button" class="ae-btn ae-btn-outline" id="ae-svc-cancel">' + AE.esc(AE.t('Cancel', 'منسوخ')) + '</button>' +
+          '<button type="button" class="ae-btn ae-btn-emerald" id="ae-svc-ok">' + ico('check', 15) + '<span>' + AE.esc(isEdit ? AE.t('Update Card', 'کارڈ اپ ڈیٹ کریں') : AE.t('Add Card', 'کارڈ شامل کریں')) + '</span></button>' +
+        '</div>' +
+      '</div>';
+
+    AE.openSheet(isEdit ? AE.t('Edit Service Link', 'سروس لنک ترمیم') : AE.t('Add Service Link', 'نیا سروس لنک'), html, function (bEl) {
+      var errEl = bEl.querySelector('#ae-svc-err');
+      var cBtn = bEl.querySelector('#ae-svc-cancel');
+      var okBtn = bEl.querySelector('#ae-svc-ok');
+      if (cBtn) cBtn.addEventListener('click', function () { AE.closeSheet(); });
+      if (okBtn) {
+        okBtn.addEventListener('click', function () {
+          var v = function (id) { var el = bEl.querySelector('#' + id); return el ? String(el.value || '').trim() : ''; };
+          var titleEn = v('ae-svc-ten');
+          var url = v('ae-svc-url');
+          if (!titleEn || titleEn.length < 2) {
+            if (errEl) { errEl.textContent = AE.t('Please enter an English title.', 'انگریزی عنوان درج کریں۔'); errEl.hidden = false; }
+            return;
+          }
+          if (!/^(https?:\/\/|mailto:)/i.test(url)) {
+            if (errEl) { errEl.textContent = AE.t('URL must start with https://, http://, or mailto:.', 'لنک https://، http:// یا mailto: سے شروع ہونا چاہیے۔'); errEl.hidden = false; }
+            return;
+          }
+          var nextCard = {
+            id: (isEdit && cur.id) ? cur.id : (slugifyRoleName(titleEn).replace(/_/g, '-') || ('service-' + Date.now())),
+            titleEn: titleEn,
+            titleUr: v('ae-svc-tur'),
+            descEn: v('ae-svc-den'),
+            descUr: v('ae-svc-dur'),
+            url: url,
+            icon: v('ae-svc-icon') || 'link',
+            category: v('ae-svc-cat') || 'general'
+          };
+          if (isEdit) state.services.items[idx] = nextCard;
+          else state.services.items.push(nextCard);
+          AE.closeSheet();
+          saveServicesList();
+        });
+      }
+    });
+  }
+
+  function renderServicesTabHtml() {
+    var sv = state.services;
+    var canSvc = hasPermission('AlEhsan::services_manage');
+    var canMsg = hasPermission('AlEhsan::messages_send') || hasPermission('AlEhsan::announcements_create');
+    var activeSub = sv.subTab;
+    if (!canSvc) activeSub = 'inbox';
+    else if (!canMsg) activeSub = 'links';
+
+    var subTabsHtml = (canSvc && canMsg)
+      ? '<div class="ae-admin-subtabs" role="tablist">' +
+          '<button type="button" role="tab" class="ae-admin-subtab' + (activeSub === 'links' ? ' is-active' : '') + '" data-svc-sub="links">' + AE.esc(AE.t('Our Services Links', 'ہماری خدمات لنکس')) + '</button>' +
+          '<button type="button" role="tab" class="ae-admin-subtab' + (activeSub === 'inbox' ? ' is-active' : '') + '" data-svc-sub="inbox">' + AE.esc(AE.t('Send Inbox Message', 'ان باکس پیغام ارسال')) + '</button>' +
+        '</div>'
+      : '';
+
+    var bodyHtml = '';
+    if (activeSub === 'links' && canSvc) {
+      var cardsHtml = sv.loading && !sv.items.length
+        ? '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading service links...', 'خدمات کے لنکس لوڈ ہو رہے ہیں...')) + '</div>'
+        : (!sv.items.length
+            ? '<div class="ae-admin-empty">' + AE.esc(AE.t('No service links configured. Click Add Service Link to add one.', 'کوئی سروس لنک موجود نہیں۔ نیا لنک شامل کریں۔')) + '</div>'
+            : '<div class="ae-admin-users-list">' + sv.items.map(function (c, i) {
+                return (
+                  '<article class="ae-admin-user-card">' +
+                    '<div class="ae-admin-user-top"><div class="ae-admin-user-main">' +
+                      '<div class="ae-admin-user-name-row">' +
+                        '<span class="ae-admin-user-name">' + AE.esc(AE.t(c.titleEn, c.titleUr || c.titleEn)) + '</span>' +
+                        '<span class="ae-badge ae-badge-gold">' + AE.esc(c.category || 'general') + '</span>' +
+                      '</div>' +
+                      '<div class="ae-admin-user-meta">' +
+                        '<div><bdi dir="ltr">' + AE.esc(c.url) + '</bdi></div>' +
+                        (c.descEn || c.descUr ? '<div>' + AE.esc(AE.t(c.descEn || '', c.descUr || c.descEn || '')) + '</div>' : '') +
+                      '</div>' +
+                    '</div></div>' +
+                    '<div class="ae-admin-user-actions">' +
+                      '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-svc-up="' + i + '"' + (i === 0 || sv.saving ? ' disabled' : '') + '>' + AE.esc(AE.t('Up', 'اوپر')) + '</button>' +
+                      '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-svc-down="' + i + '"' + (i >= sv.items.length - 1 || sv.saving ? ' disabled' : '') + '>' + AE.esc(AE.t('Down', 'نیچے')) + '</button>' +
+                      '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-svc-edit="' + i + '">' + ico('edit', 14) + '<span>' + AE.esc(AE.t('Edit', 'ترمیم')) + '</span></button>' +
+                      '<button type="button" class="ae-btn ae-btn-danger-outline ae-btn-sm" data-svc-del="' + i + '"' + (sv.saving ? ' disabled' : '') + '>' + ico('trash', 14) + '<span>' + AE.esc(AE.t('Delete', 'حذف')) + '</span></button>' +
+                    '</div>' +
+                  '</article>'
+                );
+              }).join('') + '</div>');
+
+      bodyHtml =
+        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">' +
+          '<div class="ae-muted" style="font-size:0.86rem;">' + AE.esc(AE.t('Manage the official links displayed on the Our Services page.', 'ہماری خدمات کے صفحے پر ظاہر ہونے والے آفیشل لنکس کا انتظام کریں۔')) + '</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-svc-refresh"' + (sv.loading ? ' disabled' : '') + '>' + ico('refresh', 15) + '<span>' + AE.esc(AE.t('Refresh', 'تازہ کریں')) + '</span></button>' +
+            '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-svc-add">' + ico('plus', 15) + '<span>' + AE.esc(AE.t('Add Service Link', 'نیا سروس لنک')) + '</span></button>' +
+          '</div>' +
+        '</div>' +
+        (sv.error ? '<div class="ae-auth-alert is-danger" style="margin-bottom:12px;">' + AE.esc(sv.error) + '</div>' : '') +
+        (sv.success ? '<div class="ae-auth-alert is-success" style="margin-bottom:12px;">' + AE.esc(sv.success) + '</div>' : '') +
+        cardsHtml;
+    } else if (canMsg) {
+      bodyHtml =
+        '<div style="margin-bottom:12px;" class="ae-muted">' + AE.esc(AE.t("Deliver direct or broadcast notices directly to members' My Message Inbox.", 'اراکین کے میسج ان باکس میں براہِ راست یا اجتماعی پیغامات بھیجیں۔')) + '</div>' +
+        (sv.msgError ? '<div class="ae-auth-alert is-danger" style="margin-bottom:12px;">' + AE.esc(sv.msgError) + '</div>' : '') +
+        (sv.msgSuccess ? '<div class="ae-auth-alert is-success" style="margin-bottom:12px;">' + AE.esc(sv.msgSuccess) + '</div>' : '') +
+        '<form id="ae-msg-send-form" novalidate style="display:flex;flex-direction:column;gap:12px;">' +
+          '<div class="ae-form-grid">' +
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label" for="ae-msg-mode">' + AE.esc(AE.t('Audience', 'وصول کنندہ')) + '</label>' +
+              '<select id="ae-msg-mode" class="ae-select">' +
+                '<option value="broadcast"' + (sv.msgTargetMode !== 'direct' ? ' selected' : '') + '>' + AE.esc(AE.t('Broadcast to All Members', 'تمام اراکین کو اجتماعی پیغام')) + '</option>' +
+                '<option value="direct"' + (sv.msgTargetMode === 'direct' ? ' selected' : '') + '>' + AE.esc(AE.t('Direct to Specific Member (User ID)', 'مخصوص رکن کو پیغام')) + '</option>' +
+              '</select>' +
+            '</div>' +
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label" for="ae-msg-cat">' + AE.esc(AE.t('Category', 'زمرہ')) + '</label>' +
+              '<select id="ae-msg-cat" class="ae-select">' +
+                '<option value="admin"' + (sv.msgCategory === 'admin' ? ' selected' : '') + '>' + AE.esc(AE.t('Admin Notice', 'انتظامی اطلاع')) + '</option>' +
+                '<option value="hazrath"' + (sv.msgCategory === 'hazrath' ? ' selected' : '') + '>' + AE.esc(AE.t('Hazrath DB Guidance', 'حضرت دامت برکاتہم کا پیغام')) + '</option>' +
+                '<option value="rabta"' + (sv.msgCategory === 'rabta' ? ' selected' : '') + '>' + AE.esc(AE.t('Rabta / Mulaakhat Update', 'ربط و ملاقات اطلاع')) + '</option>' +
+                '<option value="general"' + (sv.msgCategory === 'general' ? ' selected' : '') + '>' + AE.esc(AE.t('General', 'عمومی')) + '</option>' +
+                '<option value="system"' + (sv.msgCategory === 'system' ? ' selected' : '') + '>' + AE.esc(AE.t('System', 'سسٹم')) + '</option>' +
+              '</select>' +
+            '</div>' +
+            '<div class="ae-form-field is-full" id="ae-msg-uid-wrap"' + (sv.msgTargetMode === 'direct' ? '' : ' hidden') + '>' +
+              '<label class="ae-form-label" for="ae-msg-uid">' + AE.esc(AE.t('Recipient User ID', 'رکن کی یوزر آئی ڈی')) + ' *</label>' +
+              '<input id="ae-msg-uid" dir="ltr" class="ae-input" maxlength="128" value="' + AE.esc(sv.msgUserId || '') + '" placeholder="usr_...">' +
+            '</div>' +
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label" for="ae-msg-sender-en">' + AE.esc(AE.t('Sender Name (EN)', 'بھیجنے والے کا نام (انگریزی)')) + '</label>' +
+              '<input id="ae-msg-sender-en" class="ae-input" maxlength="90" value="' + AE.esc(sv.msgSenderEn || 'Khanqah Admin') + '">' +
+            '</div>' +
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label" for="ae-msg-sender-ur">' + AE.esc(AE.t('Sender Name (UR)', 'بھیجنے والے کا نام (اردو)')) + '</label>' +
+              '<input id="ae-msg-sender-ur" class="ae-input ae-ur" dir="rtl" maxlength="110" value="' + AE.esc(sv.msgSenderUr || 'انتظامیہ خانقاہ') + '">' +
+            '</div>' +
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label" for="ae-msg-title-en">' + AE.esc(AE.t('Message Title (EN)', 'پیغام کا عنوان (انگریزی)')) + ' *</label>' +
+              '<input id="ae-msg-title-en" class="ae-input" maxlength="180" value="' + AE.esc(sv.msgTitleEn || '') + '">' +
+            '</div>' +
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label" for="ae-msg-title-ur">' + AE.esc(AE.t('Message Title (UR)', 'پیغام کا عنوان (اردو)')) + '</label>' +
+              '<input id="ae-msg-title-ur" class="ae-input ae-ur" dir="rtl" maxlength="220" value="' + AE.esc(sv.msgTitleUr || '') + '">' +
+            '</div>' +
+            '<div class="ae-form-field is-full">' +
+              '<label class="ae-form-label" for="ae-msg-body-en">' + AE.esc(AE.t('Message Body (EN)', 'پیغام کا متن (انگریزی)')) + ' *</label>' +
+              '<textarea id="ae-msg-body-en" rows="3" maxlength="2800">' + AE.esc(sv.msgBodyEn || '') + '</textarea>' +
+            '</div>' +
+            '<div class="ae-form-field is-full">' +
+              '<label class="ae-form-label" for="ae-msg-body-ur">' + AE.esc(AE.t('Message Body (UR)', 'پیغام کا متن (اردو)')) + '</label>' +
+              '<textarea id="ae-msg-body-ur" class="ae-ur" dir="rtl" rows="3" maxlength="3200">' + AE.esc(sv.msgBodyUr || '') + '</textarea>' +
+            '</div>' +
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label" for="ae-msg-ttl">' + AE.esc(AE.t('Auto-Expire After Days (Optional)', 'خودکار اختتام (دن، اختیاری)')) + '</label>' +
+              '<input id="ae-msg-ttl" type="number" dir="ltr" min="0" max="365" class="ae-input" placeholder="0 = never" value="' + AE.esc(sv.msgTtlDays || '') + '">' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;justify-content:flex-end;">' +
+            '<button type="submit" class="ae-btn ae-btn-emerald" id="ae-msg-send-btn"' + (sv.msgSending ? ' disabled' : '') + '>' +
+              ico('send', 16) + '<span>' + AE.esc(sv.msgSending ? AE.t('Sending...', 'بھیجا جا رہا ہے...') : AE.t('Send to Inbox', 'ان باکس میں ارسال کریں')) + '</span>' +
+            '</button>' +
+          '</div>' +
+        '</form>' +
+        (sv.sentHistory.length
+          ? '<div style="margin-top:16px;"><h4 style="margin:0 0 8px;">' + AE.esc(AE.t('Sent This Session', 'اس سیشن میں بھیجے گئے پیغامات')) + '</h4><div class="ae-audit-list">' +
+              sv.sentHistory.map(function (m) {
+                return '<div class="ae-audit-row"><div class="ae-audit-main"><div class="ae-admin-badges"><span class="ae-badge ae-badge-emerald">' + AE.esc(m.isBroadcast ? AE.t('Broadcast', 'اجتماعی') : AE.t('Direct', 'ذاتی')) + '</span><span class="ae-badge ae-badge-gold">' + AE.esc(m.category) + '</span><strong>' + AE.esc(m.titleEn) + '</strong></div></div><div class="ae-audit-time"><bdi dir="ltr">' + AE.esc(formatDateTime(m.createdAt)) + '</bdi></div></div>';
+              }).join('') +
+            '</div></div>'
+          : '');
+    }
+
+    return (
+      '<div class="ae-admin-panel">' +
+        '<div class="ae-admin-panel-head">' +
+          '<h3 class="ae-admin-panel-title">' + ico('services', 18) + '<span>' + AE.esc(AE.t('Services & Message Inbox', 'ہماری خدمات اور میسج ان باکس')) + '</span></h3>' +
+        '</div>' +
+        subTabsHtml +
+        bodyHtml +
+      '</div>'
+    );
+  }
+
+  function bindServicesTabEvents(body) {
+    body.querySelectorAll('[data-svc-sub]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.services.subTab = btn.getAttribute('data-svc-sub');
+        renderActiveTabBody();
+      });
+    });
+    var ref = body.querySelector('#ae-svc-refresh');
+    if (ref) ref.addEventListener('click', function () { loadServicesTab(true); });
+    var addBtn = body.querySelector('#ae-svc-add');
+    if (addBtn) addBtn.addEventListener('click', function () { openServiceLinkEditorSheet(-1); });
+    body.querySelectorAll('[data-svc-edit]').forEach(function (btn) {
+      btn.addEventListener('click', function () { openServiceLinkEditorSheet(parseInt(btn.getAttribute('data-svc-edit'), 10)); });
+    });
+    body.querySelectorAll('[data-svc-up]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var i = parseInt(btn.getAttribute('data-svc-up'), 10);
+        if (i > 0 && i < state.services.items.length) {
+          var tmp = state.services.items[i - 1];
+          state.services.items[i - 1] = state.services.items[i];
+          state.services.items[i] = tmp;
+          saveServicesList();
+        }
+      });
+    });
+    body.querySelectorAll('[data-svc-down]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var i = parseInt(btn.getAttribute('data-svc-down'), 10);
+        if (i >= 0 && i < state.services.items.length - 1) {
+          var tmp = state.services.items[i + 1];
+          state.services.items[i + 1] = state.services.items[i];
+          state.services.items[i] = tmp;
+          saveServicesList();
+        }
+      });
+    });
+    body.querySelectorAll('[data-svc-del]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var i = parseInt(btn.getAttribute('data-svc-del'), 10);
+        if (i >= 0 && i < state.services.items.length) {
+          state.services.items.splice(i, 1);
+          saveServicesList();
+        }
+      });
+    });
+
+    var modeSel = body.querySelector('#ae-msg-mode');
+    var uidWrap = body.querySelector('#ae-msg-uid-wrap');
+    if (modeSel) {
+      modeSel.addEventListener('change', function () {
+        state.services.msgTargetMode = modeSel.value;
+        if (uidWrap) uidWrap.hidden = modeSel.value !== 'direct';
+      });
+    }
+    var form = body.querySelector('#ae-msg-send-form');
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var sv = state.services;
+        if (sv.msgSending) return;
+        var v = function (id) { var el = body.querySelector('#' + id); return el ? String(el.value || '').trim() : ''; };
+        sv.msgTargetMode = v('ae-msg-mode') || 'broadcast';
+        sv.msgCategory = v('ae-msg-cat') || 'admin';
+        sv.msgUserId = v('ae-msg-uid');
+        sv.msgSenderEn = v('ae-msg-sender-en') || 'Khanqah Admin';
+        sv.msgSenderUr = v('ae-msg-sender-ur') || 'انتظامیہ خانقاہ';
+        sv.msgTitleEn = v('ae-msg-title-en');
+        sv.msgTitleUr = v('ae-msg-title-ur');
+        sv.msgBodyEn = v('ae-msg-body-en');
+        sv.msgBodyUr = v('ae-msg-body-ur');
+        sv.msgTtlDays = v('ae-msg-ttl');
+        sv.msgError = '';
+        sv.msgSuccess = '';
+
+        if (!sv.msgTitleEn && !sv.msgTitleUr) {
+          sv.msgError = AE.t('Please enter a message title.', 'براہِ کرم پیغام کا عنوان درج کریں۔');
+          renderActiveTabBody();
+          return;
+        }
+        if (!sv.msgBodyEn && !sv.msgBodyUr) {
+          sv.msgError = AE.t('Please enter the message body.', 'براہِ کرم پیغام کا متن درج کریں۔');
+          renderActiveTabBody();
+          return;
+        }
+        if (sv.msgTargetMode === 'direct' && !sv.msgUserId) {
+          sv.msgError = AE.t('Please enter a Recipient User ID for direct messages.', 'ذاتی پیغام کے لیے رکن کی یوزر آئی ڈی درج کریں۔');
+          renderActiveTabBody();
+          return;
+        }
+
+        var payload = {
+          category: sv.msgCategory,
+          senderEn: sv.msgSenderEn,
+          senderUr: sv.msgSenderUr,
+          titleEn: sv.msgTitleEn || sv.msgTitleUr,
+          titleUr: sv.msgTitleUr,
+          bodyEn: sv.msgBodyEn || sv.msgBodyUr,
+          bodyUr: sv.msgBodyUr,
+          userId: sv.msgTargetMode === 'direct' ? sv.msgUserId : null
+        };
+        if (sv.msgTtlDays !== '') {
+          var ttl = parseInt(sv.msgTtlDays, 10);
+          if (isFinite(ttl) && ttl > 0) payload.ttlDays = ttl;
+        }
+
+        sv.msgSending = true;
+        renderActiveTabBody();
+        apiCall('/api/messages', { method: 'POST', body: payload }).then(function (res) {
+          sv.msgSending = false;
+          if (!res.ok || !res.data || res.data.ok === false) {
+            sv.msgError = extractError(res, 'Could not send message.', 'پیغام ارسال نہیں ہو سکا۔');
+            renderActiveTabBody();
+            return;
+          }
+          sv.msgTitleEn = '';
+          sv.msgTitleUr = '';
+          sv.msgBodyEn = '';
+          sv.msgBodyUr = '';
+          sv.msgSuccess = payload.userId
+            ? AE.t('Direct message sent to member inbox.', 'رکن کے ان باکس میں پیغام ارسال ہو گیا۔')
+            : AE.t('Broadcast message sent to all members.', 'تمام اراکین کو اجتماعی پیغام ارسال ہو گیا۔');
+          if (res.data.message) sv.sentHistory.unshift(res.data.message);
+          AE.toast(sv.msgSuccess);
+          renderActiveTabBody();
+        });
+      });
+    }
+  }
+
+  // =========================================================================
   // 12. TAB SWITCHING & BODY BINDING
   // =========================================================================
   function triggerActiveTabLoad(force) {
@@ -3434,6 +5497,20 @@
       }
     } else if (state.activeTab === 'dashboard') {
       if (force || !state.dashboard.loaded) loadDashboard(force);
+    } else if (state.activeTab === 'queue') {
+      if (force || !state.queue.loaded) loadQueueManager(force);
+    } else if (state.activeTab === 'spoc') {
+      if (force || !state.spoc.loaded) loadSpocRoster(force);
+    } else if (state.activeTab === 'directory') {
+      if (force || (!state.directory.loadedShaikhs && !state.directory.loadedMajalis)) loadDirectory(force);
+    } else if (state.activeTab === 'khidmat') {
+      if (force || !state.khidmat.loaded) loadKhidmatSubmissions(force);
+    } else if (state.activeTab === 'services') {
+      if (force || !state.services.loaded) loadServicesTab(force);
+    } else if (state.activeTab === 'books') {
+      if (force && global.AEAdminBooks && typeof global.AEAdminBooks.refresh === 'function') {
+        global.AEAdminBooks.refresh();
+      }
     } else if (state.activeTab === 'users') {
       if (force || !state.users.loaded) loadUsers(force);
     } else if (state.activeTab === 'roles') {
@@ -3453,11 +5530,12 @@
     if (!body) return;
 
     // Preserve search input focus and caret across debounced re-renders
-    var restoreSearchFocus = false;
+    var restoreFocusId = '';
     var selStart = 0;
     var selEnd = 0;
-    if (state.activeTab === 'users' && document.activeElement && document.activeElement.id === 'ae-admin-user-q') {
-      restoreSearchFocus = true;
+    var focusableSearchIds = { 'ae-admin-user-q': true, 'ae-spoc-q': true, 'ae-spoc-city': true, 'ae-dir-q': true, 'ae-khidmat-q': true };
+    if (document.activeElement && document.activeElement.id && focusableSearchIds[document.activeElement.id]) {
+      restoreFocusId = document.activeElement.id;
       try {
         selStart = document.activeElement.selectionStart || 0;
         selEnd = document.activeElement.selectionEnd || 0;
@@ -3490,6 +5568,23 @@
       return;
     } else if (state.activeTab === 'dashboard') {
       body.innerHTML = renderDashboardTabHtml();
+    } else if (state.activeTab === 'queue') {
+      body.innerHTML = renderQueueTabHtml();
+    } else if (state.activeTab === 'spoc') {
+      body.innerHTML = renderSpocTabHtml();
+    } else if (state.activeTab === 'directory') {
+      body.innerHTML = renderDirectoryTabHtml();
+    } else if (state.activeTab === 'khidmat') {
+      body.innerHTML = renderKhidmatTabHtml();
+    } else if (state.activeTab === 'services') {
+      body.innerHTML = renderServicesTabHtml();
+    } else if (state.activeTab === 'books') {
+      if (global.AEAdminBooks && typeof global.AEAdminBooks.mount === 'function') {
+        global.AEAdminBooks.mount(body);
+      } else {
+        body.innerHTML = '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading Books Manager...', 'کتب منتظم لوڈ ہو رہا ہے...')) + '</div>';
+      }
+      return;
     } else if (state.activeTab === 'users') {
       body.innerHTML = renderUsersTabHtml();
     } else if (state.activeTab === 'roles') {
@@ -3505,8 +5600,8 @@
     bindAvatarFallbacks(body);
     bindTabBodyEvents(body);
 
-    if (restoreSearchFocus) {
-      var nextSearch = body.querySelector('#ae-admin-user-q');
+    if (restoreFocusId) {
+      var nextSearch = body.querySelector('#' + restoreFocusId);
       if (nextSearch) {
         try {
           nextSearch.focus();
@@ -3623,6 +5718,16 @@
       bindVerificationEvents(body);
     } else if (state.activeTab === 'app-update') {
       bindAppUpdateEvents(body);
+    } else if (state.activeTab === 'queue') {
+      bindQueueTabEvents(body);
+    } else if (state.activeTab === 'spoc') {
+      bindSpocTabEvents(body);
+    } else if (state.activeTab === 'directory') {
+      bindDirectoryTabEvents(body);
+    } else if (state.activeTab === 'khidmat') {
+      bindKhidmatTabEvents(body);
+    } else if (state.activeTab === 'services') {
+      bindServicesTabEvents(body);
     }
   }
 
@@ -3658,7 +5763,7 @@
     state.renderSeq++;
 
     AE.setTopbar({
-      title: AE.t('Admin Center', 'ایڈمن سینٹر'),
+      title: AE.t('Admin Console', 'ایڈمن کنسول'),
       showSearch: false,
       showLang: true
     });
@@ -3787,12 +5892,51 @@
       clearTimeout(userSearchDebounce);
       userSearchDebounce = null;
     }
+    if (spocSearchDebounce) {
+      clearTimeout(spocSearchDebounce);
+      spocSearchDebounce = null;
+    }
+    if (dirSearchDebounce) {
+      clearTimeout(dirSearchDebounce);
+      dirSearchDebounce = null;
+    }
+    if (khidmatSearchDebounce) {
+      clearTimeout(khidmatSearchDebounce);
+      khidmatSearchDebounce = null;
+    }
     state.dashboard.loaded = false;
     state.dashboard.loading = false;
     state.dashboard.stats = null;
     state.dashboard.recentAudit = [];
     state.dashboard.actor = null;
     state.dashboard.onboardingPolicy = null;
+    state.queue.loaded = false;
+    state.queue.loading = false;
+    state.queue.busy = false;
+    state.queue.sessions = [];
+    state.queue.selectedSessionId = '';
+    state.queue.activeSession = null;
+    state.queue.queue = [];
+    state.queue.counts = null;
+    state.spoc.loaded = false;
+    state.spoc.loading = false;
+    state.spoc.session = null;
+    state.spoc.queue = [];
+    state.spoc.saaliks = [];
+    state.directory.loading = false;
+    state.directory.loadedShaikhs = false;
+    state.directory.loadedMajalis = false;
+    state.directory.shaikhs = [];
+    state.directory.majalis = [];
+    state.khidmat.loaded = false;
+    state.khidmat.loading = false;
+    state.khidmat.busyId = '';
+    state.khidmat.items = [];
+    state.services.loaded = false;
+    state.services.loading = false;
+    state.services.saving = false;
+    state.services.items = [];
+    state.services.sentHistory = [];
     state.users.loaded = false;
     state.users.loading = false;
     state.users.items = [];
@@ -3815,6 +5959,9 @@
     state.appUpdate.policy = null;
     if (global.AEAdminFeatures && typeof global.AEAdminFeatures.reset === 'function') {
       global.AEAdminFeatures.reset();
+    }
+    if (global.AEAdminBooks && typeof global.AEAdminBooks.reset === 'function') {
+      global.AEAdminBooks.reset();
     }
     if (!state.container || !document.contains(state.container)) return;
     var cur = AE.navStack && AE.navStack.length ? AE.navStack[AE.navStack.length - 1] : null;

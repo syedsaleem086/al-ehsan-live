@@ -1,7 +1,8 @@
 /*!
- * Al-Ehsan - Digital Hundi, Rahmat Group Announcements (7-Day Auto-Expiry),
- * Unified RG Online Payment Channel, Digital Receipts & Inbox Module
- * Registers views: 'hundi', 'announcements', 'inbox'
+ * Al-Ehsan - Digital Hundi & Hanafi Zakaat Calculator/Tracker,
+ * Rahmat Group Announcements (7-Day Auto-Expiry + Critical Notices),
+ * Unified RG Online Payment Channel, Split Message Inbox & PDF Receipts
+ * Registers views: 'hundi', 'hundi-zakaat', 'announcements', 'inbox'
  * Exposes globals: window.AEHundi, window.AEAnnouncements, window.AEInbox
  */
 (function (global) {
@@ -10,15 +11,55 @@
   var AE = global.AE;
   if (!AE || typeof AE.registerView !== 'function') return;
 
+  function fixKhanqahDisplay(str) {
+    if (typeof str !== 'string') return str;
+    return str.replace(/\bKhankah\b/g, 'Khanqah').replace(/\bkhankah\b/g, 'khanqah');
+  }
   function fmVis(id) { var F = global.AEFeatures; return !F || typeof F.isVisible !== 'function' || F.isVisible(id); }
-  function fmTitle(id, en, ur) { var F = global.AEFeatures; return F && typeof F.getTitle === 'function' ? F.getTitle(id, en, ur) : AE.t(en, ur); }
+  function fmTitle(id, en, ur) {
+    var F = global.AEFeatures;
+    var out = F && typeof F.getTitle === 'function' ? F.getTitle(id, en, ur) : AE.t(en, ur);
+    return fixKhanqahDisplay(out);
+  }
   function fmOrder(list, idKey) { var F = global.AEFeatures; return F && typeof F.applyList === 'function' ? F.applyList(list, idKey || 'fid') : list; }
 
+  var DAY_MS = 24 * 60 * 60 * 1000;
   var SEVEN_DAYS_MS = (typeof global.AE_ANNOUNCEMENTS_TTL_MS === 'number' && global.AE_ANNOUNCEMENTS_TTL_MS > 0)
     ? global.AE_ANNOUNCEMENTS_TTL_MS
-    : (7 * 24 * 60 * 60 * 1000);
+    : (7 * DAY_MS);
+  var IMPORTANT_DEFAULT_TTL_DAYS = 14;
+  var IMPORTANT_MAX_TTL_MS = 30 * DAY_MS;
+  var NO_EXPIRY_SENTINEL_MS = 4102444800000;
   var SEED_ANCHOR_MS = Date.now();
   var MODAL_LOCK_ID = 'hundi-modal';
+  var VALID_SERVER_RECEIPT_ID_RE = /^RG-\d{8}-[A-HJ-NP-Z2-9]{4,24}$/;
+  var VALID_SERVER_MSG_ID_RE = /^[A-Za-z0-9_\-]{3,128}$/;
+
+  var GOLD_NISAB_GRAMS = 87.48;
+  var SILVER_NISAB_GRAMS = 612.36;
+  var ZAKAAT_LUNAR_RATE = 0.025;
+  var ZAKAAT_SOLAR_RATE = 0.02577;
+
+  var DEFAULT_METAL_RATES = {
+    INR: { gold24PerGram: 9500, silverPerGram: 105 },
+    USD: { gold24PerGram: 108,  silverPerGram: 1.15 },
+    SAR: { gold24PerGram: 405,  silverPerGram: 4.35 }
+  };
+
+  var HIJRI_MONTHS = [
+    { num: 1,  en: 'Muharram',       ur: 'محرم الحرام' },
+    { num: 2,  en: 'Safar',          ur: 'صفر المظفر' },
+    { num: 3,  en: 'Rabi al-Awwal',  ur: 'ربیع الاول' },
+    { num: 4,  en: 'Rabi al-Thani',  ur: 'ربیع الثانی' },
+    { num: 5,  en: 'Jumada al-Ula',  ur: 'جمادی الاولیٰ' },
+    { num: 6,  en: 'Jumada al-Thani', ur: 'جمادی الثانیہ' },
+    { num: 7,  en: 'Rajab',          ur: 'رجب المرجب' },
+    { num: 8,  en: 'Shaban',         ur: 'شعبان المعظم' },
+    { num: 9,  en: 'Ramadan',        ur: 'رمضان المبارک' },
+    { num: 10, en: 'Shawwal',        ur: 'شوال المکرم' },
+    { num: 11, en: 'Dhul Qadah',     ur: 'ذوالقعدہ' },
+    { num: 12, en: 'Dhul Hijjah',    ur: 'ذوالحجہ' }
+  ];
 
   var CURRENCIES = [
     { fid: 'hundi_cur_inr', code: 'INR', sym: '₹', en: 'INR ₹', ur: 'INR ₹' },
@@ -35,7 +76,7 @@
     { fid: 'hundi_fund_sadaqa',  id: 'sadaqa',  en: 'Sadaqa',  ur: 'صدقہ' },
     { fid: 'hundi_fund_ahdiya',  id: 'ahdiya',  en: 'Ahdiya',  ur: 'اہدیہ' },
     { fid: 'hundi_fund_zakaat',  id: 'zakaat',  en: 'Zakaat',  ur: 'زکوٰۃ' },
-    { fid: 'hundi_fund_khankah', id: 'khankah', en: 'Khankah', ur: 'خانقاہ' },
+    { fid: 'hundi_fund_khankah', id: 'khankah', en: 'Khanqah', ur: 'خانقاہ' },
     { fid: 'hundi_fund_madrasa', id: 'madrasa', en: 'Madrasa', ur: 'مدرسہ' }
   ];
 
@@ -43,8 +84,9 @@
   for (var fi = 0; fi < FUNDS.length; fi++) {
     FUND_MAP[FUNDS[fi].id] = FUNDS[fi];
   }
-  // Backward-compatible alias for legacy 'atiya' records/receipts
+  // Backward-compatible aliases for legacy 'atiya' and 'khanqah' records/receipts
   FUND_MAP.atiya = FUND_MAP.ahdiya;
+  FUND_MAP.khanqah = FUND_MAP.khankah;
 
   var PAYMENT_CHANNELS = [
     { fid: 'pay_channel_upi',  id: 'upi',  icon: 'qr',   en: 'UPI / Instant Pay', ur: 'یو پی آئی' },
@@ -91,10 +133,11 @@
   }
 
   var ANN_CATEGORIES = [
-    { fid: '',                          id: 'all',             en: 'All',               ur: 'تمام' },
-    { fid: 'announcements_cat_majlis',  id: 'majlis',          en: 'Majlis & Events',   ur: 'مجالس و پروگرام' },
-    { fid: 'announcements_cat_khankah', id: 'khankah_madrasa', en: 'Khankah & Madrasa', ur: 'خانقاہ و مدرسہ' },
-    { fid: 'announcements_cat_safar',   id: 'safar',           en: 'Safar & Notice',    ur: 'سفر و اطلاع' }
+    { fid: '',                            id: 'all',             en: 'All',                  ur: 'تمام' },
+    { fid: 'announcements_cat_important', id: 'important',       en: 'Important / Critical', ur: 'اہم و ہنگامی اعلانات' },
+    { fid: 'announcements_cat_majlis',    id: 'majlis',          en: 'Majlis & Events',      ur: 'مجالس و پروگرام' },
+    { fid: 'announcements_cat_khankah',   id: 'khankah_madrasa', en: 'Khanqah & Madrasa',    ur: 'خانقاہ و مدرسہ' },
+    { fid: 'announcements_cat_safar',     id: 'safar',           en: 'Safar & Notice',       ur: 'سفر و اطلاع' }
   ];
 
   var ICONS = {
@@ -127,7 +170,16 @@
     check: '<polyline points="20 6 9 17 4 12"/>',
     coins: '<ellipse cx="10" cy="7" rx="6" ry="3"/><path d="M4 7v5c0 1.66 2.69 3 6 3s6-1.34 6-3V7"/><path d="M4 12v5c0 1.66 2.69 3 6 3 1.4 0 2.69-.24 3.71-.64"/>',
     share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.3 13.3l7.4 4.4M15.7 6.3l-7.4 4.4"/>',
-    ledger: '<rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/>'
+    ledger: '<rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/>',
+    alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    scale: '<line x1="12" y1="3" x2="12" y2="20"/><line x1="7" y1="20" x2="17" y2="20"/><line x1="4" y1="7" x2="20" y2="7"/><path d="M6 7l-3 6a3 3 0 0 0 6 0L6 7z"/><path d="M18 7l-3 6a3 3 0 0 0 6 0l-3-6z"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    sort: '<path d="M11 5h10M11 9h7M11 13h4"/><path d="M3 17l3 3 3-3M6 18V4"/>',
+    diary: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16.5H6.5A2.5 2.5 0 0 0 4 22V5.5z"/><path d="M8 7.5h8M8 11.5h6"/>',
+    pdf: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>',
+    select_all: '<rect x="3" y="3" width="18" height="18" rx="3"/><polyline points="8 12 11 15 16 9"/>',
+    expand: '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>',
+    split: '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/>'
   };
 
   function ico(name, size, extraCls) {
@@ -138,9 +190,23 @@
 
   // Runtime UI state (non-persisted)
   var ui = {
+    hundiSection: 'hundi',
     hundiTab: 'pending',
+    zakaatManualOpen: false,
     annCategory: 'all',
     inboxFilter: 'all',
+    inboxViewMode: 'split',
+    inboxFocusPane: '',
+    inboxMsgSort: 'newest',
+    inboxMsgUnreadOnly: false,
+    inboxMsgSelectMode: false,
+    inboxMsgSelected: Object.create(null),
+    inboxRcptSort: 'newest',
+    inboxRcptUnreadOnly: false,
+    inboxRcptSelectMode: false,
+    inboxRcptSelected: Object.create(null),
+    inboxSyncInFlight: false,
+    inboxLastSyncAt: 0,
     liveAnnFetched: false,
     liveAnnInFlight: false,
     liveLedgerRows: [],
@@ -161,14 +227,14 @@
     return {
       orgNameEn: 'Rahmat Group Official',
       orgNameUr: 'رحمت گروپ آفیشل',
-      khankahNameEn: 'Khankah Darul Ehsan & Madrasa Trust',
+      khankahNameEn: 'Khanqah Darul Ehsan & Madrasa Trust',
       khankahNameUr: 'خانقاہ دارالاحسان و مدرسہ ٹرسٹ',
       upiId: 'rahmatgroup@upi',
-      upiPayeeName: 'Rahmat Group Khankah',
+      upiPayeeName: 'Rahmat Group Khanqah',
       upiConfigurableNoteEn: 'Rahmat Group UPI',
       upiConfigurableNoteUr: 'رحمت گروپ یو پی آئی',
-      bankName: 'Rahmat Group Welfare & Khankah Treasury',
-      accountName: 'Rahmat Group Khankah Darul Ehsan',
+      bankName: 'Rahmat Group Welfare & Khanqah Treasury',
+      accountName: 'Rahmat Group Khanqah Darul Ehsan',
       accountNumber: 'RG-TRUST-0048-9210',
       ifscOrBsb: 'RGIF0001086 / PayID: donations@rahmatgroup.org',
       bankConfigurableNoteEn: 'Bank / PayID Details',
@@ -261,11 +327,43 @@
     return a;
   }
 
+  function normalizeUserMessage(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    var createdMs = Number(raw.createdAtMs);
+    if (!isFinite(createdMs) || createdMs <= 0) {
+      createdMs = raw.createdAt ? (Date.parse(raw.createdAt) || Date.now()) : Date.now();
+    }
+    var expMs = (raw.expiresAtMs !== null && raw.expiresAtMs !== undefined && raw.expiresAtMs !== '')
+      ? Number(raw.expiresAtMs)
+      : null;
+    if (expMs !== null && (!isFinite(expMs) || expMs <= 0)) expMs = null;
+    return {
+      id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : uid('msg'),
+      userId: raw.userId ? String(raw.userId) : null,
+      isBroadcast: Boolean(raw.isBroadcast || !raw.userId),
+      category: typeof raw.category === 'string' && raw.category.trim() ? raw.category.trim().toLowerCase() : 'general',
+      titleEn: fixKhanqahDisplay(String(raw.titleEn || raw.titleUr || 'Message')),
+      titleUr: String(raw.titleUr || raw.titleEn || 'پیغام'),
+      bodyEn: fixKhanqahDisplay(String(raw.bodyEn || raw.bodyUr || '')),
+      bodyUr: String(raw.bodyUr || raw.bodyEn || ''),
+      senderEn: fixKhanqahDisplay(String(raw.senderEn || 'Khanqah Admin')),
+      senderUr: String(raw.senderUr || 'انتظامیہ خانقاہ'),
+      createdAtMs: createdMs,
+      expiresAtMs: expMs,
+      createdAt: raw.createdAt || new Date(createdMs).toISOString(),
+      read: Boolean(raw.read || raw.readAt),
+      readAt: raw.readAt || null,
+      source: String(raw.source || 'server')
+    };
+  }
+
   function ensureInboxState() {
     if (!AE.state.inbox || typeof AE.state.inbox !== 'object' || Array.isArray(AE.state.inbox)) {
       AE.state.inbox = {};
     }
     var ib = AE.state.inbox;
+    if (!Array.isArray(ib.deletedReceiptIds)) ib.deletedReceiptIds = [];
+    if (!Array.isArray(ib.deletedMessageIds)) ib.deletedMessageIds = [];
     if (!Array.isArray(ib.messages)) {
       ib.messages = [];
     } else {
@@ -273,12 +371,14 @@
         return m && typeof m === 'object' && !Array.isArray(m);
       }).map(function (m) {
         var amt = Math.round((Number(m.amount) || 0) * 100) / 100;
+        var normFund = m.fundCategory === 'khanqah' ? 'khankah' : (m.fundCategory === 'atiya' ? 'ahdiya' : m.fundCategory);
         var cleanMsg = Object.assign({}, m, {
           amount: isFinite(amt) && amt >= 0 ? amt : 0,
           currency: CURRENCY_MAP[m.currency] ? m.currency : 'INR',
-          fundCategory: FUND_MAP[m.fundCategory] ? m.fundCategory : 'sadaqa',
+          fundCategory: FUND_MAP[normFund] ? normFund : 'sadaqa',
           channel: typeof m.channel === 'string' && m.channel ? m.channel : 'upi',
-          receiptId: typeof m.receiptId === 'string' && m.receiptId ? m.receiptId : uid('RG')
+          receiptId: typeof m.receiptId === 'string' && m.receiptId ? m.receiptId : uid('RG'),
+          sourceTitleEn: fixKhanqahDisplay(String(m.sourceTitleEn || 'Contribution Receipt'))
         });
         if (cleanMsg.accessToken) {
           receiptTokenMemory[cleanMsg.receiptId] = cleanMsg.accessToken;
@@ -287,7 +387,104 @@
         return cleanMsg;
       });
     }
+    if (!Array.isArray(ib.userMessages)) {
+      ib.userMessages = [];
+    } else {
+      var nowMs = Date.now();
+      ib.userMessages = ib.userMessages
+        .map(normalizeUserMessage)
+        .filter(function (m) {
+          return Boolean(m && (m.expiresAtMs === null || m.expiresAtMs > nowMs));
+        });
+    }
     return ib;
+  }
+
+  function cleanNonNegNum(v) {
+    var n = Math.round((Number(v) || 0) * 100) / 100;
+    return isFinite(n) && n >= 0 ? n : 0;
+  }
+
+  function getCurrentHijriObj() {
+    try {
+      if (typeof AE.getCurrentHijriDate === 'function') {
+        var h = AE.getCurrentHijriDate('obj');
+        if (h && h.year && h.month && h.day) return h;
+      }
+    } catch (_) {}
+    return { day: 1, month: 9, year: 1447, en: '1 Ramadan 1447', ur: '1 رمضان 1447' };
+  }
+
+  function ensureZakaatState() {
+    if (!AE.state.zakaat || typeof AE.state.zakaat !== 'object' || Array.isArray(AE.state.zakaat)) {
+      AE.state.zakaat = {};
+    }
+    var z = AE.state.zakaat;
+    var h = ensureHundiState();
+    if (!CURRENCY_MAP[z.currency]) z.currency = h.currency || 'INR';
+    if (z.nisabBasis !== 'silver' && z.nisabBasis !== 'gold') z.nisabBasis = 'silver';
+    if (z.yearType !== 'lunar' && z.yearType !== 'solar') z.yearType = 'lunar';
+
+    if (!z.rates || typeof z.rates !== 'object' || Array.isArray(z.rates)) z.rates = {};
+    for (var ri = 0; ri < CURRENCIES.length; ri++) {
+      var code = CURRENCIES[ri].code;
+      var defR = DEFAULT_METAL_RATES[code] || DEFAULT_METAL_RATES.INR;
+      if (!z.rates[code] || typeof z.rates[code] !== 'object') {
+        z.rates[code] = { gold24PerGram: defR.gold24PerGram, silverPerGram: defR.silverPerGram };
+      } else {
+        var g = cleanNonNegNum(z.rates[code].gold24PerGram);
+        var s = cleanNonNegNum(z.rates[code].silverPerGram);
+        z.rates[code].gold24PerGram = g > 0 ? g : defR.gold24PerGram;
+        z.rates[code].silverPerGram = s > 0 ? s : defR.silverPerGram;
+      }
+    }
+
+    if (!z.assets || typeof z.assets !== 'object' || Array.isArray(z.assets)) z.assets = {};
+    var a = z.assets;
+    a.cashBank = cleanNonNegNum(a.cashBank);
+    a.goldMode = a.goldMode === 'value' ? 'value' : 'grams';
+    a.gold24g = cleanNonNegNum(a.gold24g);
+    a.gold22g = cleanNonNegNum(a.gold22g);
+    a.gold18g = cleanNonNegNum(a.gold18g);
+    a.goldValue = cleanNonNegNum(a.goldValue);
+    a.silverMode = a.silverMode === 'value' ? 'value' : 'grams';
+    a.silverGrams = cleanNonNegNum(a.silverGrams);
+    a.silverValue = cleanNonNegNum(a.silverValue);
+    a.businessInventory = cleanNonNegNum(a.businessInventory);
+    a.investments = cleanNonNegNum(a.investments);
+    a.receivables = cleanNonNegNum(a.receivables);
+
+    if (!z.liabilities || typeof z.liabilities !== 'object' || Array.isArray(z.liabilities)) z.liabilities = {};
+    z.liabilities.immediateDebts = cleanNonNegNum(z.liabilities.immediateDebts);
+    z.liabilities.unpaidPriorZakaat = cleanNonNegNum(z.liabilities.unpaidPriorZakaat);
+
+    if (!z.hawl || typeof z.hawl !== 'object' || Array.isArray(z.hawl)) z.hawl = {};
+    var hd = parseInt(z.hawl.day, 10);
+    var hm = parseInt(z.hawl.month, 10);
+    z.hawl.day = (isFinite(hd) && hd >= 1 && hd <= 30) ? hd : 1;
+    z.hawl.month = (isFinite(hm) && hm >= 1 && hm <= 12) ? hm : 9;
+
+    if (z.savedPlan && typeof z.savedPlan !== 'object') z.savedPlan = null;
+    if (!Array.isArray(z.manualPayments)) {
+      z.manualPayments = [];
+    } else {
+      z.manualPayments = z.manualPayments.filter(function (p) {
+        return p && typeof p === 'object' && !Array.isArray(p);
+      }).map(function (p) {
+        return {
+          id: typeof p.id === 'string' && p.id ? p.id : uid('zp'),
+          amount: cleanNonNegNum(p.amount),
+          currency: CURRENCY_MAP[p.currency] ? p.currency : z.currency,
+          date: typeof p.date === 'string' && p.date ? p.date : todayKey(),
+          recipient: String(p.recipient || '').slice(0, 120),
+          note: String(p.note || '').slice(0, 200),
+          cycleYear: Number(p.cycleYear) || getCurrentHijriObj().year,
+          createdAt: p.createdAt || new Date().toISOString(),
+          createdAtMs: Number(p.createdAtMs) || Date.parse(p.createdAt || '') || Date.now()
+        };
+      });
+    }
+    return z;
   }
 
   function saveState() {
@@ -583,6 +780,12 @@
   // 3. STRICT 7-DAY AUTO-EXPIRY ANNOUNCEMENTS ENGINE
   // =========================================================================
 
+  function normalizeAnnCategory(rawCat) {
+    var c = String(rawCat || 'majlis').trim().toLowerCase();
+    if (c === 'khanqah') return 'khankah';
+    return c || 'majlis';
+  }
+
   function normalizeAnnouncement(raw) {
     if (!raw || typeof raw !== 'object') return null;
     var pub = 0;
@@ -591,50 +794,85 @@
     } else if (typeof raw.publishedAt === 'string' && raw.publishedAt) {
       pub = Date.parse(raw.publishedAt);
     } else if (typeof raw.daysAgo === 'number' && isFinite(raw.daysAgo)) {
-      pub = Math.round(SEED_ANCHOR_MS - raw.daysAgo * 86400000);
+      pub = Math.round(SEED_ANCHOR_MS - raw.daysAgo * DAY_MS);
     }
     if (!pub || !isFinite(pub)) return null;
 
+    var cat = normalizeAnnCategory(raw.category);
     var rawExp = 0;
     if (typeof raw.expiresAt === 'number' && isFinite(raw.expiresAt)) {
       rawExp = raw.expiresAt;
     } else if (typeof raw.expiresAt === 'string' && raw.expiresAt) {
       rawExp = Date.parse(raw.expiresAt);
     }
-    var exp = (rawExp && isFinite(rawExp)) ? Math.min(rawExp, pub + SEVEN_DAYS_MS) : (pub + SEVEN_DAYS_MS);
+
+    var noExpiry = false;
+    var exp = null;
+    var ttlDays = 7;
+
+    if (cat === 'important') {
+      if (
+        raw.noExpiry === true ||
+        Number(raw.ttlDays) === 0 && raw.ttlDays !== '' && raw.ttlDays !== null && raw.ttlDays !== undefined ||
+        raw.expiresAt === null ||
+        raw.expiresAt === 0 ||
+        (rawExp && rawExp >= NO_EXPIRY_SENTINEL_MS)
+      ) {
+        noExpiry = true;
+        exp = null;
+        ttlDays = 0;
+      } else {
+        var parsedTtl = Number(raw.ttlDays);
+        ttlDays = (parsedTtl === 7 || parsedTtl === 14 || parsedTtl === 30) ? parsedTtl : IMPORTANT_DEFAULT_TTL_DAYS;
+        exp = (rawExp && isFinite(rawExp))
+          ? Math.min(rawExp, pub + IMPORTANT_MAX_TTL_MS)
+          : (pub + ttlDays * DAY_MS);
+      }
+    } else {
+      exp = (rawExp && isFinite(rawExp)) ? Math.min(rawExp, pub + SEVEN_DAYS_MS) : (pub + SEVEN_DAYS_MS);
+      ttlDays = 7;
+    }
+
+    var rawFund = raw.paymentFund === 'khanqah' ? 'khankah' : raw.paymentFund;
 
     return {
       id: String(raw.id || uid('rg-ann')),
-      category: String(raw.category || 'majlis'),
+      category: cat,
       pinned: Boolean(raw.pinned),
       arabicOpening: String(raw.arabicOpening || ''),
-      titleEn: String(raw.titleEn || raw.titleUr || ''),
+      titleEn: fixKhanqahDisplay(String(raw.titleEn || raw.titleUr || '')),
       titleUr: String(raw.titleUr || raw.titleEn || ''),
-      bodyEn: String(raw.bodyEn || raw.bodyUr || ''),
+      bodyEn: fixKhanqahDisplay(String(raw.bodyEn || raw.bodyUr || '')),
       bodyUr: String(raw.bodyUr || raw.bodyEn || ''),
-      senderEn: String(raw.senderEn || 'Khankah Admin'),
+      senderEn: fixKhanqahDisplay(String(raw.senderEn || 'Khanqah Admin')),
       senderUr: String(raw.senderUr || 'انتظامیہ خانقاہ'),
-      sourceLabelEn: String(raw.sourceLabelEn || 'Official Notice · Admin'),
+      sourceLabelEn: fixKhanqahDisplay(String(raw.sourceLabelEn || 'Official Notice · Admin')),
       sourceLabelUr: String(raw.sourceLabelUr || 'دفتری اعلان · انتظامیہ'),
       paymentEnabled: Boolean(raw.paymentEnabled),
-      paymentFund: FUND_MAP[raw.paymentFund] ? raw.paymentFund : (raw.category === 'madrasa' ? 'madrasa' : 'khankah'),
+      paymentFund: FUND_MAP[rawFund] ? (rawFund === 'khanqah' ? 'khankah' : rawFund) : (cat === 'madrasa' ? 'madrasa' : 'khankah'),
       defaultCurrency: CURRENCY_MAP[raw.defaultCurrency] ? raw.defaultCurrency : 'INR',
       suggestedAmounts: Array.isArray(raw.suggestedAmounts) && raw.suggestedAmounts.length
         ? raw.suggestedAmounts.map(Number).filter(function (n) { return isFinite(n) && n > 0; })
         : [100, 500, 1000, 2500],
       publishedAt: pub,
       expiresAt: exp,
+      ttlDays: ttlDays,
+      noExpiry: noExpiry,
       source: String(raw.source || 'seed')
     };
   }
 
   function isAnnouncementActive(item, nowMs) {
-    var norm = (item && typeof item.publishedAt === 'number' && typeof item.expiresAt === 'number')
+    var norm = (item && typeof item.publishedAt === 'number' && (typeof item.expiresAt === 'number' || item.noExpiry === true))
       ? item
       : normalizeAnnouncement(item);
     if (!norm) return false;
     var now = nowMs || Date.now();
-    return norm.expiresAt > now && (now - norm.publishedAt) < SEVEN_DAYS_MS;
+    if (norm.category === 'important') {
+      if (norm.noExpiry) return true;
+      return typeof norm.expiresAt === 'number' && norm.expiresAt > now;
+    }
+    return typeof norm.expiresAt === 'number' && norm.expiresAt > now && (now - norm.publishedAt) < SEVEN_DAYS_MS;
   }
 
   function collectMergedAnnouncements() {
@@ -669,6 +907,9 @@
     }
 
     active.sort(function (a, b) {
+      var aImp = a.category === 'important' ? 1 : 0;
+      var bImp = b.category === 'important' ? 1 : 0;
+      if (aImp !== bImp) return bImp - aImp;
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       return b.publishedAt - a.publishedAt;
     });
@@ -725,7 +966,10 @@
     }
   }
 
-  function formatExpiryCountdown(expiresAt) {
+  function formatExpiryCountdown(expiresAt, noExpiry) {
+    if (noExpiry || !expiresAt) {
+      return AE.t('Until removed', 'ہٹائے جانے تک');
+    }
     var ms = Math.max(0, expiresAt - Date.now());
     var days = Math.floor(ms / 86400000);
     var hours = Math.floor((ms % 86400000) / 3600000);
@@ -1461,6 +1705,7 @@
     var cfg = getPaymentConfig();
     var h = ensureHundiState();
     var sourceType = opts.sourceType === 'announcement' ? 'announcement' : 'hundi';
+    var directFundPayment = Boolean(opts.directFundPayment);
     var visibleCurrencies = getVisibleCurrencies();
     var modalCurrencies = visibleCurrencies.length ? visibleCurrencies : [CURRENCY_MAP.INR];
     var currency = CURRENCY_MAP[opts.currency] ? opts.currency : h.currency;
@@ -1473,11 +1718,12 @@
       if (!curMeta || !fmVis(curMeta.fid)) currency = 'INR';
     }
     var initAmount = Math.round((Number(opts.amount) || 0) * 100) / 100;
-    if (initAmount <= 0 && sourceType === 'hundi') {
+    if (initAmount <= 0 && sourceType === 'hundi' && !directFundPayment) {
       initAmount = computeHundiStats(currency).pendingBalance;
     }
     var visibleFunds = getVisibleFunds();
-    var initFund = FUND_MAP[opts.fundCategory] ? opts.fundCategory : (sourceType === 'hundi' ? 'sadaqa' : 'khankah');
+    var reqFund = opts.fundCategory === 'khanqah' ? 'khankah' : opts.fundCategory;
+    var initFund = FUND_MAP[reqFund] ? reqFund : (sourceType === 'hundi' ? 'sadaqa' : 'khankah');
     if (visibleFunds.length) {
       if (!visibleFunds.some(function (f) { return f.id === initFund; })) {
         initFund = visibleFunds[0].id;
@@ -1487,10 +1733,10 @@
       if (!fundMeta || !fmVis(fundMeta.fid)) initFund = 'sadaqa';
     }
     var sourceTitleEn = opts.sourceTitleEn || (sourceType === 'hundi'
-      ? 'Digital Hundi Transfer to Rahmat Group'
-      : 'Rahmat Group Khankah / Madrasa Contribution');
+      ? (directFundPayment && initFund === 'zakaat' ? 'Zakaat Payment via Digital Hundi' : 'Digital Hundi Transfer to Rahmat Group')
+      : 'Rahmat Group Khanqah / Madrasa Contribution');
     var sourceTitleUr = opts.sourceTitleUr || (sourceType === 'hundi'
-      ? 'ڈیجیٹل ہنڈی سے رحمت گروپ کو منتقلی'
+      ? (directFundPayment && initFund === 'zakaat' ? 'ڈیجیٹل ہنڈی کے ذریعے ادائیگیِ زکوٰۃ' : 'ڈیجیٹل ہنڈی سے رحمت گروپ کو منتقلی')
       : 'رحمت گروپ خانقاہ / مدرسہ تعاون');
 
     var visibleChannels = getVisiblePaymentChannels();
@@ -1499,7 +1745,7 @@
     var bankUniqueRef = 'RG-REF-' + Math.random().toString(36).slice(2, 8).toUpperCase();
 
     function renderBreakdownBadges(amt, fundCat) {
-      if (sourceType === 'hundi') {
+      if (sourceType === 'hundi' && !directFundPayment) {
         var br = computeHundiTransferBreakdown(currency, amt);
         var keys = Object.keys(br.fundBreakdown);
         if (!keys.length) return '';
@@ -1619,7 +1865,7 @@
           '</div>' +
           '<div style="font-weight:700;font-size:0.9rem;line-height:1.5;" class="' + urCls().trim() + '">' +
             AE.esc(AE.t(
-              'Online payment channels are currently paused. Please contact the Khankah.',
+              'Online payment channels are currently paused. Please contact the Khanqah.',
               'آن لائن ادائیگی کے ذرائع اس وقت عارضی طور پر بند ہیں۔ براہِ کرم خانقاہ سے رابطہ فرمائیں۔'
             )) +
           '</div>' +
@@ -1750,7 +1996,7 @@
           submitBtn.addEventListener('click', function () {
             if (!hasPaymentChannels || !activeChannel) {
               AE.toast(AE.t(
-                'Online payment channels are currently paused. Please contact the Khankah.',
+                'Online payment channels are currently paused. Please contact the Khanqah.',
                 'آن لائن ادائیگی کے ذرائع اس وقت عارضی طور پر بند ہیں۔ براہِ کرم خانقاہ سے رابطہ فرمائیں۔'
               ));
               return;
@@ -1782,7 +2028,7 @@
             var occasionBreakdown = {};
             var entriesCount = 0;
 
-            if (sourceType === 'hundi') {
+            if (sourceType === 'hundi' && !directFundPayment) {
               var br = computeHundiTransferBreakdown(currency, amt);
               fundCat = br.primaryFund;
               fundBreakdown = br.fundBreakdown;
@@ -1820,13 +2066,16 @@
               if (result && result.accessToken && receipt.receiptId) {
                 receiptTokenMemory[receipt.receiptId] = result.accessToken;
               }
-              if (sourceType === 'hundi' && receipt.verified === true) {
+              if (sourceType === 'hundi' && !directFundPayment && receipt.verified === true) {
                 deductHundiEntries(currency, amt, receipt);
               }
               var savedMsg = deliverReceiptToInbox(receipt);
+              if (typeof opts.onComplete === 'function') {
+                try { opts.onComplete(savedMsg); } catch (_) {}
+              }
               if (typeof AE.haptic === 'function') AE.haptic('success');
               closeActiveModal();
-              if (isCurrentRoute('hundi') || isCurrentRoute('announcements') || isCurrentRoute('inbox')) {
+              if (isHundiOrZakaatRoute() || isCurrentRoute('announcements') || isCurrentRoute('inbox')) {
                 AE.rerender(true);
               }
               openReceiptModal(savedMsg, { justIssued: true });
@@ -1915,7 +2164,7 @@
       '<!doctype html><html lang="' + (rtl ? 'ur' : 'en') + '" dir="' + (rtl ? 'rtl' : 'ltr') + '"><head><meta charset="utf-8"><title>' + AE.esc(titleTxt + ' ' + rcpt.receiptId) + '</title>' +
       '<style>' +
         '@page{size:A4 portrait;margin:12mm;}' +
-        '@font-face{font-family:"AlQuran Neo v5x1";src:url("' + baseHref + 'fonts/AlQuranNeo-v5x1.woff2") format("woff2");font-weight:400;}' +
+        '@font-face{font-family:"AlQuran Neo v5x1";src:url("' + baseHref + 'fonts/AlQuranNeo5x3.woff2") format("woff2");font-weight:400;}' +
         '@font-face{font-family:"Jameel Noori Nastaleeq";src:url("' + baseHref + 'fonts/JameelNooriNastaleeq.woff2") format("woff2");font-weight:400;}' +
         '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
         'body{margin:0;padding:18px;font-family:' + (rtl ? '"Jameel Noori Nastaleeq",serif' : '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif') + ';line-height:' + (rtl ? '1.95' : '1.5') + ';background:#fff;color:#1c1914;}' +
@@ -2035,6 +2284,41 @@
     global.location.href = 'mailto:' + encodeURIComponent(targetEmail) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(lines.join('\n'));
   }
 
+  function runReceiptPdfDownload(receiptOrList) {
+    var list = Array.isArray(receiptOrList) ? receiptOrList : [receiptOrList];
+    list = list.filter(Boolean);
+    if (!list.length) {
+      AE.toast(AE.t('Select at least one receipt first.', 'پہلے کم از کم ایک رسید منتخب کریں۔'));
+      return Promise.resolve(false);
+    }
+    if (global.AEPdfReceipt && typeof global.AEPdfReceipt.downloadReceiptPdf === 'function') {
+      return global.AEPdfReceipt.downloadReceiptPdf(list.length === 1 ? list[0] : list).catch(function () {
+        AE.toast(AE.t('Could not generate PDF. Opening print preview instead.', 'پی ڈی ایف تیار نہیں ہو سکی، پرنٹ کھولا جا رہا ہے۔'));
+        printReceipt(list[0]);
+        return false;
+      });
+    }
+    printReceipt(list[0]);
+    return Promise.resolve(false);
+  }
+
+  function runReceiptPdfShare(receiptOrList) {
+    var list = Array.isArray(receiptOrList) ? receiptOrList : [receiptOrList];
+    list = list.filter(Boolean);
+    if (!list.length) {
+      AE.toast(AE.t('Select at least one receipt first.', 'پہلے کم از کم ایک رسید منتخب کریں۔'));
+      return Promise.resolve(false);
+    }
+    if (global.AEPdfReceipt && typeof global.AEPdfReceipt.shareReceiptPdf === 'function') {
+      return global.AEPdfReceipt.shareReceiptPdf(list.length === 1 ? list[0] : list).catch(function () {
+        AE.toast(AE.t('Could not share PDF receipt.', 'پی ڈی ایف رسید شیئر نہیں ہو سکی۔'));
+        return false;
+      });
+    }
+    emailReceiptAction(list[0]);
+    return Promise.resolve(false);
+  }
+
   function openReceiptModal(rcpt, opts) {
     if (!rcpt) return;
     var o = opts || {};
@@ -2050,12 +2334,23 @@
     var bodyHtml = statusPillHtml + renderReceiptCardHTML(rcpt);
 
     var footHtml =
+      '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-soft' + urCls() + '" data-rcpt-pdf-dl="1">' +
+        ico('download', 16) + '<span>' + AE.esc(AE.t('Download PDF', 'پی ڈی ایف ڈاؤن لوڈ')) + '</span>' +
+      '</button>' +
+      '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-soft' + urCls() + '" data-rcpt-pdf-share="1">' +
+        ico('share', 16) + '<span>' + AE.esc(AE.t('Share PDF', 'پی ڈی ایف شیئر')) + '</span>' +
+      '</button>' +
       '<button type="button" class="ae-ha-btn ae-ha-btn-sm' + urCls() + '" data-rcpt-print="1">' +
-        ico('print', 16) + '<span>' + AE.esc(AE.t('Print / PDF', 'پرنٹ / پی ڈی ایف')) + '</span>' +
+        ico('print', 16) + '<span>' + AE.esc(AE.t('Print', 'پرنٹ')) + '</span>' +
       '</button>' +
-      '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-soft' + urCls() + '" data-rcpt-email="1">' +
-        ico('mail', 16) + '<span>' + AE.esc(AE.t('Email Receipt', 'ای میل رسید')) + '</span>' +
+      '<button type="button" class="ae-ha-btn ae-ha-btn-sm' + urCls() + '" data-rcpt-email="1">' +
+        ico('mail', 16) + '<span>' + AE.esc(AE.t('Email', 'ای میل')) + '</span>' +
       '</button>' +
+      (isCurrentRoute('inbox')
+        ? '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-danger-soft' + urCls() + '" data-rcpt-delete="1">' +
+            ico('trash', 15) + '<span>' + AE.esc(AE.t('Delete', 'حذف')) + '</span>' +
+          '</button>'
+        : '') +
       (!isCurrentRoute('inbox')
         ? '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-primary' + urCls() + '" data-rcpt-inbox="1">' +
             ico('inbox', 16) + '<span>' + AE.esc(AE.t('View in Inbox', 'ان باکس میں دیکھیں')) + '</span>' +
@@ -2072,15 +2367,26 @@
       bodyHtml: bodyHtml,
       footHtml: footHtml,
       onMount: function (overlay) {
+        var dlBtn = overlay.querySelector('[data-rcpt-pdf-dl]');
+        var shBtn = overlay.querySelector('[data-rcpt-pdf-share]');
         var printBtn = overlay.querySelector('[data-rcpt-print]');
         var emailBtn = overlay.querySelector('[data-rcpt-email]');
+        var delBtn = overlay.querySelector('[data-rcpt-delete]');
         var inboxBtn = overlay.querySelector('[data-rcpt-inbox]');
+        if (dlBtn) dlBtn.addEventListener('click', function () { runReceiptPdfDownload(rcpt); });
+        if (shBtn) shBtn.addEventListener('click', function () { runReceiptPdfShare(rcpt); });
         if (printBtn) printBtn.addEventListener('click', function () { printReceipt(rcpt); });
         if (emailBtn) emailBtn.addEventListener('click', function () { emailReceiptAction(rcpt); });
+        if (delBtn) {
+          delBtn.addEventListener('click', function () {
+            deleteReceiptsByIds([rcpt.receiptId]);
+            closeActiveModal();
+          });
+        }
         if (inboxBtn) {
           inboxBtn.addEventListener('click', function () {
             closeActiveModal();
-            AE.navigate('inbox', { highlightId: rcpt.receiptId });
+            AE.navigate('inbox', { focusPane: 'receipts', highlightId: rcpt.receiptId });
           });
         }
       }
@@ -2117,7 +2423,7 @@
       .then(function (data) {
         if (data && data.ok && Array.isArray(data.receipts) && data.receipts.length) {
           ui.liveLedgerRows = data.receipts;
-          if (isCurrentRoute('hundi') || isCurrentRoute('announcements')) AE.rerender(true);
+          if (isHundiOrZakaatRoute() || isCurrentRoute('announcements')) AE.rerender(true);
         }
       })
       .catch(function () {});
@@ -2282,17 +2588,27 @@
     }
 
     var bodyHtml =
-      '<div class="ae-ha-pill is-gold" style="align-self:flex-start;">' +
+      '<div class="ae-ha-pill is-gold" data-pa-ttl-pill="1" style="align-self:flex-start;">' +
         ico('clock', 14) +
-        '<span class="' + urCls().trim() + '">' + AE.esc(AE.t('Visible for 7 days', '7 دن تک ظاہر رہے گا')) + '</span>' +
+        '<span class="' + urCls().trim() + '" data-pa-ttl-pill-txt="1">' + AE.esc(AE.t('Visible for 7 days', '7 دن تک ظاہر رہے گا')) + '</span>' +
       '</div>' +
       '<div>' +
         '<label class="ae-ha-field-label' + urCls() + '" for="ae-pa-cat">' + AE.esc(AE.t('Category', 'زمرہ')) + '</label>' +
         '<select id="ae-pa-cat" class="ae-ha-select" data-pa-cat="1">' +
           '<option value="majlis">' + AE.esc(AE.t('Majlis & Events', 'مجالس و پروگرام')) + '</option>' +
-          '<option value="khankah">' + AE.esc(AE.t('Khankah Contribution', 'خانقاہ')) + '</option>' +
+          '<option value="important">' + AE.esc(AE.t('Important / Critical (Death, Dua, Do Not Disturb)', 'اہم و ہنگامی (وفات، دعا، عدمِ مداخلت)')) + '</option>' +
+          '<option value="khankah">' + AE.esc(AE.t('Khanqah Contribution', 'خانقاہ')) + '</option>' +
           '<option value="madrasa">' + AE.esc(AE.t('Madrasa & Talaba', 'مدرسہ و طلبہ')) + '</option>' +
           '<option value="safar">' + AE.esc(AE.t('Safar & Notice', 'سفر و اطلاع')) + '</option>' +
+        '</select>' +
+      '</div>' +
+      '<div data-pa-ttl-wrap="1" hidden>' +
+        '<label class="ae-ha-field-label' + urCls() + '" for="ae-pa-ttl">' + AE.esc(AE.t('Visibility Duration (Important / Critical)', 'دورانیہ (اہم و ہنگامی اعلان)')) + '</label>' +
+        '<select id="ae-pa-ttl" class="ae-ha-select" data-pa-ttl="1">' +
+          '<option value="7">' + AE.esc(AE.t('7 days', '7 دن')) + '</option>' +
+          '<option value="14" selected>' + AE.esc(AE.t('14 days (Recommended)', '14 دن (تجویز کردہ)')) + '</option>' +
+          '<option value="30">' + AE.esc(AE.t('30 days', '30 دن')) + '</option>' +
+          '<option value="0">' + AE.esc(AE.t('Until removed', 'ہٹائے جانے تک')) + '</option>' +
         '</select>' +
       '</div>' +
       '<div>' +
@@ -2304,16 +2620,16 @@
         '<input id="ae-pa-title-ur" type="text" class="ae-ha-input ae-ur" dir="rtl" data-pa-title-ur="1" placeholder="مثلاً: ہفتہ وار اصلاحی مجلس">' +
       '</div>' +
       '<div>' +
-        '<label class="ae-ha-field-label" for="ae-pa-body-en">' + AE.esc(AE.t('WhatsApp Announcement Text (English)', 'واٹس ایپ اعلان کا متن (انگریزی)')) + ' *</label>' +
-        '<textarea id="ae-pa-body-en" class="ae-ha-textarea" data-pa-body-en="1" placeholder="Paste the Rahmat Group WhatsApp announcement here..."></textarea>' +
+        '<label class="ae-ha-field-label" for="ae-pa-body-en">' + AE.esc(AE.t('Announcement Text (English)', 'اعلان کا متن (انگریزی)')) + ' *</label>' +
+        '<textarea id="ae-pa-body-en" class="ae-ha-textarea" data-pa-body-en="1" placeholder="Enter the official announcement text here..."></textarea>' +
       '</div>' +
       '<div>' +
         '<label class="ae-ha-field-label ae-ur" for="ae-pa-body-ur">اعلان کا متن (اردو - اختیاری)</label>' +
-        '<textarea id="ae-pa-body-ur" class="ae-ha-textarea ae-ur" dir="rtl" data-pa-body-ur="1" placeholder="اردو ترجمہ یا اصل اردو اعلان یہاں پیسٹ کریں..."></textarea>' +
+        '<textarea id="ae-pa-body-ur" class="ae-ha-textarea ae-ur" dir="rtl" data-pa-body-ur="1" placeholder="اردو ترجمہ یا اصل اردو اعلان یہاں لکھیں..."></textarea>' +
       '</div>' +
       '<div style="padding:12px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--border);display:flex;flex-direction:column;gap:10px;">' +
         '<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;">' +
-          '<span style="font-size:0.86rem;font-weight:700;" class="' + urCls().trim() + '">' + AE.esc(AE.t('Enable Direct Khankah / Madrasa Payment Bar', 'براہِ راست خانقاہ / مدرسہ ادائیگی شامل کریں')) + '</span>' +
+          '<span style="font-size:0.86rem;font-weight:700;" class="' + urCls().trim() + '">' + AE.esc(AE.t('Enable Direct Khanqah / Madrasa Payment Bar', 'براہِ راست خانقاہ / مدرسہ ادائیگی شامل کریں')) + '</span>' +
           '<input type="checkbox" data-pa-pay-toggle="1" style="width:20px;height:20px;accent-color:var(--accent-emerald);">' +
         '</label>' +
         '<div data-pa-pay-opts="1" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
@@ -2343,7 +2659,7 @@
     var footHtml =
       '<button type="button" class="ae-ha-btn' + urCls() + '" data-modal-close="1">' + AE.esc(AE.t('Cancel', 'منسوخ')) + '</button>' +
       '<button type="button" class="ae-ha-btn ae-ha-btn-primary' + urCls() + '" data-pa-submit="1">' +
-        ico('send', 16) + '<span>' + AE.esc(AE.t('Publish Announcement (7 Days)', 'اعلان شائع کریں (7 دن)')) + '</span>' +
+        ico('send', 16) + '<span data-pa-submit-lbl="1">' + AE.esc(AE.t('Publish Announcement (7 Days)', 'اعلان شائع کریں (7 دن)')) + '</span>' +
       '</button>';
 
     openModal({
@@ -2353,19 +2669,57 @@
       footHtml: footHtml,
       onMount: function (overlay) {
         var catEl = overlay.querySelector('[data-pa-cat]');
+        var ttlWrap = overlay.querySelector('[data-pa-ttl-wrap]');
+        var ttlEl = overlay.querySelector('[data-pa-ttl]');
+        var ttlPill = overlay.querySelector('[data-pa-ttl-pill]');
+        var ttlPillTxt = overlay.querySelector('[data-pa-ttl-pill-txt]');
+        var submitLbl = overlay.querySelector('[data-pa-submit-lbl]');
         var payToggle = overlay.querySelector('[data-pa-pay-toggle]');
         var payOpts = overlay.querySelector('[data-pa-pay-opts]');
         var fundEl = overlay.querySelector('[data-pa-fund]');
         var submitBtn = overlay.querySelector('[data-pa-submit]');
 
-        if (catEl && payToggle && payOpts && fundEl) {
+        function syncTtlUi() {
+          var isImp = Boolean(catEl && catEl.value === 'important');
+          if (ttlWrap) ttlWrap.hidden = !isImp;
+          var ttlDaysVal = isImp && ttlEl ? parseInt(ttlEl.value, 10) : 7;
+          if (!isFinite(ttlDaysVal)) ttlDaysVal = isImp ? IMPORTANT_DEFAULT_TTL_DAYS : 7;
+          if (ttlPill) {
+            ttlPill.classList.toggle('is-critical', isImp);
+            ttlPill.classList.toggle('is-gold', !isImp);
+          }
+          if (ttlPillTxt) {
+            if (isImp && ttlDaysVal === 0) {
+              ttlPillTxt.textContent = AE.t('Critical Notice: Visible until removed', 'ہنگامی اعلان: ہٹائے جانے تک ظاہر رہے گا');
+            } else if (isImp) {
+              ttlPillTxt.textContent = AE.t('Critical Notice: Visible for ' + ttlDaysVal + ' days', 'ہنگامی اعلان: ' + ttlDaysVal + ' دن تک ظاہر رہے گا');
+            } else {
+              ttlPillTxt.textContent = AE.t('Visible for 7 days', '7 دن تک ظاہر رہے گا');
+            }
+          }
+          if (submitLbl) {
+            if (isImp && ttlDaysVal === 0) {
+              submitLbl.textContent = AE.t('Publish Critical Notice', 'ہنگامی اعلان شائع کریں');
+            } else {
+              submitLbl.textContent = AE.t('Publish Announcement (' + ttlDaysVal + ' Days)', 'اعلان شائع کریں (' + ttlDaysVal + ' دن)');
+            }
+          }
+        }
+
+        if (catEl) {
           catEl.addEventListener('change', function () {
-            if (catEl.value === 'khankah' || catEl.value === 'madrasa') {
+            if ((catEl.value === 'khankah' || catEl.value === 'madrasa') && payToggle && payOpts && fundEl) {
               payToggle.checked = true;
               payOpts.hidden = false;
               fundEl.value = catEl.value;
             }
+            syncTtlUi();
           });
+        }
+        if (ttlEl) {
+          ttlEl.addEventListener('change', syncTtlUi);
+        }
+        if (payToggle && payOpts) {
           payToggle.addEventListener('change', function () {
             payOpts.hidden = !payToggle.checked;
           });
@@ -2383,40 +2737,56 @@
               return;
             }
 
+            var chosenCat = (catEl && catEl.value) || 'majlis';
+            var isImpCat = chosenCat === 'important';
+            var chosenTtlDays = isImpCat && ttlEl ? parseInt(ttlEl.value, 10) : 7;
+            if (!isFinite(chosenTtlDays)) chosenTtlDays = isImpCat ? IMPORTANT_DEFAULT_TTL_DAYS : 7;
             var payEnabled = Boolean(payToggle && payToggle.checked);
             var rawAmts = String((overlay.querySelector('[data-pa-amts]').value || '')).split(',')
               .map(function (s) { return Number(s.trim()); })
               .filter(function (n) { return isFinite(n) && n > 0; });
 
             var nowMs = Date.now();
+            var noExp = isImpCat && chosenTtlDays === 0;
             var payload = {
-              category: (catEl && catEl.value) || 'majlis',
+              category: chosenCat,
+              ttlDays: chosenTtlDays,
               titleEn: titleEn || titleUr,
               titleUr: titleUr || titleEn,
               bodyEn: bodyEn || bodyUr,
               bodyUr: bodyUr || bodyEn,
-              arabicOpening: 'اَلسَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ',
+              arabicOpening: isImpCat
+                ? 'إِنَّا لِلّٰهِ وَإِنَّاۤ إِلَيْهِ رَاجِعُوْنَ'
+                : 'اَلسَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ',
               paymentEnabled: payEnabled,
               paymentFund: payEnabled ? ((fundEl && fundEl.value) || 'khankah') : '',
               defaultCurrency: payEnabled ? (overlay.querySelector('[data-pa-cur]').value || 'INR') : 'INR',
               suggestedAmounts: rawAmts.length ? rawAmts.slice(0, 5) : [100, 500, 1000, 2500],
-              pinned: false
+              pinned: isImpCat
             };
 
             submitBtn.disabled = true;
             var saveLocal = function (serverItem) {
               var annState = ensureAnnState();
-              var finalItem = normalizeAnnouncement(serverItem || Object.assign({
+              var localFallback = Object.assign({
                 id: uid('rg-ann'),
                 publishedAt: nowMs,
-                expiresAt: nowMs + SEVEN_DAYS_MS,
+                expiresAt: noExp ? null : (nowMs + chosenTtlDays * DAY_MS),
+                noExpiry: noExp,
                 source: 'local'
-              }, payload));
+              }, payload);
+              var finalItem = normalizeAnnouncement(serverItem || localFallback);
               annState.customItems.unshift(finalItem);
               saveState();
               updateBadges();
               closeActiveModal();
-              AE.toast(AE.t('Announcement published (visible for 7 days).', 'اعلان شائع ہو گیا (7 دن تک ظاہر رہے گا)۔'));
+              var durMsgEn = noExp
+                ? 'Critical announcement published (visible until removed).'
+                : ('Announcement published (visible for ' + chosenTtlDays + ' days).');
+              var durMsgUr = noExp
+                ? 'ہنگامی اعلان شائع ہو گیا (ہٹائے جانے تک ظاہر رہے گا)۔'
+                : ('اعلان شائع ہو گیا (' + chosenTtlDays + ' دن تک ظاہر رہے گا)۔');
+              AE.toast(AE.t(durMsgEn, durMsgUr));
               if (isCurrentRoute('announcements')) AE.rerender(true);
             };
 
@@ -2442,11 +2812,20 @@
   // 10. VIEW 1: RAHMAT GROUP ANNOUNCEMENTS ('announcements')
   // =========================================================================
 
-  function renderAnnouncementsView(main) {
+  function renderAnnouncementsView(main, params) {
     AE.setTopbar({
       title: AE.t('Announcements', 'اعلانات'),
       productKey: null
     });
+
+    if (params && typeof params.cat === 'string' && params.cat.trim()) {
+      var reqCat = params.cat.trim().toLowerCase();
+      if (reqCat === 'khanqah' || reqCat === 'khankah' || reqCat === 'madrasa') reqCat = 'khankah_madrasa';
+      if (reqCat === 'all' || reqCat === 'important' || reqCat === 'majlis' || reqCat === 'khankah_madrasa' || reqCat === 'safar') {
+        ui.annCategory = reqCat;
+      }
+      params.cat = '';
+    }
 
     var annState = ensureAnnState();
     var merged = collectMergedAnnouncements();
@@ -2459,7 +2838,15 @@
       if (!readSet[activeAll[uiIdx].id]) unreadCount++;
     }
 
-    var catChoices = fmOrder(ANN_CATEGORIES.slice(1), 'fid');
+    var hasImpInRegistry = Boolean(global.AEFeatures && global.AEFeatures.BY_ID && global.AEFeatures.BY_ID.announcements_cat_important);
+    var catChoices;
+    if (hasImpInRegistry) {
+      catChoices = fmOrder(ANN_CATEGORIES.slice(1), 'fid');
+    } else {
+      var impCat = ANN_CATEGORIES[1];
+      var restCats = fmOrder(ANN_CATEGORIES.slice(2), 'fid');
+      catChoices = fmVis(impCat.fid) ? [impCat].concat(restCats) : restCats;
+    }
     var visibleAnnCats = [ANN_CATEGORIES[0]].concat(catChoices);
     if (ui.annCategory !== 'all' && !catChoices.some(function (c) { return c.id === ui.annCategory; })) {
       ui.annCategory = 'all';
@@ -2475,10 +2862,9 @@
       return item.category === ui.annCategory;
     });
 
-    var inboxUnread = getInboxUnreadCount();
-
     function categoryBadgeLabel(cat) {
-      if (cat === 'khankah') return AE.t('Khankah', 'خانقاہ');
+      if (cat === 'important') return AE.t('Important / Critical', 'اہم و ہنگامی');
+      if (cat === 'khankah') return AE.t('Khanqah', 'خانقاہ');
       if (cat === 'madrasa') return AE.t('Madrasa', 'مدرسہ');
       if (cat === 'safar') return AE.t('Safar & Notice', 'سفر و اطلاع');
       return AE.t('Majlis & Events', 'مجالس و پروگرام');
@@ -2487,6 +2873,7 @@
     var cardsHtml = filtered.length
       ? filtered.map(function (item) {
           var isUnread = !readSet[item.id];
+          var isImp = item.category === 'important';
           var title = AE.t(item.titleEn, item.titleUr);
           var body = AE.t(item.bodyEn, item.bodyUr);
           var payBarHtml = '';
@@ -2538,15 +2925,18 @@
           }
 
           return (
-            '<article class="ae-ann-card' + (isUnread ? ' is-unread' : '') + '" data-ann-card="' + AE.esc(item.id) + '">' +
+            '<article class="ae-ann-card' + (isUnread ? ' is-unread' : '') + (isImp ? ' is-important' : '') + '" data-ann-card="' + AE.esc(item.id) + '">' +
               '<div class="ae-ann-card-top">' +
                 '<div class="ae-ann-badges">' +
                   (isUnread ? '<span class="ae-ann-unread-dot" title="' + AE.esc(AE.t('Unread', 'نیا اعلان')) + '"></span>' : '') +
-                  '<span class="ae-ha-pill is-gold' + urCls() + '">' + AE.esc(categoryBadgeLabel(item.category)) + '</span>' +
+                  '<span class="ae-ha-pill ' + (isImp ? 'is-critical' : 'is-gold') + urCls() + '">' +
+                    (isImp ? ico('alert', 13) : '') +
+                    '<span>' + AE.esc(categoryBadgeLabel(item.category)) + '</span>' +
+                  '</span>' +
                 '</div>' +
-                '<span class="ae-ha-pill is-warn' + urCls() + '" title="' + AE.esc(AE.t('Visible for 7 days after publishing', 'شائع ہونے کے 7 دن تک ظاہر رہے گا')) + '">' +
+                '<span class="ae-ha-pill ' + (isImp ? 'is-critical-soft' : 'is-warn') + urCls() + '" title="' + AE.esc(item.noExpiry ? AE.t('Pinned until removed by Admin', 'انتظامیہ کے ہٹانے تک ظاہر رہے گا') : AE.t('Auto-expiry countdown', 'خودکار اختتام کا وقت')) + '">' +
                   ico('clock', 13) +
-                  '<span>' + AE.esc(formatExpiryCountdown(item.expiresAt)) + '</span>' +
+                  '<span>' + AE.esc(formatExpiryCountdown(item.expiresAt, item.noExpiry)) + '</span>' +
                 '</span>' +
               '</div>' +
               (item.arabicOpening ? '<div class="ae-ar ae-ann-arabic" lang="ar" dir="rtl">' + AE.esc(item.arabicOpening) + '</div>' : '') +
@@ -2576,33 +2966,27 @@
           );
         }).join('')
       : '<div class="ae-ha-empty">' +
-          '<div class="ae-ha-empty-ico">' + ico('megaphone', 24) + '</div>' +
+          '<div class="ae-ha-empty-ico">' + ico(ui.annCategory === 'important' ? 'alert' : 'megaphone', 24) + '</div>' +
           '<strong class="' + urCls().trim() + '">' + AE.esc(AE.t('No active announcements in this category', 'اس زمرے میں کوئی فعال اعلان موجود نہیں')) + '</strong>' +
-          '<span style="font-size:0.84rem;color:var(--text-muted);" class="' + urCls().trim() + '">' + AE.esc(AE.t('Notices older than 7 days are automatically removed.', 'سات دن سے پرانے اعلانات خود بخود ہٹا دیے جاتے ہیں۔')) + '</span>' +
+          '<span style="font-size:0.84rem;color:var(--text-muted);" class="' + urCls().trim() + '">' + AE.esc(AE.t('Standard notices expire automatically after 7 days.', 'عمومی اعلانات سات دن بعد خود بخود ہٹا دیے جاتے ہیں۔')) + '</span>' +
         '</div>';
 
+    var canPost = canPostAnnouncements();
     main.innerHTML =
       '<div class="ae-ha-wrap">' +
         '<section class="ae-ha-hero">' +
           '<div class="ae-ha-hero-top">' +
             '<div class="ae-ha-hero-copy">' +
               '<h1 class="ae-ha-hero-title' + urCls() + '">' + AE.esc(AE.t('Announcements', 'اعلانات')) + '</h1>' +
-              '<p class="ae-ha-hero-sub' + urCls() + '">' + AE.esc(AE.t('Majalis, Khankah, Madrasa & Safar updates.', 'مجالس، خانقاہ، مدرسہ اور اسفار کے اعلانات۔')) + '</p>' +
+              '<p class="ae-ha-hero-sub' + urCls() + '">' + AE.esc(AE.t('Majalis, Khanqah, Madrasa, Safar & Important updates.', 'مجالس، خانقاہ، مدرسہ، اسفار اور اہم اعلانات۔')) + '</p>' +
             '</div>' +
-            '<div class="ae-ha-hero-actions">' +
-              (canPostAnnouncements()
-                ? '<button type="button" class="ae-ha-hero-btn is-gold' + urCls() + '" data-ann-post-btn="1">' +
+            (canPost
+              ? '<div class="ae-ha-hero-actions">' +
+                  '<button type="button" class="ae-ha-hero-btn is-gold' + urCls() + '" data-ann-post-btn="1">' +
                     ico('plus', 16) + '<span>' + AE.esc(AE.t('Post Announcement', 'اعلان شائع کریں')) + '</span>' +
-                  '</button>'
-                : '') +
-              '<button type="button" class="ae-ha-hero-btn' + urCls() + '" data-nav-route="hundi">' +
-                ico('coins', 16) + '<span>' + AE.esc(AE.t('Digital Hundi', 'ڈیجیٹل ہنڈی')) + '</span>' +
-              '</button>' +
-              '<button type="button" class="ae-ha-hero-btn' + urCls() + '" data-nav-route="inbox">' +
-                ico('inbox', 16) + '<span>' + AE.esc(AE.t('Inbox', 'ان باکس')) + '</span>' +
-                (inboxUnread > 0 ? '<span class="ae-ha-count-pill">' + inboxUnread + '</span>' : '') +
-              '</button>' +
-            '</div>' +
+                  '</button>' +
+                '</div>'
+              : '') +
           '</div>' +
         '</section>' +
 
@@ -2610,8 +2994,12 @@
           '<div class="ae-chip-row" style="padding:0;margin:0;flex:1 1 0%;min-width:0;max-width:100%;">' +
             visibleAnnCats.map(function (cat) {
               var act = ui.annCategory === cat.id;
+              var isImpChip = cat.id === 'important';
               var lbl = cat.fid ? fmTitle(cat.fid, cat.en, cat.ur) : AE.t(cat.en, cat.ur);
-              return '<button type="button" class="ae-chip' + (act ? ' active' : '') + urCls() + '" data-ann-cat="' + cat.id + '">' + AE.esc(lbl) + '</button>';
+              return '<button type="button" class="ae-chip' + (act ? ' active' : '') + (isImpChip ? ' is-important' : '') + urCls() + '" data-ann-cat="' + cat.id + '">' +
+                (isImpChip ? (ico('alert', 14) + ' ') : '') +
+                AE.esc(lbl) +
+              '</button>';
             }).join('') +
           '</div>' +
           (unreadCount > 0
@@ -2734,16 +3122,724 @@
   }
 
   // =========================================================================
-  // 11. VIEW 2: DIGITAL HUNDI ('hundi')
+  // 11. HANAFI ZAKAAT CALCULATOR & TRACKER + DIGITAL HUNDI ('hundi' / 'hundi-zakaat')
   // =========================================================================
 
+  function computeZakaat(z) {
+    var cur = CURRENCY_MAP[z.currency] ? z.currency : 'INR';
+    var rate = (z.rates && z.rates[cur]) || DEFAULT_METAL_RATES[cur] || DEFAULT_METAL_RATES.INR;
+    var a = z.assets || {};
+    var l = z.liabilities || {};
+
+    var pureGoldGrams = cleanNonNegNum(a.gold24g) +
+      (cleanNonNegNum(a.gold22g) * (22 / 24)) +
+      (cleanNonNegNum(a.gold18g) * (18 / 24));
+    pureGoldGrams = Math.round(pureGoldGrams * 1000) / 1000;
+
+    var goldAmt = a.goldMode === 'value'
+      ? cleanNonNegNum(a.goldValue)
+      : Math.round(pureGoldGrams * cleanNonNegNum(rate.gold24PerGram) * 100) / 100;
+
+    var silverAmt = a.silverMode === 'value'
+      ? cleanNonNegNum(a.silverValue)
+      : Math.round(cleanNonNegNum(a.silverGrams) * cleanNonNegNum(rate.silverPerGram) * 100) / 100;
+
+    var cashBank = cleanNonNegNum(a.cashBank);
+    var businessInventory = cleanNonNegNum(a.businessInventory);
+    var investments = cleanNonNegNum(a.investments);
+    var receivables = cleanNonNegNum(a.receivables);
+
+    var totalAssets = Math.round((cashBank + goldAmt + silverAmt + businessInventory + investments + receivables) * 100) / 100;
+    var immediateDebts = cleanNonNegNum(l.immediateDebts);
+    var unpaidPriorZakaat = cleanNonNegNum(l.unpaidPriorZakaat);
+    var totalLiabilities = Math.round((immediateDebts + unpaidPriorZakaat) * 100) / 100;
+    var netWealth = Math.max(0, Math.round((totalAssets - totalLiabilities) * 100) / 100);
+
+    var silverNisab = Math.round(SILVER_NISAB_GRAMS * cleanNonNegNum(rate.silverPerGram) * 100) / 100;
+    var goldNisab = Math.round(GOLD_NISAB_GRAMS * cleanNonNegNum(rate.gold24PerGram) * 100) / 100;
+    var nisabThreshold = z.nisabBasis === 'gold' ? goldNisab : silverNisab;
+
+    var isEligible = nisabThreshold > 0 && netWealth >= nisabThreshold;
+    var lunarDue = isEligible ? Math.round(netWealth * ZAKAAT_LUNAR_RATE * 100) / 100 : 0;
+    var solarDue = isEligible ? Math.round(netWealth * ZAKAAT_SOLAR_RATE * 100) / 100 : 0;
+    var zakaatDue = z.yearType === 'solar' ? solarDue : lunarDue;
+
+    return {
+      currency: cur,
+      rate: rate,
+      pureGoldGrams: pureGoldGrams,
+      goldAmt: goldAmt,
+      silverAmt: silverAmt,
+      totalAssets: totalAssets,
+      totalLiabilities: totalLiabilities,
+      netWealth: netWealth,
+      silverNisab: silverNisab,
+      goldNisab: goldNisab,
+      nisabThreshold: nisabThreshold,
+      isEligible: isEligible,
+      lunarDue: lunarDue,
+      solarDue: solarDue,
+      zakaatDue: zakaatDue
+    };
+  }
+
+  function getHijriMonthName(monthNum) {
+    var idx = Math.max(1, Math.min(12, parseInt(monthNum, 10) || 9)) - 1;
+    var m = HIJRI_MONTHS[idx] || HIJRI_MONTHS[8];
+    return AE.t(m.en, m.ur);
+  }
+
+  function computeZakaatTracker(z, calc) {
+    var hijriNow = getCurrentHijriObj();
+    var hawlDay = (z.hawl && z.hawl.day) || 1;
+    var hawlMonth = (z.hawl && z.hawl.month) || 9;
+
+    var approxCurDoy = ((hijriNow.month - 1) * 29.53) + hijriNow.day;
+    var approxTargetDoy = ((hawlMonth - 1) * 29.53) + hawlDay;
+    var daysUntilHawl = Math.round(approxTargetDoy - approxCurDoy);
+    if (daysUntilHawl < 0) daysUntilHawl += 354;
+
+    var targetDue = (z.savedPlan && z.savedPlan.currency === z.currency && Number(z.savedPlan.zakaatDue) > 0)
+      ? cleanNonNegNum(z.savedPlan.zakaatDue)
+      : calc.zakaatDue;
+
+    var cutoffMs = Date.now() - (355 * DAY_MS);
+    var manualList = [];
+    var manualPaid = 0;
+    for (var i = 0; i < z.manualPayments.length; i++) {
+      var mp = z.manualPayments[i];
+      if ((mp.currency || 'INR') !== z.currency) continue;
+      if (mp.cycleYear === hijriNow.year || (mp.createdAtMs && mp.createdAtMs >= cutoffMs)) {
+        manualList.push(mp);
+        manualPaid += cleanNonNegNum(mp.amount);
+      }
+    }
+    manualPaid = Math.round(manualPaid * 100) / 100;
+
+    // Auto-sum Digital Hundi Zakaat receipts within current lunar cycle
+    var ib = ensureInboxState();
+    var hundiZakaatReceipts = [];
+    var hundiPaid = 0;
+    for (var j = 0; j < ib.messages.length; j++) {
+      var r = ib.messages[j];
+      if (!r || (r.currency || 'INR') !== z.currency) continue;
+      var rMs = Number(r.createdAtMs) || Date.parse(r.createdAt || '') || 0;
+      if (rMs && rMs < cutoffMs) continue;
+      var zAmt = 0;
+      if (r.fundBreakdown && typeof r.fundBreakdown === 'object' && Number(r.fundBreakdown.zakaat) > 0) {
+        zAmt = cleanNonNegNum(r.fundBreakdown.zakaat);
+      } else if (r.fundCategory === 'zakaat') {
+        zAmt = cleanNonNegNum(r.amount);
+      }
+      if (zAmt > 0) {
+        hundiPaid += zAmt;
+        hundiZakaatReceipts.push({
+          receiptId: r.receiptId,
+          amount: zAmt,
+          currency: r.currency,
+          createdAt: r.createdAt,
+          channel: r.channel,
+          sourceTitleEn: r.sourceTitleEn,
+          sourceTitleUr: r.sourceTitleUr
+        });
+      }
+    }
+    hundiPaid = Math.round(hundiPaid * 100) / 100;
+
+    var totalPaid = Math.round((manualPaid + hundiPaid) * 100) / 100;
+    var remaining = Math.max(0, Math.round((targetDue - totalPaid) * 100) / 100);
+    var pct = targetDue > 0 ? Math.min(100, Math.round((totalPaid / targetDue) * 100)) : (totalPaid > 0 ? 100 : 0);
+
+    return {
+      hijriNow: hijriNow,
+      hawlDay: hawlDay,
+      hawlMonth: hawlMonth,
+      hawlLabel: hawlDay + ' ' + getHijriMonthName(hawlMonth),
+      daysUntilHawl: daysUntilHawl,
+      targetDue: targetDue,
+      usingSavedPlan: Boolean(z.savedPlan && z.savedPlan.currency === z.currency && Number(z.savedPlan.zakaatDue) > 0),
+      manualPaid: manualPaid,
+      hundiPaid: hundiPaid,
+      totalPaid: totalPaid,
+      remaining: remaining,
+      pct: pct,
+      manualList: manualList,
+      hundiZakaatReceipts: hundiZakaatReceipts
+    };
+  }
+
+  function renderZakaatSectionHTML(h) {
+    var z = ensureZakaatState();
+    z.currency = CURRENCY_MAP[h.currency] ? h.currency : z.currency;
+    var calc = computeZakaat(z);
+    var trk = computeZakaatTracker(z, calc);
+    var sym = (CURRENCY_MAP[z.currency] || CURRENCY_MAP.INR).sym;
+    var visibleCurrencies = getVisibleCurrencies();
+    var curList = visibleCurrencies.length ? visibleCurrencies : CURRENCIES;
+    var a = z.assets;
+    var l = z.liabilities;
+    var rate = calc.rate;
+
+    var dayOpts = '';
+    for (var d = 1; d <= 30; d++) {
+      dayOpts += '<option value="' + d + '"' + (d === trk.hawlDay ? ' selected' : '') + '>' + d + '</option>';
+    }
+    var monthOpts = HIJRI_MONTHS.map(function (m) {
+      return '<option value="' + m.num + '"' + (m.num === trk.hawlMonth ? ' selected' : '') + '>' + AE.esc(AE.t(m.en, m.ur)) + '</option>';
+    }).join('');
+
+    var statusBadgeHtml = calc.isEligible
+      ? '<span class="ae-ha-pill is-emerald' + urCls() + '" data-zk-status="1">' + ico('check', 13) + '<span>' + AE.esc(AE.t('Zakaat Obligatory (Sahib-e-Nisab)', 'زکوٰۃ واجب ہے (صاحبِ نصاب)')) + '</span></span>'
+      : '<span class="ae-ha-pill is-gold' + urCls() + '" data-zk-status="1">' + ico('clock', 13) + '<span>' + AE.esc(AE.t('Below Nisab Threshold', 'نصاب سے کم')) + '</span></span>';
+
+    var manualRowsHtml = trk.manualList.map(function (mp) {
+      return (
+        '<div class="ae-zk-pay-row">' +
+          '<div class="ae-zk-pay-info">' +
+            '<div class="ae-zk-pay-title' + urCls() + '">' +
+              '<span>' + AE.esc(mp.recipient || AE.t('Manual Zakaat Payment', 'دستی زکوٰۃ ادائیگی')) + '</span>' +
+              '<span class="ae-ha-pill">' + AE.esc(AE.t('Manual', 'دستی')) + '</span>' +
+            '</div>' +
+            '<div class="ae-zk-pay-sub' + urCls() + '">' +
+              AE.esc(mp.date || fmtShortDate(mp.createdAt)) + (mp.note ? ' · ' + AE.esc(mp.note) : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="ae-zk-pay-right">' +
+            '<span class="ae-zk-pay-amt ae-ha-nums">' + AE.esc(fmtMoney(mp.amount, mp.currency)) + '</span>' +
+            '<button type="button" class="ae-ha-icon-btn" data-zk-del-manual="' + AE.esc(mp.id) + '" aria-label="' + AE.esc(AE.t('Remove logged payment', 'اندراج حذف کریں')) + '">' + ico('trash', 15) + '</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    var hundiRowsHtml = trk.hundiZakaatReceipts.map(function (hr) {
+      return (
+        '<div class="ae-zk-pay-row">' +
+          '<div class="ae-zk-pay-info">' +
+            '<div class="ae-zk-pay-title' + urCls() + '">' +
+              '<span style="font-family:ui-monospace,monospace;">' + AE.esc(hr.receiptId) + '</span>' +
+              '<span class="ae-ha-pill is-wa">' + AE.esc(AE.t('Digital Hundi', 'ڈیجیٹل ہنڈی')) + '</span>' +
+            '</div>' +
+            '<div class="ae-zk-pay-sub' + urCls() + '">' +
+              AE.esc(fmtShortDate(hr.createdAt)) + ' · ' + AE.esc(getChannelLabel(hr.channel)) +
+            '</div>' +
+          '</div>' +
+          '<div class="ae-zk-pay-right">' +
+            '<span class="ae-zk-pay-amt ae-ha-nums">' + AE.esc(fmtMoney(hr.amount, hr.currency)) + '</span>' +
+            '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-soft' + urCls() + '" data-view-rcpt-id="' + AE.esc(hr.receiptId) + '">' + AE.esc(AE.t('Receipt', 'رسید')) + '</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    var payAmtForCta = trk.remaining > 0 ? trk.remaining : (calc.zakaatDue > 0 ? calc.zakaatDue : 0);
+
+    return (
+      '<div class="ae-zk-wrap" data-zk-root="1">' +
+        /* 1. Currency, Metal Rates & Hanafi Nisab Rule */
+        '<section class="ae-zk-card">' +
+          '<div class="ae-zk-card-head">' +
+            '<div class="ae-zk-card-title' + urCls() + '">' + ico('scale', 19) + '<span>' + AE.esc(AE.t('Hanafi Nisab & Metal Rates', 'حنفی نصاب اور سونے چاندی کے نرخ')) + '</span></div>' +
+            '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-soft' + urCls() + '" data-zk-reset-rates="1">' + AE.esc(AE.t('Reset Rates', 'نرخ ری سیٹ')) + '</button>' +
+          '</div>' +
+          '<div class="ae-hundi-currency-row">' +
+            curList.map(function (c) {
+              return '<button type="button" class="ae-hundi-cur-btn' + (z.currency === c.code ? ' is-active' : '') + '" data-zk-cur="' + c.code + '">' + AE.esc(fmTitle(c.fid, c.en, c.ur)) + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="ae-zk-rates-grid">' +
+            '<div>' +
+              '<label class="ae-ha-field-label' + urCls() + '" for="ae-zk-gold-rate">' + AE.esc(AE.t('Gold 24K Rate / gram (' + sym + ')', '24 قیراط سونا فی گرام (' + sym + ')')) + '</label>' +
+              '<input id="ae-zk-gold-rate" type="number" inputmode="decimal" min="0" step="any" class="ae-ha-input ae-ha-nums" data-zk-rate="gold24PerGram" value="' + AE.esc(String(rate.gold24PerGram)) + '">' +
+            '</div>' +
+            '<div>' +
+              '<label class="ae-ha-field-label' + urCls() + '" for="ae-zk-silver-rate">' + AE.esc(AE.t('Silver Rate / gram (' + sym + ')', 'چاندی فی گرام (' + sym + ')')) + '</label>' +
+              '<input id="ae-zk-silver-rate" type="number" inputmode="decimal" min="0" step="any" class="ae-ha-input ae-ha-nums" data-zk-rate="silverPerGram" value="' + AE.esc(String(rate.silverPerGram)) + '">' +
+            '</div>' +
+          '</div>' +
+          '<div>' +
+            '<div class="ae-ha-field-label' + urCls() + '">' + AE.esc(AE.t('Hanafi Nisab Standard', 'حنفی معیارِ نصاب')) + '</div>' +
+            '<div class="ae-zk-nisab-toggle" role="radiogroup" aria-label="' + AE.esc(AE.t('Nisab standard', 'معیارِ نصاب')) + '">' +
+              '<button type="button" class="ae-zk-nisab-opt' + (z.nisabBasis === 'silver' ? ' is-active' : '') + urCls() + '" data-zk-nisab="silver" role="radio" aria-checked="' + (z.nisabBasis === 'silver' ? 'true' : 'false') + '">' +
+                '<strong>' + AE.esc(AE.t('Silver Nisab (612.36 g)', 'چاندی کا نصاب (612.36 گرام)')) + '</strong>' +
+                '<span class="ae-ha-nums" data-zk-silver-nisab="1">' + AE.esc(fmtMoney(calc.silverNisab, z.currency)) + '</span>' +
+              '</button>' +
+              '<button type="button" class="ae-zk-nisab-opt' + (z.nisabBasis === 'gold' ? ' is-active' : '') + urCls() + '" data-zk-nisab="gold" role="radio" aria-checked="' + (z.nisabBasis === 'gold' ? 'true' : 'false') + '">' +
+                '<strong>' + AE.esc(AE.t('Gold-Only Nisab (87.48 g)', 'صرف سونے کا نصاب (87.48 گرام)')) + '</strong>' +
+                '<span class="ae-ha-nums" data-zk-gold-nisab="1">' + AE.esc(fmtMoney(calc.goldNisab, z.currency)) + '</span>' +
+              '</button>' +
+            '</div>' +
+            '<div class="ae-zk-fiqh-note' + urCls() + '">' +
+              AE.esc(z.nisabBasis === 'silver'
+                ? AE.t('Hanafi Default (Ahwat lil-Fuqara): Silver Nisab (612.36 g / 52.5 tola) applies whenever you hold cash, silver, trade goods, or mixed assets.', 'حنفی اصول (احوط للفقراء): نقدی، چاندی، مالِ تجارت یا مخلوط اموال ہونے کی صورت میں چاندی کا نصاب (612.36 گرام / ساڑھے باون تولہ) معتبر ہے۔')
+                : AE.t('Gold-Only Note: In the Hanafi madhhab, Gold Nisab (87.48 g / 7.5 tola) applies ONLY if gold is your sole zakatable wealth with zero cash, silver, or trade goods.', 'تنبیہ: فقہِ حنفی میں صرف سونے کا نصاب (87.48 گرام / ساڑھے سات تولہ) اسی وقت معتبر ہے جب سونے کے علاوہ کوئی نقدی، چاندی یا مالِ تجارت نہ ہو۔')) +
+            '</div>' +
+          '</div>' +
+        '</section>' +
+
+        /* 2. Live Result Card + Zakatable Assets & Liabilities Grid */
+        '<div class="ae-zk-grid">' +
+          '<div class="ae-zk-col-inputs">' +
+            /* Zakatable Assets */
+            '<section class="ae-zk-card">' +
+              '<div class="ae-zk-card-head">' +
+                '<div class="ae-zk-card-title' + urCls() + '">' + ico('coins', 18) + '<span>' + AE.esc(AE.t('Zakatable Assets', 'قابلِ زکوٰۃ اموال')) + '</span></div>' +
+                '<span class="ae-ha-pill is-gold ae-ha-nums" data-zk-total-assets="1">' + AE.esc(fmtMoney(calc.totalAssets, z.currency)) + '</span>' +
+              '</div>' +
+
+              '<div class="ae-zk-field">' +
+                '<label class="ae-ha-field-label' + urCls() + '" for="ae-zk-cash">' + AE.esc(AE.t('Cash in Hand & Bank Balances (' + sym + ')', 'نقد رقم اور بینک بیلنس (' + sym + ')')) + '</label>' +
+                '<input id="ae-zk-cash" type="number" inputmode="decimal" min="0" step="any" class="ae-ha-input ae-ha-nums" data-zk-asset="cashBank" value="' + (a.cashBank || '') + '" placeholder="0">' +
+              '</div>' +
+
+              /* Gold block */
+              '<div class="ae-zk-subbox">' +
+                '<div class="ae-zk-subbox-head">' +
+                  '<span class="ae-ha-field-label' + urCls() + '" style="margin:0;">' + AE.esc(AE.t('Gold (Bars, Coins & Jewelry)', 'سونا (بسکٹ، سکے اور زیورات)')) + '</span>' +
+                  '<div class="ae-zk-mode-pills">' +
+                    '<button type="button" class="ae-zk-mini-pill' + (a.goldMode === 'grams' ? ' is-active' : '') + urCls() + '" data-zk-gold-mode="grams">' + AE.esc(AE.t('Grams', 'گرام')) + '</button>' +
+                    '<button type="button" class="ae-zk-mini-pill' + (a.goldMode === 'value' ? ' is-active' : '') + urCls() + '" data-zk-gold-mode="value">' + AE.esc(AE.t('Value', 'قیمت')) + '</button>' +
+                  '</div>' +
+                '</div>' +
+                (a.goldMode === 'grams'
+                  ? '<div class="ae-zk-karat-grid">' +
+                      '<div><label class="ae-ha-field-label" for="ae-zk-g24">24K (g)</label><input id="ae-zk-g24" type="number" inputmode="decimal" min="0" step="any" class="ae-ha-input ae-ha-nums" data-zk-asset="gold24g" value="' + (a.gold24g || '') + '" placeholder="0"></div>' +
+                      '<div><label class="ae-ha-field-label" for="ae-zk-g22">22K (g)</label><input id="ae-zk-g22" type="number" inputmode="decimal" min="0" step="any" class="ae-ha-input ae-ha-nums" data-zk-asset="gold22g" value="' + (a.gold22g || '') + '" placeholder="0"></div>' +
+                      '<div><label class="ae-ha-field-label" for="ae-zk-g18">18K (g)</label><input id="ae-zk-g18" type="number" inputmode="decimal" min="0" step="any" class="ae-ha-input ae-ha-nums" data-zk-asset="gold18g" value="' + (a.gold18g || '') + '" placeholder="0"></div>' +
+                    '</div>'
+                  : '<input type="number" inputmode="decimal" min="0" step="any" class="ae-ha-input ae-ha-nums" data-zk-asset="goldValue" value="' + (a.goldValue || '') + '" placeholder="' + AE.esc(AE.t('Market value of gold (' + sym + ')', 'سونے کی موجودہ قیمت')) + '">') +
+                '<div class="ae-zk-subbox-foot">' +
+                  '<span class="ae-zk-fiqh-inline' + urCls() + '">' + AE.esc(AE.t('Hanafi ruling: Personal worn gold & silver jewelry IS zakatable.', 'حنفی مسئلہ: استعمال میں رہنے والے سونے چاندی کے زیورات پر بھی زکوٰۃ فرض ہے۔')) + '</span>' +
+                  '<strong class="ae-ha-nums" data-zk-gold-val="1">' + AE.esc(fmtMoney(calc.goldAmt, z.currency)) + '</strong>' +
+                '</div>' +
+              '</div>' +
+
+              /* Silver block */
+              '<div class="ae-zk-subbox">' +
+                '<div class="ae-zk-subbox-head">' +
+                  '<span class="ae-ha-field-label' + urCls() + '" style="margin:0;">' + AE.esc(AE.t('Silver (Coins, Utensils & Jewelry)', 'چاندی (سکے، برتن اور زیورات)')) + '</span>' +
+                  '<div class="ae-zk-mode-pills">' +
+                    '<button type="button" class="ae-zk-mini-pill' + (a.silverMode === 'grams' ? ' is-active' : '') + urCls() + '" data-zk-silver-mode="grams">' + AE.esc(AE.t('Grams', 'گرام')) + '</button>' +
+                    '<button type="button" class="ae-zk-mini-pill' + (a.silverMode === 'value' ? ' is-active' : '') + urCls() + '" data-zk-silver-mode="value">' + AE.esc(AE.t('Value', 'قیمت')) + '</button>' +
+                  '</div>' +
+                '</div>' +
+                (a.silverMode === 'grams'
+                  ? '<input type="number" inputmode="decimal" min="0" step="any" class="ae-ha-input ae-ha-nums" data-zk-asset="silverGrams" value="' + (a.silverGrams || '') + '" placeholder="' + AE.esc(AE.t('Silver weight in grams', 'چاندی کا وزن گرام میں')) + '">'
+                  : '<input type="number" inputmode="decimal" min="0" step="any" class="ae-ha-input ae-ha-nums" data-zk-asset="silverValue" value="' + (a.silverValue || '') + '" placeholder="' + AE.esc(AE.t('Market value of silver (' + sym + ')', 'چاندی کی موجودہ قیمت')) + '">') +
+                '<div class="ae-zk-subbox-foot">' +
+                  '<span class="ae-zk-fiqh-inline' + urCls() + '">' + AE.esc(AE.t('Estimated silver valuation', 'چاندی کی تخمینی مالیت')) + '</span>' +
+                  '<strong class="ae-ha-nums" data-zk-silver-val="1">' + AE.esc(fmtMoney(calc.silverAmt, z.currency)) + '</strong>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="ae-zk-field">' +
+                '<label class="ae-ha-field-label' + urCls() + '" for="ae-zk-inv">' + AE.esc(AE.t('Business / Trade Inventory (' + sym + ')', 'تجارتی سامان / اسٹاک (' + sym + ')')) + '</label>' +
+                '<input id="ae-zk-inv" type="number" inputmode="decimal" min="0" step="any" class="ae-ha-input ae-ha-nums" data-zk-asset="businessInventory" value="' + (a.businessInventory || '') + '" placeholder="0">' +
+              '</div>' +
+              '<div class="ae-zk-field">' +
+                '<label class="ae-ha-field-label' + urCls() + '" for="ae-zk-shares">' + AE.esc(AE.t('Investments / Zakatable Shares (' + sym + ')', 'سرمایہ کاری / شیئرز (' + sym + ')')) + '</label>' +
+                '<input id="ae-zk-shares" type="number" inputmode="decimal" min="0" step="any" class="ae-ha-input ae-ha-nums" data-zk-asset="investments" value="' + (a.investments || '') + '" placeholder="0">' +
+              '</div>' +
+              '<div class="ae-zk-field">' +
+                '<label class="ae-ha-field-label' + urCls() + '" for="ae-zk-recv">' + AE.esc(AE.t('Strong Receivables (Money Owed to You) (' + sym + ')', 'واپس ملنے والے قرض / مطالبات (' + sym + ')')) + '</label>' +
+                '<input id="ae-zk-recv" type="number" inputmode="decimal" min="0" step="any" class="ae-ha-input ae-ha-nums" data-zk-asset="receivables" value="' + (a.receivables || '') + '" placeholder="0">' +
+              '</div>' +
+            '</section>' +
+
+            /* Deductible Liabilities */
+            '<section class="ae-zk-card">' +
+              '<div class="ae-zk-card-head">' +
+                '<div class="ae-zk-card-title' + urCls() + '">' + ico('shield', 18) + '<span>' + AE.esc(AE.t('Deductible Liabilities', 'واجب الادا قرض اور ذمہ داریاں')) + '</span></div>' +
+                '<span class="ae-ha-pill ae-ha-nums" data-zk-total-liab="1">' + AE.esc(fmtMoney(calc.totalLiabilities, z.currency)) + '</span>' +
+              '</div>' +
+              '<div class="ae-zk-field">' +
+                '<label class="ae-ha-field-label' + urCls() + '" for="ae-zk-debts">' + AE.esc(AE.t('Immediate / Current-Year Debts & Bills Due (' + sym + ')', 'فوری / رواں سال کے قرض اور بل (' + sym + ')')) + '</label>' +
+                '<input id="ae-zk-debts" type="number" inputmode="decimal" min="0" step="any" class="ae-ha-input ae-ha-nums" data-zk-liab="immediateDebts" value="' + (l.immediateDebts || '') + '" placeholder="0">' +
+              '</div>' +
+              '<div class="ae-zk-field">' +
+                '<label class="ae-ha-field-label' + urCls() + '" for="ae-zk-prior">' + AE.esc(AE.t('Unpaid Prior-Year Zakaat (' + sym + ')', 'گزشتہ سال کی باقی زکوٰۃ (' + sym + ')')) + '</label>' +
+                '<input id="ae-zk-prior" type="number" inputmode="decimal" min="0" step="any" class="ae-ha-input ae-ha-nums" data-zk-liab="unpaidPriorZakaat" value="' + (l.unpaidPriorZakaat || '') + '" placeholder="0">' +
+              '</div>' +
+            '</section>' +
+          '</div>' +
+
+          /* Live Result & Hawl Tracker Column */
+          '<div class="ae-zk-col-summary">' +
+            '<section class="ae-zk-result-card" aria-live="polite">' +
+              '<div class="ae-zk-result-hero">' +
+                '<div class="ae-zk-result-kicker' + urCls() + '">' + AE.esc(AE.t('Hanafi Zakaat Due (' + (z.yearType === 'solar' ? '2.577% Solar' : '2.5% Lunar') + ')', 'واجب الادا زکوٰۃ (' + (z.yearType === 'solar' ? '2.577% شمسی' : '2.5% قمری') + ')')) + '</div>' +
+                '<div class="ae-zk-result-due ae-ha-nums" data-zk-due="1">' + AE.esc(fmtMoney(calc.zakaatDue, z.currency)) + '</div>' +
+                statusBadgeHtml +
+              '</div>' +
+              '<div class="ae-zk-result-rows">' +
+                '<div class="ae-zk-result-row">' +
+                  '<span class="' + urCls().trim() + '">' + AE.esc(AE.t('Net Zakatable Wealth', 'خالص قابلِ زکوٰۃ مالیت')) + '</span>' +
+                  '<strong class="ae-ha-nums" data-zk-net="1">' + AE.esc(fmtMoney(calc.netWealth, z.currency)) + '</strong>' +
+                '</div>' +
+                '<div class="ae-zk-result-row">' +
+                  '<span class="' + urCls().trim() + '">' + AE.esc(AE.t('Nisab Threshold', 'حدِ نصاب')) + '</span>' +
+                  '<strong class="ae-ha-nums" data-zk-nisab="1">' + AE.esc(fmtMoney(calc.nisabThreshold, z.currency)) + '</strong>' +
+                '</div>' +
+                '<div class="ae-zk-result-row">' +
+                  '<span class="' + urCls().trim() + '">' + AE.esc(AE.t('Lunar (2.5%) / Solar (2.577%)', 'قمری (2.5%) / شمسی (2.577%)')) + '</span>' +
+                  '<div class="ae-zk-mode-pills">' +
+                    '<button type="button" class="ae-zk-mini-pill' + (z.yearType === 'lunar' ? ' is-active' : '') + '" data-zk-yeartype="lunar">2.5%</button>' +
+                    '<button type="button" class="ae-zk-mini-pill' + (z.yearType === 'solar' ? ' is-active' : '') + '" data-zk-yeartype="solar">2.577%</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="ae-zk-fiqh-inline' + urCls() + '" style="margin-top:2px;">' +
+                  AE.esc(AE.t('Solar year (365d) equivalent: ', 'شمسی سال (365 دن) کا متبادل: ')) +
+                  '<strong class="ae-ha-nums" data-zk-solar-note="1">' + AE.esc(fmtMoney(calc.solarDue, z.currency)) + '</strong>' +
+                '</div>' +
+              '</div>' +
+              '<button type="button" class="ae-ha-btn ae-ha-btn-gold ae-ha-btn-block' + urCls() + '" data-zk-save-plan="1">' +
+                ico('check', 17) +
+                '<span>' + AE.esc(AE.t('Save This Year\'s Zakaat Plan', 'اس سال کا زکوٰۃ پلان محفوظ کریں')) + '</span>' +
+              '</button>' +
+            '</section>' +
+
+            /* Lunar Hawl & Payment Tracker */
+            '<section class="ae-zk-card ae-zk-hawl-card">' +
+              '<div class="ae-zk-card-head">' +
+                '<div class="ae-zk-card-title' + urCls() + '">' + ico('calendar', 18) + '<span>' + AE.esc(AE.t('Lunar Hawl & Payment Tracker', 'قمری حول اور ادائیگی ٹریکر')) + '</span></div>' +
+                '<span class="ae-ha-pill is-gold' + urCls() + '">' + AE.esc(AE.t(trk.hijriNow.en, trk.hijriNow.ur)) + '</span>' +
+              '</div>' +
+
+              '<div class="ae-zk-hawl-picker">' +
+                '<div>' +
+                  '<label class="ae-ha-field-label' + urCls() + '" for="ae-zk-hawl-day">' + AE.esc(AE.t('Hawl Day', 'حول تاریخ')) + '</label>' +
+                  '<select id="ae-zk-hawl-day" class="ae-ha-select" data-zk-hawl-day="1">' + dayOpts + '</select>' +
+                '</div>' +
+                '<div>' +
+                  '<label class="ae-ha-field-label' + urCls() + '" for="ae-zk-hawl-month">' + AE.esc(AE.t('Hijri Month', 'ہجری مہینہ')) + '</label>' +
+                  '<select id="ae-zk-hawl-month" class="ae-ha-select" data-zk-hawl-month="1">' + monthOpts + '</select>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ae-zk-fiqh-inline' + urCls() + '">' +
+                AE.esc(AE.t(
+                  'Zakaat Anniversary: ' + trk.hawlLabel + ' (' + (trk.daysUntilHawl === 0 ? 'Today!' : ('~' + trk.daysUntilHawl + ' lunar days away')) + ')',
+                  'سالانہ تاریخِ زکوٰۃ: ' + trk.hawlLabel + ' (' + (trk.daysUntilHawl === 0 ? 'آج!' : ('تقریباً ' + trk.daysUntilHawl + ' قمری دن باقی')) + ')'
+                )) +
+              '</div>' +
+
+              '<div class="ae-zk-progress-box">' +
+                '<div class="ae-zk-progress-meta">' +
+                  '<span class="' + urCls().trim() + '">' + AE.esc(AE.t('Paid: ', 'ادا شدہ: ')) + '<strong class="ae-ha-nums" data-zk-paid="1">' + AE.esc(fmtMoney(trk.totalPaid, z.currency)) + '</strong></span>' +
+                  '<span class="' + urCls().trim() + '">' + AE.esc(AE.t('Remaining: ', 'باقی: ')) + '<strong class="ae-ha-nums" data-zk-remaining="1">' + AE.esc(fmtMoney(trk.remaining, z.currency)) + '</strong></span>' +
+                '</div>' +
+                '<div class="ae-zk-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + trk.pct + '">' +
+                  '<div class="ae-zk-progress-fill" data-zk-prog-fill="1" style="width:' + trk.pct + '%;"></div>' +
+                '</div>' +
+                '<div class="ae-zk-progress-pills">' +
+                  '<span class="ae-ha-pill">' + AE.esc(AE.t('Target: ', 'ہدف: ')) + '<span class="ae-ha-nums" data-zk-target="1">' + AE.esc(fmtMoney(trk.targetDue, z.currency)) + '</span></span>' +
+                  '<span class="ae-ha-pill">' + AE.esc(AE.t('Manual: ', 'دستی: ')) + '<span class="ae-ha-nums">' + AE.esc(fmtMoney(trk.manualPaid, z.currency)) + '</span></span>' +
+                  '<span class="ae-ha-pill is-emerald">' + AE.esc(AE.t('Hundi Zakaat: ', 'ہنڈی زکوٰۃ: ')) + '<span class="ae-ha-nums">' + AE.esc(fmtMoney(trk.hundiPaid, z.currency)) + '</span></span>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="ae-zk-tracker-ctas">' +
+                '<button type="button" class="ae-ha-btn ae-ha-btn-primary ae-ha-btn-block' + urCls() + '" data-zk-pay-hundi="1" data-zk-pay-amt="' + AE.esc(String(payAmtForCta)) + '">' +
+                  ico('send', 17) +
+                  '<span>' + AE.esc(AE.t('Pay via Digital Hundi (Zakaat)', 'ڈیجیٹل ہنڈی کے ذریعے زکوٰۃ ادا کریں')) + '</span>' +
+                '</button>' +
+                '<button type="button" class="ae-ha-btn ae-ha-btn-soft ae-ha-btn-block' + urCls() + '" data-zk-toggle-manual="1" aria-expanded="' + (ui.zakaatManualOpen ? 'true' : 'false') + '">' +
+                  ico('plus', 16) +
+                  '<span>' + AE.esc(AE.t('+ Log Manual Zakaat Payment', '+ دستی زکوٰۃ ادائیگی درج کریں')) + '</span>' +
+                '</button>' +
+              '</div>' +
+
+              (ui.zakaatManualOpen
+                ? '<div class="ae-zk-manual-form" data-zk-manual-form="1">' +
+                    '<div class="ae-pay-form-grid">' +
+                      '<div>' +
+                        '<label class="ae-ha-field-label' + urCls() + '" for="ae-zk-mp-amt">' + AE.esc(AE.t('Amount (' + sym + ')', 'رقم (' + sym + ')')) + '</label>' +
+                        '<input id="ae-zk-mp-amt" type="number" inputmode="decimal" min="1" step="any" class="ae-ha-input ae-ha-nums" data-zk-mp-amt="1" value="' + (trk.remaining > 0 ? AE.esc(String(trk.remaining)) : '') + '" placeholder="0">' +
+                      '</div>' +
+                      '<div>' +
+                        '<label class="ae-ha-field-label' + urCls() + '" for="ae-zk-mp-date">' + AE.esc(AE.t('Date', 'تاریخ')) + '</label>' +
+                        '<input id="ae-zk-mp-date" type="date" class="ae-ha-input" data-zk-mp-date="1" value="' + AE.esc(todayKey()) + '">' +
+                      '</div>' +
+                    '</div>' +
+                    '<div>' +
+                      '<label class="ae-ha-field-label' + urCls() + '" for="ae-zk-mp-rec">' + AE.esc(AE.t('Recipient / Cause', 'مصرف / مستحق')) + '</label>' +
+                      '<input id="ae-zk-mp-rec" type="text" class="ae-ha-input' + urCls() + '" data-zk-mp-rec="1" maxlength="120" placeholder="' + AE.esc(AE.t('e.g., Deserving Relative, Local Madrasa, Mustahiq Family', 'مثلاً: مستحق رشتہ دار، مقامی مدرسہ، غریب خاندان')) + '">' +
+                    '</div>' +
+                    '<div>' +
+                      '<label class="ae-ha-field-label' + urCls() + '" for="ae-zk-mp-note">' + AE.esc(AE.t('Note (Optional)', 'نوٹ (اختیاری)')) + '</label>' +
+                      '<input id="ae-zk-mp-note" type="text" class="ae-ha-input' + urCls() + '" data-zk-mp-note="1" maxlength="180" placeholder="' + AE.esc(AE.t('Optional reference or dua note', 'اختیاری تفصیل')) + '">' +
+                    '</div>' +
+                    '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+                      '<button type="button" class="ae-ha-btn ae-ha-btn-sm' + urCls() + '" data-zk-toggle-manual="1">' + AE.esc(AE.t('Cancel', 'منسوخ')) + '</button>' +
+                      '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-primary' + urCls() + '" data-zk-save-manual="1">' + ico('check', 15) + '<span>' + AE.esc(AE.t('Save Payment', 'محفوظ کریں')) + '</span></button>' +
+                    '</div>' +
+                  '</div>'
+                : '') +
+
+              ((manualRowsHtml || hundiRowsHtml)
+                ? '<div class="ae-zk-pay-list">' +
+                    '<div class="ae-ha-field-label' + urCls() + '" style="margin-top:4px;">' + AE.esc(AE.t('Logged Zakaat Payments (Current Cycle)', 'رواں سال کی زکوٰۃ ادائیگیاں')) + '</div>' +
+                    hundiRowsHtml + manualRowsHtml +
+                  '</div>'
+                : '') +
+            '</section>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function bindZakaatEvents(root, h) {
+    var zkRoot = root.querySelector('[data-zk-root]');
+    if (!zkRoot) return;
+    var z = ensureZakaatState();
+    var saveTimer = null;
+
+    function scheduleSave() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () { saveState(); }, 250);
+    }
+
+    function refreshLiveNumbers() {
+      var calc = computeZakaat(z);
+      var trk = computeZakaatTracker(z, calc);
+      var setTxt = function (sel, txt) {
+        var el = zkRoot.querySelector(sel);
+        if (el) el.textContent = txt;
+      };
+      setTxt('[data-zk-silver-nisab]', fmtMoney(calc.silverNisab, z.currency));
+      setTxt('[data-zk-gold-nisab]', fmtMoney(calc.goldNisab, z.currency));
+      setTxt('[data-zk-total-assets]', fmtMoney(calc.totalAssets, z.currency));
+      setTxt('[data-zk-total-liab]', fmtMoney(calc.totalLiabilities, z.currency));
+      setTxt('[data-zk-gold-val]', fmtMoney(calc.goldAmt, z.currency));
+      setTxt('[data-zk-silver-val]', fmtMoney(calc.silverAmt, z.currency));
+      setTxt('[data-zk-net]', fmtMoney(calc.netWealth, z.currency));
+      setTxt('[data-zk-nisab]', fmtMoney(calc.nisabThreshold, z.currency));
+      setTxt('[data-zk-due]', fmtMoney(calc.zakaatDue, z.currency));
+      setTxt('[data-zk-solar-note]', fmtMoney(calc.solarDue, z.currency));
+      setTxt('[data-zk-target]', fmtMoney(trk.targetDue, z.currency));
+      setTxt('[data-zk-paid]', fmtMoney(trk.totalPaid, z.currency));
+      setTxt('[data-zk-remaining]', fmtMoney(trk.remaining, z.currency));
+      var fill = zkRoot.querySelector('[data-zk-prog-fill]');
+      if (fill) fill.style.width = trk.pct + '%';
+      var stEl = zkRoot.querySelector('[data-zk-status]');
+      if (stEl) {
+        stEl.className = 'ae-ha-pill ' + (calc.isEligible ? 'is-emerald' : 'is-gold') + urCls();
+        stEl.innerHTML = ico(calc.isEligible ? 'check' : 'clock', 13) + '<span>' +
+          AE.esc(calc.isEligible
+            ? AE.t('Zakaat Obligatory (Sahib-e-Nisab)', 'زکوٰۃ واجب ہے (صاحبِ نصاب)')
+            : AE.t('Below Nisab Threshold', 'نصاب سے کم')) +
+          '</span>';
+      }
+      var payBtn = zkRoot.querySelector('[data-zk-pay-hundi]');
+      if (payBtn) {
+        var nextAmt = trk.remaining > 0 ? trk.remaining : (calc.zakaatDue > 0 ? calc.zakaatDue : 0);
+        payBtn.setAttribute('data-zk-pay-amt', String(nextAmt));
+      }
+    }
+
+    zkRoot.addEventListener('input', function (ev) {
+      var rateInp = ev.target.closest('[data-zk-rate]');
+      if (rateInp) {
+        var rKey = rateInp.getAttribute('data-zk-rate');
+        z.rates[z.currency][rKey] = cleanNonNegNum(rateInp.value);
+        refreshLiveNumbers();
+        scheduleSave();
+        return;
+      }
+      var assetInp = ev.target.closest('[data-zk-asset]');
+      if (assetInp) {
+        var aKey = assetInp.getAttribute('data-zk-asset');
+        z.assets[aKey] = cleanNonNegNum(assetInp.value);
+        refreshLiveNumbers();
+        scheduleSave();
+        return;
+      }
+      var liabInp = ev.target.closest('[data-zk-liab]');
+      if (liabInp) {
+        var lKey = liabInp.getAttribute('data-zk-liab');
+        z.liabilities[lKey] = cleanNonNegNum(liabInp.value);
+        refreshLiveNumbers();
+        scheduleSave();
+      }
+    });
+
+    zkRoot.addEventListener('change', function (ev) {
+      var hd = ev.target.closest('[data-zk-hawl-day]');
+      if (hd) {
+        z.hawl.day = Math.max(1, Math.min(30, parseInt(hd.value, 10) || 1));
+        saveState();
+        AE.rerender(true);
+        return;
+      }
+      var hm = ev.target.closest('[data-zk-hawl-month]');
+      if (hm) {
+        z.hawl.month = Math.max(1, Math.min(12, parseInt(hm.value, 10) || 9));
+        saveState();
+        AE.rerender(true);
+      }
+    });
+
+    zkRoot.addEventListener('click', function (ev) {
+      var curBtn = ev.target.closest('[data-zk-cur]');
+      if (curBtn) {
+        var nextCur = curBtn.getAttribute('data-zk-cur');
+        if (!CURRENCY_MAP[nextCur]) return;
+        z.currency = nextCur;
+        h.currency = nextCur;
+        saveState();
+        AE.rerender(true);
+        return;
+      }
+      var resetBtn = ev.target.closest('[data-zk-reset-rates]');
+      if (resetBtn) {
+        var defR = DEFAULT_METAL_RATES[z.currency] || DEFAULT_METAL_RATES.INR;
+        z.rates[z.currency] = { gold24PerGram: defR.gold24PerGram, silverPerGram: defR.silverPerGram };
+        saveState();
+        AE.toast(AE.t('Default gold & silver rates restored.', 'سونے اور چاندی کے بنیادی نرخ بحال ہو گئے۔'));
+        AE.rerender(true);
+        return;
+      }
+      var nisabBtn = ev.target.closest('[data-zk-nisab]');
+      if (nisabBtn) {
+        z.nisabBasis = nisabBtn.getAttribute('data-zk-nisab') === 'gold' ? 'gold' : 'silver';
+        saveState();
+        AE.rerender(true);
+        return;
+      }
+      var gModeBtn = ev.target.closest('[data-zk-gold-mode]');
+      if (gModeBtn) {
+        z.assets.goldMode = gModeBtn.getAttribute('data-zk-gold-mode') === 'value' ? 'value' : 'grams';
+        saveState();
+        AE.rerender(true);
+        return;
+      }
+      var sModeBtn = ev.target.closest('[data-zk-silver-mode]');
+      if (sModeBtn) {
+        z.assets.silverMode = sModeBtn.getAttribute('data-zk-silver-mode') === 'value' ? 'value' : 'grams';
+        saveState();
+        AE.rerender(true);
+        return;
+      }
+      var ytBtn = ev.target.closest('[data-zk-yeartype]');
+      if (ytBtn) {
+        z.yearType = ytBtn.getAttribute('data-zk-yeartype') === 'solar' ? 'solar' : 'lunar';
+        saveState();
+        AE.rerender(true);
+        return;
+      }
+      var savePlanBtn = ev.target.closest('[data-zk-save-plan]');
+      if (savePlanBtn) {
+        var calcNow = computeZakaat(z);
+        var hNow = getCurrentHijriObj();
+        z.savedPlan = {
+          savedAt: new Date().toISOString(),
+          cycleYear: hNow.year,
+          currency: z.currency,
+          nisabBasis: z.nisabBasis,
+          nisabThreshold: calcNow.nisabThreshold,
+          netWealth: calcNow.netWealth,
+          zakaatDue: calcNow.zakaatDue,
+          ratePct: z.yearType === 'solar' ? 2.577 : 2.5
+        };
+        saveState();
+        AE.toast(AE.t(
+          'Saved ' + hNow.year + ' AH Zakaat Plan (' + fmtMoney(calcNow.zakaatDue, z.currency) + ').',
+          hNow.year + ' ہجری کا زکوٰۃ پلان محفوظ ہو گیا (' + fmtMoney(calcNow.zakaatDue, z.currency) + ')۔'
+        ));
+        AE.rerender(true);
+        return;
+      }
+      var toggleMan = ev.target.closest('[data-zk-toggle-manual]');
+      if (toggleMan) {
+        ui.zakaatManualOpen = !ui.zakaatManualOpen;
+        AE.rerender(true);
+        return;
+      }
+      var saveMan = ev.target.closest('[data-zk-save-manual]');
+      if (saveMan) {
+        var mAmt = cleanNonNegNum((zkRoot.querySelector('[data-zk-mp-amt]') || {}).value);
+        if (mAmt <= 0) {
+          AE.toast(AE.t('Enter a valid Zakaat payment amount.', 'زکوٰۃ کی درست رقم درج کریں۔'));
+          return;
+        }
+        var mDate = String((zkRoot.querySelector('[data-zk-mp-date]') || {}).value || todayKey());
+        var mRec = String((zkRoot.querySelector('[data-zk-mp-rec]') || {}).value || '').trim().slice(0, 120);
+        var mNote = String((zkRoot.querySelector('[data-zk-mp-note]') || {}).value || '').trim().slice(0, 180);
+        var hCur = getCurrentHijriObj();
+        z.manualPayments.unshift({
+          id: uid('zp'),
+          amount: mAmt,
+          currency: z.currency,
+          date: mDate,
+          recipient: mRec || AE.t('Zakaat Disbursement', 'ادائیگیِ زکوٰۃ'),
+          note: mNote,
+          cycleYear: hCur.year,
+          createdAt: new Date().toISOString(),
+          createdAtMs: Date.now()
+        });
+        if (z.manualPayments.length > 200) z.manualPayments = z.manualPayments.slice(0, 200);
+        ui.zakaatManualOpen = false;
+        saveState();
+        AE.toast(AE.t('Manual Zakaat payment logged (' + fmtMoney(mAmt, z.currency) + ').', 'زکوٰۃ کی دستی ادائیگی درج ہو گئی (' + fmtMoney(mAmt, z.currency) + ')۔'));
+        AE.rerender(true);
+        return;
+      }
+      var delMan = ev.target.closest('[data-zk-del-manual]');
+      if (delMan) {
+        var mpId = delMan.getAttribute('data-zk-del-manual');
+        z.manualPayments = z.manualPayments.filter(function (p) { return p.id !== mpId; });
+        saveState();
+        AE.toast(AE.t('Logged Zakaat payment removed.', 'زکوٰۃ ادائیگی کا اندراج ہٹا دیا گیا۔'));
+        AE.rerender(true);
+        return;
+      }
+      var payHundiBtn = ev.target.closest('[data-zk-pay-hundi]');
+      if (payHundiBtn) {
+        var payVal = cleanNonNegNum(payHundiBtn.getAttribute('data-zk-pay-amt'));
+        openRGPaymentModal({
+          sourceType: 'hundi',
+          fundCategory: 'zakaat',
+          directFundPayment: true,
+          amount: payVal > 0 ? payVal : '',
+          currency: z.currency,
+          sourceTitleEn: 'Zakaat Payment via Digital Hundi',
+          sourceTitleUr: 'ڈیجیٹل ہنڈی کے ذریعے زکوٰۃ کی ادائیگی',
+          onComplete: function () {
+            AE.toast(AE.t('Zakaat payment recorded in your tracker & Inbox.', 'زکوٰۃ کی ادائیگی ٹریکر اور ان باکس میں محفوظ ہو گئی۔'));
+          }
+        });
+        return;
+      }
+      var rcptBtn = ev.target.closest('[data-view-rcpt-id]');
+      if (rcptBtn) {
+        openInboxReceiptById(rcptBtn.getAttribute('data-view-rcpt-id'));
+      }
+    });
+  }
+
   function renderHundiView(main, params) {
+    var canShowZakaat = fmVis('hundi_zakat_calc');
+    if (params && params.section) {
+      if (params.section === 'zakaat' && canShowZakaat) ui.hundiSection = 'zakaat';
+      else if (params.section === 'hundi') ui.hundiSection = 'hundi';
+      params.section = '';
+    }
+    if (!canShowZakaat && ui.hundiSection === 'zakaat') {
+      ui.hundiSection = 'hundi';
+    }
+
+    var pageTitle = canShowZakaat
+      ? AE.t('Digital Hundi & Zakaat', 'ڈیجیٹل ہنڈی اور زکوٰۃ')
+      : AE.t('Digital Hundi', 'ڈیجیٹل ہنڈی');
+
     AE.setTopbar({
-      title: AE.t('Digital Hundi', 'ڈیجیٹل ہنڈی'),
+      title: pageTitle,
       productKey: null
     });
 
     var h = ensureHundiState();
+    var z = ensureZakaatState();
+    z.currency = CURRENCY_MAP[h.currency] ? h.currency : z.currency;
 
     // Auto-fallback active currency, fund, and occasion when hidden via Feature Control
     var visibleCurrencies = getVisibleCurrencies();
@@ -3067,14 +4163,31 @@
       hundiOrderedBlocks.splice(insertIdx, 0, { fid: 'hundi_calc_only', html: workbenchHtml });
     }
 
+    var sectionSwitcherHtml = canShowZakaat
+      ? '<div class="ae-seg ae-hundi-mode-switch" role="tablist" aria-label="' + AE.esc(AE.t('Digital Hundi & Zakaat sections', 'ڈیجیٹل ہنڈی اور زکوٰۃ')) + '">' +
+          '<button type="button" class="ae-seg-btn' + (ui.hundiSection === 'hundi' ? ' active' : '') + urCls() + '" data-hundi-section="hundi" role="tab" aria-selected="' + (ui.hundiSection === 'hundi' ? 'true' : 'false') + '">' +
+            ico('coins', 16) + '<span>' + AE.esc(AE.t('Digital Hundi', 'ڈیجیٹل ہنڈی')) + '</span>' +
+          '</button>' +
+          '<button type="button" class="ae-seg-btn' + (ui.hundiSection === 'zakaat' ? ' active' : '') + urCls() + '" data-hundi-section="zakaat" role="tab" aria-selected="' + (ui.hundiSection === 'zakaat' ? 'true' : 'false') + '">' +
+            ico('scale', 16) + '<span>' + AE.esc(fmTitle('hundi_zakat_calc', 'Zakaat Calculator & Tracker', 'زکوٰۃ کیلکولیٹر و ٹریکر')) + '</span>' +
+          '</button>' +
+        '</div>'
+      : '';
+
+    var mainBodyHtml = (ui.hundiSection === 'zakaat' && canShowZakaat)
+      ? renderZakaatSectionHTML(h)
+      : hundiOrderedBlocks.map(function (b) { return b.html; }).join('');
+
     main.innerHTML =
       '<div class="ae-ha-wrap">' +
         /* Hero Header */
         '<section class="ae-ha-hero">' +
           '<div class="ae-ha-hero-top">' +
             '<div class="ae-ha-hero-copy">' +
-              '<h1 class="ae-ha-hero-title' + urCls() + '">' + AE.esc(AE.t('Digital Hundi', 'ڈیجیٹل ہنڈی')) + '</h1>' +
-              '<p class="ae-ha-hero-sub' + urCls() + '">' + AE.esc(AE.t('Set aside daily Sadaqa and send it to Rahmat Group anytime.', 'روزانہ صدقہ جمع کریں اور کسی بھی وقت رحمت گروپ کو بھیجیں۔')) + '</p>' +
+              '<h1 class="ae-ha-hero-title' + urCls() + '">' + AE.esc(pageTitle) + '</h1>' +
+              '<p class="ae-ha-hero-sub' + urCls() + '">' + AE.esc(canShowZakaat
+                ? AE.t('Set aside daily Sadaqa, calculate Hanafi Zakaat, and track your annual Hawl.', 'روزانہ صدقہ جمع کریں، حنفی اصولوں کے مطابق زکوٰۃ کا حساب لگائیں اور سالانہ حول کی نگرانی کریں۔')
+                : AE.t('Set aside daily Sadaqa and send it to Rahmat Group anytime.', 'روزانہ صدقہ جمع کریں اور کسی بھی وقت رحمت گروپ کو بھیجیں۔')) + '</p>' +
             '</div>' +
             '<div class="ae-ha-hero-actions">' +
               '<button type="button" class="ae-ha-hero-btn' + urCls() + '" data-nav-route="announcements">' +
@@ -3089,7 +4202,9 @@
           '</div>' +
         '</section>' +
 
-        hundiOrderedBlocks.map(function (b) { return b.html; }).join('') +
+        sectionSwitcherHtml +
+
+        mainBodyHtml +
 
         renderMashaikhLedgerHTML() +
       '</div>';
@@ -3100,9 +4215,13 @@
     if (params && params.focusInput && amtInput) {
       params.focusInput = false;
       setTimeout(function () {
-        if (!isCurrentRoute('hundi')) return;
+        if (!isHundiOrZakaatRoute()) return;
         try { amtInput.focus(); } catch (_) {}
       }, 120);
+    }
+
+    if (ui.hundiSection === 'zakaat' && canShowZakaat) {
+      bindZakaatEvents(root, h);
     }
 
     root.addEventListener('keydown', function (ev) {
@@ -3114,6 +4233,14 @@
     });
 
     root.addEventListener('click', function (ev) {
+      var secBtn = ev.target.closest('[data-hundi-section]');
+      if (secBtn) {
+        var nextSec = secBtn.getAttribute('data-hundi-section');
+        if (nextSec === 'zakaat' && !canShowZakaat) return;
+        ui.hundiSection = nextSec === 'zakaat' ? 'zakaat' : 'hundi';
+        AE.rerender(true);
+        return;
+      }
       var navBtn = ev.target.closest('[data-nav-route]');
       if (navBtn) {
         AE.navigate(navBtn.getAttribute('data-nav-route'));
@@ -3125,6 +4252,7 @@
         var curDef = CURRENCY_MAP[nextCur];
         if (!curDef || !fmVis('hundi_currencies') || !fmVis(curDef.fid)) return;
         h.currency = nextCur;
+        ensureZakaatState().currency = nextCur;
         saveState();
         AE.rerender(true);
         return;
@@ -3268,7 +4396,7 @@
             AE.toast(res === 'granted'
               ? AE.t('Morning notifications enabled!', 'صبح کی نوٹیفکیشن فعال ہو گئی!')
               : AE.t('In-app morning reminders remain active.', 'ایپ کے اندر یاددہانی فعال رہے گی۔'));
-            if (isCurrentRoute('hundi')) AE.rerender(true);
+            if (isHundiOrZakaatRoute()) AE.rerender(true);
           }).catch(function () {});
         }
         return;
@@ -3295,10 +4423,30 @@
   }
 
   // =========================================================================
-  // 12. VIEW 3: AL-EHSAN MESSAGE & RECEIPTS INBOX ('inbox')
+  // 12. VIEW 3: SPLIT-WINDOW MESSAGE INBOX & PAYMENT RECEIPTS ('inbox')
   // =========================================================================
 
-  function getInboxUnreadCount() {
+  function isAuthenticatedUser() {
+    try {
+      if (!global.AEAuth) return false;
+      if (typeof global.AEAuth.isAuthenticated === 'function') return Boolean(global.AEAuth.isAuthenticated());
+      if (typeof global.AEAuth.getUser === 'function') return Boolean(global.AEAuth.getUser());
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function getInboxMessagesUnreadCount() {
+    var ib = ensureInboxState();
+    var count = 0;
+    for (var i = 0; i < ib.userMessages.length; i++) {
+      if (!ib.userMessages[i].read) count++;
+    }
+    return count;
+  }
+
+  function getInboxReceiptsUnreadCount() {
     var ib = ensureInboxState();
     var count = 0;
     for (var i = 0; i < ib.messages.length; i++) {
@@ -3307,14 +4455,405 @@
     return count;
   }
 
+  function getInboxUnreadCount() {
+    return getInboxMessagesUnreadCount() + getInboxReceiptsUnreadCount();
+  }
+
+  function mergeServerInboxData(serverMessages, serverReceipts) {
+    var ib = ensureInboxState();
+    var changed = false;
+    var nowMs = Date.now();
+
+    if (Array.isArray(serverMessages)) {
+      var delMsgSet = Object.create(null);
+      for (var d = 0; d < ib.deletedMessageIds.length; d++) delMsgSet[ib.deletedMessageIds[d]] = true;
+
+      var existingMsgMap = Object.create(null);
+      for (var em = 0; em < ib.userMessages.length; em++) {
+        existingMsgMap[ib.userMessages[em].id] = ib.userMessages[em];
+      }
+
+      var mergedMsgs = [];
+      var serverMsgSeen = Object.create(null);
+      for (var s = 0; s < serverMessages.length; s++) {
+        var norm = normalizeUserMessage(Object.assign({}, serverMessages[s], { source: 'server' }));
+        if (!norm) continue;
+        if (norm.expiresAtMs !== null && norm.expiresAtMs <= nowMs) continue;
+        serverMsgSeen[norm.id] = true;
+        if (delMsgSet[norm.id]) {
+          // Server still returns it; clear stale local tombstone
+          ib.deletedMessageIds = ib.deletedMessageIds.filter(function (x) { return x !== norm.id; });
+        }
+        mergedMsgs.push(norm);
+      }
+
+      // Preserve purely local offline messages
+      for (var lm = 0; lm < ib.userMessages.length; lm++) {
+        var loc = ib.userMessages[lm];
+        if (!loc || serverMsgSeen[loc.id] || delMsgSet[loc.id]) continue;
+        if (loc.source === 'local') {
+          mergedMsgs.push(loc);
+        }
+      }
+
+      mergedMsgs.sort(function (a, b) { return (b.createdAtMs || 0) - (a.createdAtMs || 0); });
+      var prevSig = ib.userMessages.map(function (x) { return x.id + ':' + (x.read ? 1 : 0); }).join('|');
+      var nextSig = mergedMsgs.map(function (x) { return x.id + ':' + (x.read ? 1 : 0); }).join('|');
+      if (prevSig !== nextSig) {
+        ib.userMessages = mergedMsgs.slice(0, 200);
+        changed = true;
+      }
+    }
+
+    if (Array.isArray(serverReceipts)) {
+      var delRcptSet = Object.create(null);
+      for (var dr = 0; dr < ib.deletedReceiptIds.length; dr++) delRcptSet[ib.deletedReceiptIds[dr]] = true;
+
+      var existingRcptMap = Object.create(null);
+      for (var er = 0; er < ib.messages.length; er++) {
+        existingRcptMap[ib.messages[er].receiptId] = ib.messages[er];
+      }
+
+      var mergedRcpts = [];
+      var serverRcptSeen = Object.create(null);
+      for (var sr = 0; sr < serverReceipts.length; sr++) {
+        var r = serverReceipts[sr];
+        if (!r || typeof r !== 'object' || !r.receiptId) continue;
+        serverRcptSeen[r.receiptId] = true;
+        var prevR = existingRcptMap[r.receiptId];
+        var amt = Math.round((Number(r.amount) || 0) * 100) / 100;
+        var normFund = r.fundCategory === 'khanqah' ? 'khankah' : (r.fundCategory === 'atiya' ? 'ahdiya' : r.fundCategory);
+        var cleanR = Object.assign({}, prevR || {}, r, {
+          id: r.receiptId,
+          type: 'receipt',
+          amount: isFinite(amt) && amt >= 0 ? amt : 0,
+          currency: CURRENCY_MAP[r.currency] ? r.currency : 'INR',
+          fundCategory: FUND_MAP[normFund] ? normFund : 'sadaqa',
+          channel: typeof r.channel === 'string' && r.channel ? r.channel : 'upi',
+          sourceTitleEn: fixKhanqahDisplay(String(r.sourceTitleEn || (prevR && prevR.sourceTitleEn) || 'Contribution Receipt')),
+          read: Boolean(r.read || r.readAt),
+          serverSynced: true
+        });
+        if (cleanR.accessToken) {
+          receiptTokenMemory[cleanR.receiptId] = cleanR.accessToken;
+          delete cleanR.accessToken;
+        }
+        mergedRcpts.push(cleanR);
+      }
+
+      // Preserve offline client-local receipts that are not deleted locally
+      for (var lr = 0; lr < ib.messages.length; lr++) {
+        var locR = ib.messages[lr];
+        if (!locR || serverRcptSeen[locR.receiptId] || delRcptSet[locR.receiptId]) continue;
+        if (!locR.serverSynced) {
+          mergedRcpts.push(locR);
+        }
+      }
+
+      mergedRcpts.sort(function (a, b) {
+        var am = Number(a.createdAtMs) || Date.parse(a.createdAt || '') || 0;
+        var bm = Number(b.createdAtMs) || Date.parse(b.createdAt || '') || 0;
+        return bm - am;
+      });
+      var prevRSig = ib.messages.map(function (x) { return x.receiptId + ':' + (x.read ? 1 : 0); }).join('|');
+      var nextRSig = mergedRcpts.map(function (x) { return x.receiptId + ':' + (x.read ? 1 : 0); }).join('|');
+      if (prevRSig !== nextRSig) {
+        ib.messages = mergedRcpts.slice(0, 300);
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      saveState();
+      updateBadges();
+    }
+    return changed;
+  }
+
+  function syncInboxFromServer(force) {
+    if (ui.inboxSyncInFlight) return Promise.resolve(false);
+    if (typeof fetch !== 'function' || !hasEdgeApi() || !isAuthenticatedUser()) {
+      return Promise.resolve(false);
+    }
+    var now = Date.now();
+    if (!force && ui.inboxLastSyncAt && (now - ui.inboxLastSyncAt) < 20000) {
+      return Promise.resolve(false);
+    }
+
+    ui.inboxSyncInFlight = true;
+    ui.inboxLastSyncAt = now;
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { try { controller.abort(); } catch (_) {} }, 5000) : null;
+    var sig = controller ? controller.signal : undefined;
+
+    return Promise.all([
+      edgeApiJson('/api/messages?limit=100', { method: 'GET', signal: sig }).catch(function () { return null; }),
+      edgeApiJson('/api/receipts?limit=100', { method: 'GET', signal: sig }).catch(function () { return null; })
+    ]).then(function (results) {
+      var msgRes = results[0];
+      var rcptRes = results[1];
+      var srvMsgs = (msgRes && msgRes.ok && Array.isArray(msgRes.messages)) ? msgRes.messages : null;
+      var srvRcpts = (rcptRes && rcptRes.ok && Array.isArray(rcptRes.receipts)) ? rcptRes.receipts : null;
+      var changed = mergeServerInboxData(srvMsgs, srvRcpts);
+      if (changed && isCurrentRoute('inbox') && !ui.activeModalEl) {
+        AE.rerender(true);
+      }
+      return changed;
+    }).catch(function () {
+      return false;
+    }).finally(function () {
+      if (timer) clearTimeout(timer);
+      ui.inboxSyncInFlight = false;
+    });
+  }
+
+  function markMessagesRead(ids, readFlag) {
+    var list = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
+    if (!list.length) return;
+    var markVal = readFlag !== undefined ? Boolean(readFlag) : true;
+    var idSet = Object.create(null);
+    for (var i = 0; i < list.length; i++) idSet[list[i]] = true;
+
+    var ib = ensureInboxState();
+    var changed = false;
+    var serverIds = [];
+    for (var j = 0; j < ib.userMessages.length; j++) {
+      var m = ib.userMessages[j];
+      if (idSet[m.id]) {
+        if (m.read !== markVal) {
+          m.read = markVal;
+          m.readAt = markVal ? new Date().toISOString() : null;
+          changed = true;
+        }
+        if (m.source !== 'local' && VALID_SERVER_MSG_ID_RE.test(m.id)) {
+          serverIds.push(m.id);
+        }
+      }
+    }
+    if (changed) {
+      saveState();
+      updateBadges();
+    }
+    if (serverIds.length && hasEdgeApi() && isAuthenticatedUser()) {
+      edgeApiJson('/api/messages', {
+        method: 'PATCH',
+        body: { ids: serverIds.slice(0, 100), read: markVal }
+      }).catch(function () {});
+    }
+  }
+
+  function deleteMessagesByIds(ids) {
+    var list = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
+    if (!list.length) return;
+    var idSet = Object.create(null);
+    for (var i = 0; i < list.length; i++) idSet[list[i]] = true;
+
+    var ib = ensureInboxState();
+    var serverIds = [];
+    var removedCount = 0;
+    ib.userMessages = ib.userMessages.filter(function (m) {
+      if (idSet[m.id]) {
+        removedCount++;
+        if (ib.deletedMessageIds.indexOf(m.id) === -1) ib.deletedMessageIds.push(m.id);
+        if (m.source !== 'local' && VALID_SERVER_MSG_ID_RE.test(m.id)) serverIds.push(m.id);
+        delete ui.inboxMsgSelected[m.id];
+        return false;
+      }
+      return true;
+    });
+    if (ib.deletedMessageIds.length > 300) ib.deletedMessageIds = ib.deletedMessageIds.slice(-300);
+    if (removedCount > 0) {
+      saveState();
+      updateBadges();
+      AE.toast(AE.t(
+        'Deleted ' + removedCount + ' ' + (removedCount === 1 ? 'message' : 'messages') + '.',
+        removedCount + ' پیغامات حذف کر دیے گئے۔'
+      ));
+      if (isCurrentRoute('inbox')) AE.rerender(true);
+    }
+    if (serverIds.length && hasEdgeApi() && isAuthenticatedUser()) {
+      edgeApiJson('/api/messages', {
+        method: 'DELETE',
+        body: { ids: serverIds.slice(0, 100) }
+      }).catch(function () {});
+    }
+  }
+
+  function markReceiptsRead(ids, readFlag) {
+    var list = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
+    if (!list.length) return;
+    var markVal = readFlag !== undefined ? Boolean(readFlag) : true;
+    var idSet = Object.create(null);
+    for (var i = 0; i < list.length; i++) idSet[list[i]] = true;
+
+    var ib = ensureInboxState();
+    var changed = false;
+    var serverIds = [];
+    for (var j = 0; j < ib.messages.length; j++) {
+      var r = ib.messages[j];
+      if (idSet[r.receiptId]) {
+        if (r.read !== markVal) {
+          r.read = markVal;
+          r.readAt = markVal ? new Date().toISOString() : null;
+          changed = true;
+        }
+        if (VALID_SERVER_RECEIPT_ID_RE.test(r.receiptId)) {
+          serverIds.push(r.receiptId);
+        }
+      }
+    }
+    if (changed) {
+      saveState();
+      updateBadges();
+    }
+    if (serverIds.length && hasEdgeApi() && isAuthenticatedUser()) {
+      edgeApiJson('/api/receipts', {
+        method: 'PATCH',
+        body: { ids: serverIds.slice(0, 100), read: markVal }
+      }).catch(function () {});
+    }
+  }
+
+  function deleteReceiptsByIds(ids) {
+    var list = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
+    if (!list.length) return;
+    var idSet = Object.create(null);
+    for (var i = 0; i < list.length; i++) idSet[list[i]] = true;
+
+    var ib = ensureInboxState();
+    var serverIds = [];
+    var removedCount = 0;
+    ib.messages = ib.messages.filter(function (r) {
+      if (idSet[r.receiptId]) {
+        removedCount++;
+        if (ib.deletedReceiptIds.indexOf(r.receiptId) === -1) ib.deletedReceiptIds.push(r.receiptId);
+        if (VALID_SERVER_RECEIPT_ID_RE.test(r.receiptId)) serverIds.push(r.receiptId);
+        delete ui.inboxRcptSelected[r.receiptId];
+        return false;
+      }
+      return true;
+    });
+    if (ib.deletedReceiptIds.length > 300) ib.deletedReceiptIds = ib.deletedReceiptIds.slice(-300);
+    if (removedCount > 0) {
+      saveState();
+      updateBadges();
+      AE.toast(AE.t(
+        'Removed ' + removedCount + ' ' + (removedCount === 1 ? 'receipt' : 'receipts') + ' from Inbox.',
+        removedCount + ' رسیدیں ان باکس سے ہٹا دی گئیں۔'
+      ));
+      if (isCurrentRoute('inbox')) AE.rerender(true);
+    }
+    if (serverIds.length && hasEdgeApi() && isAuthenticatedUser()) {
+      edgeApiJson('/api/receipts', {
+        method: 'DELETE',
+        body: { ids: serverIds.slice(0, 100) }
+      }).catch(function () {});
+    }
+  }
+
+  function messageCategoryLabel(cat) {
+    if (cat === 'hazrath') return AE.t('Hazrath DB', 'حضرت دامت برکاتہم');
+    if (cat === 'rabta') return AE.t('Rabta', 'رابطہ');
+    if (cat === 'admin') return AE.t('Khanqah Admin', 'انتظامیہ خانقاہ');
+    if (cat === 'system') return AE.t('System', 'سسٹم');
+    return AE.t('General', 'عمومی');
+  }
+
+  function openMessageReaderModal(msg) {
+    if (!msg) return;
+    if (!msg.read) {
+      markMessagesRead([msg.id], true);
+    }
+    var title = AE.t(msg.titleEn, msg.titleUr);
+    var bodyText = AE.t(msg.bodyEn, msg.bodyUr);
+    var sender = AE.t(msg.senderEn, msg.senderUr);
+
+    var bodyHtml =
+      '<div class="ae-msg-reader">' +
+        '<div class="ae-msg-reader-meta">' +
+          '<span class="ae-ha-pill ' + (msg.category === 'hazrath' ? 'is-gold' : 'is-emerald') + urCls() + '">' + AE.esc(messageCategoryLabel(msg.category)) + '</span>' +
+          '<span class="ae-msg-reader-date">' + AE.esc(fmtDateTime(msg.createdAtMs || msg.createdAt)) + '</span>' +
+        '</div>' +
+        '<h4 class="ae-msg-reader-title' + urCls() + '">' + AE.esc(title) + '</h4>' +
+        '<div class="ae-msg-reader-sender' + urCls() + '">' + AE.esc(AE.t('From: ', 'منجانب: ') + sender) + '</div>' +
+        '<div class="ae-msg-reader-body' + urCls() + '">' + AE.esc(bodyText) + '</div>' +
+      '</div>';
+
+    var footHtml =
+      '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-gold' + urCls() + '" data-msg-save-diary="1">' +
+        ico('diary', 16) + '<span>' + AE.esc(AE.t('Save to Personal Diary', 'ذاتی ڈائری میں محفوظ کریں')) + '</span>' +
+      '</button>' +
+      '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-danger-soft' + urCls() + '" data-msg-delete-one="1">' +
+        ico('trash', 15) + '<span>' + AE.esc(AE.t('Delete', 'حذف')) + '</span>' +
+      '</button>' +
+      '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-primary' + urCls() + '" data-modal-close="1">' +
+        AE.esc(AE.t('Close', 'بند کریں')) +
+      '</button>';
+
+    openModal({
+      title: AE.t('Message Details', 'پیغام کی تفصیل'),
+      icon: 'mail',
+      bodyHtml: bodyHtml,
+      footHtml: footHtml,
+      onMount: function (overlay) {
+        var diaryBtn = overlay.querySelector('[data-msg-save-diary]');
+        var delBtn = overlay.querySelector('[data-msg-delete-one]');
+        if (diaryBtn) {
+          diaryBtn.addEventListener('click', function () {
+            if (!global.AEDiary || typeof global.AEDiary.addEntry !== 'function') {
+              AE.toast(AE.t('Personal Diary is not available yet.', 'ذاتی ڈائری ابھی دستیاب نہیں ہے۔'));
+              return;
+            }
+            diaryBtn.disabled = true;
+            var fullBody = bodyText + (sender ? ('\n\n- ' + sender + ' (' + fmtDateTime(msg.createdAtMs || msg.createdAt) + ')') : '');
+            global.AEDiary.addEntry({
+              category: 'hazrath_msg',
+              title: title,
+              bodyText: fullBody,
+              sourceRef: {
+                type: 'inbox_message',
+                id: msg.id,
+                category: msg.category,
+                sender: msg.senderEn || 'Khanqah Admin'
+              }
+            }).then(function () {
+              AE.toast(AE.t('Saved to Personal Diary (Hazrath DB Messages).', 'ذاتی ڈائری میں محفوظ ہو گیا۔'));
+              diaryBtn.innerHTML = ico('check', 16) + '<span>' + AE.esc(AE.t('Saved to Diary', 'ڈائری میں محفوظ')) + '</span>';
+            }).catch(function () {
+              diaryBtn.disabled = false;
+              AE.toast(AE.t('Could not save to Personal Diary.', 'ڈائری میں محفوظ نہیں ہو سکا۔'));
+            });
+          });
+        }
+        if (delBtn) {
+          delBtn.addEventListener('click', function () {
+            deleteMessagesByIds([msg.id]);
+            closeActiveModal();
+          });
+        }
+      }
+    });
+  }
+
+  function openInboxMessageById(msgId) {
+    var ib = ensureInboxState();
+    for (var i = 0; i < ib.userMessages.length; i++) {
+      if (ib.userMessages[i].id === msgId) {
+        openMessageReaderModal(ib.userMessages[i]);
+        if (isCurrentRoute('inbox')) AE.rerender(true);
+        return true;
+      }
+    }
+    AE.toast(AE.t('Message not found.', 'پیغام دستیاب نہیں ہے۔'));
+    return false;
+  }
+
   function openInboxReceiptById(receiptId) {
     var ib = ensureInboxState();
     for (var i = 0; i < ib.messages.length; i++) {
       if (ib.messages[i].receiptId === receiptId) {
         if (!ib.messages[i].read) {
-          ib.messages[i].read = true;
-          saveState();
-          updateBadges();
+          markReceiptsRead([receiptId], true);
         }
         openReceiptModal(ib.messages[i]);
         return true;
@@ -3326,17 +4865,16 @@
 
   function markAllInboxRead() {
     var ib = ensureInboxState();
-    var changed = false;
-    for (var i = 0; i < ib.messages.length; i++) {
-      if (!ib.messages[i].read) {
-        ib.messages[i].read = true;
-        changed = true;
-      }
+    var unreadMsgIds = [];
+    for (var i = 0; i < ib.userMessages.length; i++) {
+      if (!ib.userMessages[i].read) unreadMsgIds.push(ib.userMessages[i].id);
     }
-    if (changed) {
-      saveState();
-      updateBadges();
+    var unreadRcptIds = [];
+    for (var j = 0; j < ib.messages.length; j++) {
+      if (!ib.messages[j].read) unreadRcptIds.push(ib.messages[j].receiptId);
     }
+    if (unreadMsgIds.length) markMessagesRead(unreadMsgIds, true);
+    if (unreadRcptIds.length) markReceiptsRead(unreadRcptIds, true);
   }
 
   function renderInboxView(main, params) {
@@ -3345,33 +4883,119 @@
       productKey: null
     });
 
+    var focusTarget = '';
+    if (params && (params.focusPane === 'messages' || params.focusPane === 'receipts')) {
+      focusTarget = params.focusPane;
+      ui.inboxFocusPane = focusTarget;
+      ui.inboxViewMode = 'split';
+      params.focusPane = '';
+    }
+
     var ib = ensureInboxState();
-    var unread = getInboxUnreadCount();
+    var msgUnread = getInboxMessagesUnreadCount();
+    var rcptUnread = getInboxReceiptsUnreadCount();
+    var showMarkAllRead = fmVis('inbox_mark_all_read');
+
+    // ---- Messages Pane Data ----
+    var msgList = ib.userMessages.filter(function (m) {
+      if (ui.inboxMsgUnreadOnly && m.read) return false;
+      return true;
+    }).slice();
+    msgList.sort(function (a, b) {
+      var diff = (b.createdAtMs || 0) - (a.createdAtMs || 0);
+      return ui.inboxMsgSort === 'oldest' ? -diff : diff;
+    });
+
+    var selectedMsgIds = [];
+    for (var ms = 0; ms < msgList.length; ms++) {
+      if (ui.inboxMsgSelected[msgList[ms].id]) selectedMsgIds.push(msgList[ms].id);
+    }
+    var allMsgsSelected = msgList.length > 0 && selectedMsgIds.length === msgList.length;
+
+    var msgRowsHtml = msgList.length
+      ? msgList.map(function (m) {
+          var isUnread = !m.read;
+          var isSel = Boolean(ui.inboxMsgSelected[m.id]);
+          var title = AE.t(m.titleEn, m.titleUr);
+          var snippet = AE.t(m.bodyEn, m.bodyUr).replace(/\s+/g, ' ').slice(0, 120);
+          return (
+            '<div class="ae-inbox-msg-row' + (isUnread ? ' is-unread' : '') + (isSel ? ' is-selected' : '') + '" data-msg-row="' + AE.esc(m.id) + '">' +
+              (ui.inboxMsgSelectMode
+                ? '<label class="ae-inbox-check-wrap" aria-label="' + AE.esc(AE.t('Select message', 'پیغام منتخب کریں')) + '">' +
+                    '<input type="checkbox" class="ae-inbox-check" data-msg-check="' + AE.esc(m.id) + '"' + (isSel ? ' checked' : '') + '>' +
+                  '</label>'
+                : '') +
+              '<button type="button" class="ae-inbox-row-main" data-msg-open="' + AE.esc(m.id) + '">' +
+                '<div class="ae-inbox-ico' + (m.category === 'hazrath' ? ' is-gold' : '') + '">' + ico('mail', 19) + '</div>' +
+                '<div class="ae-inbox-body">' +
+                  '<div class="ae-inbox-title' + urCls() + '">' +
+                    (isUnread ? '<span class="ae-ann-unread-dot"></span>' : '') +
+                    '<span>' + AE.esc(title) + '</span>' +
+                  '</div>' +
+                  '<div class="ae-inbox-sub' + urCls() + '">' + AE.esc(snippet) + '</div>' +
+                  '<div class="ae-inbox-tags">' +
+                    '<span class="ae-ha-pill ' + (m.category === 'hazrath' ? 'is-gold' : 'is-emerald') + urCls() + '">' + AE.esc(messageCategoryLabel(m.category)) + '</span>' +
+                    '<span class="ae-inbox-date">' + AE.esc(AE.t(m.senderEn, m.senderUr)) + ' · ' + AE.esc(fmtShortDate(m.createdAtMs || m.createdAt)) + '</span>' +
+                  '</div>' +
+                '</div>' +
+              '</button>' +
+            '</div>'
+          );
+        }).join('')
+      : '<div class="ae-ha-empty ae-inbox-empty-compact">' +
+          '<div class="ae-ha-empty-ico">' + ico('mail', 22) + '</div>' +
+          '<strong class="' + urCls().trim() + '">' + AE.esc(ui.inboxMsgUnreadOnly
+            ? AE.t('No unread messages', 'کوئی غیر خواندہ پیغام نہیں')
+            : AE.t('No messages in your inbox yet', 'آپ کے ان باکس میں ابھی کوئی پیغام نہیں')) + '</strong>' +
+          '<span style="font-size:0.82rem;color:var(--text-muted);max-width:360px;" class="' + urCls().trim() + '">' +
+            AE.esc(isAuthenticatedUser()
+              ? AE.t('Messages from Hazrath DB, Rabta desk, and Khanqah Admin will appear here.', 'حضرت دامت برکاتہم، شعبۂ رابطہ اور انتظامیہ خانقاہ کے پیغامات یہاں ظاہر ہوں گے۔')
+              : AE.t('Sign in to receive personal messages from Hazrath DB and Khanqah Admin.', 'حضرت دامت برکاتہم اور انتظامیہ خانقاہ کے ذاتی پیغامات کے لیے سائن ان کریں۔')) +
+          '</span>' +
+        '</div>';
+
+    // ---- Receipts Pane Data ----
     var filterChoices = fmOrder([
       { fid: 'inbox_filter_hundi',         id: 'hundi',        en: 'Digital Hundi',           ur: 'ڈیجیٹل ہنڈی' },
-      { fid: 'inbox_filter_announcements', id: 'announcement', en: 'Announcements / Khankah', ur: 'اعلانات / خانقاہ' },
-      { fid: 'inbox_filter_unread',        id: 'unread',       en: 'Unread',                  ur: 'غیر خواندہ' }
+      { fid: 'inbox_filter_announcements', id: 'announcement', en: 'Announcements / Khanqah', ur: 'اعلانات / خانقاہ' }
     ], 'fid');
-    var filters = [{ fid: '', id: 'all', en: 'All', ur: 'تمام' }].concat(filterChoices);
+    var rcptSourceFilters = [{ fid: '', id: 'all', en: 'All', ur: 'تمام' }].concat(filterChoices);
     if (ui.inboxFilter !== 'all' && !filterChoices.some(function (fl) { return fl.id === ui.inboxFilter; })) {
       ui.inboxFilter = 'all';
     }
-    var showMarkAllRead = fmVis('inbox_mark_all_read');
 
-    var list = ib.messages.filter(function (m) {
-      if (ui.inboxFilter === 'hundi') return m.sourceType === 'hundi';
-      if (ui.inboxFilter === 'announcement') return m.sourceType === 'announcement';
-      if (ui.inboxFilter === 'unread') return !m.read;
+    var rcptList = ib.messages.filter(function (r) {
+      if (ui.inboxFilter === 'hundi' && r.sourceType !== 'hundi') return false;
+      if (ui.inboxFilter === 'announcement' && r.sourceType !== 'announcement') return false;
+      if (ui.inboxRcptUnreadOnly && r.read) return false;
       return true;
+    }).slice();
+    rcptList.sort(function (a, b) {
+      var am = Number(a.createdAtMs) || Date.parse(a.createdAt || '') || 0;
+      var bm = Number(b.createdAtMs) || Date.parse(b.createdAt || '') || 0;
+      var diff = bm - am;
+      return ui.inboxRcptSort === 'oldest' ? -diff : diff;
     });
 
-    var listHtml = list.length
-      ? list.map(function (m) {
+    var selectedRcptIds = [];
+    for (var rs = 0; rs < rcptList.length; rs++) {
+      if (ui.inboxRcptSelected[rcptList[rs].receiptId]) selectedRcptIds.push(rcptList[rs].receiptId);
+    }
+    var allRcptsSelected = rcptList.length > 0 && selectedRcptIds.length === rcptList.length;
+
+    var rcptRowsHtml = rcptList.length
+      ? rcptList.map(function (m) {
           var isUnread = !m.read;
+          var isSel = Boolean(ui.inboxRcptSelected[m.receiptId]);
           return (
-            '<button type="button" class="ae-inbox-item' + (isUnread ? ' is-unread' : '') + '" data-inbox-open="' + AE.esc(m.receiptId) + '">' +
-              '<div class="ae-inbox-left">' +
-                '<div class="ae-inbox-ico">' + ico(m.sourceType === 'hundi' ? 'coins' : 'receipt', 20) + '</div>' +
+            '<div class="ae-inbox-rcpt-row' + (isUnread ? ' is-unread' : '') + (isSel ? ' is-selected' : '') + '" data-rcpt-row="' + AE.esc(m.receiptId) + '">' +
+              (ui.inboxRcptSelectMode
+                ? '<label class="ae-inbox-check-wrap" aria-label="' + AE.esc(AE.t('Select receipt', 'رسید منتخب کریں')) + '">' +
+                    '<input type="checkbox" class="ae-inbox-check" data-rcpt-check="' + AE.esc(m.receiptId) + '"' + (isSel ? ' checked' : '') + '>' +
+                  '</label>'
+                : '') +
+              '<button type="button" class="ae-inbox-row-main" data-inbox-open="' + AE.esc(m.receiptId) + '">' +
+                '<div class="ae-inbox-ico">' + ico(m.sourceType === 'hundi' ? 'coins' : 'receipt', 19) + '</div>' +
                 '<div class="ae-inbox-body">' +
                   '<div class="ae-inbox-title' + urCls() + '">' +
                     (isUnread ? '<span class="ae-ann-unread-dot"></span>' : '') +
@@ -3386,31 +5010,48 @@
                     '<span class="ae-ha-pill">' + AE.esc(getChannelLabel(m.channel)) + '</span>' +
                   '</div>' +
                 '</div>' +
-              '</div>' +
-              '<div class="ae-inbox-right">' +
-                '<span class="ae-inbox-amt ae-ha-nums">' + AE.esc(fmtMoney(m.amount, m.currency)) + '</span>' +
-                '<span class="ae-inbox-date">' + AE.esc(fmtShortDate(m.createdAt)) + '</span>' +
-              '</div>' +
-            '</button>'
+                '<div class="ae-inbox-right">' +
+                  '<span class="ae-inbox-amt ae-ha-nums">' + AE.esc(fmtMoney(m.amount, m.currency)) + '</span>' +
+                  '<span class="ae-inbox-date">' + AE.esc(fmtShortDate(m.createdAt)) + '</span>' +
+                '</div>' +
+              '</button>' +
+              (!ui.inboxRcptSelectMode
+                ? '<div class="ae-inbox-row-quick">' +
+                    '<button type="button" class="ae-inbox-quick-btn" data-row-rcpt-dl="' + AE.esc(m.receiptId) + '" title="' + AE.esc(AE.t('Download PDF', 'پی ڈی ایف ڈاؤن لوڈ')) + '" aria-label="' + AE.esc(AE.t('Download PDF receipt', 'پی ڈی ایف رسید ڈاؤن لوڈ کریں')) + '">' +
+                      ico('download', 17) +
+                    '</button>' +
+                    '<button type="button" class="ae-inbox-quick-btn" data-row-rcpt-share="' + AE.esc(m.receiptId) + '" title="' + AE.esc(AE.t('Share PDF', 'پی ڈی ایف شیئر')) + '" aria-label="' + AE.esc(AE.t('Share PDF receipt', 'پی ڈی ایف رسید شیئر کریں')) + '">' +
+                      ico('share', 17) +
+                    '</button>' +
+                  '</div>'
+                : '') +
+            '</div>'
           );
         }).join('')
-      : '<div class="ae-ha-empty">' +
-          '<div class="ae-ha-empty-ico">' + ico('inbox', 24) + '</div>' +
-          '<strong class="' + urCls().trim() + '">' + AE.esc(AE.t('Your Al-Ehsan Receipts Inbox is empty', 'آپ کا الاحسان رسید ان باکس خالی ہے')) + '</strong>' +
-          '<span style="font-size:0.84rem;color:var(--text-muted);max-width:400px;" class="' + urCls().trim() + '">' + AE.esc(AE.t('Every Digital Hundi transfer and Khankah/Madrasa contribution automatically delivers an official printable digital receipt here.', 'ہر ڈیجیٹل ہنڈی منتقلی اور خانقاہ یا مدرسہ تعاون کی مستند ڈیجیٹل رسید خودکار طور پر یہاں محفوظ ہوتی ہے۔')) + '</span>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">' +
+      : '<div class="ae-ha-empty ae-inbox-empty-compact">' +
+          '<div class="ae-ha-empty-ico">' + ico('receipt', 22) + '</div>' +
+          '<strong class="' + urCls().trim() + '">' + AE.esc(ui.inboxRcptUnreadOnly
+            ? AE.t('No unread payment receipts', 'کوئی غیر خواندہ رسید نہیں')
+            : AE.t('No payment receipts yet', 'ابھی کوئی ادائیگی رسید نہیں')) + '</strong>' +
+          '<span style="font-size:0.82rem;color:var(--text-muted);max-width:380px;" class="' + urCls().trim() + '">' +
+            AE.esc(AE.t('Every Digital Hundi transfer and Khanqah/Madrasa contribution automatically delivers an official PDF receipt here.', 'ہر ڈیجیٹل ہنڈی منتقلی اور خانقاہ یا مدرسہ تعاون کی مستند پی ڈی ایف رسید خودکار طور پر یہاں محفوظ ہوتی ہے۔')) +
+          '</span>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">' +
             '<button type="button" class="ae-ha-btn ae-ha-btn-primary ae-ha-btn-sm' + urCls() + '" data-nav-route="hundi">' + ico('coins', 15) + '<span>' + AE.esc(AE.t('Open Digital Hundi', 'ڈیجیٹل ہنڈی کھولیں')) + '</span></button>' +
             '<button type="button" class="ae-ha-btn ae-ha-btn-soft ae-ha-btn-sm' + urCls() + '" data-nav-route="announcements">' + ico('megaphone', 15) + '<span>' + AE.esc(AE.t('Announcements', 'اعلانات')) + '</span></button>' +
           '</div>' +
         '</div>';
+
+    var splitCls = 'ae-inbox-split' +
+      (ui.inboxViewMode === 'messages' ? ' is-expand-messages' : (ui.inboxViewMode === 'receipts' ? ' is-expand-receipts' : ''));
 
     main.innerHTML =
       '<div class="ae-ha-wrap">' +
         '<section class="ae-ha-hero">' +
           '<div class="ae-ha-hero-top">' +
             '<div class="ae-ha-hero-copy">' +
-              '<h1 class="ae-ha-hero-title' + urCls() + '">' + AE.esc(AE.t('Messages & Receipts', 'پیغامات و رسیدیں')) + '</h1>' +
-              '<p class="ae-ha-hero-sub' + urCls() + '">' + AE.esc(AE.t('Tap any receipt to view, print, or email.', 'تفصیلات دیکھنے، پرنٹ کرنے یا ای میل کے لیے کسی بھی رسید پر ٹیپ کریں۔')) + '</p>' +
+              '<h1 class="ae-ha-hero-title' + urCls() + '">' + AE.esc(AE.t('My Message Inbox & Payment Receipts', 'میرے پیغامات اور ادائیگی کی رسیدیں')) + '</h1>' +
+              '<p class="ae-ha-hero-sub' + urCls() + '">' + AE.esc(AE.t('Read messages, save wisdom to Personal Diary, and download or share official PDF receipts.', 'پیغامات پڑھیں، اہم باتیں ذاتی ڈائری میں محفوظ کریں اور مستند پی ڈی ایف رسیدیں ڈاؤن لوڈ یا شیئر کریں۔')) + '</p>' +
             '</div>' +
             '<div class="ae-ha-hero-actions">' +
               '<button type="button" class="ae-ha-hero-btn' + urCls() + '" data-nav-route="hundi">' + ico('coins', 16) + '<span>' + AE.esc(AE.t('Digital Hundi', 'ڈیجیٹل ہنڈی')) + '</span></button>' +
@@ -3419,29 +5060,294 @@
           '</div>' +
         '</section>' +
 
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-          '<div class="ae-chip-row" style="padding:0;margin:0;flex:1 1 0%;min-width:0;max-width:100%;">' +
-            filters.map(function (fl) {
-              var act = ui.inboxFilter === fl.id;
-              var lbl = fl.fid ? fmTitle(fl.fid, fl.en, fl.ur) : AE.t(fl.en, fl.ur);
-              return '<button type="button" class="ae-chip' + (act ? ' active' : '') + urCls() + '" data-inbox-filter="' + fl.id + '">' + AE.esc(lbl) + '</button>';
-            }).join('') +
-          '</div>' +
-          (unread > 0 && showMarkAllRead
-            ? '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-soft' + urCls() + '" data-inbox-read-all="1">' +
-                ico('check', 14) + '<span>' + AE.esc(fmTitle('inbox_mark_all_read', 'Mark All Read', 'سب پڑھا ہوا نشان زد کریں').replace(/\s+Button$/i, '') + ' (' + unread + ')') + '</span>' +
-              '</button>'
-            : '') +
+        /* Mobile-Friendly Split / Single-Pane Toggle */
+        '<div class="ae-inbox-mode-bar" role="tablist" aria-label="' + AE.esc(AE.t('Inbox layout mode', 'ان باکس لے آؤٹ')) + '">' +
+          '<button type="button" class="ae-inbox-mode-btn' + (ui.inboxViewMode === 'split' ? ' is-active' : '') + urCls() + '" data-inbox-viewmode="split" role="tab" aria-selected="' + (ui.inboxViewMode === 'split' ? 'true' : 'false') + '">' +
+            ico('split', 15) + '<span>' + AE.esc(AE.t('Split View', 'تقسیم منظر')) + '</span>' +
+          '</button>' +
+          '<button type="button" class="ae-inbox-mode-btn' + (ui.inboxViewMode === 'messages' ? ' is-active' : '') + urCls() + '" data-inbox-viewmode="messages" role="tab" aria-selected="' + (ui.inboxViewMode === 'messages' ? 'true' : 'false') + '">' +
+            ico('mail', 15) + '<span>' + AE.esc(AE.t('Messages', 'پیغامات')) + ' (' + ib.userMessages.length + ')</span>' +
+            (msgUnread > 0 ? '<span class="ae-ha-count-pill">' + msgUnread + '</span>' : '') +
+          '</button>' +
+          '<button type="button" class="ae-inbox-mode-btn' + (ui.inboxViewMode === 'receipts' ? ' is-active' : '') + urCls() + '" data-inbox-viewmode="receipts" role="tab" aria-selected="' + (ui.inboxViewMode === 'receipts' ? 'true' : 'false') + '">' +
+            ico('receipt', 15) + '<span>' + AE.esc(AE.t('Receipts', 'رسیدیں')) + ' (' + ib.messages.length + ')</span>' +
+            (rcptUnread > 0 ? '<span class="ae-ha-count-pill">' + rcptUnread + '</span>' : '') +
+          '</button>' +
         '</div>' +
 
-        '<div class="ae-inbox-list">' + listHtml + '</div>' +
+        '<div class="' + splitCls + '">' +
+          /* TOP HALF: MY MESSAGE INBOX */
+          '<section class="ae-inbox-pane is-messages' + (ui.inboxFocusPane === 'messages' ? ' is-focused' : '') + '" data-inbox-pane="messages" aria-label="' + AE.esc(AE.t('My Message Inbox', 'میرے پیغامات')) + '">' +
+            '<div class="ae-inbox-pane-head">' +
+              '<div class="ae-inbox-pane-title-wrap">' +
+                ico('mail', 18) +
+                '<h2 class="ae-inbox-pane-title' + urCls() + '">' + AE.esc(AE.t('My Message Inbox', 'میرے پیغامات')) + '</h2>' +
+                (msgUnread > 0 ? '<span class="ae-ha-pill is-unread ae-ha-nums">' + AE.esc(msgUnread + ' ' + AE.t('unread', 'نئے')) + '</span>' : '') +
+              '</div>' +
+              '<button type="button" class="ae-inbox-expand-btn" data-inbox-pane-expand="messages" aria-label="' + AE.esc(ui.inboxViewMode === 'messages' ? AE.t('Restore split view', 'تقسیم منظر بحال کریں') : AE.t('Expand messages pane', 'پیغامات کو بڑا کریں')) + '">' +
+                ico(ui.inboxViewMode === 'messages' ? 'split' : 'expand', 16) +
+              '</button>' +
+            '</div>' +
+            '<div class="ae-inbox-pane-toolbar">' +
+              '<button type="button" class="ae-inbox-tool-btn' + urCls() + '" data-msg-sort="1">' +
+                ico('sort', 15) + '<span>' + AE.esc(ui.inboxMsgSort === 'oldest' ? AE.t('Oldest', 'قدیم ترین') : AE.t('Newest', 'تازہ ترین')) + '</span>' +
+              '</button>' +
+              '<button type="button" class="ae-inbox-tool-btn' + (ui.inboxMsgUnreadOnly ? ' is-active' : '') + urCls() + '" data-msg-unread-only="1" aria-pressed="' + (ui.inboxMsgUnreadOnly ? 'true' : 'false') + '">' +
+                '<span>' + AE.esc(AE.t('Unread Only', 'صرف غیر خواندہ')) + '</span>' +
+              '</button>' +
+              '<button type="button" class="ae-inbox-tool-btn' + (ui.inboxMsgSelectMode ? ' is-active' : '') + urCls() + '" data-msg-select-mode="1" aria-pressed="' + (ui.inboxMsgSelectMode ? 'true' : 'false') + '">' +
+                ico('select_all', 15) + '<span>' + AE.esc(ui.inboxMsgSelectMode ? AE.t('Done', 'مکمل') : AE.t('Select', 'منتخب کریں')) + '</span>' +
+              '</button>' +
+              (!ui.inboxMsgSelectMode && msgUnread > 0 && showMarkAllRead
+                ? '<button type="button" class="ae-inbox-tool-btn is-soft' + urCls() + '" data-msg-read-all="1">' +
+                    ico('check', 14) + '<span>' + AE.esc(AE.t('Mark All Read', 'سب پڑھا ہوا')) + '</span>' +
+                  '</button>'
+                : '') +
+            '</div>' +
+            (ui.inboxMsgSelectMode
+              ? '<div class="ae-inbox-bulk-bar">' +
+                  '<button type="button" class="ae-inbox-tool-btn' + urCls() + '" data-msg-select-all="1">' +
+                    AE.esc(allMsgsSelected ? AE.t('Clear All', 'سب صاف') : AE.t('Select All (' + msgList.length + ')', 'سب منتخب کریں (' + msgList.length + ')')) +
+                  '</button>' +
+                  '<button type="button" class="ae-inbox-tool-btn is-soft' + urCls() + '" data-msg-bulk-read="1"' + (selectedMsgIds.length ? '' : ' disabled') + '>' +
+                    ico('check', 14) + '<span>' + AE.esc(AE.t('Mark Read', 'پڑھا گیا')) + '</span>' +
+                  '</button>' +
+                  '<button type="button" class="ae-inbox-tool-btn is-danger' + urCls() + '" data-msg-bulk-delete="1"' + (selectedMsgIds.length ? '' : ' disabled') + '>' +
+                    ico('trash', 14) + '<span>' + AE.esc(AE.t('Delete (' + selectedMsgIds.length + ')', 'حذف (' + selectedMsgIds.length + ')')) + '</span>' +
+                  '</button>' +
+                '</div>'
+              : '') +
+            '<div class="ae-inbox-pane-scroll" data-inbox-scroll="messages">' + msgRowsHtml + '</div>' +
+          '</section>' +
+
+          /* BOTTOM HALF: MY PAYMENT RECEIPTS */
+          '<section class="ae-inbox-pane is-receipts' + (ui.inboxFocusPane === 'receipts' ? ' is-focused' : '') + '" data-inbox-pane="receipts" aria-label="' + AE.esc(AE.t('My Payment Receipts', 'میری ادائیگی کی رسیدیں')) + '">' +
+            '<div class="ae-inbox-pane-head">' +
+              '<div class="ae-inbox-pane-title-wrap">' +
+                ico('receipt', 18) +
+                '<h2 class="ae-inbox-pane-title' + urCls() + '">' + AE.esc(AE.t('My Payment Receipts', 'میری ادائیگی کی رسیدیں')) + '</h2>' +
+                (rcptUnread > 0 ? '<span class="ae-ha-pill is-unread ae-ha-nums">' + AE.esc(rcptUnread + ' ' + AE.t('unread', 'نئی')) + '</span>' : '') +
+              '</div>' +
+              '<button type="button" class="ae-inbox-expand-btn" data-inbox-pane-expand="receipts" aria-label="' + AE.esc(ui.inboxViewMode === 'receipts' ? AE.t('Restore split view', 'تقسیم منظر بحال کریں') : AE.t('Expand receipts pane', 'رسیدوں کو بڑا کریں')) + '">' +
+                ico(ui.inboxViewMode === 'receipts' ? 'split' : 'expand', 16) +
+              '</button>' +
+            '</div>' +
+            '<div class="ae-inbox-pane-toolbar">' +
+              '<button type="button" class="ae-inbox-tool-btn' + urCls() + '" data-rcpt-sort="1">' +
+                ico('sort', 15) + '<span>' + AE.esc(ui.inboxRcptSort === 'oldest' ? AE.t('Oldest', 'قدیم ترین') : AE.t('Newest', 'تازہ ترین')) + '</span>' +
+              '</button>' +
+              '<button type="button" class="ae-inbox-tool-btn' + (ui.inboxRcptUnreadOnly ? ' is-active' : '') + urCls() + '" data-rcpt-unread-only="1" aria-pressed="' + (ui.inboxRcptUnreadOnly ? 'true' : 'false') + '">' +
+                '<span>' + AE.esc(AE.t('Unread Only', 'صرف غیر خواندہ')) + '</span>' +
+              '</button>' +
+              '<button type="button" class="ae-inbox-tool-btn' + (ui.inboxRcptSelectMode ? ' is-active' : '') + urCls() + '" data-rcpt-select-mode="1" aria-pressed="' + (ui.inboxRcptSelectMode ? 'true' : 'false') + '">' +
+                ico('select_all', 15) + '<span>' + AE.esc(ui.inboxRcptSelectMode ? AE.t('Done', 'مکمل') : AE.t('Select', 'منتخب کریں')) + '</span>' +
+              '</button>' +
+              (!ui.inboxRcptSelectMode && rcptUnread > 0 && showMarkAllRead
+                ? '<button type="button" class="ae-inbox-tool-btn is-soft' + urCls() + '" data-rcpt-read-all="1">' +
+                    ico('check', 14) + '<span>' + AE.esc(AE.t('Mark All Read', 'سب پڑھا ہوا')) + '</span>' +
+                  '</button>'
+                : '') +
+            '</div>' +
+            (rcptSourceFilters.length > 1
+              ? '<div class="ae-inbox-source-row">' +
+                  rcptSourceFilters.map(function (fl) {
+                    var act = ui.inboxFilter === fl.id;
+                    var lbl = fl.fid ? fmTitle(fl.fid, fl.en, fl.ur) : AE.t(fl.en, fl.ur);
+                    return '<button type="button" class="ae-chip' + (act ? ' active' : '') + urCls() + '" data-inbox-filter="' + fl.id + '">' + AE.esc(lbl) + '</button>';
+                  }).join('') +
+                '</div>'
+              : '') +
+            (ui.inboxRcptSelectMode
+              ? '<div class="ae-inbox-bulk-bar">' +
+                  '<button type="button" class="ae-inbox-tool-btn' + urCls() + '" data-rcpt-select-all="1">' +
+                    AE.esc(allRcptsSelected ? AE.t('Clear All', 'سب صاف') : AE.t('Select All (' + rcptList.length + ')', 'سب منتخب کریں (' + rcptList.length + ')')) +
+                  '</button>' +
+                  '<button type="button" class="ae-inbox-tool-btn is-soft' + urCls() + '" data-rcpt-bulk-pdf-dl="1"' + (selectedRcptIds.length ? '' : ' disabled') + '>' +
+                    ico('download', 14) + '<span>' + AE.esc(AE.t('Download PDF (' + selectedRcptIds.length + ')', 'پی ڈی ایف (' + selectedRcptIds.length + ')')) + '</span>' +
+                  '</button>' +
+                  '<button type="button" class="ae-inbox-tool-btn is-soft' + urCls() + '" data-rcpt-bulk-pdf-share="1"' + (selectedRcptIds.length ? '' : ' disabled') + '>' +
+                    ico('share', 14) + '<span>' + AE.esc(AE.t('Share PDF (' + selectedRcptIds.length + ')', 'شیئر (' + selectedRcptIds.length + ')')) + '</span>' +
+                  '</button>' +
+                  '<button type="button" class="ae-inbox-tool-btn' + urCls() + '" data-rcpt-bulk-read="1"' + (selectedRcptIds.length ? '' : ' disabled') + '>' +
+                    ico('check', 14) + '<span>' + AE.esc(AE.t('Mark Read', 'پڑھا گیا')) + '</span>' +
+                  '</button>' +
+                  '<button type="button" class="ae-inbox-tool-btn is-danger' + urCls() + '" data-rcpt-bulk-delete="1"' + (selectedRcptIds.length ? '' : ' disabled') + '>' +
+                    ico('trash', 14) + '<span>' + AE.esc(AE.t('Delete (' + selectedRcptIds.length + ')', 'حذف (' + selectedRcptIds.length + ')')) + '</span>' +
+                  '</button>' +
+                '</div>'
+              : '') +
+            '<div class="ae-inbox-pane-scroll" data-inbox-scroll="receipts">' + rcptRowsHtml + '</div>' +
+          '</section>' +
+        '</div>' +
       '</div>';
 
     var root = main.querySelector('.ae-ha-wrap') || main;
+
+    function getSelectedReceiptObjects() {
+      var out = [];
+      for (var i = 0; i < rcptList.length; i++) {
+        if (ui.inboxRcptSelected[rcptList[i].receiptId]) out.push(rcptList[i]);
+      }
+      return out;
+    }
+
+    function findReceiptById(rid) {
+      for (var i = 0; i < ib.messages.length; i++) {
+        if (ib.messages[i].receiptId === rid) return ib.messages[i];
+      }
+      return null;
+    }
+
+    root.addEventListener('change', function (ev) {
+      var mChk = ev.target.closest('[data-msg-check]');
+      if (mChk) {
+        var mid = mChk.getAttribute('data-msg-check');
+        if (mChk.checked) ui.inboxMsgSelected[mid] = true;
+        else delete ui.inboxMsgSelected[mid];
+        AE.rerender(true);
+        return;
+      }
+      var rChk = ev.target.closest('[data-rcpt-check]');
+      if (rChk) {
+        var rid = rChk.getAttribute('data-rcpt-check');
+        if (rChk.checked) ui.inboxRcptSelected[rid] = true;
+        else delete ui.inboxRcptSelected[rid];
+        AE.rerender(true);
+      }
+    });
+
     root.addEventListener('click', function (ev) {
       var navBtn = ev.target.closest('[data-nav-route]');
       if (navBtn) {
         AE.navigate(navBtn.getAttribute('data-nav-route'));
+        return;
+      }
+      var vmBtn = ev.target.closest('[data-inbox-viewmode]');
+      if (vmBtn) {
+        var nextVm = vmBtn.getAttribute('data-inbox-viewmode') || 'split';
+        ui.inboxViewMode = (nextVm === 'messages' || nextVm === 'receipts') ? nextVm : 'split';
+        AE.rerender(true);
+        return;
+      }
+      var expBtn = ev.target.closest('[data-inbox-pane-expand]');
+      if (expBtn) {
+        var pane = expBtn.getAttribute('data-inbox-pane-expand');
+        ui.inboxViewMode = ui.inboxViewMode === pane ? 'split' : pane;
+        AE.rerender(true);
+        return;
+      }
+
+      // ---- Message Pane Toolbar & Row Actions ----
+      if (ev.target.closest('[data-msg-sort]')) {
+        ui.inboxMsgSort = ui.inboxMsgSort === 'oldest' ? 'newest' : 'oldest';
+        AE.rerender(true);
+        return;
+      }
+      if (ev.target.closest('[data-msg-unread-only]')) {
+        ui.inboxMsgUnreadOnly = !ui.inboxMsgUnreadOnly;
+        AE.rerender(true);
+        return;
+      }
+      if (ev.target.closest('[data-msg-select-mode]')) {
+        ui.inboxMsgSelectMode = !ui.inboxMsgSelectMode;
+        if (!ui.inboxMsgSelectMode) ui.inboxMsgSelected = Object.create(null);
+        AE.rerender(true);
+        return;
+      }
+      if (ev.target.closest('[data-msg-select-all]')) {
+        if (allMsgsSelected) {
+          ui.inboxMsgSelected = Object.create(null);
+        } else {
+          for (var a = 0; a < msgList.length; a++) ui.inboxMsgSelected[msgList[a].id] = true;
+        }
+        AE.rerender(true);
+        return;
+      }
+      if (ev.target.closest('[data-msg-read-all]')) {
+        var allUnreadM = ib.userMessages.filter(function (x) { return !x.read; }).map(function (x) { return x.id; });
+        markMessagesRead(allUnreadM, true);
+        AE.rerender(true);
+        return;
+      }
+      if (ev.target.closest('[data-msg-bulk-read]')) {
+        if (selectedMsgIds.length) {
+          markMessagesRead(selectedMsgIds, true);
+          ui.inboxMsgSelected = Object.create(null);
+          AE.rerender(true);
+        }
+        return;
+      }
+      if (ev.target.closest('[data-msg-bulk-delete]')) {
+        if (selectedMsgIds.length) {
+          deleteMessagesByIds(selectedMsgIds);
+        }
+        return;
+      }
+      var msgOpenBtn = ev.target.closest('[data-msg-open]');
+      if (msgOpenBtn) {
+        var openMid = msgOpenBtn.getAttribute('data-msg-open');
+        if (ui.inboxMsgSelectMode) {
+          if (ui.inboxMsgSelected[openMid]) delete ui.inboxMsgSelected[openMid];
+          else ui.inboxMsgSelected[openMid] = true;
+          AE.rerender(true);
+          return;
+        }
+        openInboxMessageById(openMid);
+        return;
+      }
+
+      // ---- Receipt Pane Toolbar & Row Actions ----
+      if (ev.target.closest('[data-rcpt-sort]')) {
+        ui.inboxRcptSort = ui.inboxRcptSort === 'oldest' ? 'newest' : 'oldest';
+        AE.rerender(true);
+        return;
+      }
+      if (ev.target.closest('[data-rcpt-unread-only]')) {
+        ui.inboxRcptUnreadOnly = !ui.inboxRcptUnreadOnly;
+        AE.rerender(true);
+        return;
+      }
+      if (ev.target.closest('[data-rcpt-select-mode]')) {
+        ui.inboxRcptSelectMode = !ui.inboxRcptSelectMode;
+        if (!ui.inboxRcptSelectMode) ui.inboxRcptSelected = Object.create(null);
+        AE.rerender(true);
+        return;
+      }
+      if (ev.target.closest('[data-rcpt-select-all]')) {
+        if (allRcptsSelected) {
+          ui.inboxRcptSelected = Object.create(null);
+        } else {
+          for (var b = 0; b < rcptList.length; b++) ui.inboxRcptSelected[rcptList[b].receiptId] = true;
+        }
+        AE.rerender(true);
+        return;
+      }
+      if (ev.target.closest('[data-rcpt-read-all]')) {
+        var allUnreadR = ib.messages.filter(function (x) { return !x.read; }).map(function (x) { return x.receiptId; });
+        markReceiptsRead(allUnreadR, true);
+        AE.rerender(true);
+        return;
+      }
+      if (ev.target.closest('[data-rcpt-bulk-read]')) {
+        if (selectedRcptIds.length) {
+          markReceiptsRead(selectedRcptIds, true);
+          ui.inboxRcptSelected = Object.create(null);
+          AE.rerender(true);
+        }
+        return;
+      }
+      if (ev.target.closest('[data-rcpt-bulk-delete]')) {
+        if (selectedRcptIds.length) {
+          deleteReceiptsByIds(selectedRcptIds);
+        }
+        return;
+      }
+      if (ev.target.closest('[data-rcpt-bulk-pdf-dl]')) {
+        runReceiptPdfDownload(getSelectedReceiptObjects());
+        return;
+      }
+      if (ev.target.closest('[data-rcpt-bulk-pdf-share]')) {
+        runReceiptPdfShare(getSelectedReceiptObjects());
         return;
       }
       var fBtn = ev.target.closest('[data-inbox-filter]');
@@ -3450,31 +5356,47 @@
         AE.rerender(true);
         return;
       }
-      var readAll = ev.target.closest('[data-inbox-read-all]');
-      if (readAll) {
-        markAllInboxRead();
-        AE.rerender(true);
+      var rowDl = ev.target.closest('[data-row-rcpt-dl]');
+      if (rowDl) {
+        ev.stopPropagation();
+        var dlRcpt = findReceiptById(rowDl.getAttribute('data-row-rcpt-dl'));
+        if (dlRcpt) runReceiptPdfDownload(dlRcpt);
+        return;
+      }
+      var rowSh = ev.target.closest('[data-row-rcpt-share]');
+      if (rowSh) {
+        ev.stopPropagation();
+        var shRcpt = findReceiptById(rowSh.getAttribute('data-row-rcpt-share'));
+        if (shRcpt) runReceiptPdfShare(shRcpt);
         return;
       }
       var openBtn = ev.target.closest('[data-inbox-open]');
       if (openBtn) {
         var rid = openBtn.getAttribute('data-inbox-open');
-        var msg = null;
-        for (var i = 0; i < ib.messages.length; i++) {
-          if (ib.messages[i].receiptId === rid) {
-            msg = ib.messages[i];
-            if (!msg.read) {
-              msg.read = true;
-              saveState();
-              updateBadges();
-            }
-            break;
-          }
+        if (ui.inboxRcptSelectMode) {
+          if (ui.inboxRcptSelected[rid]) delete ui.inboxRcptSelected[rid];
+          else ui.inboxRcptSelected[rid] = true;
+          AE.rerender(true);
+          return;
         }
-        AE.rerender(true);
-        if (msg) openReceiptModal(msg);
+        var rcpt = findReceiptById(rid);
+        if (rcpt) {
+          if (!rcpt.read) markReceiptsRead([rid], true);
+          AE.rerender(true);
+          openReceiptModal(rcpt);
+        }
       }
     });
+
+    if (focusTarget) {
+      setTimeout(function () {
+        if (!isCurrentRoute('inbox')) return;
+        var paneEl = root.querySelector('[data-inbox-pane="' + focusTarget + '"]');
+        if (paneEl && typeof paneEl.scrollIntoView === 'function') {
+          try { paneEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+        }
+      }, 90);
+    }
 
     if (params && params.highlightId) {
       var hl = params.highlightId;
@@ -3484,6 +5406,8 @@
         openInboxReceiptById(hl);
       }, 80);
     }
+
+    syncInboxFromServer(false);
   }
 
   // =========================================================================
@@ -3493,6 +5417,10 @@
   function isCurrentRoute(routeName) {
     var main = document.getElementById('ae-main');
     return Boolean(main && main.dataset && main.dataset.route === routeName);
+  }
+
+  function isHundiOrZakaatRoute() {
+    return isCurrentRoute('hundi') || isCurrentRoute('hundi-zakaat');
   }
 
   function setBadgeElements(selector, count, textOverride) {
@@ -3521,15 +5449,27 @@
     setBadgeElements('[data-ae-hundi-badge]', st.pendingCount, balLabel);
   }
 
-  // Register all 3 views with Al-Ehsan router
+  // Register all 4 views with Al-Ehsan router
   AE.registerView('announcements', renderAnnouncementsView);
   AE.registerView('hundi', renderHundiView);
+  var lastZakaatRouteEntry = '';
+  AE.registerView('hundi-zakaat', function (main, params) {
+    var p = params || {};
+    if (lastZakaatRouteEntry !== 'hundi-zakaat') {
+      ui.hundiSection = 'zakaat';
+      lastZakaatRouteEntry = 'hundi-zakaat';
+    }
+    renderHundiView(main, p);
+  });
   AE.registerView('inbox', renderInboxView);
 
   // Close open modals cleanly only when switching to a different route
   var lastActiveRoute = (AE && AE.currentRoute) || '';
   document.addEventListener('ae:route', function (ev) {
     var nextRoute = (ev && ev.detail && ev.detail.route) || '';
+    if (nextRoute !== 'hundi-zakaat') {
+      lastZakaatRouteEntry = '';
+    }
     if (lastActiveRoute && nextRoute && nextRoute !== lastActiveRoute) {
       closeActiveModal({ silentHistory: true });
     }
@@ -3540,7 +5480,11 @@
   global.addEventListener('ae-auth-changed', function () {
     ui.liveLedgerFetched = false;
     ui.liveLedgerRows = [];
-    if (isCurrentRoute('hundi') || isCurrentRoute('announcements')) {
+    ui.inboxLastSyncAt = 0;
+    if (isAuthenticatedUser()) {
+      syncInboxFromServer(true);
+    }
+    if (isHundiOrZakaatRoute() || isCurrentRoute('announcements') || isCurrentRoute('inbox')) {
       AE.rerender(true);
     }
   });
@@ -3554,10 +5498,14 @@
 
   setTimeout(function () {
     ensureHundiState();
+    ensureZakaatState();
     ensureAnnState();
     ensureInboxState();
     updateBadges();
     checkMorningReminderTick();
+    if (isAuthenticatedUser()) {
+      syncInboxFromServer(false);
+    }
   }, 600);
 
   // =========================================================================
@@ -3581,6 +5529,9 @@
       var h = ensureHundiState();
       return computeHundiStats(currency || h.currency).todayTotal;
     },
+    computeZakaat: function () {
+      return computeZakaat(ensureZakaatState());
+    },
     hasAddedToday: hasAddedSadaqaToday,
     openPaymentModal: openRGPaymentModal,
     renderMorningBannerHTML: renderMorningBannerHTML,
@@ -3601,7 +5552,13 @@
 
   global.AEInbox = {
     getUnreadCount: getInboxUnreadCount,
+    getMessagesUnreadCount: getInboxMessagesUnreadCount,
+    getReceiptsUnreadCount: getInboxReceiptsUnreadCount,
+    getUserMessages: function () { return ensureInboxState().userMessages.slice(); },
     getMessages: function () { return ensureInboxState().messages.slice(); },
+    getReceipts: function () { return ensureInboxState().messages.slice(); },
+    syncFromServer: syncInboxFromServer,
+    openMessage: openInboxMessageById,
     openReceipt: openInboxReceiptById,
     markAllRead: markAllInboxRead,
     updateBadges: updateBadges

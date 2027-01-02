@@ -837,7 +837,19 @@
         totalInitial: 0, loggedDays: 0, femaleExemptionDays: 0, pin: '',
         paceDaysPerDay: 1,
         manualCompleted: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0, witr: 0 },
-        history: []
+        history: [],
+        fasts: {
+          remaining: 0,
+          totalInitial: 0,
+          completed: 0,
+          manualCompleted: 0,
+          missedYears: 0,
+          daysPerRamadan: 30,
+          extraDays: 0,
+          femaleExemptYears: 0,
+          femaleExemptDaysPerYr: 0,
+          history: []
+        }
       };
     } else {
       ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'witr', 'totalInitial', 'loggedDays', 'femaleExemptionDays'].forEach(function (k) {
@@ -849,6 +861,28 @@
         st.qaza.manualCompleted = { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0, witr: 0 };
       }
       if (!Array.isArray(st.qaza.history)) st.qaza.history = [];
+      if (!st.qaza.fasts || typeof st.qaza.fasts !== 'object' || Array.isArray(st.qaza.fasts)) {
+        st.qaza.fasts = {
+          remaining: 0,
+          totalInitial: 0,
+          completed: 0,
+          manualCompleted: 0,
+          missedYears: 0,
+          daysPerRamadan: 30,
+          extraDays: 0,
+          femaleExemptYears: 0,
+          femaleExemptDaysPerYr: 0,
+          history: []
+        };
+      } else {
+        ['remaining', 'totalInitial', 'completed', 'manualCompleted', 'missedYears', 'extraDays', 'femaleExemptYears', 'femaleExemptDaysPerYr'].forEach(function (fk) {
+          if (typeof st.qaza.fasts[fk] !== 'number' || !isFinite(st.qaza.fasts[fk]) || st.qaza.fasts[fk] < 0) st.qaza.fasts[fk] = 0;
+        });
+        if (typeof st.qaza.fasts.daysPerRamadan !== 'number' || !isFinite(st.qaza.fasts.daysPerRamadan) || st.qaza.fasts.daysPerRamadan < 29 || st.qaza.fasts.daysPerRamadan > 30) {
+          st.qaza.fasts.daysPerRamadan = 30;
+        }
+        if (!Array.isArray(st.qaza.fasts.history)) st.qaza.fasts.history = [];
+      }
     }
 
     if (!st.sunnahsDone || typeof st.sunnahsDone !== 'object') st.sunnahsDone = {};
@@ -1006,9 +1040,10 @@
       '[data-theme="dark-luxury"] .dsm-tile-badge { color: var(--dsm-gold); }',
       /* Cards & Banners */
       '.dsm-card { background: var(--dsm-surface); border: 1.25px solid var(--dsm-border); border-radius: var(--dsm-radius); padding: 16px; box-shadow: var(--dsm-shadow); margin-bottom: 12px; max-width: 100%; min-width: 0; }',
-      '.dsm-banner-emerald { background: linear-gradient(135deg, #0b5c47 0%, #073d30 100%); color: #f6f3ea; border-radius: var(--dsm-radius); padding: 14px 16px; margin-bottom: 14px; border: 1px solid rgba(217, 181, 97, 0.35); box-shadow: var(--dsm-shadow); }',
-      '.dsm-banner-emerald .dsm-banner-sub { color: rgba(246, 243, 234, 0.84); font-size: 0.84rem; }',
-      '.dsm-banner-emerald .dsm-banner-gold { color: #f0cf7d; font-weight: 700; }',
+      '.dsm-banner-emerald { background-color: #073d30; background-image: linear-gradient(135deg, #0b5c47 0%, #073d30 100%); color: #f6f3ea; border-radius: var(--dsm-radius); padding: 14px 16px; margin-bottom: 14px; border: 1px solid rgba(217, 181, 97, 0.35); box-shadow: var(--dsm-shadow); }',
+      '.dsm-banner-emerald .dsm-banner-sub { color: rgba(246, 243, 234, 0.92); font-size: 0.84rem; }',
+      '.dsm-banner-emerald .dsm-banner-gold { color: #f5d887; font-weight: 700; }',
+      '.dsm-banner-emerald .dsm-source-pill { background-color: rgba(255, 255, 255, 0.16); color: #fff8e6; }',
       /* Buttons */
       '.dsm-btn { min-height: 48px; padding: 10px 14px; border-radius: 14px; border: 1.25px solid var(--dsm-border); background: var(--dsm-surface); color: var(--dsm-text); font-size: 0.9rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none; max-width: 100%; }',
       '.dsm-btn-primary { background: var(--dsm-emerald); border-color: var(--dsm-emerald); color: #ffffff; }',
@@ -1112,6 +1147,19 @@
       '.dsm-qz-mini-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }',
       '@media (min-width: 460px) { .dsm-qz-mini-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }',
       '.dsm-qz-mini-btn { min-height: 44px; padding: 6px 8px; border-radius: 12px; border: 1px solid var(--dsm-border); background: var(--dsm-surface-2); color: var(--dsm-text); font-size: 0.8rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }',
+      '.dsm-qf-section { margin-top: 18px; padding-top: 16px; border-top: 1.5px dashed var(--dsm-border); }',
+      '.dsm-qf-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }',
+      '.dsm-qf-title-wrap { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }',
+      '.dsm-qf-ico { width: 36px; height: 36px; border-radius: 11px; background: var(--dsm-emerald-soft); color: var(--dsm-emerald); display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; }',
+      '[data-theme="dark-luxury"] .dsm-qf-ico { color: #7ee3be; }',
+      '.dsm-qf-bar-track { width: 100%; height: 11px; border-radius: 999px; background: var(--dsm-surface-2); overflow: hidden; border: 1px solid var(--dsm-border); margin: 8px 0 10px; }',
+      '.dsm-qf-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--dsm-emerald) 0%, var(--dsm-gold) 100%); transition: width 0.25s ease; }',
+      '.dsm-qf-callout { padding: 10px 12px; border-radius: 12px; background: rgba(180, 109, 30, 0.11); border: 1px solid rgba(180, 109, 30, 0.36); border-inline-start: 4px solid var(--dsm-gold); font-size: 0.81rem; line-height: 1.52; color: var(--dsm-text); margin: 10px 0; }',
+      '[data-theme="dark-luxury"] .dsm-qf-callout { background: rgba(245, 185, 66, 0.13); border-color: rgba(245, 185, 66, 0.38); }',
+      '.dsm-qf-guidance { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 6px; }',
+      '.dsm-qf-guidance li { font-size: 0.81rem; line-height: 1.52; color: var(--dsm-muted); padding-inline-start: 14px; position: relative; }',
+      '.dsm-qf-guidance li::before { content: "\\2022"; position: absolute; inset-inline-start: 2px; color: var(--dsm-gold); font-weight: 800; }',
+      'html[lang="ur"] .dsm-qf-callout, html[lang="ur"] .dsm-qf-guidance li { font-size: 0.98rem; line-height: 1.98; font-weight: 400; }',
       /* Masaail Hukm Badges, Editorial Plates & Footnotes */
       '.dsm-hukm { font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; display: inline-flex; align-items: center; }',
       '.dsm-hukm-fard { background: var(--dsm-emerald-soft); color: var(--dsm-emerald); border: 1px solid var(--dsm-border); }',
@@ -1247,7 +1295,7 @@
     { id: 'travel', en: 'Travel & Safar', ur: 'سفر اور سواری', subEn: 'Journey, Flight & Return', subUr: 'سفر، پرواز اور واپسی', icon: 'travel', aeKey: 'travel', topics: ['masnoon-daily-duas', 'umrah-guide'] },
     { id: 'social', en: 'Social & Home', ur: 'سماجی و مواقع', subEn: 'Sick, Nikah, Greetings', subUr: 'عیادت، نکاح، ملاقات', icon: 'social', aeKey: 'social', topics: ['namaz-e-janazah-and-funeral'] },
     { id: 'protection', en: 'Protection', ur: 'حفاظت و پریشانی', subEn: 'Anxiety, Rain, Relief', subUr: 'پریشانی، بارش، حفاظت', icon: 'shield', aeKey: 'protection', topics: ['hisn-and-protection-duas', 'morning-evening-masnoon-duas'] },
-    { id: 'misc', en: 'Misc. Duas', ur: 'متفرق دعائیں', subEn: 'Rabbana, Kalimas, Hajat', subUr: 'ربنا، کلمات، حاجات', icon: 'spark', aeKey: 'misc', topics: ['forty-rabbana-duas', 'six-kalimas-and-iman', 'salat-ul-hajat-and-isme-azam'] }
+    { id: 'misc', en: 'Extra Duas', ur: 'اضافی دعائیں', subEn: 'Rabbana, Kalimas, Hajat', subUr: 'ربنا، کلمات، حاجات', icon: 'spark', aeKey: 'misc', topics: ['forty-rabbana-duas', 'six-kalimas-and-iman', 'salat-ul-hajat-and-isme-azam'] }
   ];
 
   var ALL_DUA_TOPIC_MAP = [
@@ -6123,6 +6171,28 @@
     var PRAYERS_6 = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'witr'];
     var showSetup = (qz.totalInitial === 0 && PRAYERS_6.reduce(function (s, k) { return s + (qz[k] || 0); }, 0) === 0);
     var showPinBox = false;
+    var qf = qz.fasts;
+    var showFastCalc = (qf.totalInitial === 0 && qf.remaining === 0);
+
+    function recordFastHistory(labelEn, labelUr, count, fromPlan, fromManual) {
+      if (!Array.isArray(qf.history)) qf.history = [];
+      qf.history.unshift({
+        ts: Date.now(),
+        en: labelEn,
+        ur: labelUr,
+        count: count || 1,
+        fromPlan: fromPlan || 0,
+        fromManual: fromManual || 0
+      });
+      if (qf.history.length > 25) qf.history.length = 25;
+    }
+
+    function syncFastCompleted() {
+      var base = Math.max(qf.totalInitial || 0, qf.remaining || 0);
+      var planKept = Math.max(0, base - (qf.remaining || 0));
+      qf.completed = planKept + (qf.manualCompleted || 0);
+      return { base: base, planKept: planKept, totalKept: qf.completed };
+    }
 
     function recordQazaHistory(labelEn, labelUr, count) {
       if (!Array.isArray(qz.history)) qz.history = [];
@@ -6368,6 +6438,124 @@
         html += buildQazaCoreTrackerHtml();
       }
 
+      // --- 2nd Half of Qaza-e-Umri: Hanafi Qaza Fast (Roza) Tracker ---
+      var showQazaFast = dsmVis('salat_qaza_fast');
+      if (showQazaFast) {
+        var fastTitle = dsmTitle('salat_qaza_fast', 'Qaza Fast (Roza) Tracker', 'قضا روزوں کا حساب');
+        var fStats = syncFastCompleted();
+        var fastRem = qf.remaining || 0;
+        var fastKept = fStats.totalKept;
+        var fastBase = fStats.base;
+        var fastPct = fastBase > 0 ? Math.min(100, Math.round((fStats.planKept / fastBase) * 100)) : (fastKept > 0 ? 100 : 0);
+        var isFastFreshEmpty = (fastRem === 0 && (qf.totalInitial || 0) === 0);
+        var estCalcPreview = ((qf.missedYears || 0) * (qf.daysPerRamadan || 30)) + (qf.extraDays || 0) + ((qf.femaleExemptYears || 0) * (qf.femaleExemptDaysPerYr || 0));
+
+        html += '<section class="dsm-qf-section" id="dsm-qaza-fast-section" aria-label="' + esc(fastTitle) + '">';
+        html += '<div class="dsm-qf-head">';
+        html += '<div class="dsm-qf-title-wrap">';
+        html += '<span class="dsm-qf-ico" aria-hidden="true">' + ICONS.crescent + '</span>';
+        html += '<div>';
+        html += '<h2 class="dsm-title" style="margin:0;font-size:1.05rem;">' + esc(fastTitle) + '</h2>';
+        html += '<div class="dsm-muted" style="font-size:0.75rem;">' + esc(tr('Private Hanafi Ramadan Qaza Fast Tracker', 'رمضان کے قضا روزوں کا نجی حنفی حساب')) + '</div>';
+        html += '</div></div>';
+        html += '<span class="dsm-source-pill">' + esc(tr('Hanafi Fiqh', 'حنفی فقہ')) + '</span>';
+        html += '</div>';
+
+        // Active Tracking Card (always visible once calculated or after quick logging)
+        if (!isFastFreshEmpty || fastKept > 0) {
+          html += '<div class="dsm-card">';
+          html += '<div class="dsm-row-between" style="margin-bottom:4px;">';
+          html += '<strong style="font-size:0.92rem;">' + esc(tr('Qaza Fast Progress', 'قضا روزوں کی پیش رفت')) + '</strong>';
+          html += '<span class="dsm-muted" style="font-size:0.8rem;font-weight:700;">' + fastPct + '%</span>';
+          html += '</div>';
+          html += '<div class="dsm-qf-bar-track" role="progressbar" aria-valuenow="' + fastPct + '" aria-valuemin="0" aria-valuemax="100" aria-label="' + esc(tr('Qaza Fast completion', 'قضا روزوں کی تکمیل')) + '">';
+          html += '<div class="dsm-qf-bar-fill" style="width:' + fastPct + '%;"></div>';
+          html += '</div>';
+          html += '<div class="dsm-triple-grid" style="margin:8px 0 12px;">';
+          html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(tr('Remaining', 'باقی')) + '</div><div class="dsm-triple-val">' + fastRem.toLocaleString() + '</div></div>';
+          html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(tr('Kept', 'ادا شدہ')) + '</div><div class="dsm-triple-val" style="color:var(--dsm-emerald);">' + fastKept.toLocaleString() + '</div></div>';
+          html += '<div class="dsm-triple-cell"><div class="dsm-triple-lbl">' + esc(tr('Progress', 'تکمیل')) + '</div><div class="dsm-triple-val">' + fastPct + '%</div></div>';
+          html += '</div>';
+          html += '<button type="button" class="dsm-btn dsm-btn-primary" id="dsm-qf-add-1" style="width:100%;min-height:52px;font-size:0.98rem;margin-bottom:8px;">' +
+            esc(tr('+1 Qaza Fast Kept', '+ ۱ قضا روزہ ادا کیا')) + '</button>';
+          html += '<div class="dsm-row" style="gap:8px;flex-wrap:wrap;">';
+          html += '<button type="button" class="dsm-btn dsm-btn-gold dsm-btn-sm" id="dsm-qf-add-5" style="flex:1 1 88px;">' + esc(tr('+5 Fasts', '+ ۵ روزے')) + '</button>';
+          html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-qf-undo" style="flex:1 1 88px;">' + esc(tr('Undo', 'واپس')) + '</button>';
+          html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-qf-toggle-calc" style="flex:1 1 116px;">' + esc(showFastCalc ? tr('Hide Calculator', 'کیلکولیٹر بند') : tr('Recalculate', 'دوبارہ حساب')) + '</button>';
+          html += '</div>';
+          html += '</div>';
+        }
+
+        // Calculator Card (shown when fresh empty or when Recalculate is opened)
+        if (isFastFreshEmpty || showFastCalc) {
+          html += '<div class="dsm-card">';
+          html += '<div class="dsm-row-between" style="margin-bottom:8px;">';
+          html += '<strong style="font-size:0.94rem;">' + esc(tr('Hanafi Qaza Fast Calculator', 'حنفی قضا روزہ کیلکولیٹر')) + '</strong>';
+          if (!isFastFreshEmpty) {
+            html += '<button type="button" class="dsm-clear-btn" id="dsm-qf-calc-close" aria-label="' + esc(tr('Close', 'بند کریں')) + '">✕</button>';
+          }
+          html += '</div>';
+
+          html += '<div class="dsm-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">';
+          html += '<label style="flex:1 1 140px;min-width:130px;"><span class="dsm-muted" style="font-size:0.78rem;display:block;margin-bottom:3px;">' + esc(tr('Full Ramadans Missed (x30 days)', 'مکمل چھوٹے رمضان (۳۰ دن فی سال)')) + '</span><input type="number" min="0" max="80" id="dsm-qf-yrs" class="dsm-input" value="' + (qf.missedYears || 0) + '"></label>';
+          html += '<label style="flex:1 1 140px;min-width:130px;"><span class="dsm-muted" style="font-size:0.78rem;display:block;margin-bottom:3px;">' + esc(tr('Additional Missed Fasts (Travel/Illness)', 'اضافی قضا روزے (سفر / بیماری)')) + '</span><input type="number" min="0" max="2000" id="dsm-qf-extra" class="dsm-input" value="' + (qf.extraDays || 0) + '"></label>';
+          html += '</div>';
+
+          html += '<div class="dsm-qf-callout" role="note">';
+          html += '<strong style="display:block;margin-bottom:2px;">' + esc(tr('Female Hayd / Nifas Ramadan Days (ADDS to Qaza)', 'خواتین کے حیض / نفاس کے رمضان روزے (قضا میں جمع ہوں گے)')) + '</strong>';
+          html += esc(tr(
+            'Unlike Salah, Ramadan fasts missed due to Hayd/Nifas require Qaza in Hanafi Fiqh. Enter years and average days per Ramadan below to ADD them to your total.',
+            'نماز کے برعکس حنفی فقہ میں حیض یا نفاس کی وجہ سے چھوٹے ہوئے رمضان کے روزوں کی قضا لازم ہے۔ نیچے سال اور اوسط دن درج کریں تاکہ وہ کل قضا روزوں میں جمع ہو جائیں۔'
+          ));
+          html += '</div>';
+
+          html += '<div class="dsm-row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">';
+          html += '<label style="flex:1 1 130px;min-width:120px;"><span class="dsm-muted" style="font-size:0.78rem;display:block;margin-bottom:3px;">' + esc(tr('Hayd/Nifas Years', 'حیض/نفاس کے سال')) + '</span><input type="number" min="0" max="60" id="dsm-qf-fyrs" class="dsm-input" value="' + (qf.femaleExemptYears || 0) + '"></label>';
+          html += '<label style="flex:1 1 130px;min-width:120px;"><span class="dsm-muted" style="font-size:0.78rem;display:block;margin-bottom:3px;">' + esc(tr('Days / Ramadan', 'دن فی رمضان')) + '</span><input type="number" min="0" max="30" id="dsm-qf-fdays" class="dsm-input" value="' + (qf.femaleExemptDaysPerYr || 0) + '"></label>';
+          html += '</div>';
+
+          html += '<div class="dsm-muted" id="dsm-qf-preview" style="font-size:0.8rem;margin-bottom:10px;">' +
+            esc(tr('Cautious Hanafi estimate (30 days/Ramadan): ', 'احتیاطی حنفی تخمینہ (۳۰ دن فی رمضان): ')) +
+            '<strong>' + estCalcPreview.toLocaleString() + ' ' + esc(tr('fasts', 'روزے')) + '</strong></div>';
+
+          html += '<button type="button" class="dsm-btn ' + (isFastFreshEmpty ? 'dsm-btn-primary' : 'dsm-btn-gold') + '" id="dsm-qf-apply" style="width:100%;min-height:48px;">' +
+            esc(isFastFreshEmpty ? tr('Calculate & Start Tracking Fasts', 'حساب لگائیں اور روزے درج کریں') : tr('Save Updated Fast Count', 'نئی تعداد محفوظ کریں')) + '</button>';
+
+          if (isFastFreshEmpty && fastKept === 0) {
+            html += '<div class="dsm-row" style="gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--dsm-border);flex-wrap:wrap;">';
+            html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-qf-add-1" style="flex:1 1 160px;">' + esc(tr('+1 Qaza Fast Kept', '+ ۱ قضا روزہ ادا کیا')) + '</button>';
+            html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-qf-add-5" style="flex:0 1 92px;">' + esc(tr('+5', '+ ۵')) + '</button>';
+            html += '</div>';
+          }
+          html += '</div>';
+        }
+
+        // Recent Qaza Fast Log
+        if (qf.history && qf.history.length) {
+          html += '<div class="dsm-card" style="padding:12px 14px;">';
+          html += '<strong style="display:block;margin-bottom:6px;font-size:0.9rem;">' + esc(tr('Recent Qaza Fast Log', 'حالیہ قضا روزوں کا اندراج')) + '</strong>';
+          qf.history.slice(0, 6).forEach(function (entry, i) {
+            var dt = new Date(entry.ts);
+            var tm = dt.toLocaleDateString(isUr() ? 'ur-PK' : 'en-GB', { day: 'numeric', month: 'short' }) + ' · ' + formatMsInTz(entry.ts, getSalatCfg().city.tz, getSalatCfg().format24);
+            html += '<div class="dsm-row-between" style="padding:6px 0;' + (i > 0 ? 'border-top:1px solid var(--dsm-border);' : '') + 'font-size:0.82rem;">';
+            html += '<span>' + esc(tr(entry.en, entry.ur)) + '</span><span class="dsm-muted" style="font-size:0.74rem;">' + esc(tm) + '</span>';
+            html += '</div>';
+          });
+          html += '</div>';
+        }
+
+        // Concise Hanafi Guidance Footer
+        html += '<div class="dsm-card" style="padding:12px 14px;background:var(--dsm-surface-2);">';
+        html += '<strong style="display:block;font-size:0.84rem;margin-bottom:4px;">' + esc(tr('Hanafi Qaza Fast Guidance', 'قضا روزوں کے اہم حنفی مسائل')) + '</strong>';
+        html += '<ul class="dsm-qf-guidance">';
+        html += '<li>' + esc(tr('Niyyah for a Qaza fast must be made before Subh Sadiq (Fajr begins).', 'قضا روزے کی نیت صبحِ صادق (فجر شروع ہونے) سے پہلے کرنا ضروری ہے۔')) + '</li>';
+        html += '<li>' + esc(tr('Fasting is forbidden on 5 days of the year: Eid-ul-Fitr, Eid-ul-Adha, and 11-13 Dhul-Hijjah.', 'سال کے ۵ دنوں میں روزہ رکھنا منع ہے: عید الفطر، عید الاضحی اور ایامِ تشریق (۱۱ تا ۱۳ ذو الحجہ)۔')) + '</li>';
+        html += '<li>' + esc(tr('Fidyah applies ONLY to a Shaykh-e-Fani (chronically unable with no expectation of recovery); anyone able to fast must keep Qaza.', 'فدیہ صرف شیخِ فانی (ایسا بزرگ یا دائمی مریض جسے صحت یابی کی امید نہ ہو) کے لیے ہے؛ استطاعت ہونے پر قضا روزے رکھنا ہی واجب ہے۔')) + '</li>';
+        html += '</ul>';
+        html += '</div>';
+        html += '</section>';
+      }
+
       html += '</div>';
       root.innerHTML = html;
 
@@ -6497,6 +6685,120 @@
           draw();
         });
       });
+
+      // --- Qaza Fast (Roza) Tracker Event Bindings ---
+      function logQazaFasts(count) {
+        var n = Math.max(1, parseInt(count, 10) || 1);
+        var fromPlan = Math.min(qf.remaining || 0, n);
+        var fromManual = n - fromPlan;
+        qf.remaining = Math.max(0, (qf.remaining || 0) - fromPlan);
+        qf.manualCompleted = (qf.manualCompleted || 0) + fromManual;
+        syncFastCompleted();
+        var lblEn = n === 1 ? 'Kept 1 Qaza Fast' : ('Kept ' + n + ' Qaza Fasts');
+        var lblUr = n === 1 ? '۱ قضا روزہ ادا کیا' : (n + ' قضا روزے ادا کیے');
+        recordFastHistory(lblEn, lblUr, n, fromPlan, fromManual);
+        saveState();
+        haptic(n >= 5 ? 18 : 12);
+        toast(n === 1 ? tr('+1 Qaza fast logged ✓', '+ ۱ قضا روزہ درج ہو گیا ✓') : tr('+' + n + ' Qaza fasts logged ✓', '+ ' + n + ' قضا روزے درج ہو گئے ✓'));
+        draw();
+      }
+
+      var qfAdd1 = root.querySelector('#dsm-qf-add-1');
+      if (qfAdd1) qfAdd1.addEventListener('click', function () { logQazaFasts(1); });
+      var qfAdd5 = root.querySelector('#dsm-qf-add-5');
+      if (qfAdd5) qfAdd5.addEventListener('click', function () { logQazaFasts(5); });
+
+      var qfUndo = root.querySelector('#dsm-qf-undo');
+      if (qfUndo) qfUndo.addEventListener('click', function () {
+        var undone = false;
+        if (Array.isArray(qf.history) && qf.history.length) {
+          var last = qf.history.shift();
+          if (last) {
+            var fp = Math.max(0, parseInt(last.fromPlan, 10) || 0);
+            var fm = Math.max(0, parseInt(last.fromManual, 10) || 0);
+            if (fp > 0) qf.remaining = Math.min(qf.totalInitial || (qf.remaining + fp), (qf.remaining || 0) + fp);
+            if (fm > 0) qf.manualCompleted = Math.max(0, (qf.manualCompleted || 0) - fm);
+            if (fp === 0 && fm === 0) {
+              var c = Math.max(1, parseInt(last.count, 10) || 1);
+              if ((qf.manualCompleted || 0) >= c) qf.manualCompleted -= c;
+              else if (qf.totalInitial > 0) qf.remaining = Math.min(qf.totalInitial, (qf.remaining || 0) + c);
+            }
+            undone = true;
+          }
+        } else if ((qf.manualCompleted || 0) > 0) {
+          qf.manualCompleted--;
+          undone = true;
+        } else if ((qf.totalInitial || 0) > 0 && (qf.remaining || 0) < qf.totalInitial) {
+          qf.remaining++;
+          undone = true;
+        }
+        if (!undone) {
+          toast(tr('Nothing to undo for Qaza fasts', 'قضا روزوں میں واپس کرنے کا اندراج نہیں'));
+          return;
+        }
+        syncFastCompleted();
+        saveState();
+        haptic(10);
+        toast(tr('Last Qaza fast entry undone', 'آخری قضا روزے کا اندراج واپس کر دیا گیا'));
+        draw();
+      });
+
+      var qfToggleCalc = root.querySelector('#dsm-qf-toggle-calc');
+      if (qfToggleCalc) qfToggleCalc.addEventListener('click', function () {
+        showFastCalc = !showFastCalc;
+        draw();
+        if (showFastCalc) {
+          var yEl = root.querySelector('#dsm-qf-yrs');
+          if (yEl) yEl.focus();
+        }
+      });
+      var qfCalcClose = root.querySelector('#dsm-qf-calc-close');
+      if (qfCalcClose) qfCalcClose.addEventListener('click', function () {
+        showFastCalc = false;
+        draw();
+      });
+
+      function updateFastCalcPreview() {
+        var prevEl = root.querySelector('#dsm-qf-preview');
+        if (!prevEl) return;
+        var yVal = Math.max(0, parseInt((root.querySelector('#dsm-qf-yrs') || {}).value || '0', 10) || 0);
+        var eVal = Math.max(0, parseInt((root.querySelector('#dsm-qf-extra') || {}).value || '0', 10) || 0);
+        var fyVal = Math.max(0, parseInt((root.querySelector('#dsm-qf-fyrs') || {}).value || '0', 10) || 0);
+        var fdVal = Math.min(30, Math.max(0, parseInt((root.querySelector('#dsm-qf-fdays') || {}).value || '0', 10) || 0));
+        var sum = (yVal * 30) + eVal + (fyVal * fdVal);
+        prevEl.innerHTML = esc(tr('Cautious Hanafi estimate (30 days/Ramadan): ', 'احتیاطی حنفی تخمینہ (۳۰ دن فی رمضان): ')) +
+          '<strong>' + sum.toLocaleString() + ' ' + esc(tr('fasts', 'روزے')) + '</strong>';
+      }
+      ['#dsm-qf-yrs', '#dsm-qf-extra', '#dsm-qf-fyrs', '#dsm-qf-fdays'].forEach(function (sel) {
+        var el = root.querySelector(sel);
+        if (el) el.addEventListener('input', updateFastCalcPreview);
+      });
+
+      var qfApply = root.querySelector('#dsm-qf-apply');
+      if (qfApply) qfApply.addEventListener('click', function () {
+        var yVal = Math.min(80, Math.max(0, parseInt((root.querySelector('#dsm-qf-yrs') || {}).value || '0', 10) || 0));
+        var eVal = Math.min(2000, Math.max(0, parseInt((root.querySelector('#dsm-qf-extra') || {}).value || '0', 10) || 0));
+        var fyVal = Math.min(60, Math.max(0, parseInt((root.querySelector('#dsm-qf-fyrs') || {}).value || '0', 10) || 0));
+        var fdVal = Math.min(30, Math.max(0, parseInt((root.querySelector('#dsm-qf-fdays') || {}).value || '0', 10) || 0));
+        var totalFasts = (yVal * 30) + eVal + (fyVal * fdVal);
+        qf.missedYears = yVal;
+        qf.daysPerRamadan = 30;
+        qf.extraDays = eVal;
+        qf.femaleExemptYears = fyVal;
+        qf.femaleExemptDaysPerYr = fdVal;
+        qf.totalInitial = totalFasts;
+        qf.remaining = totalFasts;
+        qf.completed = 0;
+        qf.manualCompleted = 0;
+        qf.history = [];
+        saveState();
+        showFastCalc = (totalFasts === 0);
+        haptic(16);
+        toast(totalFasts > 0
+          ? (tr('Calculated: ', 'حساب مکمل: ') + totalFasts.toLocaleString() + ' ' + tr('Qaza fasts', 'قضا روزے'))
+          : tr('Qaza fast count reset to 0', 'قضا روزوں کا حساب صفر کر دیا گیا'));
+        draw();
+      });
     }
 
     draw();
@@ -6513,7 +6815,7 @@
     { id: 'salat', en: 'Salat', ur: 'مسائلِ نماز', subEn: 'How to Pray & 51 Sunnahs', subUr: 'طریقۂ نماز اور ۵۱ سنتیں', icon: 'mosque', aeKey: 'salat', hasVisual: true, art: 'art/taleem/world_prayers5.webp' },
     { id: 'tijarat', en: 'Tijarat & Mulazimat', ur: 'تجارت و ملازمت', subEn: 'Halal Trade & Work', subUr: 'حلال روزی و معاملات', icon: 'scale', aeKey: 'tijarat', art: 'art/taleem/world_zakah.webp' },
     { id: 'fasting', en: 'Fasting', ur: 'روزہ و اعتکاف', subEn: "Ramadan & I'tikaf", subUr: 'رمضان، قضا اور اعتکاف', icon: 'crescent', aeKey: 'fasting', art: 'art/taleem/world_ramadan.webp' },
-    { id: 'misc', en: 'Misc. Masaail', ur: 'متفرق مسائل', subEn: 'Zakat, Hajj & Nikah', subUr: 'زکوٰۃ، حج اور نکاح', icon: 'layers', aeKey: 'misc', art: 'art/taleem/world_duas.webp' }
+    { id: 'misc', en: 'Other Masaail', ur: 'دیگر مسائل', subEn: 'Zakat, Hajj & Nikah', subUr: 'زکوٰۃ، حج اور نکاح', icon: 'layers', aeKey: 'misc', art: 'art/taleem/world_duas.webp' }
   ];
 
   // 8-Step Illustrated "How to Pray Salah" using ALL 8 Editorial WebP Plates in art/taleem/

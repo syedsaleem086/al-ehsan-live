@@ -99,7 +99,7 @@
     { id: 'thoughts', fid: 'sfaq_cat_thoughts', en: 'Thoughts & Distractions',   ur: 'خیالات اور وساوس' },
     { id: 'ashghaal', fid: 'sfaq_cat_ashghaal', en: 'Pas-e-Anfas & Ashghaal',    ur: 'پاسِ انفاس اور اشغال' },
     { id: 'routine',  fid: 'sfaq_cat_routine',  en: 'Travel, Illness & Routine', ur: 'سفر، بیماری اور معمولات' },
-    { id: 'rabta',    fid: 'sfaq_cat_rabta',    en: 'Rabta & Family Reports',    ur: 'ربط اور گھریلو رپورٹ' }
+    { id: 'rabta',    fid: 'sfaq_cat_rabta',    en: 'Rabta & Digital Parchi',    ur: 'ربط اور ڈیجیٹل پرچی' }
   ];
 
   var SAALIK_FAQS = [
@@ -259,22 +259,24 @@
     {
       id: 'faq-rb-02',
       cat: 'rabta',
-      kw: 'family wife daughter mahram separate profile report خاندان اہلیہ بیٹی محرم الگ پروفائل',
-      qEn: 'How can my wife, daughter, or family members maintain their own records and send Rabta through my phone?',
-      qUr: 'میری اہلیہ، بیٹی یا گھر کے دیگر افراد میرے فون سے اپنا الگ ریکارڈ اور ربط رپورٹ کیسے بھیجیں؟',
-      aEn: 'Open Profile -> Family Members (or tap the Active Profile bar at the top of Ma\'mulat) and tap "+ Add Family Member". Each member (Wife / Ahliya, Daughter, Mother, etc.) gets her own separate Ma\'mulat, Muraqaba Sabaq, Reflections, and optional 4-digit PIN inside your main profile. Before sending any report to Hazrat DB, switch to that member\'s profile so the report clearly shows their name/alias, Sabaq, and household reference.',
-      aUr: 'پروفائل ← خاندان کے افراد (یا معمولات کے اوپر پروفائل بار) کھول کر "+ فرد شامل کریں" دبائیں۔ گھر کے ہر فرد (اہلیہ، بیٹی، والدہ وغیرہ) کا الگ سبق، مراقبہ، معمولات، تاثرات اور اختیاری 4 ہندسوں کا پن محفوظ رہے گا۔ حضرت کو رپورٹ بھیجنے سے پہلے متعلقہ فرد کی پروفائل منتخب کر لیں تاکہ رپورٹ واضح طور پر ان کے نام اور سبق کے ساتھ جائے۔'
+      kw: 'digital parchi rabta privacy personal account report separate questions ڈیجیٹل پرچی ربط ذاتی اکاؤنٹ رپورٹ',
+      qEn: 'How do I share my Digital Parchi / Ma\'mulat report, and are Sulooq questions kept separate?',
+      qUr: 'میں اپنی ڈیجیٹل پرچی / معمولات کی رپورٹ کیسے بھیجوں، اور کیا سلوک کے سوالات الگ محفوظ رہتے ہیں؟',
+      aEn: 'Each Saalik maintains their own private Al-Ehsan account for Ma\'mulat, Personal Diary, and Digital Parchi. Open Ma\'mulat -> Rabt-e-Shaikh or My Report to share your structured Digital Parchi with Hazrat DB. Practical doubts written in "Ask a Question" stay privately inside your own Sulooq Questions log and are never mixed into your 1-year Rabt-e-Shaikh history.',
+      aUr: 'ہر سالک اپنے ذاتی الاحسان اکاؤنٹ میں اپنے معمولات، ذاتی ڈائری اور ڈیجیٹل پرچی کو نجی طور پر محفوظ رکھتا ہے۔ معمولات ← ربطِ شیخ یا میری رپورٹ سے اپنی منظم ڈیجیٹل پرچی حضرت دامت برکاتہم کو بھیجیں۔ "سوال پوچھیں" میں لکھے گئے سوالات آپ کی ذاتی فہرست میں الگ محفوظ رہتے ہیں اور ربطِ شیخ کے ایک سالہ ریکارڈ میں شامل نہیں ہوتے۔'
     }
   ];
 
   var ASK_TOPICS = [
-    { id: 'muraqaba', en: 'Muraqaba & Lataif',         ur: 'مراقبہ اور لطائف' },
-    { id: 'ashghaal', en: 'Pas-e-Anfas & Ashghaal',    ur: 'پاسِ انفاس اور اشغال' },
-    { id: 'routine',  en: 'Daily Ma\'mulat / Routine', ur: 'روزانہ معمولات' },
-    { id: 'thoughts', en: 'Thoughts / Distractions',   ur: 'خیالات اور وساوس' },
-    { id: 'start',    en: 'Sabaq & Progression',       ur: 'سبق اور پیش رفت' },
-    { id: 'rabta',    en: 'Rabta / Adab / Family',     ur: 'ربط، ادب اور خاندان' }
+    { id: 'muraqaba', en: 'Muraqaba & Lataif',             ur: 'مراقبہ اور لطائف' },
+    { id: 'ashghaal', en: 'Pas-e-Anfas & Ashghaal',        ur: 'پاسِ انفاس اور اشغال' },
+    { id: 'routine',  en: 'Daily Ma\'mulat / Routine',     ur: 'روزانہ معمولات' },
+    { id: 'thoughts', en: 'Thoughts / Distractions',       ur: 'خیالات اور وساوس' },
+    { id: 'start',    en: 'Sabaq & Progression',           ur: 'سبق اور پیش رفت' },
+    { id: 'rabta',    en: 'Rabta / Adab / Digital Parchi', ur: 'ربط، ادب اور ڈیجیٹل پرچی' }
   ];
+
+  var _faqGateAck = false;
 
   function injectSulooqStyles() {
     if (document.getElementById('ae-sulooq-styles')) return;
@@ -352,74 +354,21 @@
   }
 
   function getActiveMemberMeta() {
-    if (AE.Family && typeof AE.Family.getActiveMember === 'function') {
-      return AE.Family.getActiveMember();
-    }
-    var nm = (AE.state && AE.state.profile && AE.state.profile.name) || '';
+    var authUser = (global.AEAuth && typeof global.AEAuth.getUser === 'function') ? global.AEAuth.getUser() : null;
+    var nm = (authUser && authUser.name) || (AE.state && AE.state.profile && AE.state.profile.name) || '';
     return {
       id: 'self',
-      name: nm || t('Primary Saaliq', 'بنیادی سالک'),
+      name: nm || t('Saalik', 'سالک'),
       relation: 'self',
       sabaq: (AE.state && AE.state.mamulat && AE.state.mamulat.muraqabaLatifa) || 'qalb'
     };
   }
 
-  function renderMemberSwitcherBar(opts) {
-    injectSulooqStyles();
-    if (!AE.Family || typeof AE.Family.listMembers !== 'function') return '';
-    var members = AE.Family.listMembers();
-    var active = AE.Family.getActiveMember();
-    var relLabel = AE.Family.getRelationLabel(active.relation);
-    var initial = (active.name || 'S').trim().charAt(0).toUpperCase() || 'S';
-    var showManage = !(opts && opts.hideManage);
-    return (
-      '<div class="ae-fam-bar" data-ae-fam-bar="1">' +
-        '<div class="ae-fam-pill">' +
-          '<span class="ae-fam-avatar" aria-hidden="true">' + esc(initial) + '</span>' +
-          '<div class="ae-fam-meta">' +
-            '<div class="ae-fam-lbl' + urCls() + '">' +
-              esc(t('Active Profile', 'موجودہ پروفائل')) + (members.length > 1 ? (' (' + members.length + ')') : '') +
-            '</div>' +
-            '<div class="ae-fam-name' + urCls() + '">' +
-              esc(active.name || t('Primary Saaliq', 'بنیادی سالک')) +
-              ' <span style="font-size:0.75rem;font-weight:600;color:var(--accent);">· ' + esc(relLabel) + '</span>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="ae-fam-actions">' +
-          (members.length > 1
-            ? '<button type="button" class="ae-sq-btn ae-sq-btn-sm ae-sq-btn-primary' + urCls() + '" data-ae-open-fam-picker="1">' +
-                esc(t('Switch Member', 'فرد بدلیں')) +
-              '</button>'
-            : '') +
-          (showManage
-            ? '<button type="button" class="ae-sq-btn ae-sq-btn-sm' + urCls() + '" data-ae-manage-fam="1">' +
-                esc(members.length > 1 ? t('Family', 'خاندان') : t('+ Add Family Member', '+ فرد شامل کریں')) +
-              '</button>'
-            : '') +
-        '</div>' +
-      '</div>'
-    );
+  function renderMemberSwitcherBar() {
+    return '';
   }
 
-  function bindMemberSwitcherBar(root, onSwitched) {
-    if (!root || !AE.Family) return;
-    var swBtn = root.querySelector('[data-ae-open-fam-picker]');
-    if (swBtn) {
-      swBtn.addEventListener('click', function () {
-        AE.Family.openQuickSwitchSheet(function () {
-          if (typeof onSwitched === 'function') onSwitched();
-          else AE.rerender(true);
-        });
-      });
-    }
-    var mgBtn = root.querySelector('[data-ae-manage-fam]');
-    if (mgBtn) {
-      mgBtn.addEventListener('click', function () {
-        AE.navigate('profile', { focusFamily: true });
-      });
-    }
-  }
+  function bindMemberSwitcherBar() {}
 
   function matchesFaqSmart(faq, queryRaw) {
     var q = String(queryRaw || '').trim();
@@ -517,6 +466,10 @@
     var draftText = (restoredDraft && restoredDraft.text) || '';
     var currentMemberId = initActive.id;
     var draftSaveTimer = null;
+    var gateSearchQ = '';
+    if (params && params.fromFaqs === true) {
+      _faqGateAck = true;
+    }
 
     function flushDraftNow() {
       if (draftSaveTimer) {
@@ -535,32 +488,121 @@
       document.addEventListener('visibilitychange', onPageHideOrHidden);
     }
 
+    function buildGateFaqItemsHtml(q) {
+      var trimmed = String(q || '').trim();
+      var hits = trimmed
+        ? SAALIK_FAQS.filter(function (f) { return matchesFaqSmart(f, trimmed); })
+        : SAALIK_FAQS.slice(0, 4);
+      if (!hits.length) {
+        return '<div class="ae-sq-status-live' + urCls() + '" style="padding:8px 4px;">' +
+          esc(t('No matching FAQ found for "' + trimmed + '". You may browse all Sulook FAQs or proceed below to ask your question.', '"' + trimmed + '" کے لیے کوئی عام سوال نہیں ملا۔ آپ تمام سوالات دیکھ سکتے ہیں یا نیچے سوال پوچھنے کے لیے آگے بڑھیں۔')) +
+        '</div>';
+      }
+      return hits.map(function (m) {
+        return '<details class="ae-sq-faq-item" style="margin-bottom:7px;">' +
+          '<summary class="' + urCls().trim() + '">' +
+            '<span>' + esc(t(m.qEn, m.qUr)) + '</span>' +
+            '<span class="ae-sq-faq-toggle" aria-hidden="true"></span>' +
+          '</summary>' +
+          '<div class="ae-sq-faq-body' + urCls() + '">' + esc(t(m.aEn, m.aUr)) + '</div>' +
+        '</details>';
+      }).join('');
+    }
+
     function paint() {
       var active = getActiveMemberMeta();
-      if (active.id !== currentMemberId) {
-        flushDraftNow();
-        currentMemberId = active.id;
-        var nextDraft = loadSavedDraft(currentMemberId);
-        draftText = (nextDraft && nextDraft.text) || '';
-        if (nextDraft && nextDraft.topic) selectedTopic = nextDraft.topic;
-      }
-      var primary = (AE.Family && typeof AE.Family.getPrimaryMember === 'function') ? AE.Family.getPrimaryMember() : active;
-      var relLabel = (AE.Family && typeof AE.Family.getRelationLabel === 'function') ? AE.Family.getRelationLabel(active.relation) : t('Self', 'خود');
       var curSabaq = (AE.state.mamulat && AE.state.mamulat.muraqabaLatifa) || 'qalb';
-      var savedQs = ensureQuestionsArray().filter(function (q) { return q.memberId === active.id; });
-      var matches = findDeflectionMatches(selectedTopic, draftText);
+      var savedQs = ensureQuestionsArray();
       var F = getF();
+      var showOpenFaqs = isFeatVis('sulooq_faqs');
+
+      // Mandatory Pre-Ask FAQ Targeeb Gate (Slides 8 & 15)
+      if (!_faqGateAck) {
+        var gateInitialHits = gateSearchQ.trim()
+          ? SAALIK_FAQS.filter(function (f) { return matchesFaqSmart(f, gateSearchQ); })
+          : SAALIK_FAQS.slice(0, 4);
+        root.innerHTML =
+          '<div class="ae-sq-wrap">' +
+            '<section class="ae-sq-hero">' +
+              '<h1 class="' + urCls().trim() + '">' + esc(t('Before Asking - Check Sulook FAQs First', 'سوال پوچھنے سے پہلے - سلوک کے عام سوالات دیکھ لیں')) + '</h1>' +
+              '<p class="' + urCls().trim() + '">' + esc(t(
+                'Most questions on Muraqaba, Lataif, Pas-e-Anfas, stray thoughts, travel, illness, and daily Ma\'mulat are already answered clearly in the Sulook FAQs. Checking them first respects Hazrath DB\'s precious time and gives you immediate guidance.',
+                'مراقبہ، لطائف، پاسِ انفاس، خیالات، سفر، بیماری اور روزانہ معمولات کے اکثر عام سوالات کے واضح جوابات پہلے سے سلوک کے عام سوالات (FAQs) میں موجود ہیں۔ پہلے یہاں تلاش کر لینا حضرت دامت برکاتہم کے قیمتی وقت کا ادب ہے اور آپ کو فوری رہنمائی مل جاتی ہے۔'
+              )) + '</p>' +
+            '</section>' +
+
+            '<section class="ae-sq-card">' +
+              '<label for="ae-sq-gate-search" style="display:block;font-size:0.9rem;margin-bottom:6px;' + (isUr() ? 'font-weight:400;line-height:1.9;' : 'font-weight:700;') + '" class="' + urCls().trim() + '">' +
+                esc(t('Search All Sulook FAQs (' + SAALIK_FAQS.length + ' Answered Questions)', 'تمام سلوک سوالات تلاش کریں (' + SAALIK_FAQS.length + ' جوابات)')) +
+              '</label>' +
+              '<input id="ae-sq-gate-search" type="search" class="ae-sq-input" value="' + esc(gateSearchQ) + '" placeholder="' + esc(t(
+                'Type a keyword (e.g. thoughts, Pas-e-Anfas, sleep, travel, Wudu, chair)...',
+                'کوئی لفظ لکھیں (مثلاً خیالات، پاسِ انفاس، نیند، سفر، وضو، کرسی)...'
+              )) + '" style="margin-bottom:8px;">' +
+              '<div id="ae-sq-gate-status" class="ae-sq-status-live' + urCls() + '" role="status" aria-live="polite">' +
+                esc(gateSearchQ.trim()
+                  ? t(gateInitialHits.length + ' matching FAQ' + (gateInitialHits.length === 1 ? '' : 's'), gateInitialHits.length + ' متعلقہ سوالات')
+                  : t('Common questions Saaliks ask Hazrath DB:', 'عام سوالات جو سالکین حضرت دامت برکاتہم سے پوچھتے ہیں:')) +
+              '</div>' +
+              '<div id="ae-sq-gate-results">' + buildGateFaqItemsHtml(gateSearchQ) + '</div>' +
+            '</section>' +
+
+            '<section class="ae-sq-card" style="display:flex;flex-direction:column;gap:10px;">' +
+              (showOpenFaqs
+                ? '<button type="button" class="ae-sq-btn ae-sq-btn-primary' + urCls() + '" id="ae-sq-gate-browse" style="width:100%;min-height:48px;">' +
+                    esc(t('Browse All Sulook FAQs', 'تمام سلوک سوالات دیکھیں')) +
+                  '</button>'
+                : '') +
+              '<button type="button" class="ae-sq-btn ae-sq-btn-gold' + urCls() + '" id="ae-sq-gate-proceed" style="width:100%;min-height:48px;">' +
+                esc(t('I Checked the FAQs - Proceed to Ask a Question', 'میں نے عام سوالات دیکھ لیے ہیں - سوال پوچھنے کے لیے آگے بڑھیں')) +
+              '</button>' +
+            '</section>' +
+          '</div>';
+
+        var gInp = root.querySelector('#ae-sq-gate-search');
+        var gRes = root.querySelector('#ae-sq-gate-results');
+        var gStatus = root.querySelector('#ae-sq-gate-status');
+        if (gInp && gRes) {
+          gInp.addEventListener('input', function () {
+            gateSearchQ = gInp.value;
+            var trimmed = gateSearchQ.trim();
+            var hits = trimmed
+              ? SAALIK_FAQS.filter(function (f) { return matchesFaqSmart(f, trimmed); })
+              : SAALIK_FAQS.slice(0, 4);
+            gRes.innerHTML = buildGateFaqItemsHtml(gateSearchQ);
+            if (gStatus) {
+              gStatus.textContent = trimmed
+                ? t(hits.length + ' matching FAQ' + (hits.length === 1 ? '' : 's'), hits.length + ' متعلقہ سوالات')
+                : t('Common questions Saaliks ask Hazrath DB:', 'عام سوالات جو سالکین حضرت دامت برکاتہم سے پوچھتے ہیں:');
+            }
+          });
+        }
+        var browseBtn = root.querySelector('#ae-sq-gate-browse');
+        if (browseBtn) {
+          browseBtn.addEventListener('click', function () {
+            AE.navigate('sulooq-faqs');
+          });
+        }
+        var proceedBtn = root.querySelector('#ae-sq-gate-proceed');
+        if (proceedBtn) {
+          proceedBtn.addEventListener('click', function () {
+            _faqGateAck = true;
+            paint();
+          });
+        }
+        return;
+      }
+
+      var matches = findDeflectionMatches(selectedTopic, draftText);
       var showTopics = isFeatVis('sq_ask_topics');
       var showWaSend = isFeatVis('sq_ask_wa_send');
       var showSavedList = isFeatVis('sq_ask_saved_list');
-      var showOpenFaqs = isFeatVis('sulooq_faqs');
       var waBtnLabel = (F && typeof F.getTitle === 'function')
         ? F.getTitle('sq_ask_wa_send', 'Save & Share via WhatsApp (Rabta)', 'محفوظ کریں اور واٹس ایپ پر بھیجیں')
         : t('Save & Share via WhatsApp (Rabta)', 'محفوظ کریں اور واٹس ایپ پر بھیجیں');
 
       root.innerHTML =
         '<div class="ae-sq-wrap">' +
-          renderMemberSwitcherBar() +
           '<section class="ae-sq-hero">' +
             '<h1 class="' + urCls().trim() + '">' + esc(t('Ask a Question (Sulooq Only)', 'سوال پوچھیں (صرف سلوک و اصلاح)')) + '</h1>' +
             '<p class="' + urCls().trim() + '">' + esc(t(
@@ -577,8 +619,8 @@
               '</div>' +
               '<div style="font-size:0.83rem;color:var(--text-muted);' + (isUr() ? 'line-height:1.95;font-weight:400;' : 'line-height:1.52;') + '" class="' + urCls().trim() + '">' +
                 esc(t(
-                  'Please do not send general Fiqh/Fatwa questions (Talaq, inheritance, business rulings) or app bug reports here. Use Saalik FAQs below for common how-tos, or Report Issue in the menu for app bugs.',
-                  'براہِ کرم یہاں عمومی فقہی فتاویٰ (طلاق، وراثت، کاروباری مسائل) یا ایپ کی تکنیکی شکایات نہ بھیجیں۔ عام سوالات کے لیے نیچے سالکین کے سوالات (FAQs) دیکھیں۔'
+                  'Please do not send general Fiqh/Fatwa questions (Talaq, inheritance, business rulings) or app bug reports here. Use Sulook FAQs below for common how-tos, or Report Issue in the menu for app bugs.',
+                  'براہِ کرم یہاں عمومی فقہی فتاویٰ (طلاق، وراثت، کاروباری مسائل) یا ایپ کی تکنیکی شکایات نہ بھیجیں۔ عام سوالات کے لیے نیچے سلوک کے سوالات (FAQs) دیکھیں۔'
                 )) +
               '</div>' +
             '</div>' +
@@ -612,8 +654,8 @@
 
             '<div style="font-size:0.78rem;color:var(--text-muted);margin:8px 0 12px;' + (isUr() ? 'line-height:1.9;font-weight:400;' : '') + '" class="' + urCls().trim() + '">' +
               esc(t(
-                'Asking as: ' + active.name + ' (' + relLabel + ') · Current Sabaq: ' + curSabaq.toUpperCase() + (active.id !== 'self' ? (' · Via ' + primary.name) : ''),
-                'سائل: ' + active.name + ' (' + relLabel + ') · موجودہ سبق: ' + curSabaq.toUpperCase()
+                'Asking as: ' + active.name + ' · Current Sabaq: ' + curSabaq.toUpperCase() + ' · Saved separately from Rabt-e-Shaikh history',
+                'سائل: ' + active.name + ' · موجودہ سبق: ' + curSabaq.toUpperCase() + ' · ربطِ شیخ کی تاریخ سے الگ محفوظ'
               )) +
             '</div>' +
 
@@ -628,7 +670,7 @@
               '</button>' +
               (showOpenFaqs
                 ? '<button type="button" class="ae-sq-btn' + urCls() + '" id="ae-sq-open-faqs">' +
-                    esc(t('Browse All Saalik FAQs', 'تمام سالک سوالات دیکھیں')) +
+                    esc(t('Browse All Sulook FAQs', 'تمام سلوک سوالات دیکھیں')) +
                   '</button>'
                 : '') +
             '</div>' +
@@ -643,7 +685,7 @@
                   var dynTopic = resolveTopicLabel(q.topic, q.topicLabel);
                   return '<div style="padding:10px 12px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--border);margin-bottom:8px;">' +
                     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.75rem;color:var(--text-muted);margin-bottom:4px;">' +
-                      '<span>' + esc((q.date ? (q.date + ' · ') : '') + dynTopic + ' · ' + q.memberName) + '</span>' +
+                      '<span>' + esc((q.date ? (q.date + ' · ') : '') + dynTopic) + '</span>' +
                       '<button type="button" class="ae-sq-del-btn" data-sq-del="' + esc(q.id) + '" aria-label="' + esc(t('Delete saved question', 'محفوظ سوال حذف کریں')) + '">' + esc(t('Delete', 'حذف')) + '</button>' +
                     '</div>' +
                     '<div style="font-size:0.9rem;white-space:pre-wrap;line-height:1.5;">' + esc(q.text) + '</div>' +
@@ -652,8 +694,6 @@
               '</section>'
             : '') +
         '</div>';
-
-      bindMemberSwitcherBar(root, paint);
 
       root.querySelectorAll('[data-sq-topic]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -689,15 +729,15 @@
           date: typeof AE.todayIso === 'function' ? AE.todayIso() : new Date().toISOString().slice(0, 10),
           topic: selectedTopic,
           topicLabel: t(tpObj.en, tpObj.ur),
-          memberId: active.id,
+          memberId: 'self',
           memberName: active.name,
-          relation: relLabel,
+          relation: 'self',
           sabaq: curSabaq,
           text: txt
         };
         var lines = [
           'Assalamu Alaikum Hazrat DB - Sulooq Question',
-          'Profile: ' + active.name + ' (' + relLabel + ')' + (active.id !== 'self' ? (' | Via: ' + primary.name) : ''),
+          'Saalik: ' + active.name,
           'Current Sabaq: ' + curSabaq.toUpperCase(),
           'Topic: ' + tpObj.en,
           'Question:',
@@ -705,6 +745,7 @@
         ];
         var formatted = lines.join('\n');
 
+        // Keep sulooqQuestions strictly separate from mamulat.rabtaHistory
         var arr = ensureQuestionsArray();
         var prevSnapshot = arr.slice();
         arr.unshift(rec);
@@ -771,7 +812,7 @@
           var arr = ensureQuestionsArray();
           var prevSnapshot = arr.slice();
           AE.state.mamulat.sulooqQuestions = arr.filter(function (x) {
-            return !(x.id === id && x.memberId === active.id);
+            return x.id !== id;
           });
           var ok = true;
           try {
@@ -877,9 +918,9 @@
           '</section>' +
 
           '<div style="margin-bottom:10px;">' +
-            '<input id="ae-sfaq-search" type="search" class="ae-sq-input" aria-label="' + esc(t('Search Saalik FAQs', 'سالکین کے سوالات تلاش کریں')) + '" value="' + esc(searchQ) + '" placeholder="' + esc(t(
-              'Search FAQs (e.g. Pas-e-Anfas, chair, family)',
-              'سوالات تلاش کریں (مثلاً پاسِ انفاس، کرسی، خاندان)'
+            '<input id="ae-sfaq-search" type="search" class="ae-sq-input" aria-label="' + esc(t('Search Sulook FAQs', 'سلوک کے سوالات تلاش کریں')) + '" value="' + esc(searchQ) + '" placeholder="' + esc(t(
+              'Search FAQs (e.g. Pas-e-Anfas, chair, Digital Parchi)',
+              'سوالات تلاش کریں (مثلاً پاسِ انفاس، کرسی، ڈیجیٹل پرچی)'
             )) + '">' +
           '</div>' +
 
@@ -938,7 +979,7 @@
       var askBtn = root.querySelector('#ae-sfaq-goto-ask');
       if (askBtn) {
         askBtn.addEventListener('click', function () {
-          AE.navigate('sulooq-ask');
+          AE.navigate('sulooq-ask', { fromFaqs: true });
         });
       }
     }

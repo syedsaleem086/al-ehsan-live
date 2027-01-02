@@ -12,8 +12,8 @@
 
 'use strict';
 
-const SW_VERSION = '4.7.0';
-const CORE_CACHE = 'al-ehsan-core-v21-20270102085659';
+const SW_VERSION = '5.1.0';
+const CORE_CACHE = 'al-ehsan-core-v23-20270102110945';
 const FONTS_CACHE = 'al-ehsan-fonts-v4';
 const DATA_CACHE = 'al-ehsan-data-v5';
 const AUDIO_CACHE = 'al-ehsan-audio-v3';
@@ -48,6 +48,12 @@ const CORE_ASSETS = [
   './al_ehsan_search.css',
   './al_ehsan_app.js',
   './js/ae_recitation_ui.js',
+  './js/ae_hizbul_bahr_guide.js',
+  './js/ae_pdf_receipt.js',
+  './js/mod_our_services.js',
+  './js/mod_diary.js',
+  './js/al_ehsan_diary.css',
+  './js/mod_majlis_directory.js',
   './js/al_ehsan_search_engine.js',
   './js/mod_search.js',
   './js/mod_quran.js',
@@ -58,6 +64,8 @@ const CORE_ASSETS = [
   './js/mod_duas_salat_masaail.js',
   './js/mod_bayanaat.js',
   './js/al_ehsan_bayanaat.css',
+  './js/mod_books.js',
+  './js/al_ehsan_books.css',
   './js/al_ehsan_namaz_widget.js',
   './js/al_ehsan_namaz_widget.css',
   './js/mod_hundi_announcements.js',
@@ -72,6 +80,7 @@ const CORE_ASSETS = [
   './js/al_ehsan_govid.js',
   './js/al_ehsan_auth.js',
   './js/al_ehsan_admin_features.js',
+  './js/al_ehsan_admin_books.js',
   './js/al_ehsan_admin.js',
   './js/al_ehsan_reporter.js',
   './data/search_worker.js',
@@ -98,6 +107,7 @@ const CORE_ASSETS = [
   './data/qaida_audio_map.js',
   './data/salah_flight_map.js',
   './data/bayanaat_catalog.js',
+  './data/books_catalog.js',
   './art/lataif_torso.webp',
   './art/qibla_kaaba.webp',
   './art/bayanaat_avatar.jpg',

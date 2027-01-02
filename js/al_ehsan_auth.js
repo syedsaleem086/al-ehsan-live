@@ -465,6 +465,37 @@
     safeLocalRemove(ANDROID_TOKEN_KEY);
   }
 
+  var VALID_SABAQ_LEVELS = {
+    '': true,
+    'sabaq_1': true,
+    'sabaq_2_to_9': true,
+    'sabaq_10_to_16': true,
+    'sabaq_17_plus': true
+  };
+  var VALID_RABTA_RECENCY = {
+    '': true,
+    'last_month': true,
+    'within_3_months': true,
+    'within_6_months': true,
+    'within_1_year': true,
+    'never': true
+  };
+
+  function normalizeSabaqLevel(raw) {
+    if (raw === undefined || raw === null) return '';
+    var s = String(raw).trim().toLowerCase();
+    if (!s) return '';
+    if (s === 'sabaq_9_to_16') return 'sabaq_10_to_16';
+    if (s === 'sabaq_16_plus') return 'sabaq_17_plus';
+    return VALID_SABAQ_LEVELS[s] ? s : '';
+  }
+
+  function normalizeRabtaRecency(raw) {
+    if (raw === undefined || raw === null) return '';
+    var s = String(raw).trim().toLowerCase();
+    return VALID_RABTA_RECENCY[s] ? s : '';
+  }
+
   function normalizeUser(rawUser, rootPayload) {
     if (!rawUser || typeof rawUser !== 'object') return null;
     var root = (rootPayload && typeof rootPayload === 'object') ? rootPayload : {};
@@ -478,30 +509,60 @@
     var displayName = String(
       rawUser.displayName || rawUser.display_name || rawUser.fullName || rawUser.full_name || rawUser.name || ''
     ).trim();
+    var fatherHusbandName = String(
+      rawUser.fatherHusbandName || rawUser.father_husband_name || ''
+    ).trim();
     var gender = normalizeGender(rawUser.gender);
+    var isFemale = gender === 'female';
     var countryCode = String(rawUser.countryCode || rawUser.country_code || '').trim().toUpperCase();
     var countryName = String(rawUser.countryName || rawUser.country_name || rawUser.country || '').trim();
     if (!countryName && countryCode && global.MQCities && global.MQCities.CC && global.MQCities.CC[countryCode]) {
       countryName = global.MQCities.CC[countryCode][0] || '';
     }
 
-    var avatarVerified = Boolean(rawUser.avatarVerified || rawUser.avatar_verified);
-    var avatarUrl = rawUser.avatarUrl || rawUser.avatar_url || null;
-    var govIdStatusRaw = String(rawUser.govIdStatus || rawUser.gov_id_status || '').trim().toLowerCase();
-    var govIdUploaded = Boolean(
+    var avatarVerified = !isFemale && Boolean(rawUser.avatarVerified || rawUser.avatar_verified);
+    var avatarUrl = isFemale ? null : (rawUser.avatarUrl || rawUser.avatar_url || null);
+    var photoUploaded = !isFemale && Boolean(rawUser.photoUploaded || rawUser.photo_uploaded);
+    var photoUrl = isFemale ? null : (rawUser.photoUrl || rawUser.photo_url || null);
+    var photoUpdatedAt = isFemale ? null : (rawUser.photoUpdatedAt || rawUser.photo_updated_at || null);
+    var govIdStatusRaw = isFemale ? 'missing' : String(rawUser.govIdStatus || rawUser.gov_id_status || '').trim().toLowerCase();
+    var govIdUploaded = !isFemale && Boolean(
       rawUser.govIdUploaded || rawUser.gov_id_uploaded ||
       (govIdStatusRaw && govIdStatusRaw !== 'none' && govIdStatusRaw !== 'missing' && govIdStatusRaw !== 'not_uploaded')
     );
-    var govIdStatus = govIdStatusRaw || (govIdUploaded ? 'pending' : 'none');
-    var govIdType = String(rawUser.govIdType || rawUser.gov_id_type || '').trim();
-    var govIdLast4 = String(rawUser.govIdLast4 || rawUser.gov_id_last4 || '').trim();
-    var govIdUpdatedAt = rawUser.govIdUpdatedAt || rawUser.gov_id_updated_at || null;
-    var govIdImageUrl = rawUser.govIdImageUrl || rawUser.gov_id_image_url || null;
-    var govIdBackImageUrl = rawUser.govIdBackImageUrl || rawUser.gov_id_back_image_url || null;
-    var govIdRejectReason = String(
+    var govIdStatus = isFemale ? 'missing' : (govIdStatusRaw || (govIdUploaded ? 'pending_review' : 'missing'));
+    var govIdType = isFemale ? '' : String(rawUser.govIdType || rawUser.gov_id_type || '').trim();
+    var govIdLast4 = isFemale ? '' : String(rawUser.govIdLast4 || rawUser.gov_id_last4 || '').trim();
+    var govIdUpdatedAt = isFemale ? null : (rawUser.govIdUpdatedAt || rawUser.gov_id_updated_at || null);
+    var govIdImageUrl = isFemale ? null : (rawUser.govIdImageUrl || rawUser.gov_id_image_url || null);
+    var govIdBackImageUrl = isFemale ? null : (rawUser.govIdBackImageUrl || rawUser.gov_id_back_image_url || null);
+    var govIdRejectReason = isFemale ? '' : String(
       rawUser.govIdRejectReason || rawUser.gov_id_reject_reason || rawUser.govIdReviewNotes || rawUser.gov_id_review_notes || ''
     ).trim();
     var profileCompleted = Boolean(rawUser.profileCompleted || rawUser.profile_completed);
+
+    var rawItk = Number(rawUser.itekaafCount !== undefined ? rawUser.itekaafCount : rawUser.itekaaf_count);
+    var itekaafCount = (isFinite(rawItk) && rawItk >= 0) ? Math.min(99, Math.floor(rawItk)) : 0;
+    var sabaqLevel = normalizeSabaqLevel(rawUser.sabaqLevel !== undefined ? rawUser.sabaqLevel : rawUser.sabaq_level);
+    var rabtaMessageRecency = normalizeRabtaRecency(
+      rawUser.rabtaMessageRecency !== undefined ? rawUser.rabtaMessageRecency : rawUser.rabta_message_recency
+    );
+    var rabtaMulaakhatRecency = normalizeRabtaRecency(
+      rawUser.rabtaMulaakhatRecency !== undefined ? rawUser.rabtaMulaakhatRecency : rawUser.rabta_mulaakhat_recency
+    );
+    var adminVerificationRequested = Boolean(
+      rawUser.adminVerificationRequested || rawUser.admin_verification_requested
+    );
+    var hasPrivacyPin = Boolean(rawUser.hasPrivacyPin || rawUser.has_privacy_pin);
+    var privacyPinMustChange = Boolean(rawUser.privacyPinMustChange || rawUser.privacy_pin_must_change);
+    var rawEligible = (rawUser.adminEligible && typeof rawUser.adminEligible === 'object') ? rawUser.adminEligible : null;
+    var govIdVerified = !isFemale && (govIdStatus === 'verified' || govIdStatus === 'approved');
+    var adminEligible = {
+      hasSelfie: rawEligible ? Boolean(rawEligible.hasSelfie) : avatarVerified,
+      hasGovId: rawEligible ? Boolean(rawEligible.hasGovId) : govIdUploaded,
+      govIdVerified: rawEligible ? Boolean(rawEligible.govIdVerified) : govIdVerified,
+      eligible: rawEligible ? Boolean(rawEligible.eligible) : Boolean(avatarVerified && govIdVerified)
+    };
 
     var isSuper = Boolean(
       rawUser.isSuperAdmin || rawUser.is_super_admin || root.isSuperAdmin ||
@@ -529,8 +590,10 @@
       email: String(rawUser.email || '').trim().toLowerCase(),
       displayName: displayName,
       fullName: displayName,
+      fatherHusbandName: fatherHusbandName,
       gender: gender,
-      addressLine1: String(rawUser.addressLine1 || rawUser.address_line1 || '').trim(),
+      dob: isFemale ? '' : String(rawUser.dob || '').trim(),
+      addressLine1: isFemale ? '' : String(rawUser.addressLine1 || rawUser.address_line1 || '').trim(),
       addressLine2: String(rawUser.addressLine2 || rawUser.address_line2 || '').trim(),
       city: String(rawUser.city || '').trim(),
       state: String(rawUser.state || '').trim(),
@@ -538,10 +601,27 @@
       countryCode: countryCode,
       countryName: countryName,
       country: countryName,
-      phone: String(rawUser.phone || '').trim(),
+      phone: isFemale ? '' : String(rawUser.phone || '').trim(),
+      whatsappNumber: isFemale ? '' : String(rawUser.whatsappNumber || rawUser.whatsapp_number || '').trim(),
+      contactEmail: isFemale ? '' : String(rawUser.contactEmail || rawUser.contact_email || '').trim().toLowerCase(),
+      profession: String(rawUser.profession || '').trim(),
+      deeniAcademics: String(rawUser.deeniAcademics || rawUser.deeni_academics || '').trim(),
+      baithWhen: String(rawUser.baithWhen || rawUser.baith_when || '').trim(),
+      shaikName: String(rawUser.shaikName || rawUser.shaik_name || '').trim(),
+      itekaafCount: itekaafCount,
+      sabaqLevel: sabaqLevel,
+      rabtaMessageRecency: rabtaMessageRecency,
+      rabtaMulaakhatRecency: rabtaMulaakhatRecency,
+      adminVerificationRequested: adminVerificationRequested,
+      photoUploaded: photoUploaded,
+      photoUrl: photoUrl,
+      photoUpdatedAt: photoUpdatedAt,
       avatarVerified: avatarVerified,
       avatarUrl: avatarUrl,
-      avatarUpdatedAt: rawUser.avatarUpdatedAt || rawUser.avatar_updated_at || null,
+      avatarUpdatedAt: isFemale ? null : (rawUser.avatarUpdatedAt || rawUser.avatar_updated_at || null),
+      hasPrivacyPin: hasPrivacyPin,
+      privacyPinMustChange: privacyPinMustChange,
+      adminEligible: adminEligible,
       govIdUploaded: govIdUploaded,
       govIdStatus: govIdStatus,
       govIdType: govIdType,
@@ -705,6 +785,14 @@
           state: user.state,
           countryCode: user.countryCode,
           countryName: user.countryName,
+          profession: user.profession || '',
+          sabaqLevel: user.sabaqLevel || '',
+          adminVerificationRequested: Boolean(user.adminVerificationRequested),
+          photoUploaded: Boolean(user.photoUploaded),
+          photoUrl: user.photoUrl || null,
+          hasPrivacyPin: Boolean(user.hasPrivacyPin),
+          privacyPinMustChange: Boolean(user.privacyPinMustChange),
+          adminEligible: user.adminEligible || null,
           avatarVerified: Boolean(user.avatarVerified),
           avatarUrl: user.avatarUrl || null,
           avatarUpdatedAt: user.avatarUpdatedAt || null,
@@ -1508,97 +1596,254 @@
       defaultCity = global.AE.state.cityName;
     }
 
-    var detailHiddenAttr = isFemale ? ' hidden' : '';
-    var detailReqAttr = isFemale ? '' : ' required';
+    var lockCls = isFemale ? ' is-female-locked' : '';
+    var lockAttr = isFemale ? ' disabled aria-disabled="true"' : '';
+    var lockHintHidden = isFemale ? '' : ' hidden';
+    var lockHintHtml =
+      '<span class="ae-female-lock-hint' + uCls + '" data-ae-female-lock-hint="1"' + lockHintHidden + '>' +
+        esc(t('Disabled for Female Saalik privacy', 'خاتون سالکہ کی رازداری کے لیے غیر فعال')) +
+      '</span>';
+
+    var baithWhenVal = String(u.baithWhen || '').trim();
+    var isNotBaithYet = baithWhenVal.toLowerCase() === 'not baith yet';
+    var itekaafVal = (u.itekaafCount !== undefined && u.itekaafCount !== null && u.itekaafCount !== '')
+      ? String(Math.max(0, Math.min(99, parseInt(u.itekaafCount, 10) || 0)))
+      : '0';
+    var sabaqVal = normalizeSabaqLevel(u.sabaqLevel);
+    var rabtaMsgVal = normalizeRabtaRecency(u.rabtaMessageRecency);
+    var rabtaMulVal = normalizeRabtaRecency(u.rabtaMulaakhatRecency);
+
+    var SABAQ_OPTIONS = [
+      { v: '', en: 'Not set', ur: 'منتخب نہیں' },
+      { v: 'sabaq_1', en: 'Sabaq 1', ur: 'سبق 1' },
+      { v: 'sabaq_2_to_9', en: 'Sabaq 2 to 9', ur: 'سبق 2 تا 9' },
+      { v: 'sabaq_10_to_16', en: 'Sabaq 10 to 16', ur: 'سبق 10 تا 16' },
+      { v: 'sabaq_17_plus', en: 'Sabaq 17+', ur: 'سبق 17 یا زائد' }
+    ];
+    var RABTA_OPTIONS = [
+      { v: '', en: 'Select recency...', ur: 'مدت منتخب کریں...' },
+      { v: 'last_month', en: 'Last Month', ur: 'گزشتہ ماہ' },
+      { v: 'within_3_months', en: 'Within 3 Months', ur: '3 ماہ کے اندر' },
+      { v: 'within_6_months', en: 'Within 6 Months', ur: '6 ماہ کے اندر' },
+      { v: 'within_1_year', en: 'Within 1 Year', ur: '1 سال کے اندر' },
+      { v: 'never', en: 'Never', ur: 'کبھی نہیں' }
+    ];
+
+    function buildSelectOptions(opts, curVal) {
+      return opts.map(function (o) {
+        return '<option value="' + esc(o.v) + '"' + (o.v === curVal ? ' selected' : '') + '>' + esc(t(o.en, o.ur)) + '</option>';
+      }).join('');
+    }
 
     return (
-      '<div class="ae-form-grid" data-ae-addr-prefix="' + esc(p) + '">' +
-        '<div class="ae-form-field is-full">' +
-          '<span class="ae-form-label' + uCls + '" id="' + esc(p) + '-gender-label">' +
-            esc(t('Saalik Category', 'سالک کی قسم')) +
-          '</span>' +
-          '<input type="hidden" id="' + esc(p) + '-gender" name="gender" value="' + esc(selectedGender) + '">' +
-          '<div class="ae-gender-toggle" role="group" aria-labelledby="' + esc(p) + '-gender-label">' +
-            '<button type="button" id="' + esc(p) + '-gender-male" class="ae-gender-btn' + (selectedGender === 'male' ? ' is-active' : '') + uCls + '" data-ae-gender="male" aria-pressed="' + (selectedGender === 'male' ? 'true' : 'false') + '">' +
-              iconSvg('pagadi', 24) +
-              '<span>' + esc(t('Male Saalik', 'مرد سالک')) + '</span>' +
-            '</button>' +
-            '<button type="button" id="' + esc(p) + '-gender-female" class="ae-gender-btn' + (selectedGender === 'female' ? ' is-active' : '') + uCls + '" data-ae-gender="female" aria-pressed="' + (selectedGender === 'female' ? 'true' : 'false') + '">' +
-              iconSvg('hijab', 24) +
-              '<span>' + esc(t('Female Saalik', 'خاتون سالکہ')) + '</span>' +
-            '</button>' +
+      '<div class="ae-profile-form-sections" data-ae-addr-prefix="' + esc(p) + '">' +
+
+        // Sub-section 1: Basic Info
+        '<fieldset class="ae-form-section">' +
+          '<legend class="ae-form-section-title' + uCls + '">' + esc(t('1. Basic Info', '1. بنیادی معلومات')) + '</legend>' +
+          '<div class="ae-form-grid">' +
+            '<div class="ae-form-field is-full">' +
+              '<span class="ae-form-label' + uCls + '" id="' + esc(p) + '-gender-label">' +
+                esc(t('Saalik Category', 'سالک کی قسم')) +
+              '</span>' +
+              '<input type="hidden" id="' + esc(p) + '-gender" name="gender" value="' + esc(selectedGender) + '">' +
+              '<div class="ae-gender-toggle" role="group" aria-labelledby="' + esc(p) + '-gender-label">' +
+                '<button type="button" id="' + esc(p) + '-gender-male" class="ae-gender-btn' + (selectedGender === 'male' ? ' is-active' : '') + uCls + '" data-ae-gender="male" aria-pressed="' + (selectedGender === 'male' ? 'true' : 'false') + '">' +
+                  iconSvg('pagadi', 24) +
+                  '<span>' + esc(t('Male Saalik', 'مرد سالک')) + '</span>' +
+                '</button>' +
+                '<button type="button" id="' + esc(p) + '-gender-female" class="ae-gender-btn' + (selectedGender === 'female' ? ' is-active' : '') + uCls + '" data-ae-gender="female" aria-pressed="' + (selectedGender === 'female' ? 'true' : 'false') + '">' +
+                  iconSvg('hijab', 24) +
+                  '<span>' + esc(t('Female Saalik', 'خاتون سالکہ')) + '</span>' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="ae-form-field is-full" data-ae-female-note="1"' + (isFemale ? '' : ' hidden') + '>' +
+              '<div class="ae-female-privacy-note' + uCls + '" role="note">' +
+                esc(t(
+                  'Privacy protection active for Female Saalik: Date of Birth, Street Address (Address 1), Contact Number, WhatsApp Number, Contact Email ID, and Photo are greyed out and disabled. Zilla/District/Town, City, State, Country, Profession, Baith Info, and Sabaq & Rabta Info remain available.',
+                  'خاتون سالکہ کے لیے رازداری فعال ہے: تاریخِ پیدائش، گلی کا پتہ (پتہ 1)، فون نمبر، واٹس ایپ نمبر، رابطہ ای میل اور تصویر غیر فعال ہیں۔ ضلع/قصبہ، شہر، ریاست، ملک، پیشہ، بیعت اور سبق و رابطہ کی معلومات فعال ہیں۔'
+                )) +
+              '</div>' +
+            '</div>' +
+
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-fullName">' +
+                esc(t('Name', 'نام')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
+              '</label>' +
+              '<input id="' + esc(p) + '-fullName" name="displayName" type="text" autocomplete="name" maxlength="80" required value="' + esc(defaultName) + '" placeholder="' + esc(t('Enter your full name', 'اپنا مکمل نام درج کریں')) + '">' +
+            '</div>' +
+
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-fatherHusbandName">' +
+                esc(t('Father / Husband Name', 'والد / شوہر کا نام')) +
+              '</label>' +
+              '<input id="' + esc(p) + '-fatherHusbandName" name="fatherHusbandName" type="text" maxlength="100" value="' + esc(u.fatherHusbandName || '') + '" placeholder="' + esc(t('Father or Husband name', 'والد یا شوہر کا نام')) + '">' +
+            '</div>' +
+
+            '<div class="ae-form-field' + lockCls + '" data-ae-female-lock="1">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-dob">' +
+                esc(t('Date of Birth (DoB)', 'تاریخِ پیدائش')) +
+              '</label>' +
+              '<input id="' + esc(p) + '-dob" name="dob" type="date" dir="ltr" value="' + esc(isFemale ? '' : (u.dob || '')) + '"' + lockAttr + '>' +
+              lockHintHtml +
+            '</div>' +
+
+            '<div class="ae-form-field' + lockCls + '" data-ae-female-lock="1">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-addressLine1">' +
+                esc(t('Address 1 (Street & Door no.)', 'پتہ 1 (گلی اور مکان نمبر)')) +
+              '</label>' +
+              '<input id="' + esc(p) + '-addressLine1" name="addressLine1" type="text" autocomplete="address-line1" maxlength="160" value="' + esc(isFemale ? '' : (u.addressLine1 || '')) + '" placeholder="' + esc(t('Street & Door no.', 'گلی اور مکان نمبر')) + '"' + lockAttr + '>' +
+              lockHintHtml +
+            '</div>' +
+
+            '<div class="ae-form-field is-full">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-addressLine2">' +
+                esc(t('Address 2 (Zilla / District / Town)', 'پتہ 2 (ضلع / تحصیل / قصبہ)')) +
+              '</label>' +
+              '<input id="' + esc(p) + '-addressLine2" name="addressLine2" type="text" autocomplete="address-line2" maxlength="160" value="' + esc(u.addressLine2 || '') + '" placeholder="' + esc(t('Zilla, District, Locality, or Town', 'ضلع، محلہ یا قصبہ')) + '">' +
+            '</div>' +
+
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-city">' +
+                esc(t('City', 'شہر')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
+              '</label>' +
+              '<div class="ae-city-suggest-wrap">' +
+                '<input id="' + esc(p) + '-city" name="city" type="text" role="combobox" aria-expanded="false" aria-haspopup="listbox" autocomplete="address-level2" maxlength="80" required value="' + esc(defaultCity) + '" placeholder="' + esc(t('Start typing your city...', 'اپنے شہر کا نام لکھیں...')) + '" aria-autocomplete="list" aria-controls="' + esc(p) + '-city-list">' +
+                '<div id="' + esc(p) + '-city-list" class="ae-city-suggest-list" role="listbox" hidden></div>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-state">' +
+                esc(t('State / Province', 'ریاست / صوبہ')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
+              '</label>' +
+              '<input id="' + esc(p) + '-state" name="state" type="text" autocomplete="address-level1" maxlength="80" required value="' + esc(u.state || '') + '" placeholder="' + esc(t('State or Province', 'ریاست یا صوبہ')) + '">' +
+            '</div>' +
+
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-countryCode">' +
+                esc(t('Country', 'ملک')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
+              '</label>' +
+              '<select id="' + esc(p) + '-countryCode" name="countryCode" autocomplete="country" required>' +
+                countryOptions +
+              '</select>' +
+            '</div>' +
+
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-postalCode">' +
+                esc(t('Postal / ZIP Code (Optional)', 'پوسٹل / پِن کوڈ (اختیاری)')) +
+              '</label>' +
+              '<input id="' + esc(p) + '-postalCode" name="postalCode" type="text" dir="ltr" autocomplete="postal-code" maxlength="16" value="' + esc(u.postalCode || '') + '" placeholder="' + esc(t('e.g. 560001', 'مثلاً 560001')) + '">' +
+            '</div>' +
+
+            '<div class="ae-form-field' + lockCls + '" data-ae-female-lock="1">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-phone">' +
+                esc(t('Contact Number', 'رابطہ نمبر')) +
+              '</label>' +
+              '<input id="' + esc(p) + '-phone" name="phone" type="tel" dir="ltr" autocomplete="tel" maxlength="20" value="' + esc(isFemale ? '' : (u.phone || '')) + '" placeholder="' + esc(t('e.g. +91 98765 43210', 'مثلاً +91 98765 43210')) + '"' + lockAttr + '>' +
+              lockHintHtml +
+            '</div>' +
+
+            '<div class="ae-form-field' + lockCls + '" data-ae-female-lock="1">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-whatsappNumber">' +
+                esc(t('WhatsApp Number', 'واٹس ایپ نمبر')) +
+              '</label>' +
+              '<input id="' + esc(p) + '-whatsappNumber" name="whatsappNumber" type="tel" dir="ltr" autocomplete="tel" maxlength="20" value="' + esc(isFemale ? '' : (u.whatsappNumber || '')) + '" placeholder="' + esc(t('e.g. +91 98765 43210', 'مثلاً +91 98765 43210')) + '"' + lockAttr + '>' +
+              lockHintHtml +
+            '</div>' +
+
+            '<div class="ae-form-field is-full' + lockCls + '" data-ae-female-lock="1">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-contactEmail">' +
+                esc(t('Contact Email ID', 'رابطہ ای میل')) +
+              '</label>' +
+              '<input id="' + esc(p) + '-contactEmail" name="contactEmail" type="email" dir="ltr" autocomplete="email" maxlength="160" value="' + esc(isFemale ? '' : (u.contactEmail || '')) + '" placeholder="' + esc(t('Alternate or contact email (optional)', 'متبادل یا رابطہ ای میل (اختیاری)')) + '"' + lockAttr + '>' +
+              lockHintHtml +
+            '</div>' +
+
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-profession">' +
+                esc(t('Profession', 'پیشہ / مصروفیت')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
+              '</label>' +
+              '<input id="' + esc(p) + '-profession" name="profession" type="text" maxlength="120" required value="' + esc(u.profession || '') + '" placeholder="' + esc(t('e.g. Business, Engineer, Homemaker, Student', 'مثلاً تجارت، استاد، گھریلو خاتون، طالب علم')) + '">' +
+            '</div>' +
+
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-deeniAcademics">' +
+                esc(t('Deeni Academics', 'دینی تعلیم')) +
+              '</label>' +
+              '<input id="' + esc(p) + '-deeniAcademics" name="deeniAcademics" type="text" maxlength="240" value="' + esc(u.deeniAcademics || '') + '" placeholder="' + esc(t('e.g. Hafiz, Alim, Mufti, Maktab, Nazirah', 'مثلاً حافظ، عالم، مفتی، مکتب، ناظرہ')) + '">' +
+            '</div>' +
           '</div>' +
-        '</div>' +
+        '</fieldset>' +
 
-        '<div class="ae-form-field is-full" data-ae-female-note="1"' + (isFemale ? '' : ' hidden') + '>' +
-          '<div class="ae-female-privacy-note' + uCls + '" role="note">' +
-            esc(t(
-              'Face selfie, Government ID, and full address are not required for Female Saalik. Only State and City are needed.',
-              'خاتون سالکہ کے لیے سیلفی، سرکاری شناختی کارڈ اور مکمل پتہ درکار نہیں۔ صرف ریاست اور شہر کافی ہے۔'
-            )) +
+        // Sub-section 2: Baith Info
+        '<fieldset class="ae-form-section">' +
+          '<legend class="ae-form-section-title' + uCls + '">' + esc(t('2. Baith Info', '2. بیعت کی معلومات')) + '</legend>' +
+          '<div class="ae-form-grid">' +
+            '<div class="ae-form-field is-full">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-baithWhen">' +
+                esc(t('When Baith was done', 'بیعت کب کی گئی')) +
+              '</label>' +
+              '<div class="ae-baith-row">' +
+                '<input id="' + esc(p) + '-baithWhen" name="baithWhen" type="text" maxlength="80" value="' + esc(isNotBaithYet ? 'Not Baith yet' : baithWhenVal) + '" placeholder="' + esc(t('Year or Date (e.g. 2021 or Ramadan 1444)', 'سال یا تاریخ (مثلاً 2021 یا رمضان 1444)')) + '"' + (isNotBaithYet ? ' disabled aria-disabled="true"' : '') + '>' +
+                '<label class="ae-baith-toggle-pill' + (isNotBaithYet ? ' is-active' : '') + uCls + '" for="' + esc(p) + '-notBaithYet">' +
+                  '<input id="' + esc(p) + '-notBaithYet" type="checkbox"' + (isNotBaithYet ? ' checked' : '') + '>' +
+                  '<span>' + esc(t('Not Baith yet', 'ابھی بیعت نہیں کی')) + '</span>' +
+                '</label>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-shaikName">' +
+                esc(t('Shaik Name', 'شیخ کا نام')) +
+              '</label>' +
+              '<input id="' + esc(p) + '-shaikName" name="shaikName" type="text" maxlength="120" value="' + esc(u.shaikName || '') + '" placeholder="' + esc(t('Name of your Shaikh', 'اپنے شیخ کا نام درج کریں')) + '">' +
+            '</div>' +
+
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-itekaafCount">' +
+                esc(t('Number of Itekaaf done', 'اعتکاف کی تعداد')) +
+              '</label>' +
+              '<input id="' + esc(p) + '-itekaafCount" name="itekaafCount" type="number" inputmode="numeric" dir="ltr" min="0" max="99" step="1" value="' + esc(itekaafVal) + '">' +
+            '</div>' +
           '</div>' +
-        '</div>' +
+        '</fieldset>' +
 
-        '<div class="ae-form-field is-full">' +
-          '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-fullName">' +
-            esc(t('Full Name', 'مکمل نام')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
-          '</label>' +
-          '<input id="' + esc(p) + '-fullName" name="displayName" type="text" autocomplete="name" maxlength="80" required value="' + esc(defaultName) + '" placeholder="' + esc(t('Enter your full name', 'اپنا مکمل نام درج کریں')) + '">' +
-        '</div>' +
+        // Sub-section 3: Sabaq & Rabta Info
+        '<fieldset class="ae-form-section">' +
+          '<legend class="ae-form-section-title' + uCls + '">' + esc(t('3. Sabaq & Rabta Info', '3. سبق اور رابطہ کی معلومات')) + '</legend>' +
+          '<div class="ae-form-grid">' +
+            '<div class="ae-form-field is-full">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-sabaqLevel">' +
+                esc(t('Sabaq Level', 'سبق کا درجہ')) +
+              '</label>' +
+              '<select id="' + esc(p) + '-sabaqLevel" name="sabaqLevel">' +
+                buildSelectOptions(SABAQ_OPTIONS, sabaqVal) +
+              '</select>' +
+            '</div>' +
 
-        '<div class="ae-form-field is-full" data-ae-addr-detail="1"' + detailHiddenAttr + '>' +
-          '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-addressLine1">' +
-            esc(t('Street Address / House No.', 'مکان نمبر اور گلی کا پتہ')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
-          '</label>' +
-          '<input id="' + esc(p) + '-addressLine1" name="addressLine1" type="text" autocomplete="address-line1" maxlength="160"' + detailReqAttr + ' value="' + esc(u.addressLine1 || '') + '" placeholder="' + esc(t('House / Flat no., Street name', 'مکان / فلیٹ نمبر، گلی کا نام')) + '">' +
-        '</div>' +
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-rabtaMessageRecency">' +
+                esc(t('Rabta Info (Message)', 'رابطہ (پیغام)')) +
+              '</label>' +
+              '<select id="' + esc(p) + '-rabtaMessageRecency" name="rabtaMessageRecency">' +
+                buildSelectOptions(RABTA_OPTIONS, rabtaMsgVal) +
+              '</select>' +
+            '</div>' +
 
-        '<div class="ae-form-field is-full" data-ae-addr-detail="1"' + detailHiddenAttr + '>' +
-          '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-addressLine2">' +
-            esc(t('Area / Locality / Landmark (Optional)', 'علاقہ / محلہ / نزدیکی نشانی (اختیاری)')) +
-          '</label>' +
-          '<input id="' + esc(p) + '-addressLine2" name="addressLine2" type="text" autocomplete="address-line2" maxlength="160" value="' + esc(u.addressLine2 || '') + '" placeholder="' + esc(t('Locality, Colony, or Landmark', 'علاقہ، کالونی یا نزدیکی نشانی')) + '">' +
-        '</div>' +
-
-        '<div class="ae-form-field" data-ae-addr-detail="1"' + detailHiddenAttr + '>' +
-          '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-countryCode">' +
-            esc(t('Country', 'ملک')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
-          '</label>' +
-          '<select id="' + esc(p) + '-countryCode" name="countryCode" autocomplete="country"' + detailReqAttr + '>' +
-            countryOptions +
-          '</select>' +
-        '</div>' +
-
-        '<div class="ae-form-field">' +
-          '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-city">' +
-            esc(t('City', 'شہر')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
-          '</label>' +
-          '<div class="ae-city-suggest-wrap">' +
-            '<input id="' + esc(p) + '-city" name="city" type="text" role="combobox" aria-expanded="false" aria-haspopup="listbox" autocomplete="address-level2" maxlength="80" required value="' + esc(defaultCity) + '" placeholder="' + esc(t('Start typing your city...', 'اپنے شہر کا نام لکھیں...')) + '" aria-autocomplete="list" aria-controls="' + esc(p) + '-city-list">' +
-            '<div id="' + esc(p) + '-city-list" class="ae-city-suggest-list" role="listbox" hidden></div>' +
+            '<div class="ae-form-field">' +
+              '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-rabtaMulaakhatRecency">' +
+                esc(t('Rabta Info (Mulaakhat)', 'رابطہ (ملاقات)')) +
+              '</label>' +
+              '<select id="' + esc(p) + '-rabtaMulaakhatRecency" name="rabtaMulaakhatRecency">' +
+                buildSelectOptions(RABTA_OPTIONS, rabtaMulVal) +
+              '</select>' +
+            '</div>' +
           '</div>' +
-        '</div>' +
+        '</fieldset>' +
 
-        '<div class="ae-form-field">' +
-          '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-state">' +
-            esc(t('State / Province', 'ریاست / صوبہ')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
-          '</label>' +
-          '<input id="' + esc(p) + '-state" name="state" type="text" autocomplete="address-level1" maxlength="80" required value="' + esc(u.state || '') + '" placeholder="' + esc(t('State or Province', 'ریاست یا صوبہ')) + '">' +
-        '</div>' +
-
-        '<div class="ae-form-field" data-ae-addr-detail="1"' + detailHiddenAttr + '>' +
-          '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-postalCode">' +
-            esc(t('Postal / ZIP Code', 'پوسٹل / پِن کوڈ')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
-          '</label>' +
-          '<input id="' + esc(p) + '-postalCode" name="postalCode" type="text" dir="ltr" autocomplete="postal-code" maxlength="16"' + detailReqAttr + ' value="' + esc(u.postalCode || '') + '" placeholder="' + esc(t('e.g. 560001', 'مثلاً 560001')) + '">' +
-        '</div>' +
-
-        '<div class="ae-form-field is-full" data-ae-addr-detail="1"' + detailHiddenAttr + '>' +
-          '<label class="ae-form-label' + uCls + '" for="' + esc(p) + '-phone">' +
-            esc(t('Phone / WhatsApp (Optional)', 'فون / واٹس ایپ نمبر (اختیاری)')) +
-          '</label>' +
-          '<input id="' + esc(p) + '-phone" name="phone" type="tel" dir="ltr" autocomplete="tel" maxlength="20" value="' + esc(u.phone || '') + '" placeholder="' + esc(t('e.g. +91 98765 43210', 'مثلاً +91 98765 43210')) + '">' +
-        '</div>' +
       '</div>'
     );
   }
@@ -1622,17 +1867,25 @@
       }
       var noteEl = gridEl ? gridEl.querySelector('[data-ae-female-note="1"]') : null;
       if (noteEl) noteEl.hidden = !isFemale;
-      var detailFields = gridEl ? gridEl.querySelectorAll('[data-ae-addr-detail="1"]') : [];
-      for (var di = 0; di < detailFields.length; di++) {
-        detailFields[di].hidden = isFemale;
-      }
-      var reqIds = ['addressLine1', 'countryCode', 'postalCode'];
-      for (var ri = 0; ri < reqIds.length; ri++) {
-        var reqEl = scope.querySelector('#' + p + '-' + reqIds[ri]);
-        if (reqEl) {
-          if (isFemale) reqEl.removeAttribute('required');
-          else reqEl.setAttribute('required', '');
+      var lockWraps = gridEl ? gridEl.querySelectorAll('[data-ae-female-lock="1"]') : [];
+      for (var li = 0; li < lockWraps.length; li++) {
+        var wrap = lockWraps[li];
+        wrap.classList.toggle('is-female-locked', isFemale);
+        var controls = wrap.querySelectorAll('input, select, textarea');
+        for (var ci = 0; ci < controls.length; ci++) {
+          var ctrl = controls[ci];
+          if (isFemale) {
+            ctrl.value = '';
+            ctrl.disabled = true;
+            ctrl.setAttribute('aria-disabled', 'true');
+            ctrl.removeAttribute('required');
+          } else {
+            ctrl.disabled = false;
+            ctrl.removeAttribute('aria-disabled');
+          }
         }
+        var hint = wrap.querySelector('[data-ae-female-lock-hint="1"]');
+        if (hint) hint.hidden = !isFemale;
       }
     }
 
@@ -1648,6 +1901,32 @@
           }
         });
       }
+    }
+
+    var notBaithCb = scope.querySelector('#' + p + '-notBaithYet');
+    var baithInp = scope.querySelector('#' + p + '-baithWhen');
+    if (notBaithCb && baithInp) {
+      var syncNotBaith = function (userInitiated) {
+        var on = Boolean(notBaithCb.checked);
+        var pill = notBaithCb.closest ? notBaithCb.closest('.ae-baith-toggle-pill') : null;
+        if (pill) pill.classList.toggle('is-active', on);
+        if (on) {
+          baithInp.value = 'Not Baith yet';
+          baithInp.disabled = true;
+          baithInp.setAttribute('aria-disabled', 'true');
+        } else {
+          if (String(baithInp.value || '').trim().toLowerCase() === 'not baith yet') {
+            baithInp.value = '';
+          }
+          baithInp.disabled = false;
+          baithInp.removeAttribute('aria-disabled');
+          if (userInitiated) {
+            try { baithInp.focus(); } catch (_) {}
+          }
+        }
+      };
+      notBaithCb.addEventListener('change', function () { syncNotBaith(true); });
+      syncNotBaith(false);
     }
 
     var cityInput = scope.querySelector('#' + p + '-city');
@@ -1693,8 +1972,7 @@
 
     function updateSuggestions() {
       var q = String(cityInput.value || '').trim();
-      var isFemale = genderInput && normalizeGender(genderInput.value) === 'female';
-      var cc = (!isFemale && countrySel) ? String(countrySel.value || '').toUpperCase() : '';
+      var cc = countrySel ? String(countrySel.value || '').toUpperCase() : '';
       var matches = [];
       try {
         matches = global.MQCities.search(q, cc ? { cc: cc, limit: 8 } : { limit: 8 }) || [];
@@ -1766,23 +2044,8 @@
       return el ? String(el.value || '').trim() : '';
     }
     var gender = normalizeGender(val('gender'));
+    var isFemale = gender === 'female';
     var fullName = val('fullName');
-    if (gender === 'female') {
-      return {
-        gender: 'female',
-        displayName: fullName,
-        fullName: fullName,
-        addressLine1: '',
-        addressLine2: '',
-        city: val('city'),
-        state: val('state'),
-        countryCode: '',
-        countryName: '',
-        country: '',
-        postalCode: '',
-        phone: ''
-      };
-    }
     var countryCode = val('countryCode').toUpperCase();
     var countryName = '';
     var sel = document.getElementById(p + '-countryCode');
@@ -1792,11 +2055,19 @@
     if (!countryName && countryCode && global.MQCities && global.MQCities.CC && global.MQCities.CC[countryCode]) {
       countryName = global.MQCities.CC[countryCode][0] || '';
     }
+
+    var notBaithEl = document.getElementById(p + '-notBaithYet');
+    var baithWhen = (notBaithEl && notBaithEl.checked) ? 'Not Baith yet' : val('baithWhen');
+    var rawItk = parseInt(val('itekaafCount'), 10);
+    var itekaafCount = (isFinite(rawItk) && rawItk >= 0) ? Math.min(99, rawItk) : 0;
+
     return {
       gender: gender,
       displayName: fullName,
       fullName: fullName,
-      addressLine1: val('addressLine1'),
+      fatherHusbandName: val('fatherHusbandName'),
+      dob: isFemale ? '' : val('dob'),
+      addressLine1: isFemale ? '' : val('addressLine1'),
       addressLine2: val('addressLine2'),
       city: val('city'),
       state: val('state'),
@@ -1804,7 +2075,17 @@
       countryName: countryName,
       country: countryName,
       postalCode: val('postalCode'),
-      phone: val('phone')
+      phone: isFemale ? '' : val('phone'),
+      whatsappNumber: isFemale ? '' : val('whatsappNumber'),
+      contactEmail: isFemale ? '' : val('contactEmail').toLowerCase(),
+      profession: val('profession'),
+      deeniAcademics: val('deeniAcademics'),
+      baithWhen: baithWhen,
+      shaikName: val('shaikName'),
+      itekaafCount: itekaafCount,
+      sabaqLevel: normalizeSabaqLevel(val('sabaqLevel')),
+      rabtaMessageRecency: normalizeRabtaRecency(val('rabtaMessageRecency')),
+      rabtaMulaakhatRecency: normalizeRabtaRecency(val('rabtaMulaakhatRecency'))
     };
   }
 
@@ -1817,51 +2098,6 @@
         field: 'fullName',
         messageEn: 'Please enter your full name (at least 2 characters).',
         messageUr: 'براہِ کرم اپنا مکمل نام درج کریں (کم از کم 2 حروف)۔'
-      };
-    }
-    var isFemale = normalizeGender(v.gender) === 'female';
-    if (isFemale) {
-      if (String(v.state || '').trim().length < 2) {
-        return {
-          ok: false,
-          field: 'state',
-          messageEn: 'Please enter your state or province.',
-          messageUr: 'براہِ کرم اپنی ریاست یا صوبہ درج کریں۔'
-        };
-      }
-      if (String(v.city || '').trim().length < 2) {
-        return {
-          ok: false,
-          field: 'city',
-          messageEn: 'Please enter your city.',
-          messageUr: 'براہِ کرم اپنے شہر کا نام درج کریں۔'
-        };
-      }
-      var fPhone = String(v.phone || '').trim();
-      if (fPhone && (fPhone.length > 20 || !/^\+?[0-9\s\-()]{7,20}$/.test(fPhone))) {
-        return {
-          ok: false,
-          field: 'phone',
-          messageEn: 'Please enter a valid phone number or leave it blank.',
-          messageUr: 'براہِ کرم درست فون نمبر درج کریں یا خالی چھوڑ دیں۔'
-        };
-      }
-      return { ok: true, field: '', messageEn: '', messageUr: '' };
-    }
-    if (String(v.addressLine1 || '').trim().length < 3) {
-      return {
-        ok: false,
-        field: 'addressLine1',
-        messageEn: 'Please enter your street address or house number (at least 3 characters).',
-        messageUr: 'براہِ کرم اپنا مکان نمبر یا گلی کا پتہ درج کریں۔'
-      };
-    }
-    if (!/^[A-Z]{2}$/.test(String(v.countryCode || '').trim().toUpperCase())) {
-      return {
-        ok: false,
-        field: 'countryCode',
-        messageEn: 'Please select your country.',
-        messageUr: 'براہِ کرم اپنا ملک منتخب کریں۔'
       };
     }
     if (String(v.city || '').trim().length < 2) {
@@ -1880,23 +2116,102 @@
         messageUr: 'براہِ کرم اپنی ریاست یا صوبہ درج کریں۔'
       };
     }
+    if (!/^[A-Z]{2}$/.test(String(v.countryCode || '').trim().toUpperCase())) {
+      return {
+        ok: false,
+        field: 'countryCode',
+        messageEn: 'Please select your country.',
+        messageUr: 'براہِ کرم اپنا ملک منتخب کریں۔'
+      };
+    }
+    if (String(v.profession || '').trim().length < 2) {
+      return {
+        ok: false,
+        field: 'profession',
+        messageEn: 'Please enter your profession (at least 2 characters).',
+        messageUr: 'براہِ کرم اپنا پیشہ یا مصروفیت درج کریں۔'
+      };
+    }
     var postal = String(v.postalCode || '').trim();
-    if (postal.length < 3 || postal.length > 16 || !/^[A-Za-z0-9][A-Za-z0-9\s\-]{1,14}[A-Za-z0-9]$/.test(postal)) {
+    if (postal && (postal.length < 3 || postal.length > 16 || !/^[A-Za-z0-9][A-Za-z0-9\s\-]{1,14}[A-Za-z0-9]$/.test(postal))) {
       return {
         ok: false,
         field: 'postalCode',
-        messageEn: 'Please enter a valid postal or ZIP code (3 to 16 alphanumeric characters).',
-        messageUr: 'براہِ کرم درست پوسٹل یا پِن کوڈ درج کریں۔'
+        messageEn: 'Please enter a valid postal or ZIP code (3 to 16 alphanumeric characters) or leave it blank.',
+        messageUr: 'براہِ کرم درست پوسٹل یا پِن کوڈ درج کریں یا خالی چھوڑ دیں۔'
       };
     }
-    var phone = String(v.phone || '').trim();
-    if (phone && (phone.length > 20 || !/^\+?[0-9\s\-()]{7,20}$/.test(phone))) {
-      return {
-        ok: false,
-        field: 'phone',
-        messageEn: 'Please enter a valid phone number or leave it blank.',
-        messageUr: 'براہِ کرم درست فون نمبر درج کریں یا خالی چھوڑ دیں۔'
-      };
+    var rawItk = v.itekaafCount;
+    if (rawItk !== undefined && rawItk !== null && rawItk !== '') {
+      var nItk = Number(rawItk);
+      if (!isFinite(nItk) || Math.floor(nItk) !== nItk || nItk < 0 || nItk > 99) {
+        return {
+          ok: false,
+          field: 'itekaafCount',
+          messageEn: 'Number of Itekaaf done must be between 0 and 99.',
+          messageUr: 'اعتکاف کی تعداد 0 سے 99 کے درمیان ہونی چاہیے۔'
+        };
+      }
+    }
+
+    var isFemale = normalizeGender(v.gender) === 'female';
+    if (!isFemale) {
+      var addr1 = String(v.addressLine1 || '').trim();
+      if (addr1 && addr1.length < 3) {
+        return {
+          ok: false,
+          field: 'addressLine1',
+          messageEn: 'Address 1 must be at least 3 characters or left blank.',
+          messageUr: 'پتہ 1 کم از کم 3 حروف کا ہونا چاہیے یا خالی چھوڑ دیں۔'
+        };
+      }
+      var dob = String(v.dob || '').trim();
+      if (dob) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
+          return {
+            ok: false,
+            field: 'dob',
+            messageEn: 'Please enter a valid Date of Birth.',
+            messageUr: 'براہِ کرم درست تاریخِ پیدائش درج کریں۔'
+          };
+        }
+        var dobMs = Date.parse(dob + 'T00:00:00Z');
+        if (!isFinite(dobMs) || dobMs > Date.now()) {
+          return {
+            ok: false,
+            field: 'dob',
+            messageEn: 'Date of Birth cannot be in the future.',
+            messageUr: 'تاریخِ پیدائش مستقبل کی نہیں ہو سکتی۔'
+          };
+        }
+      }
+      var phone = String(v.phone || '').trim();
+      if (phone && (phone.length > 20 || !/^\+?[0-9\s\-()]{7,20}$/.test(phone))) {
+        return {
+          ok: false,
+          field: 'phone',
+          messageEn: 'Please enter a valid contact number or leave it blank.',
+          messageUr: 'براہِ کرم درست رابطہ نمبر درج کریں یا خالی چھوڑ دیں۔'
+        };
+      }
+      var wa = String(v.whatsappNumber || '').trim();
+      if (wa && (wa.length > 20 || !/^\+?[0-9\s\-()]{7,20}$/.test(wa))) {
+        return {
+          ok: false,
+          field: 'whatsappNumber',
+          messageEn: 'Please enter a valid WhatsApp number or leave it blank.',
+          messageUr: 'براہِ کرم درست واٹس ایپ نمبر درج کریں یا خالی چھوڑ دیں۔'
+        };
+      }
+      var cEmail = String(v.contactEmail || '').trim();
+      if (cEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cEmail)) {
+        return {
+          ok: false,
+          field: 'contactEmail',
+          messageEn: 'Please enter a valid contact email address or leave it blank.',
+          messageUr: 'براہِ کرم درست رابطہ ای میل درج کریں یا خالی چھوڑ دیں۔'
+        };
+      }
     }
     return { ok: true, field: '', messageEn: '', messageUr: '' };
   }
@@ -3272,6 +3587,65 @@
     });
   }
 
+  var DELETE_ACCOUNT_LS_KEYS = [
+    'ae_state_v1',
+    'ae_muraqaba_active_timer_v1',
+    'ae_wazifa_studio_v1',
+    'ae_wazifa_draft_v1',
+    'ae_wazifa_checkpoints_v1',
+    'ae_wazifa_settings_v1',
+    'ae_recent_searches_v1',
+    'ae_features_cache_v1',
+    'ae_features_cache_v2',
+    'ae_admin_fm_guide_collapsed_v1',
+    'ae_error_reports_v1',
+    'ae_hizbul_bahr_state_v1',
+    'ae_our_services_cache_v1',
+    'nq_state_v1',
+    'ae_diary_fallback_entries_v1',
+    'ae_diary_fallback_meta_v1',
+    'ae_pin_lock_hash_v1'
+  ];
+
+  function wipeAllLocalAccountData() {
+    for (var i = 0; i < DELETE_ACCOUNT_LS_KEYS.length; i++) {
+      safeLocalRemove(DELETE_ACCOUNT_LS_KEYS[i]);
+    }
+    try {
+      if (global.sessionStorage && typeof global.sessionStorage.clear === 'function') {
+        global.sessionStorage.clear();
+      }
+    } catch (_) {}
+    try {
+      if (global.AEDiary && typeof global.AEDiary.wipeAll === 'function') {
+        Promise.resolve(global.AEDiary.wipeAll()).catch(function () {});
+      } else if (global.indexedDB && typeof global.indexedDB.deleteDatabase === 'function') {
+        global.indexedDB.deleteDatabase('al_ehsan_diary_db');
+      }
+    } catch (_) {}
+    try {
+      if (global.AE && typeof global.AE.resetLocalState === 'function') {
+        global.AE.resetLocalState();
+      }
+    } catch (_) {}
+    try {
+      if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
+        if (navigator.serviceWorker.controller && typeof navigator.serviceWorker.controller.postMessage === 'function') {
+          navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_CACHES' });
+        }
+        if (typeof navigator.serviceWorker.getRegistration === 'function') {
+          navigator.serviceWorker.getRegistration().then(function (reg) {
+            if (!reg) return;
+            var sw = reg.active || reg.waiting;
+            if (sw && typeof sw.postMessage === 'function') {
+              sw.postMessage({ type: 'CLEAR_CACHES' });
+            }
+          }).catch(function () {});
+        }
+      }
+    } catch (_) {}
+  }
+
   function deleteAccount(confirmEmail) {
     var typed = String(confirmEmail || '').trim().toLowerCase();
     var expected = currentUser ? String(currentUser.email || '').trim().toLowerCase() : '';
@@ -3304,6 +3678,7 @@
       clearRuntimeSession();
       clearOnboardDraft();
       syncAppStateWithUser(null);
+      wipeAllLocalAccountData();
       loginGateState = {
         mode: 'login',
         alertKind: 'success',
@@ -3324,13 +3699,6 @@
       toast(t(
         'Live selfie is not required for Female Saalik accounts.',
         'خاتون سالکہ کے اکاؤنٹ کے لیے لائیو سیلفی درکار نہیں۔'
-      ));
-      return;
-    }
-    if (!isSelfieEnabled()) {
-      toast(t(
-        'Live selfie verification is currently disabled by the administrator.',
-        'لائیو سیلفی کی تصدیق فی الحال منتظم کی جانب سے غیر فعال ہے۔'
       ));
       return;
     }
@@ -3412,13 +3780,6 @@
       ));
       return;
     }
-    if (!isGovIdEnabled()) {
-      toast(t(
-        'Government ID verification is currently disabled by the administrator.',
-        'سرکاری شناختی کارڈ کی تصدیق فی الحال منتظم کی جانب سے غیر فعال ہے۔'
-      ));
-      return;
-    }
     if (!global.AEGovId || typeof global.AEGovId.openGovIdModal !== 'function') {
       if (global.AE && typeof global.AE.loadScriptTag === 'function') {
         global.AE.loadScriptTag('js/al_ehsan_govid.js').then(function () {
@@ -3487,25 +3848,39 @@
     var displayName = String(vals.displayName || vals.fullName || '').trim();
     var gender = normalizeGender(vals.gender);
     var isFemale = gender === 'female';
-    var countryCode = isFemale ? '' : String(vals.countryCode || '').trim().toUpperCase();
-    var countryName = isFemale ? '' : String(vals.countryName || vals.country || '').trim();
-    if (!isFemale && !countryName && countryCode && global.MQCities && global.MQCities.CC && global.MQCities.CC[countryCode]) {
+    var countryCode = String(vals.countryCode || '').trim().toUpperCase();
+    var countryName = String(vals.countryName || vals.country || '').trim();
+    if (!countryName && countryCode && global.MQCities && global.MQCities.CC && global.MQCities.CC[countryCode]) {
       countryName = global.MQCities.CC[countryCode][0] || '';
     }
+    var rawItk = parseInt(vals.itekaafCount, 10);
+    var itekaafCount = (isFinite(rawItk) && rawItk >= 0) ? Math.min(99, rawItk) : 0;
 
     var reqBody = {
       gender: gender,
       displayName: displayName,
       fullName: displayName,
+      fatherHusbandName: String(vals.fatherHusbandName || '').trim(),
+      dob: isFemale ? '' : String(vals.dob || '').trim(),
       addressLine1: isFemale ? '' : String(vals.addressLine1 || '').trim(),
-      addressLine2: isFemale ? '' : String(vals.addressLine2 || '').trim(),
+      addressLine2: String(vals.addressLine2 || '').trim(),
       city: String(vals.city || '').trim(),
       state: String(vals.state || '').trim(),
-      postalCode: isFemale ? '' : String(vals.postalCode || '').trim(),
+      postalCode: String(vals.postalCode || '').trim(),
       countryCode: countryCode,
       countryName: countryName,
       country: countryName,
-      phone: isFemale ? '' : String(vals.phone || '').trim()
+      phone: isFemale ? '' : String(vals.phone || '').trim(),
+      whatsappNumber: isFemale ? '' : String(vals.whatsappNumber || '').trim(),
+      contactEmail: isFemale ? '' : String(vals.contactEmail || '').trim().toLowerCase(),
+      profession: String(vals.profession || '').trim(),
+      deeniAcademics: String(vals.deeniAcademics || '').trim(),
+      baithWhen: String(vals.baithWhen || '').trim(),
+      shaikName: String(vals.shaikName || '').trim(),
+      itekaafCount: itekaafCount,
+      sabaqLevel: normalizeSabaqLevel(vals.sabaqLevel),
+      rabtaMessageRecency: normalizeRabtaRecency(vals.rabtaMessageRecency),
+      rabtaMulaakhatRecency: normalizeRabtaRecency(vals.rabtaMulaakhatRecency)
     };
 
     return apiFetch('/api/profile', {
@@ -3520,7 +3895,7 @@
           ok: false,
           status: res.status,
           error: res.error || 'save_failed',
-          message: (res.data && (res.data.message || res.data.error)) || t('Could not save profile address.', 'پتہ محفوظ نہ ہو سکا۔')
+          message: (res.data && (res.data.message || res.data.error)) || t('Could not save profile.', 'پروفائل محفوظ نہ ہو سکا۔')
         };
       }
       if (res.data && res.data.user) {
@@ -3574,7 +3949,10 @@
           return '<img class="ae-topbar-avatar-img" src="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '" alt="" width="34" height="34" aria-hidden="true">';
         }
         var curGender = normalizeGender(currentUser.gender);
-        var avatarSrc = (!isFemaleSaalik(currentUser) && currentUser.avatarVerified) ? resolveAvatarUrl(currentUser.avatarUrl) : '';
+        var rawAvatar = (!isFemaleSaalik(currentUser))
+          ? ((currentUser.photoUploaded && currentUser.photoUrl) ? currentUser.photoUrl : (currentUser.avatarVerified ? currentUser.avatarUrl : ''))
+          : '';
+        var avatarSrc = rawAvatar ? resolveAvatarUrl(rawAvatar) : '';
         var fallbackRing = curGender === 'female'
           ? iconSvg('hijab', 22)
           : (curGender === 'male' ? iconSvg('pagadi', 22) : initialsSvg(getUserInitials(currentUser)));

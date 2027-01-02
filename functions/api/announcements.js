@@ -16,13 +16,33 @@ import {
   toSqliteUtc
 } from '../_lib/auth.js';
 
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-const SEVEN_DAYS_SEC = 7 * 24 * 60 * 60;
-const VALID_CATEGORIES = new Set(['majlis', 'khankah', 'madrasa', 'safar']);
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DAY_SEC = 24 * 60 * 60;
+const SEVEN_DAYS_MS = 7 * DAY_MS;
+const SEVEN_DAYS_SEC = 7 * DAY_SEC;
+const IMPORTANT_DEFAULT_TTL_DAYS = 14;
+const IMPORTANT_MAX_TTL_MS = 30 * DAY_MS;
+const ALLOWED_IMPORTANT_TTL_DAYS = new Set([0, 7, 14, 30]);
+const NO_EXPIRY_SENTINEL_MS = 4102444800000;
+const VALID_CATEGORIES = new Set(['majlis', 'khankah', 'madrasa', 'safar', 'important']);
 const VALID_FUNDS = new Set(['sadaqa', 'ahdiya', 'atiya', 'zakaat', 'khankah', 'madrasa']);
 const VALID_CURRENCIES = new Set(['AUD', 'USD', 'GBP', 'INR', 'EUR', 'CAD', 'PKR', 'AED', 'SAR']);
 const MAX_BODY_BYTES = 32 * 1024;
 const ALLOW_METHODS = 'GET, POST, DELETE, OPTIONS';
+
+function normalizeCategory(raw) {
+  if (typeof raw !== 'string') return '';
+  const cleaned = raw.trim().toLowerCase();
+  if (cleaned === 'khanqah') return 'khankah';
+  return cleaned;
+}
+
+function normalizeFund(raw) {
+  if (typeof raw !== 'string') return '';
+  const cleaned = raw.trim().toLowerCase();
+  if (cleaned === 'khanqah') return 'khankah';
+  return cleaned;
+}
 
 function getSeedAnnouncements(nowMs) {
   const mk = (id, daysAgo, extra) => {
@@ -47,7 +67,7 @@ function getSeedAnnouncements(nowMs) {
       titleUr: 'ہفتہ وار اصلاحی مجلس اور حلقۂ مراقبہ',
       bodyEn: 'The weekly Islahi Majlis, Zikr-e-Qalbi, and Muraqabah will be held this Thursday after Maghrib, InshaAllah. All brothers and families joining from home are encouraged to sit with Wudu, keep a notebook for Mamulat points, and participate in the collective Dua.',
       bodyUr: 'ان شاء اللہ اس جمعرات بعد نمازِ مغرب ہفتہ وار اصلاحی مجلس، ذکرِ قلبی اور حلقۂ مراقبہ منعقد ہوگا۔ گھر سے شریک ہونے والے احباب اور مستورات باوضو ہو کر شریک ہوں، معمولات کے نکات نوٹ فرمائیں اور اجتماعی دعا میں شرکت کریں۔',
-      senderEn: 'Khankah Office',
+      senderEn: 'Khanqah Office',
       senderUr: 'دفترِ خانقاہ',
       paymentEnabled: false
     }),
@@ -55,11 +75,11 @@ function getSeedAnnouncements(nowMs) {
       category: 'khankah',
       pinned: true,
       arabicOpening: 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ',
-      titleEn: 'Khankah Darul Ehsan Monthly Maintenance & Langar Contribution',
+      titleEn: 'Khanqah Darul Ehsan Monthly Maintenance & Langar Contribution',
       titleUr: 'خانقاہ دارالاحسان ماہانہ اخراجات اور لنگر میں شرکت',
-      bodyEn: 'Alhamdulillah, guests, seekers, and attendees of the weekly Majalis are served daily meals and hospitality at Khankah Darul Ehsan. Ahbab wishing to contribute toward monthly Khankah utilities, upkeep, and Langar (Ahdiya or Sadaqa) may contribute directly below and receive an instant digital receipt.',
+      bodyEn: 'Alhamdulillah, guests, seekers, and attendees of the weekly Majalis are served daily meals and hospitality at Khanqah Darul Ehsan. Ahbab wishing to contribute toward monthly Khanqah utilities, upkeep, and Langar (Ahdiya or Sadaqa) may contribute directly below and receive an instant digital receipt.',
       bodyUr: 'الحمد للہ خانقاہ دارالاحسان میں مہمانوں، سالکین اور مجالس میں شریک ہونے والے احباب کے لیے روزانہ لنگر اور مہمان نوازی کا سلسلہ جاری ہے۔ جو احباب خانقاہ کے ماہانہ اخراجات اور لنگر میں اہدیہ یا صدقہ کے ذریعے شرکت فرمانا چاہیں، وہ نیچے دیے گئے مستند آن لائن چینل سے براہِ راست ادائیگی کر کے فوری ڈیجیٹل رسید حاصل کر سکتے ہیں۔',
-      senderEn: 'Khankah Intizamia',
+      senderEn: 'Khanqah Intizamia',
       senderUr: 'انتظامیہ خانقاہ',
       paymentEnabled: true,
       paymentFund: 'khankah',
@@ -92,12 +112,38 @@ function getSeedAnnouncements(nowMs) {
   ];
 }
 
+function isNoExpiryImportant(item) {
+  if (!item || normalizeCategory(item.category) !== 'important') return false;
+  if (item.noExpiry === true || item.ttlDays === 0) return true;
+  if (item.expiresAt === null || item.expiresAt === 0) return true;
+  const exp = typeof item.expiresAt === 'number' ? item.expiresAt : Date.parse(item.expiresAt || '');
+  return Number.isFinite(exp) && exp >= NO_EXPIRY_SENTINEL_MS;
+}
+
+function resolveEffectiveExpiry(item, pub) {
+  const cat = normalizeCategory(item.category);
+  if (cat === 'important') {
+    if (isNoExpiryImportant(item)) return null;
+    const exp = typeof item.expiresAt === 'number' ? item.expiresAt : Date.parse(item.expiresAt || '');
+    const defaultExp = pub + IMPORTANT_DEFAULT_TTL_DAYS * DAY_MS;
+    const maxExp = pub + IMPORTANT_MAX_TTL_MS;
+    return Number.isFinite(exp) && exp > 0 ? Math.min(exp, maxExp) : defaultExp;
+  }
+  const exp = typeof item.expiresAt === 'number' ? item.expiresAt : Date.parse(item.expiresAt || '');
+  return Number.isFinite(exp) && exp > 0 ? Math.min(exp, pub + SEVEN_DAYS_MS) : (pub + SEVEN_DAYS_MS);
+}
+
 function isActiveAnnouncement(item, nowMs) {
   if (!item || typeof item !== 'object') return false;
   const pub = typeof item.publishedAt === 'number' ? item.publishedAt : Date.parse(item.publishedAt || '');
-  const exp = typeof item.expiresAt === 'number' ? item.expiresAt : Date.parse(item.expiresAt || '');
   if (!Number.isFinite(pub) || pub <= 0) return false;
-  const effectiveExp = Number.isFinite(exp) && exp > 0 ? Math.min(exp, pub + SEVEN_DAYS_MS) : (pub + SEVEN_DAYS_MS);
+  const cat = normalizeCategory(item.category);
+  if (cat === 'important') {
+    if (isNoExpiryImportant(item)) return true;
+    const effectiveExp = resolveEffectiveExpiry(item, pub);
+    return Number.isFinite(effectiveExp) && effectiveExp > nowMs;
+  }
+  const effectiveExp = resolveEffectiveExpiry(item, pub);
   return effectiveExp > nowMs && (nowMs - pub) < SEVEN_DAYS_MS;
 }
 
@@ -234,7 +280,7 @@ export async function onRequestGet(context) {
           `SELECT id, payload_json, published_at, expires_at
            FROM announcements_store
            WHERE expires_at > ? AND published_at <= ?
-           ORDER BY pinned DESC, published_at DESC
+           ORDER BY CASE WHEN category = 'important' THEN 0 ELSE 1 END ASC, pinned DESC, published_at DESC
            LIMIT ? OFFSET ?`
         )
         .bind(nowMs, nowMs, limit, offset)
@@ -298,13 +344,15 @@ export async function onRequestGet(context) {
     const it = allItems[i];
     if (isActiveAnnouncement(it, nowMs)) {
       const pub = typeof it.publishedAt === 'number' ? it.publishedAt : Date.parse(it.publishedAt);
+      const normCat = normalizeCategory(it.category) || 'majlis';
+      const effectiveExp = resolveEffectiveExpiry(it, pub);
+      const noExp = normCat === 'important' && effectiveExp === null;
       active.push({
         ...it,
+        category: normCat,
         publishedAt: pub,
-        expiresAt: Math.min(
-          typeof it.expiresAt === 'number' ? it.expiresAt : (pub + SEVEN_DAYS_MS),
-          pub + SEVEN_DAYS_MS
-        )
+        expiresAt: effectiveExp,
+        noExpiry: noExp
       });
     } else {
       expiredFilteredCount++;
@@ -312,6 +360,9 @@ export async function onRequestGet(context) {
   }
 
   active.sort((a, b) => {
+    const aImp = a.category === 'important' ? 1 : 0;
+    const bImp = b.category === 'important' ? 1 : 0;
+    if (aImp !== bImp) return bImp - aImp;
     if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
     return b.publishedAt - a.publishedAt;
   });
@@ -322,8 +373,8 @@ export async function onRequestGet(context) {
   // Deterministic ETag over content (stable for seed items whose publishedAt is relative to nowMs)
   const etagSeed = paged.map((x) => (
     x.source === 'seed'
-      ? ('seed:' + String(x.id) + ':' + String(x.pinned ? 1 : 0))
-      : (String(x.id) + ':' + String(x.publishedAt) + ':' + String(x.pinned ? 1 : 0))
+      ? ('seed:' + String(x.id) + ':' + String(x.category) + ':' + String(x.pinned ? 1 : 0))
+      : (String(x.id) + ':' + String(x.category) + ':' + String(x.publishedAt) + ':' + String(x.expiresAt || 0) + ':' + String(x.pinned ? 1 : 0))
   )).join('|');
   const etag = 'W/"' + (await sha256Hex(storage + '|' + etagSeed)).slice(0, 16) + '"';
   const cacheHeaders = {
@@ -398,10 +449,29 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, error: 'missing_title_or_body' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
 
-  if (body.category !== undefined && body.category !== null && body.category !== '' && !VALID_CATEGORIES.has(body.category)) {
+  const normalizedCategoryInput = body.category !== undefined && body.category !== null && body.category !== ''
+    ? normalizeCategory(body.category)
+    : '';
+  if (body.category !== undefined && body.category !== null && body.category !== '' && !VALID_CATEGORIES.has(normalizedCategoryInput)) {
     return jsonResponse({ ok: false, error: 'invalid_category' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
-  const category = VALID_CATEGORIES.has(body.category) ? body.category : 'majlis';
+  const category = VALID_CATEGORIES.has(normalizedCategoryInput) ? normalizedCategoryInput : 'majlis';
+
+  let ttlDays = category === 'important' ? IMPORTANT_DEFAULT_TTL_DAYS : 7;
+  if (body.ttlDays !== undefined && body.ttlDays !== null && body.ttlDays !== '') {
+    if (typeof body.ttlDays === 'boolean') {
+      return jsonResponse({ ok: false, error: 'invalid_ttl_days' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    }
+    const parsedTtl = Number(body.ttlDays);
+    if (category === 'important') {
+      if (!Number.isInteger(parsedTtl) || !ALLOWED_IMPORTANT_TTL_DAYS.has(parsedTtl)) {
+        return jsonResponse({ ok: false, error: 'invalid_ttl_days', allowed: [0, 7, 14, 30] }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+      }
+      ttlDays = parsedTtl;
+    } else if (!Number.isInteger(parsedTtl) || parsedTtl !== 7) {
+      return jsonResponse({ ok: false, error: 'invalid_ttl_days', allowed: [7] }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
+    }
+  }
 
   if (body.pinned !== undefined && typeof body.pinned !== 'boolean') {
     return jsonResponse({ ok: false, error: 'invalid_pinned' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
@@ -411,11 +481,14 @@ export async function onRequestPost(context) {
   }
   const paymentEnabled = Boolean(body.paymentEnabled);
 
-  if (body.paymentFund !== undefined && body.paymentFund !== null && body.paymentFund !== '' && !VALID_FUNDS.has(body.paymentFund)) {
+  const normalizedFundInput = body.paymentFund !== undefined && body.paymentFund !== null && body.paymentFund !== ''
+    ? normalizeFund(body.paymentFund)
+    : '';
+  if (body.paymentFund !== undefined && body.paymentFund !== null && body.paymentFund !== '' && !VALID_FUNDS.has(normalizedFundInput)) {
     return jsonResponse({ ok: false, error: 'invalid_payment_fund' }, 400, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
   }
-  const paymentFund = VALID_FUNDS.has(body.paymentFund)
-    ? body.paymentFund
+  const paymentFund = VALID_FUNDS.has(normalizedFundInput)
+    ? normalizedFundInput
     : (category === 'madrasa' ? 'madrasa' : 'khankah');
 
   if (body.defaultCurrency !== undefined && body.defaultCurrency !== null && body.defaultCurrency !== '' && !VALID_CURRENCIES.has(body.defaultCurrency)) {
@@ -446,6 +519,9 @@ export async function onRequestPost(context) {
   const nowMs = Date.now();
   const db = getDb(env);
   const kv = env && env.AE_KV;
+  const noExpiry = category === 'important' && ttlDays === 0;
+  const itemExpiresAt = noExpiry ? null : (nowMs + ttlDays * DAY_MS);
+  const dbExpiresAt = noExpiry ? NO_EXPIRY_SENTINEL_MS : itemExpiresAt;
   const item = {
     id: generateId(),
     category,
@@ -455,7 +531,7 @@ export async function onRequestPost(context) {
     titleUr,
     bodyEn,
     bodyUr,
-    senderEn: senderEn || 'Khankah Admin',
+    senderEn: senderEn || 'Khanqah Admin',
     senderUr: senderUr || 'انتظامیہ خانقاہ',
     sourceLabelEn: sourceLabelEn || 'Official Notice · Admin',
     sourceLabelUr: sourceLabelUr || 'دفتری اعلان · انتظامیہ',
@@ -464,7 +540,9 @@ export async function onRequestPost(context) {
     defaultCurrency: paymentEnabled ? defaultCurrency : '',
     suggestedAmounts: paymentEnabled ? suggestedAmounts : [],
     publishedAt: nowMs,
-    expiresAt: nowMs + SEVEN_DAYS_MS,
+    expiresAt: itemExpiresAt,
+    ttlDays,
+    noExpiry,
     source: db ? 'd1' : 'kv'
   };
 
@@ -484,7 +562,7 @@ export async function onRequestPost(context) {
           item.pinned ? 1 : 0,
           JSON.stringify(item),
           item.publishedAt,
-          item.expiresAt,
+          dbExpiresAt,
           authz.actorUserId || 'admin_secret',
           toSqliteUtc(nowMs)
         )
@@ -497,7 +575,11 @@ export async function onRequestPost(context) {
 
   if (kv) {
     try {
-      await kv.put('ann:' + item.id, JSON.stringify(item), { expirationTtl: SEVEN_DAYS_SEC });
+      if (noExpiry) {
+        await kv.put('ann:' + item.id, JSON.stringify(item));
+      } else {
+        await kv.put('ann:' + item.id, JSON.stringify(item), { expirationTtl: ttlDays * DAY_SEC });
+      }
       const idxRaw = await kv.get('ann:index', 'json');
       const existingIds = Array.isArray(idxRaw) ? idxRaw.filter((id) => typeof id === 'string') : [];
       const nextIds = [item.id, ...existingIds.filter((id) => id !== item.id)].slice(0, 100);
@@ -519,6 +601,8 @@ export async function onRequestPost(context) {
         details: {
           category: item.category,
           pinned: item.pinned,
+          ttlDays,
+          noExpiry,
           titleEn: item.titleEn,
           viaSecret: authz.viaSecret
         },
@@ -536,7 +620,7 @@ export async function onRequestPost(context) {
     ok: true,
     persisted,
     storage,
-    ttlDays: 7,
+    ttlDays,
     item
   }, 201, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
 }

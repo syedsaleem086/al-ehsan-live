@@ -150,6 +150,70 @@ export const ACL_TREE = Object.freeze([
     ])
   }),
   Object.freeze({
+    id: 'AlEhsan::mulaakhat',
+    label: 'Mulaakhat Sessions & Queue',
+    labelUr: 'ملاقات سیشن اور قطار',
+    description: 'Manage Mulaakhat sessions, live token queues, and SPOC attendee desk.',
+    children: Object.freeze([
+      Object.freeze({
+        id: 'AlEhsan::mulaakhat_session_control',
+        label: 'Control Mulaakhat Sessions',
+        labelUr: 'ملاقات سیشن کنٹرول',
+        description: 'Create, open, pause, close Mulaakhat sessions, and toggle queue requests.',
+        children: Object.freeze([])
+      }),
+      Object.freeze({
+        id: 'AlEhsan::mulaakhat_queue_manage',
+        label: 'Manage Mulaakhat Queue',
+        labelUr: 'ملاقات قطار انتظام',
+        description: 'Call tokens, update attendee queue status, and record Rabta logs.',
+        children: Object.freeze([])
+      }),
+      Object.freeze({
+        id: 'AlEhsan::mulaakhat_spoc_view',
+        label: 'SPOC Queue & Basic Profile View',
+        labelUr: 'ایس پی او سی قطار و بنیادی معلومات',
+        description: 'Read-only Mulaakhat queue view with safe basic Saalik info (Sabaq levels and Female restricted PII hidden).',
+        children: Object.freeze([])
+      })
+    ])
+  }),
+  Object.freeze({
+    id: 'AlEhsan::directory_manage',
+    label: 'Manage Khulafa & Majalis Directory',
+    labelUr: 'خلفاء و مجالس ڈائریکٹری انتظام',
+    description: 'Create, edit, and maintain official Khulafa and Majalis directories.',
+    children: Object.freeze([])
+  }),
+  Object.freeze({
+    id: 'AlEhsan::khidmat_manage',
+    label: 'Manage Khidmat Volunteers',
+    labelUr: 'خدمت رضاکار انتظام',
+    description: 'Review, approve, and coordinate Khidmat volunteer registrations.',
+    children: Object.freeze([])
+  }),
+  Object.freeze({
+    id: 'AlEhsan::services_manage',
+    label: 'Manage Khanqah Services',
+    labelUr: 'خانقاہ خدمات انتظام',
+    description: 'Configure and manage Khanqah service schedules and member service requests.',
+    children: Object.freeze([])
+  }),
+  Object.freeze({
+    id: 'AlEhsan::books_manage',
+    label: 'Manage Hazrath DB Books & Popular List',
+    labelUr: 'کتبِ حضرت اور مقبول کتب انتظام',
+    description: 'Publish books of Hazrath Peer Zulfiqar DB, add new titles, and control Most Popular ranking.',
+    children: Object.freeze([])
+  }),
+  Object.freeze({
+    id: 'AlEhsan::messages_send',
+    label: 'Send Member Messages & Broadcasts',
+    labelUr: 'پیغامات و نشریات ارسال',
+    description: 'Send direct or broadcast messages to Al-Ehsan members.',
+    children: Object.freeze([])
+  }),
+  Object.freeze({
     id: 'AlEhsan::rbac',
     label: 'System > Permissions (Roles)',
     labelUr: 'سسٹم > اجازتیں (رولز)',

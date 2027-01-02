@@ -44,8 +44,10 @@
   /* ------------------------------------------------------------------------
      Inline SVG Icons (Crisp, Zero Font-Dependency)
      ------------------------------------------------------------------------ */
-  var SVG_TUNE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2" fill="var(--surface, #fff)"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.2" fill="var(--surface, #fff)"/></svg>';
-  var SVG_RECITE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5C6.5 5.5 9.5 5.8 12 7.5C14.5 5.8 17.5 5.5 20 6.5V18.5C17.5 17.5 14.5 17.8 12 19.5C9.5 17.8 6.5 17.5 4 18.5V6.5Z"/><line x1="12" y1="7.5" x2="12" y2="19.5"/></svg>';
+  var SVG_SETTINGS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+  var SVG_EXPAND = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 8 12 3 17 8"/><polyline points="7 16 12 21 17 16"/></svg>';
+  var SVG_COLLAPSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 4 12 9 17 4"/><polyline points="7 20 12 15 17 20"/></svg>';
+  var SVG_TRANSLATE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg>';
   var SVG_INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="8" r="0.8" fill="currentColor"/></svg>';
   var SVG_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
   var SVG_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 12.5 10 17.5 19 7"/></svg>';
@@ -591,40 +593,161 @@
   }
 
   /* ------------------------------------------------------------------------
-     Toolbar Controls HTML & Auto-Cleaning Event Binding
+     Toolbar Controls HTML, Per-Card Translation Toggle & Auto-Cleaning Binding
      ------------------------------------------------------------------------ */
+  function buildCollapseBtnInnerHTML(isCollapsed) {
+    return (
+      (isCollapsed ? SVG_EXPAND : SVG_COLLAPSE) +
+      '<span data-rec-collapse-label="1">' +
+        esc(isCollapsed
+          ? L('Expand All', '\u0633\u0628 \u06a9\u06be\u0648\u0644\u06cc\u06ba')
+          : L('Collapse All', '\u0633\u0628 \u0633\u0645\u06cc\u0679\u06cc\u06ba')) +
+      '</span>'
+    );
+  }
+
+  function buildCardTransInnerHTML(isOpen) {
+    return (
+      SVG_TRANSLATE +
+      '<span data-rec-card-trans-label="1">' +
+        esc(isOpen
+          ? L('Hide Translation', '\u062a\u0631\u062c\u0645\u06c1 \u0686\u06be\u067e\u0627\u0626\u06cc\u06ba')
+          : L('Show Translation', '\u062a\u0631\u062c\u0645\u06c1 \u062f\u06cc\u06a9\u06be\u06cc\u06ba')) +
+      '</span>'
+    );
+  }
+
+  function renderCardTransToggleHTML(isOpen) {
+    var open = (isOpen && typeof isOpen === 'object') ? !!isOpen.open : !!isOpen;
+    return (
+      '<button type="button" class="ae-rec-card-trans-btn' + (open ? ' is-open' : '') + '" data-rec-card-trans="1" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+        buildCardTransInnerHTML(open) +
+      '</button>'
+    );
+  }
+
   function buildToolbarControlsHTML(opts) {
     var o = opts || {};
-    var layers = resolveLayers();
-    var summary = getActiveSummaryLabel();
-    var displayLbl = o.compact
-      ? esc(summary)
-      : (esc(L('Display', '\u0688\u0633\u067e\u0644\u06d2')) + '<span class="ae-rec-tb-summary-dot">&middot;</span>' + esc(summary));
+    var hideCollapse = !!(o.hideReciteToggle || o.hideCollapseToggle);
+    var isCollapsed = !!o.defaultCollapsed;
+    var settingsAria = L('Reading & Display Settings', '\u0645\u0637\u0627\u0644\u0639\u06c1 \u0627\u0648\u0631 \u0688\u0633\u067e\u0644\u06d2 \u062a\u0631\u062a\u06cc\u0628\u0627\u062a');
+    var settingsTitle = L('Display Settings', '\u0688\u0633\u067e\u0644\u06d2 \u062a\u0631\u062a\u06cc\u0628\u0627\u062a');
 
     var html =
-      '<button type="button" class="ae-rec-tb-btn ae-rec-tb-display" data-rec-open-settings="1" aria-label="' + esc(L('Reading & Display Settings', '\u0645\u0637\u0627\u0644\u0639\u06c1 \u0627\u0648\u0631 \u0688\u0633\u067e\u0644\u06d2 \u062a\u0631\u062a\u06cc\u0628\u0627\u062a')) + '">' +
-        SVG_TUNE +
-        '<span data-rec-summary-text="1" data-rec-compact="' + (o.compact ? '1' : '0') + '">' + displayLbl + '</span>' +
+      '<button type="button" class="ae-rec-tb-btn ae-rec-tb-icon-only" data-rec-open-settings="1" aria-label="' + esc(settingsAria) + '" title="' + esc(settingsTitle) + '">' +
+        SVG_SETTINGS +
       '</button>';
 
-    if (!o.hideReciteToggle) {
+    if (!hideCollapse) {
       html +=
-        '<button type="button" class="ae-rec-tb-btn ae-rec-tb-recite' + (layers.reciteOnly ? ' is-active' : '') + '" data-rec-toggle-mode="1" aria-pressed="' + (layers.reciteOnly ? 'true' : 'false') + '">' +
-          SVG_RECITE +
-          '<span>' + esc(L('Recite Only', '\u0635\u0631\u0641 \u062a\u0644\u0627\u0648\u062a')) + '</span>' +
+        '<button type="button" class="ae-rec-tb-btn ae-rec-tb-collapse' + (isCollapsed ? ' is-active is-collapsed' : '') + '" data-rec-toggle-collapse="1" aria-pressed="' + (isCollapsed ? 'true' : 'false') + '">' +
+          buildCollapseBtnInnerHTML(isCollapsed) +
         '</button>';
     }
 
     return html;
   }
 
-  function bindToolbarControls(container, onUpdate) {
+  function resolveCollapseTarget(rootEl, triggerBtn) {
+    if (triggerBtn && triggerBtn.closest) {
+      var fromBtn = triggerBtn.closest('.ae-rec-column');
+      if (fromBtn) return fromBtn;
+    }
+    if (rootEl && rootEl.classList && rootEl.classList.contains('ae-rec-column')) return rootEl;
+    if (rootEl && rootEl.closest) {
+      var anc = rootEl.closest('.ae-rec-column');
+      if (anc) return anc;
+    }
+    if (rootEl && rootEl.querySelector) {
+      var child = rootEl.querySelector('.ae-rec-column');
+      if (child) return child;
+    }
+    return rootEl;
+  }
+
+  function dispatchCollapseChange(targetEl, collapsed, columnEl) {
+    try {
+      var detail = { collapsed: !!collapsed, container: targetEl || null, target: columnEl || targetEl || null };
+      var evt;
+      if (typeof CustomEvent === 'function') {
+        evt = new CustomEvent('ae:rec-collapse-change', { bubbles: true, detail: detail });
+      } else {
+        evt = document.createEvent('CustomEvent');
+        evt.initCustomEvent('ae:rec-collapse-change', true, false, detail);
+      }
+      if (targetEl && document.contains(targetEl)) {
+        targetEl.dispatchEvent(evt);
+      } else {
+        document.dispatchEvent(evt);
+      }
+    } catch (_) {}
+  }
+
+  function syncCollapseDOM(container, targetCol, isCollapsed) {
+    var flag = isCollapsed ? '1' : '0';
+    if (targetCol && targetCol.setAttribute) {
+      targetCol.setAttribute('data-rec-collapsed', flag);
+    }
+    if (container && container.setAttribute && container !== targetCol) {
+      if (container.id === 'ae-main') {
+        container.removeAttribute('data-rec-collapsed');
+      } else {
+        container.setAttribute('data-rec-collapsed', flag);
+      }
+    }
+    if (!container || !container.querySelectorAll) return;
+    var btns = container.querySelectorAll('[data-rec-toggle-collapse]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('is-active', !!isCollapsed);
+      btns[i].classList.toggle('is-collapsed', !!isCollapsed);
+      btns[i].setAttribute('aria-pressed', isCollapsed ? 'true' : 'false');
+      btns[i].innerHTML = buildCollapseBtnInnerHTML(!!isCollapsed);
+    }
+  }
+
+  function setCollapsedState(container, collapsed, shouldDispatch) {
+    if (!container) return false;
+    var next = !!collapsed;
+    var targetCol = resolveCollapseTarget(container, null);
+    syncCollapseDOM(container, targetCol, next);
+    if (shouldDispatch !== false) {
+      dispatchCollapseChange(container, next, targetCol);
+    }
+    return next;
+  }
+
+  function bindToolbarControls(container, optsOrOnUpdate) {
     if (!container) return function () {};
+
+    var opts = (optsOrOnUpdate && typeof optsOrOnUpdate === 'object') ? optsOrOnUpdate : {};
+    var onUpdate = typeof optsOrOnUpdate === 'function'
+      ? optsOrOnUpdate
+      : (typeof opts.onUpdate === 'function' ? opts.onUpdate : (typeof opts.onChange === 'function' ? opts.onChange : null));
+    var onCollapseToggle = typeof opts.onCollapseToggle === 'function' ? opts.onCollapseToggle : null;
+
+    var initialCol = resolveCollapseTarget(container, null);
+    var isCollapsed = false;
+    if (typeof opts.defaultCollapsed === 'boolean') {
+      isCollapsed = opts.defaultCollapsed;
+    } else if ((initialCol && initialCol.getAttribute('data-rec-collapsed') === '1') ||
+               (container.getAttribute && container.getAttribute('data-rec-collapsed') === '1')) {
+      isCollapsed = true;
+    } else {
+      var initCollapseBtn = container.querySelector('[data-rec-toggle-collapse]');
+      if (initCollapseBtn && initCollapseBtn.getAttribute('aria-pressed') === 'true') {
+        isCollapsed = true;
+      }
+    }
+
+    var touchedAncestorCol = (initialCol && initialCol !== container && initialCol.contains && initialCol.contains(container))
+      ? initialCol
+      : null;
 
     function syncControls(layers) {
       var st = layers || resolveLayers();
       var summary = getActiveSummaryLabel();
       var i;
+
       var sumEls = container.querySelectorAll('[data-rec-summary-text]');
       for (i = 0; i < sumEls.length; i++) {
         var compact = sumEls[i].getAttribute('data-rec-compact') === '1';
@@ -632,39 +755,101 @@
           ? esc(summary)
           : (esc(L('Display', '\u0688\u0633\u067e\u0644\u06d2')) + '<span class="ae-rec-tb-summary-dot">&middot;</span>' + esc(summary));
       }
+
       var modeBtns = container.querySelectorAll('[data-rec-toggle-mode]');
       for (i = 0; i < modeBtns.length; i++) {
         modeBtns[i].classList.toggle('is-active', !!st.reciteOnly);
         modeBtns[i].setAttribute('aria-pressed', st.reciteOnly ? 'true' : 'false');
       }
+
+      var settingsBtns = container.querySelectorAll('[data-rec-open-settings]');
+      var settingsAria = L('Reading & Display Settings', '\u0645\u0637\u0627\u0644\u0639\u06c1 \u0627\u0648\u0631 \u0688\u0633\u067e\u0644\u06d2 \u062a\u0631\u062a\u06cc\u0628\u0627\u062a');
+      var settingsTitle = L('Display Settings', '\u0688\u0633\u067e\u0644\u06d2 \u062a\u0631\u062a\u06cc\u0628\u0627\u062a');
+      for (i = 0; i < settingsBtns.length; i++) {
+        settingsBtns[i].setAttribute('aria-label', settingsAria);
+        settingsBtns[i].setAttribute('title', settingsTitle);
+      }
+
+      var col = resolveCollapseTarget(container, null);
+      syncCollapseDOM(container, col, isCollapsed);
+
+      var transBtns = container.querySelectorAll('[data-rec-card-trans]');
+      for (i = 0; i < transBtns.length; i++) {
+        var openNow = transBtns[i].getAttribute('aria-expanded') === 'true';
+        transBtns[i].innerHTML = buildCardTransInnerHTML(openNow);
+      }
     }
 
     function onClick(e) {
       var target = e.target;
-      var btn = target && target.closest ? target.closest('[data-rec-open-settings],[data-rec-toggle-mode],[data-rec-intro-toggle]') : null;
-      if (!btn || !container.contains(btn)) return;
+      var btn = target && target.closest
+        ? target.closest('[data-rec-open-settings],[data-rec-toggle-collapse],[data-rec-card-trans],[data-rec-toggle-mode],[data-rec-intro-toggle]')
+        : null;
 
-      if (btn.hasAttribute('data-rec-open-settings')) {
-        openSettingsSheet({ onChange: onUpdate });
-        return;
-      }
-      if (btn.hasAttribute('data-rec-toggle-mode')) {
-        var next = toggleReciteOnly();
-        syncControls(next);
-        if (typeof onUpdate === 'function') onUpdate(next);
-        return;
-      }
-      if (btn.hasAttribute('data-rec-intro-toggle')) {
-        var panelId = btn.getAttribute('aria-controls');
-        var panel = panelId ? container.querySelector('#' + panelId) : null;
-        if (!panel) {
-          var masthead = btn.closest('.ae-rec-masthead');
-          panel = masthead ? masthead.querySelector('.ae-rec-intro-panel') : null;
+      if (btn && container.contains(btn)) {
+        if (btn.hasAttribute('data-rec-open-settings')) {
+          openSettingsSheet({ onChange: onUpdate });
+          return;
         }
-        if (panel) {
-          var nextOpen = panel.hidden;
-          panel.hidden = !nextOpen;
+        if (btn.hasAttribute('data-rec-toggle-collapse')) {
+          isCollapsed = !isCollapsed;
+          var targetCol = resolveCollapseTarget(container, btn);
+          var expandedCards = container.querySelectorAll('.ae-rec-card.is-card-expanded');
+          for (var c = 0; c < expandedCards.length; c++) {
+            expandedCards[c].classList.remove('is-card-expanded');
+          }
+          syncCollapseDOM(container, targetCol, isCollapsed);
+          dispatchCollapseChange(container, isCollapsed, targetCol);
+          if (onCollapseToggle) onCollapseToggle(isCollapsed, container);
+          return;
+        }
+        if (btn.hasAttribute('data-rec-card-trans')) {
+          var card = btn.closest ? btn.closest('.ae-rec-card') : null;
+          var wasOpen = btn.getAttribute('aria-expanded') === 'true' ||
+            (card && card.classList && card.classList.contains('is-card-trans-open'));
+          var nextOpen = !wasOpen;
+          if (card && card.classList) {
+            card.classList.toggle('is-card-trans-open', nextOpen);
+            card.classList.toggle('is-card-trans-hidden', !nextOpen);
+          }
+          btn.classList.toggle('is-open', nextOpen);
           btn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+          btn.innerHTML = buildCardTransInnerHTML(nextOpen);
+          return;
+        }
+        if (btn.hasAttribute('data-rec-toggle-mode')) {
+          var next = toggleReciteOnly();
+          syncControls(next);
+          if (typeof onUpdate === 'function') onUpdate(next);
+          return;
+        }
+        if (btn.hasAttribute('data-rec-intro-toggle')) {
+          var panelId = btn.getAttribute('aria-controls');
+          var panel = panelId ? container.querySelector('#' + panelId) : null;
+          if (!panel) {
+            var masthead = btn.closest('.ae-rec-masthead');
+            panel = masthead ? masthead.querySelector('.ae-rec-intro-panel') : null;
+          }
+          if (panel) {
+            var nextIntroOpen = panel.hidden;
+            panel.hidden = !nextIntroOpen;
+            btn.setAttribute('aria-expanded', nextIntroOpen ? 'true' : 'false');
+          }
+          return;
+        }
+      }
+
+      /* Allow tapping a generic collapsed card header to peek/expand that single card */
+      if (isCollapsed && target && target.closest) {
+        if (target.closest('button, a, input, select, textarea, label, summary, [data-rec-cnt-action]')) return;
+        var head = target.closest('.ae-rec-card-head');
+        if (head && container.contains(head)) {
+          var colCheck = resolveCollapseTarget(container, head);
+          if (colCheck && colCheck.getAttribute('data-rec-custom-collapse') === '1') return;
+          var parentCard = head.closest('.ae-rec-card');
+          if (parentCard && !parentCard.classList.contains('is-custom-collapse')) {
+            parentCard.classList.toggle('is-card-expanded');
+          }
         }
       }
     }
@@ -679,25 +864,34 @@
       if (typeof onUpdate === 'function') onUpdate(st);
     }
 
-    if (!container.__aeRecToolbarBound) {
-      container.addEventListener('click', onClick);
-      container.__aeRecToolbarBound = onClick;
+    if (container.__aeRecToolbarBound) {
+      container.removeEventListener('click', container.__aeRecToolbarBound);
     }
+    container.addEventListener('click', onClick);
+    container.__aeRecToolbarBound = onClick;
+
     if (container.__aeRecReadingListener) {
       document.removeEventListener('ae:reading-change', container.__aeRecReadingListener);
     }
     container.__aeRecReadingListener = onReadingChange;
     document.addEventListener('ae:reading-change', onReadingChange);
+
     syncControls();
 
     return function cleanup() {
-      if (container.__aeRecToolbarBound) {
-        container.removeEventListener('click', container.__aeRecToolbarBound);
+      if (container.__aeRecToolbarBound === onClick) {
+        container.removeEventListener('click', onClick);
         container.__aeRecToolbarBound = null;
       }
-      if (container.__aeRecReadingListener) {
-        document.removeEventListener('ae:reading-change', container.__aeRecReadingListener);
+      if (container.__aeRecReadingListener === onReadingChange) {
+        document.removeEventListener('ae:reading-change', onReadingChange);
         container.__aeRecReadingListener = null;
+      }
+      if (touchedAncestorCol && touchedAncestorCol.removeAttribute) {
+        touchedAncestorCol.removeAttribute('data-rec-collapsed');
+      }
+      if (container && container.id === 'ae-main' && container.removeAttribute) {
+        container.removeAttribute('data-rec-collapsed');
       }
     };
   }
@@ -1338,14 +1532,24 @@
       );
     }
 
-    parts.push('<div class="ae-rec-toolbar">');
-    if (o.playAllHTML) parts.push(o.playAllHTML);
-    parts.push(buildToolbarControlsHTML({ compact: o.compactToolbar, hideReciteToggle: o.hideReciteToggle }));
-    if (o.extraToolbarHTML) parts.push(o.extraToolbarHTML);
-    if (o.resetHTML) parts.push(o.resetHTML);
-    parts.push('</div>');
-
     parts.push('</header>');
+
+    if (!o.hideToolbar) {
+      parts.push('<div class="ae-rec-sticky-bar" data-rec-sticky-bar="1">');
+      parts.push('<div class="ae-rec-toolbar">');
+      if (o.playAllHTML) parts.push(o.playAllHTML);
+      parts.push(buildToolbarControlsHTML({
+        compact: o.compactToolbar,
+        hideReciteToggle: o.hideReciteToggle,
+        hideCollapseToggle: o.hideCollapseToggle,
+        defaultCollapsed: o.defaultCollapsed
+      }));
+      if (o.extraToolbarHTML) parts.push(o.extraToolbarHTML);
+      if (o.resetHTML) parts.push(o.resetHTML);
+      parts.push('</div>');
+      parts.push('</div>');
+    }
+
     return parts.join('');
   }
 
@@ -1411,6 +1615,8 @@
     openSettingsSheet: openSettingsSheet,
     buildToolbarControlsHTML: buildToolbarControlsHTML,
     bindToolbarControls: bindToolbarControls,
+    renderCardTransToggleHTML: renderCardTransToggleHTML,
+    setCollapsedState: setCollapsedState,
     cleanHeaderText: cleanHeaderText,
     stripLeadingStepNumber: stripLeadingStepNumber,
     cleanSubtitleText: cleanSubtitleText,

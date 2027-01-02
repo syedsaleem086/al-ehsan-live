@@ -59,6 +59,7 @@
   }
   var DOMAIN_VOCAB = [
     'muraqabah', 'muraqaba', 'hundi', 'bayanaat', 'bayan', 'announcements', 'announcement',
+    'books', 'book', 'kutub', 'kitab', 'zulfiqar', 'peer zulfiqar', 'ishq-e-ilahi', 'ishq-e-rasool', 'tasawwuf', 'haya', 'qalb-e-saleem', 'ba-adab',
     'sulooq', 'saalik', 'salik', 'mamulat', 'masaail', 'masail', 'wudu', 'wuzu',
     'ghusl', 'tayammum', 'namaz', 'salah', 'salat', 'qibla', 'qaza', 'istikhara',
     'durood', 'darood', 'tasbeeh', 'tasbih', 'manzil', 'noorani qaida', 'qaida',
@@ -67,6 +68,8 @@
     'hajj', 'ramadan', 'ramzan', 'roza', 'fitrana', 'istighfar', 'tawbah',
     'shifa', 'rizq', 'sabr', 'patience', 'anxiety', 'travel', 'safar', 'sleep',
     'forgiveness', 'asma ul husna', 'inbox', 'receipt', 'report',
+    'khanqah', 'majlis', 'majalis', 'shaik', 'shaikh', 'khulafa', 'khidmat',
+    'volunteer', 'diary', 'services', 'parchi', 'bookmarks', 'favorites',
     'ayatul kursi', 'fatiha', 'fatihah', 'baqarah', 'yaseen', 'yasin', 'rahman',
     'mulk', 'kahf', 'waqiah', 'ikhlas', 'falaq', 'naas', 'nas'
   ];
@@ -737,7 +740,65 @@
     }
   ];
 
+  var TOPIC_SLUG_TO_FID = {
+    'durood-sharif-collection': 'misc_durood_col',
+    'jawami-azkar-and-istighfar': 'misc_jawami',
+    'hizbul-bahr': 'misc_hizbul_bahr',
+    'dua-e-saifi': 'misc_dua_saifi',
+    'dua-ganjul-arsh': 'misc_ganjul_arsh',
+    'salat-ul-tasbih': 'misc_salat_tasbih',
+    'jumuah-friday-sunnahs-and-virtues': 'misc_jumuah',
+    'ramadan-fasting-and-laylatul-qadr': 'misc_ramadan'
+  };
+
+  var TOPIC_DISPLAY_OVERRIDES = {
+    'five-verses-protection': {
+      title: '5 Protection Ayahs',
+      titleUr: 'حفاظت کی ۵ آیات'
+    },
+    'six-kalimas-and-iman': {
+      badge: 'Extra Duas · Iman',
+      badgeUr: 'اضافی دعائیں · ایمان'
+    },
+    'khatm-khwajagan': {
+      badge: 'Extra Zikr/Wazaif',
+      badgeUr: 'اضافی ذکر و وظائف',
+      route: 'zikr-misc',
+      params: { tab: 'litanies', slug: 'khatm-khwajagan' }
+    },
+    'khatmat-sharifah': {
+      badge: 'Extra Zikr/Wazaif',
+      badgeUr: 'اضافی ذکر و وظائف',
+      route: 'zikr-misc',
+      params: { tab: 'litanies', slug: 'khatmat-sharifah' }
+    },
+    'shajrah-tayyibah': {
+      badge: 'Extra Zikr/Wazaif',
+      badgeUr: 'اضافی ذکر و وظائف',
+      route: 'zikr-misc',
+      params: { tab: 'litanies', slug: 'shajrah-tayyibah' }
+    },
+    'hizbul-bahr': {
+      badge: 'Extra Zikr/Wazaif',
+      badgeUr: 'اضافی ذکر و وظائف'
+    },
+    'dua-e-saifi': {
+      badge: 'Extra Zikr/Wazaif',
+      badgeUr: 'اضافی ذکر و وظائف'
+    },
+    'dua-ganjul-arsh': {
+      badge: 'Extra Zikr/Wazaif',
+      badgeUr: 'اضافی ذکر و وظائف'
+    }
+  };
+
+  function isTopicVisibleByFeature(slug) {
+    var fid = TOPIC_SLUG_TO_FID[slug];
+    return !fid || fmVis(fid);
+  }
+
   var isBlockedAdvancedTopic = function (slug) {
+    if (slug && !isTopicVisibleByFeature(slug)) return true;
     var ae = (typeof window !== 'undefined' && window.AE) || global.AE;
     return !!(ae && typeof ae.isAdvancedZikrSlug === 'function' && ae.isAdvancedZikrSlug(slug) && !(typeof ae.isMashaikhAccess === 'function' && ae.isMashaikhAccess()));
   };
@@ -777,6 +838,7 @@
     };
     for (var i = 0; i < DOMAIN_VOCAB.length; i++) push(DOMAIN_VOCAB[i]);
     for (var qri = 0; qri < QUICK_DOMAIN_ROUTES.length; qri++) {
+      if (QUICK_DOMAIN_ROUTES[qri].fid && !fmVis(QUICK_DOMAIN_ROUTES[qri].fid)) continue;
       push(QUICK_DOMAIN_ROUTES[qri].title);
     }
     var topics = (AE && Array.isArray(AE.CURATED_TOPICS)) ? AE.CURATED_TOPICS : [];
@@ -853,28 +915,175 @@
 
   var QUICK_DOMAIN_ROUTES = [
     {
+      fid: 'books',
+      route: 'books',
+      params: {},
+      badge: 'Books',
+      badgeUr: 'کتبِ حضرت',
+      title: 'Books - Hazrath Peer Zulfiqar DB',
+      titleUr: 'کتبِ حضرت پیر ذوالفقار دامت برکاتہم',
+      sub: 'Most Popular & Launched Books with White/Sepia Digital Reader',
+      subUr: 'مقبول ترین اور شائع شدہ کتب مع سفید و سیپیا ڈیجیٹل ریڈر',
+      kw: 'books book kutub kitab library peer zulfiqar hazrath zulfiqar ahmad naqshbandi ishq ilahi love for allah ishq rasool love for prophet tasawwuf sulook haya pakdamni modesty chastity qalb saleem ba adab mamulat popular کتب کتاب حضرت پیر ذوالفقار عشق الہی عشق رسول تصوف حیا قلب سلیم با ادب'
+    },
+    {
+      fid: 'announcements',
       route: 'announcements',
       params: {},
       badge: 'Announcements',
       badgeUr: 'اعلانات',
       title: 'Announcements',
       titleUr: 'اعلانات',
-      sub: 'Majalis, Khankah & Safar updates',
+      sub: 'Majalis, Khanqah & Safar updates',
       subUr: 'مجالس، خانقاہ اور اسفار کے اعلانات',
-      kw: 'announcement announcements notice news updates alert alerts majlis events اعلانات اعلان خبریں'
+      kw: 'announcement announcements notice news updates alert alerts majlis events khanqah khankah اعلانات اعلان خبریں خانقاہ'
     },
     {
+      fid: 'hundi',
       route: 'hundi',
       params: {},
-      badge: 'Digital Hundi',
-      badgeUr: 'ڈیجیٹل ہنڈی',
-      title: 'Digital Hundi',
-      titleUr: 'ڈیجیٹل ہنڈی',
-      sub: 'Sadaqa, Zakaat & Ahdiya with instant receipt',
-      subUr: 'صدقہ، زکوٰۃ اور اہدیہ مع فوری رسید',
-      kw: 'digital hundi sadaqa sadaqah sadqa zakaat zakat ahdiya hadiya atiya atiyah charity donation donate welfare khairat fitrana ہنڈی ڈیجیٹل ہنڈی صدقہ زکوٰۃ زکوۃ اہدیہ ہدیہ عطیہ عطیات خیرات'
+      badge: 'Digital Hundi & Zakaat',
+      badgeUr: 'ڈیجیٹل ہنڈی اور زکوٰۃ',
+      title: 'Digital Hundi & Zakaat',
+      titleUr: 'ڈیجیٹل ہنڈی اور زکوٰۃ',
+      sub: 'Daily Sadaqa, Zakaat Calculator & Ahdiya with instant receipt',
+      subUr: 'روزانہ صدقہ، زکوٰۃ کیلکولیٹر اور اہدیہ مع فوری رسید',
+      kw: 'digital hundi sadaqa sadaqah sadqa zakaat zakat zakaat calculator zakat calculator nisab ahdiya hadiya atiya atiyah charity donation donate welfare khairat fitrana ہنڈی ڈیجیٹل ہنڈی صدقہ زکوٰۃ زکوۃ کیلکولیٹر اہدیہ ہدیہ عطیہ عطیات خیرات'
     },
     {
+      fid: 'majlis_near_me',
+      route: 'majlis-near-me',
+      params: {},
+      badge: 'Majlis / Shaik Near Me',
+      badgeUr: 'مجلس / قریبی شیخ',
+      title: 'Majlis / Shaik Near Me',
+      titleUr: 'مجلس / قریبی شیخ',
+      sub: 'Shaik Near Me, Majlis Finder, Sulook FAQs & Volunteer for Khidmat',
+      subUr: 'قریبی شیخ، مجلس تلاش، سلوک سوالات اور خدمت کے لیے رضاکار',
+      kw: 'majlis majalis shaik shaikh sheikh khalifa khulafa near me finder khidmat volunteer khanqah مجلس مجالس قریبی شیخ خلفاء خدمت'
+    },
+    {
+      fid: 'majlis_shaik',
+      route: 'majlis-shaik',
+      params: {},
+      badge: 'Majlis / Shaik Near Me',
+      badgeUr: 'مجلس / قریبی شیخ',
+      title: 'Shaik Near Me',
+      titleUr: 'قریبی شیخ / خلفاء',
+      sub: 'Find authorized Khulafa by country, state, city or GPS',
+      subUr: 'ملک، ریاست، شہر یا GPS کے مطابق مجاز خلفاء تلاش کریں',
+      kw: 'shaik shaikh sheikh khalifa khulafa near me directory gps قریبی شیخ خلفاء'
+    },
+    {
+      fid: 'majlis_finder',
+      route: 'majlis-finder',
+      params: {},
+      badge: 'Majlis / Shaik Near Me',
+      badgeUr: 'مجلس / قریبی شیخ',
+      title: 'Majlis Finder',
+      titleUr: 'مجلس تلاش کریں',
+      sub: 'Weekly, monthly, daily & special Majalis schedule',
+      subUr: 'ہفتہ وار، ماہانہ، روزانہ اور خصوصی مجالس',
+      kw: 'majlis finder weekly monthly daily special gathering masturaat stream مجلس مجالس'
+    },
+    {
+      fid: 'majlis_khidmat',
+      route: 'majlis-khidmat',
+      params: {},
+      badge: 'Majlis / Shaik Near Me',
+      badgeUr: 'مجلس / قریبی شیخ',
+      title: 'Volunteer for Khidmat',
+      titleUr: 'خدمت کے لیے رضاکار بنیں',
+      sub: "Offer Khidmat for I'tikaf, Majlis, Langar, Tech & Khanqah",
+      subUr: 'اعتکاف، مجلس، لنگر، ٹیکنالوجی اور خانقاہ کی خدمت',
+      kw: 'volunteer khidmat itikaf langar hospitality media tech translation spoc khanqah خدمت رضاکار اعتکاف'
+    },
+    {
+      fid: 'personal_diary',
+      route: 'personal-diary',
+      params: {},
+      badge: 'My Personal Diary',
+      badgeUr: 'میری ذاتی ڈائری',
+      title: 'My Personal Diary',
+      titleUr: 'میری ذاتی ڈائری',
+      sub: 'Private daily reflections, gratitude & spiritual journal',
+      subUr: 'نجی روزانہ تاثرات، شکرگزاری اور روحانی ڈائری',
+      kw: 'my personal diary journal notes reflections daily diary muhasaba private ذاتی ڈائری روزنامچہ'
+    },
+    {
+      fid: 'our_services',
+      route: 'our-services',
+      params: {},
+      badge: 'Our Services',
+      badgeUr: 'ہماری خدمات',
+      title: 'Our Services',
+      titleUr: 'ہماری خدمات',
+      sub: 'Jamia Abi Hurairah, Khanqah Darul Ehsan, Bayanaat & Maktab',
+      subUr: 'جامعہ ابی ہریرہ، خانقاہ دارالاحسان، بیانات اور مکتب',
+      kw: 'our services jamia abi hurairah khanqah darul ehsan courses maktab support portals خدمات جامعہ خانقاہ'
+    },
+    {
+      fid: 'quran_bookmarks',
+      route: 'quran-bookmarks',
+      params: {},
+      badge: 'Quran',
+      badgeUr: 'قرآنِ کریم',
+      title: 'Favorites & Bookmarks',
+      titleUr: 'پسندیدہ اور نشانیاں',
+      sub: 'Saved Ayahs, Favorite Surahs, Notes & Khatm Planner',
+      subUr: 'محفوظ آیات، پسندیدہ سورتیں، نوٹس اور ختمِ قرآن منصوبہ',
+      kw: 'favorites favourites bookmarks saved ayahs notes khatm planner پسندیدہ نشانیاں ختم'
+    },
+    {
+      fid: 'salat_qaza',
+      route: 'salat-qaza',
+      params: {},
+      badge: 'Salat & Qaza',
+      badgeUr: 'نماز اور قضا',
+      title: 'Qaza-e-Umri & Qaza Fast Tracker',
+      titleUr: 'قضائے عمری اور قضا روزے',
+      sub: 'Private Hanafi Qaza Salah & Qaza Fast (Roza) calculator and log',
+      subUr: 'قضا نمازوں اور قضا روزوں کا نجی حنفی حساب',
+      kw: 'qaza umri qaza fast roza ramadan missed prayers missed fasts fidyah hayd nifas قضا عمری قضا روزے'
+    },
+    {
+      fid: 'zikr_misc',
+      route: 'zikr-misc',
+      params: {},
+      badge: 'Zikr & Wazaif',
+      badgeUr: 'ذکر و وظائف',
+      title: 'Extra Zikr/Wazaif',
+      titleUr: 'اضافی ذکر و وظائف',
+      sub: 'Classical litanies, 99 Names of Allah & Wazifa Studio',
+      subUr: 'مستند وظائف، ۹۹ اسماء الحسنیٰ اور وظیفہ اسٹوڈیو',
+      kw: 'extra zikr wazaif misc zikr litanies 99 names wazifa studio اضافی ذکر وظائف'
+    },
+    {
+      fid: 'duas_misc',
+      route: 'duas-cat',
+      params: { cat: 'misc' },
+      badge: 'Masnoon Duas',
+      badgeUr: 'مسنون دعائیں',
+      title: 'Extra Duas',
+      titleUr: 'اضافی دعائیں',
+      sub: '40 Rabbana, Six Kalimas & Salat-ul-Hajat',
+      subUr: 'چالیس ربّنا، چھ کلمے اور صلاۃ الحاجت',
+      kw: 'extra duas misc duas rabbana kalimas hajat اضافی دعائیں'
+    },
+    {
+      fid: 'masaail_misc',
+      route: 'masaail-cat',
+      params: { cat: 'misc' },
+      badge: 'Masaail',
+      badgeUr: 'مسائل',
+      title: 'Other Masaail',
+      titleUr: 'دیگر مسائل',
+      sub: 'Zakat, Hajj, Nikah & everyday Hanafi rulings',
+      subUr: 'زکوٰۃ، حج، نکاح اور روزمرہ حنفی مسائل',
+      kw: 'other masaail misc masaail zakat hajj nikah دیگر مسائل'
+    },
+    {
+      fid: 'sulooq_ask',
       route: 'sulooq-ask',
       params: {},
       badge: 'Sulooq',
@@ -883,40 +1092,43 @@
       titleUr: 'سوال پوچھیں (صرف سلوک)',
       sub: 'Ask Muraqaba, Sabaq & Sulooq how-to doubts',
       subUr: 'مراقبہ، سبق اور سلوک سے متعلق سوالات پوچھیں',
-      kw: 'ask question sulooq doubt how to muraqaba lataif pas-e-anfas hazrat rabta سوال سلوک مراقبہ ربط'
+      kw: 'ask question sulooq sulook doubt how to muraqaba lataif pas-e-anfas hazrat rabta سوال سلوک مراقبہ ربط'
     },
     {
+      fid: 'sulooq_faqs',
       route: 'sulooq-faqs',
       params: {},
-      badge: 'Sulooq FAQs',
-      badgeUr: 'سالک سوالات',
-      title: 'Saalik FAQs (Sulooq Guide)',
-      titleUr: 'سالکین کے عام سوالات',
-      sub: 'Standard answers Saaliks regularly ask Hazrat DB',
+      badge: 'Sulook FAQs',
+      badgeUr: 'سلوک سوالات',
+      title: 'Sulook FAQs (Sulooq Guide)',
+      titleUr: 'سلوک کے عام سوالات',
+      sub: 'Standard answers Saaliks regularly ask Hazrath DB',
       subUr: 'سالکین کے عام سوالات اور جوابات',
-      kw: 'faq faqs saalik salik sulooq pas-e-anfas muraqaba family rabta thoughts waswasa سوالات جوابات سالک سلوک'
+      kw: 'faq faqs saalik salik sulooq sulook pas-e-anfas muraqaba digital parchi rabta thoughts waswasa سوالات جوابات سالک سلوک'
     },
     {
+      fid: 'mamulat_report',
       route: 'mamulat-report',
       params: {},
       badge: "Ma'mulat",
       badgeUr: 'معمولات',
       title: 'My Report',
       titleUr: 'میری رپورٹ',
-      sub: "Daily Ma'mulat progress & streaks",
-      subUr: 'روزانہ معمولات اور کارکردگی',
-      kw: 'my report mamulat report daily progress summary streak spiritual log muhasaba میری رپورٹ معمولات رپورٹ کارکردگی'
+      sub: "Daily Ma'mulat progress & Digital Parchi",
+      subUr: 'روزانہ معمولات، کارکردگی اور ڈیجیٹل پرچی',
+      kw: 'my report mamulat report digital parchi daily progress summary streak spiritual log muhasaba میری رپورٹ معمولات رپورٹ کارکردگی ڈیجیٹل پرچی'
     },
     {
+      fid: 'inbox',
       route: 'inbox',
       params: {},
-      badge: 'Inbox',
-      badgeUr: 'ان باکس',
-      title: 'Inbox & Receipts',
-      titleUr: 'ان باکس اور رسیدیں',
-      sub: 'Donation receipts & messages',
-      subUr: 'رسیدیں اور پیغامات',
-      kw: 'inbox receipts receipt confirmation hundi receipt messages notifications رسید رسیدیں ان باکس پیغامات'
+      badge: 'Messages & Receipts',
+      badgeUr: 'پیغامات اور رسیدیں',
+      title: 'Messages & Receipts',
+      titleUr: 'پیغامات اور رسیدیں',
+      sub: 'Split-window Khanqah messages, receipts & PDF share',
+      subUr: 'خانقاہ پیغامات، ڈیجیٹل رسیدیں اور پی ڈی ایف شیئر',
+      kw: 'inbox receipts receipt confirmation hundi receipt messages notifications pdf split window رسید رسیدیں ان باکس پیغامات'
     }
   ];
 
@@ -927,32 +1139,40 @@
     var stripEm = function (s) { return String(s || '').replace(/\u2014/g, ' - '); };
     var preppedSyns = prepDomainSynonyms(global.AESearchEngine, q);
 
-    // 1. Curated Topics (filtered by Mashaikh access) + Quick Domain Routes
+    // 1. Curated Topics (filtered by Mashaikh access & AEFeatures visibility) + Quick Domain Routes
     var topics = Array.isArray(AE.CURATED_TOPICS) ? AE.CURATED_TOPICS : [];
     for (var ti = 0; ti < topics.length; ti++) {
       var tp = topics[ti];
-      if (!tp || isBlockedAdvancedTopic(tp.slug) || (tp.params && (isBlockedAdvancedTopic(tp.params.slug) || isBlockedAdvancedTopic(tp.params.tab)))) {
+      if (!tp || !isTopicVisibleByFeature(tp.slug) || isBlockedAdvancedTopic(tp.slug) || (tp.params && (isBlockedAdvancedTopic(tp.params.slug) || isBlockedAdvancedTopic(tp.params.tab)))) {
         continue;
       }
+      var ov = TOPIC_DISPLAY_OVERRIDES[tp.slug] || null;
+      var dispTitle = (ov && ov.title) || tp.title || '';
+      var dispTitleUr = (ov && ov.titleUr) || tp.titleUr || '';
+      var dispBadge = (ov && ov.badge) || tp.badge || '';
+      var dispBadgeUr = (ov && ov.badgeUr) || tp.badgeUr || '';
+      var dispRoute = (ov && ov.route) || tp.route;
+      var dispParams = (ov && ov.params) ? Object.assign({}, ov.params) : (tp.params || {});
       var sc = scoreDomainText(
-        (tp.title || '') + ' ' + (tp.titleUr || ''),
+        dispTitle + ' ' + dispTitleUr + ' ' + (tp.title || ''),
         (tp.sub || '') + ' ' + (tp.subUr || '') + ' ' + (tp.kw || '') + ' ' + String(tp.slug || '').replace(/-/g, ' '),
         q, preppedSyns
       );
       if (sc > 0) {
         out.topics.push({
           score: sc,
-          badge: stripEm(AE.t(tp.badge, tp.badgeUr)),
-          title: stripEm(tp.title),
-          titleUr: stripEm(tp.titleUr),
+          badge: stripEm(AE.t(dispBadge, dispBadgeUr)),
+          title: stripEm(dispTitle),
+          titleUr: stripEm(dispTitleUr),
           sub: stripEm(AE.t(tp.sub, tp.subUr)),
-          route: tp.route,
-          params: tp.params || {}
+          route: dispRoute,
+          params: dispParams
         });
       }
     }
     for (var qri = 0; qri < QUICK_DOMAIN_ROUTES.length; qri++) {
       var qr = QUICK_DOMAIN_ROUTES[qri];
+      if (qr.fid && !fmVis(qr.fid)) continue;
       var qrSc = scoreDomainText(
         qr.title + ' ' + qr.titleUr,
         qr.sub + ' ' + qr.subUr + ' ' + qr.kw + ' ' + qr.route.replace(/-/g, ' '),
@@ -998,9 +1218,10 @@
         q, preppedSyns
       );
       if (dSc > 0) {
+        var isExtraDua = d.catId === 'misc' || /^misc\.?\s*duas?$/i.test(String(d.catEn || '').trim());
         out.duas.push({
           score: dSc,
-          badge: stripEm(AE.t(d.catEn || 'Dua', d.catUr || 'دعا')),
+          badge: stripEm(AE.t(isExtraDua ? 'Extra Duas' : (d.catEn || 'Dua'), isExtraDua ? 'اضافی دعائیں' : (d.catUr || 'دعا'))),
           title: stripEm(d.titleEn || d.titleUr),
           titleUr: stripEm(d.titleUr || d.titleEn),
           sub: stripEm(AE.isUr() ? (d.urTr || d.enTr || '') : (d.enTr || d.urTr || '')).slice(0, 140),
@@ -1088,9 +1309,10 @@
           q, preppedSyns
         );
         if (mSc > 0) {
+          var isOtherMasaail = ch.branchId === 'misc' || /^misc\.?\s*masaail$/i.test(String(ch.branchEn || '').trim());
           out.masaail.push({
             score: mSc,
-            badge: stripEm(AE.t(ch.branchEn || ('Part ' + ch.part), ch.branchUr || ('حصہ ' + ch.part))),
+            badge: stripEm(AE.t(isOtherMasaail ? 'Other Masaail' : (ch.branchEn || ('Part ' + ch.part)), isOtherMasaail ? 'دیگر مسائل' : (ch.branchUr || ('حصہ ' + ch.part)))),
             title: stripEm(qa.qEn || qa.qUr || ch.titleEn),
             titleUr: stripEm(qa.qUr || qa.qEn || ch.titleUr),
             sub: stripEm(AE.isUr() ? (qa.aUr || qa.aEn || '') : (qa.aEn || qa.aUr || '')).slice(0, 140),
@@ -1121,7 +1343,8 @@
       }
     }
     var extra = global.AE_EXTRA_MASAAIL || {};
-    var exCatUr = { aqaaid: 'عقائد', taharat: 'طہارت', salat: 'نماز', tijarat: 'معاملات', fasting: 'روزہ و زکوٰۃ', misc: 'متفرق' };
+    var exCatEn = { aqaaid: 'Aqaaid', taharat: 'Taharat', salat: 'Salat', tijarat: 'Tijarat & Mulazimat', fasting: 'Fasting', misc: 'Other Masaail' };
+    var exCatUr = { aqaaid: 'عقائد', taharat: 'طہارت', salat: 'نماز', tijarat: 'معاملات', fasting: 'روزہ و زکوٰۃ', misc: 'دیگر مسائل' };
     var exKeys = Object.keys(extra);
     for (var ek = 0; ek < exKeys.length; ek++) {
       var eCat = exKeys[ek];
@@ -1136,7 +1359,7 @@
         if (eSc > 0) {
           out.masaail.push({
             score: eSc,
-            badge: stripEm(AE.t(eCat.toUpperCase(), exCatUr[eCat] || eCat)),
+            badge: stripEm(AE.t(exCatEn[eCat] || eCat.toUpperCase(), exCatUr[eCat] || eCat)),
             title: stripEm(ex.qEn || ex.qUr),
             titleUr: stripEm(ex.qUr || ex.qEn),
             sub: stripEm(AE.isUr() ? (ex.aUr || ex.aEn || '') : (ex.aEn || ex.aUr || '')).slice(0, 140),
@@ -1189,6 +1412,24 @@
       }
       out.qaida.sort(function (a, b) { return b.score - a.score; });
       out.qaida = out.qaida.slice(0, 18);
+    }
+
+    // 5b. Books (Hazrath Peer Zulfiqar DB catalog)
+    if (fmVis('books') && global.AEBooks && typeof global.AEBooks.searchCatalog === 'function') {
+      var bkHits = global.AEBooks.searchCatalog(q);
+      for (var bki = 0; bki < bkHits.length && bki < 8; bki++) {
+        var bkh = bkHits[bki];
+        out.topics.push({
+          score: (bkh.isPopular ? 96 : 86) - bki,
+          badge: bkh.isPopular ? AE.t('Most Popular Book', 'مقبول ترین کتاب') : AE.t('Book', 'کتاب'),
+          title: stripEm(bkh.titleEn),
+          titleUr: stripEm(bkh.titleUr),
+          sub: stripEm(AE.t(bkh.subEn, bkh.subUr)),
+          route: bkh.route,
+          params: bkh.params
+        });
+      }
+      out.topics.sort(function (a, b) { return b.score - a.score; });
     }
 
     // 6. Bayanaat (Peer Talha Qasmi Naqshbandi Official catalog)

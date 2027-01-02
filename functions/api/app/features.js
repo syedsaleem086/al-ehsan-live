@@ -77,19 +77,21 @@ const GROUP_LABELS = {
 
 const SUBGROUP_LABELS = {
   quran: ['Quran Features', 'قرآن کے اندرونی حصے'],
-  mamulat: ["Ma'mulat Features", 'معمولات کے اندرونی حصے'],
+  salat: ['Salat & Saum Features', 'نماز و روزہ کے اندرونی حصے'],
   zikr: ['Zikr & Wazaif Features', 'ذکر و وظائف کے اندرونی حصے'],
   duas: ['Masnoon Duas Categories', 'مسنون دعاؤں کے حصے'],
-  salat: ['Salat Features', 'نماز کے اندرونی حصے'],
-  masaail: ['Masaail Categories', 'مسائل کے حصے'],
+  masaail: ['Masaail (Hanafi) Categories', 'مسائل (حنفی) کے حصے'],
+  mamulat: ["5 Naqshbandi Ma'mulat Features", '۵ نقشبندی معمولات کے اندرونی حصے'],
+  majlis_shaik: ['Majlis / Shaik Near Me', 'مجلس اور شیخِ قریب'],
+  hundi: ['Digital Hundi & Zakaat Sections', 'ڈیجیٹل ہنڈی و زکوٰۃ کے حصے'],
   bayanaat: ['Bayanaat Tabs', 'بیانات کے حصے'],
   announcements: ['Announcements Options', 'اعلانات کے اختیارات'],
-  hundi: ['Digital Hundi Sections', 'ڈیجیٹل ہنڈی کے حصے']
+  books: ['Books (Hazrath Peer Zulfiqar DB)', 'کتبِ حضرت کے حصے']
 };
 
 export function getFeaturesCacheKey(req) {
   try {
-    return new Request(new URL(req.url).origin + '/api/app/features?_cache=v1', { method: 'GET' });
+    return new Request(new URL(req.url).origin + '/api/app/features?_cache=v2', { method: 'GET' });
   } catch {
     return null;
   }

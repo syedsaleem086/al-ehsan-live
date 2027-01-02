@@ -6,6 +6,7 @@ import {
 } from '../../../_lib/http.js';
 import {
   getDb,
+  normalizeGender,
   requireAuth
 } from '../../../_lib/auth.js';
 import {
@@ -78,11 +79,17 @@ export async function onRequestGet(context) {
 
   try {
     const row = await db
-      .prepare('SELECT mime_type, data_base64, sha256 FROM user_avatars WHERE user_id = ?')
+      .prepare(
+        `SELECT a.mime_type, a.data_base64, a.sha256, u.gender
+         FROM user_avatars a
+         JOIN users u ON u.id = a.user_id
+         WHERE a.user_id = ?
+         LIMIT 1`
+      )
       .bind(targetId)
       .first();
 
-    if (!row || !row.data_base64) {
+    if (!row || !row.data_base64 || normalizeGender(row.gender) === 'female') {
       return jsonResponse({ ok: false, error: 'avatar_not_found' }, 404, req, env, getCorsHeaders(req, env, ALLOW_METHODS));
     }
 

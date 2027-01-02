@@ -2,7 +2,7 @@
  * Al-Ehsan Super Admin - Complete Multi-Level (L1/L2/L3) Feature Manager
  * Interactive 3-level drill-down Live Phone Preview (Home -> Module -> Inner Screen),
  * drag-and-drop sorting, pre-filled bilingual editing, show/hide, time scheduling,
- * cross-app search across all 207 features, optimistic concurrency (409) recovery,
+ * cross-app search across all features, optimistic concurrency (409) recovery,
  * undo/redo, persisted version history, and scoped/complete restore defaults.
  * Exposes window.AEAdminFeatures
  */
@@ -122,7 +122,13 @@
     groups: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1.5a4.5 4.5 0 0 1 9 0V20"/><circle cx="16.5" cy="9" r="2.3"/><path d="M15 20v-1.2a3.8 3.8 0 0 1 6 0V20"/>',
     explore: '<circle cx="12" cy="12" r="9.5"/><polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5"/>',
     calendar_month: '<rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/>',
-    water_drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'
+    water_drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+    notifications: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+    calculate: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="12" x2="10" y2="12"/><line x1="14" y1="12" x2="16" y2="12"/><line x1="8" y1="16.5" x2="10" y2="16.5"/><line x1="14" y1="16.5" x2="16" y2="16.5"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    delete: '<polyline points="3 6 5 6 21 6"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    widgets: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/>'
   };
 
   function mi(name, extraCls) {
@@ -1013,6 +1019,7 @@
         '<div class="ae-fm-card-body">' +
           '<div class="ae-fm-card-title-row">' +
             '<span class="ae-fm-card-title' + urCls + '">' + esc(title) + '</span>' +
+            (meta.phase === 2 ? '<span class="ae-fm-phase-badge">' + esc(T('Phase 2', 'فیز 2')) + '</span>' : '') +
             (isRenamed ? '<span class="ae-fm-custom-dot">' + esc(T('Edited', 'ترمیم شدہ')) + '</span>' : '') +
             areaTagHtml +
           '</div>' +
@@ -1222,12 +1229,19 @@
       };
     }
 
-    // 4. DEFAULT LEVEL-1 HOME SCREEN (All 9 Main Sections drillable + all visible Home Widgets)
+    // 4. DEFAULT LEVEL-1 HOME SCREEN (All Main Sections drillable + all visible Home Widgets)
     var secMetas = cat.filter(function (c) { return c.group === 'sections'; });
     var visibleSections = F().applyList(secMetas, 'id', evalOpts);
     var widgetMetas = cat.filter(function (c) { return c.group === 'home_widgets'; });
     var visibleWidgets = F().applyList(widgetMetas, 'id', evalOpts);
-    var topIds = { home_namaz_widget: true, home_hundi_banner: true, home_ayah_crest: true };
+    var topIds = {
+      home_ayah_crest: true,
+      home_namaz_widget: true,
+      home_hundi_banner: true,
+      home_view_toggle: true,
+      home_reminder_panel: true,
+      home_mamulat_status_panel: true
+    };
     var topWidgets = visibleWidgets.filter(function (w) { return Boolean(topIds[w.id]); });
     var bottomWidgets = visibleWidgets.filter(function (w) { return !topIds[w.id]; });
 
@@ -1272,7 +1286,7 @@
       : '<div class="ae-fm-phone-empty' + urCls + '">' + esc(T('All main sections are hidden at this time.', 'اس وقت تمام مرکزی حصے پوشیدہ ہیں۔')) + '</div>';
 
     return {
-      badgeText: T(visibleSections.length + ' of 9 shown', visibleSections.length + ' از 9 ظاہر'),
+      badgeText: T(visibleSections.length + ' of ' + secMetas.length + ' shown', visibleSections.length + ' از ' + secMetas.length + ' ظاہر'),
       hintText: T('Tap any section on the phone to open, sort, and edit all levels inside it.', 'اندرونی حصے اور اختیارات کھولنے، ترتیب دینے اور ترمیم کے لیے فون پر کلک کریں۔'),
       screenHtml:
         '<div class="ae-fm-phone-bar">' +
@@ -1382,7 +1396,8 @@
         ? F().countModifiedInScope(fmState.draftConfig, { scope: 'subgroup', parent: curSub.id })
         : F().countModifiedInScope(fmState.draftConfig, { scope: 'group', group: curGroup.id }));
 
-    var allSectionsHidden = F().CATALOG.filter(function (c) { return c.group === 'sections'; }).every(function (c) {
+    var secMetasAll = F().CATALOG.filter(function (c) { return c.group === 'sections'; });
+    var allSectionsHidden = secMetasAll.every(function (c) {
       return fmState.draftConfig.features[c.id] && fmState.draftConfig.features[c.id].visible === false;
     });
 
@@ -1499,7 +1514,7 @@
 
         renderConflictBannerHtml() +
         (fmState.error ? '<div class="ae-auth-alert is-danger" role="alert">' + esc(fmState.error) + '</div>' : '') +
-        (allSectionsHidden ? '<div class="ae-auth-alert is-warn" role="status">' + esc(T('Heads up: all 9 Main Sections are currently hidden. Members will see an empty Home grid until at least one is enabled.', 'توجہ: اس وقت تمام 9 مرکزی حصے پوشیدہ ہیں۔ کم از کم ایک حصہ ظاہر رکھیں۔')) + '</div>' : '') +
+        (allSectionsHidden ? '<div class="ae-auth-alert is-warn" role="status">' + esc(T('Heads up: all ' + secMetasAll.length + ' Main Sections are currently hidden. Members will see an empty Home grid until at least one is enabled.', 'توجہ: اس وقت تمام ' + secMetasAll.length + ' مرکزی حصے پوشیدہ ہیں۔ کم از کم ایک حصہ ظاہر رکھیں۔')) + '</div>' : '') +
 
         renderVisualGuideHtml() +
 
@@ -2073,6 +2088,7 @@
     function renderTagPill(tag) {
       var map = {
         hidden: [T('Hidden', 'پوشیدہ'), 'is-hidden'],
+        shown: [T('Enabled', 'فعال'), 'is-visible'],
         renamed: [T('Renamed', 'نام تبدیل'), 'is-staff'],
         reordered: [T('Reordered', 'ترتیب تبدیل'), 'is-staff'],
         scheduled: [T('Scheduled', 'مقررہ وقت'), 'is-scheduled-on'],
@@ -2125,7 +2141,7 @@
                       );
                     }).join('') +
                   '</div>'
-                : '<div class="ae-admin-field-hint' + urCls + '">' + esc(T('All 500 features are enabled in their built-in default order.', 'تمام ۵۰۰ سہولیات اپنی اصل ڈیفالٹ حالت میں فعال ہیں۔')) + '</div>') +
+                : '<div class="ae-admin-field-hint' + urCls + '">' + esc(T('All ' + F().CATALOG.length + ' features are in their built-in default configuration.', 'تمام ' + F().CATALOG.length + ' سہولیات اپنی اصل ڈیفالٹ حالت میں ہیں۔')) + '</div>') +
             '</div>';
         }
 

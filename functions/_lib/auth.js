@@ -120,6 +120,28 @@ export async function saveOnboardingPolicy(db, policy, updatedBy) {
 }
 
 const _genderColEnsured = new WeakSet();
+const _extendedUsersEnsured = new WeakSet();
+
+export const VALID_SABAQ_LEVELS = Object.freeze([
+  '',
+  'sabaq_1',
+  'sabaq_2_to_9',
+  'sabaq_10_to_16',
+  'sabaq_17_plus'
+]);
+
+const VALID_SABAQ_LEVEL_SET = new Set(VALID_SABAQ_LEVELS);
+
+export const VALID_RABTA_RECENCY = Object.freeze([
+  '',
+  'last_month',
+  'within_3_months',
+  'within_6_months',
+  'within_1_year',
+  'never'
+]);
+
+const VALID_RABTA_RECENCY_SET = new Set(VALID_RABTA_RECENCY);
 
 export function normalizeGender(raw) {
   if (raw === undefined || raw === null) return '';
@@ -128,6 +150,52 @@ export function normalizeGender(raw) {
   if (s === 'female' || s === 'f' || s === 'woman' || s === 'women') return 'female';
   return '';
 }
+
+export function normalizeSabaqLevel(raw) {
+  if (raw === undefined || raw === null || raw === '') return '';
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim().toLowerCase();
+  if (s === '') return '';
+  if (s === 'sabaq_9_to_16') return 'sabaq_10_to_16';
+  if (s === 'sabaq_16_plus') return 'sabaq_17_plus';
+  if (VALID_SABAQ_LEVEL_SET.has(s)) return s;
+  return null;
+}
+
+export function isValidSabaqLevel(raw) {
+  return normalizeSabaqLevel(raw) !== null;
+}
+
+export function normalizeRabtaRecency(raw) {
+  if (raw === undefined || raw === null || raw === '') return '';
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim().toLowerCase();
+  if (VALID_RABTA_RECENCY_SET.has(s)) return s;
+  return null;
+}
+
+export function isValidRabtaRecency(raw) {
+  return normalizeRabtaRecency(raw) !== null;
+}
+
+const EXTENDED_USER_COLUMNS = Object.freeze([
+  ['gender', "TEXT NOT NULL DEFAULT ''"],
+  ['father_husband_name', "TEXT NOT NULL DEFAULT ''"],
+  ['dob', "TEXT NOT NULL DEFAULT ''"],
+  ['whatsapp_number', "TEXT NOT NULL DEFAULT ''"],
+  ['contact_email', "TEXT NOT NULL DEFAULT ''"],
+  ['profession', "TEXT NOT NULL DEFAULT ''"],
+  ['deeni_academics', "TEXT NOT NULL DEFAULT ''"],
+  ['baith_when', "TEXT NOT NULL DEFAULT ''"],
+  ['shaik_name', "TEXT NOT NULL DEFAULT ''"],
+  ['itekaaf_count', 'INTEGER NOT NULL DEFAULT 0'],
+  ['sabaq_level', "TEXT NOT NULL DEFAULT ''"],
+  ['rabta_message_recency', "TEXT NOT NULL DEFAULT ''"],
+  ['rabta_mulaakhat_recency', "TEXT NOT NULL DEFAULT ''"],
+  ['admin_verification_requested', 'INTEGER NOT NULL DEFAULT 0'],
+  ['photo_uploaded', 'INTEGER NOT NULL DEFAULT 0'],
+  ['photo_updated_at', 'TEXT DEFAULT NULL']
+]);
 
 export async function ensureUsersGenderColumn(db) {
   if (!db || _genderColEnsured.has(db)) return;
@@ -142,18 +210,168 @@ export async function ensureUsersGenderColumn(db) {
   }
 }
 
+export async function ensureExtendedUsersSchema(db) {
+  if (!db || _extendedUsersEnsured.has(db)) return;
+  try {
+    const infoRes = await db.prepare('PRAGMA table_info(users)').all();
+    const existingCols = new Set(
+      (Array.isArray(infoRes && infoRes.results) ? infoRes.results : [])
+        .map((c) => String(c && c.name ? c.name : '').toLowerCase())
+    );
+
+    for (let i = 0; i < EXTENDED_USER_COLUMNS.length; i++) {
+      const [colName, colDef] = EXTENDED_USER_COLUMNS[i];
+      if (existingCols.has(colName)) continue;
+      try {
+        await db.prepare(`ALTER TABLE users ADD COLUMN ${colName} ${colDef}`).run();
+      } catch (err) {
+        const msg = String((err && err.message) || err || '').toLowerCase();
+        if (!msg.includes('duplicate column')) {
+          throw err;
+        }
+      }
+    }
+
+    await db
+      .prepare(
+        `CREATE TABLE IF NOT EXISTS user_photos (
+           user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+           mime_type TEXT NOT NULL CHECK (mime_type IN ('image/jpeg', 'image/webp', 'image/png')),
+           data_base64 TEXT NOT NULL,
+           byte_size INTEGER NOT NULL,
+           sha256 TEXT NOT NULL,
+           updated_at TEXT NOT NULL
+         )`
+      )
+      .run();
+
+    await db
+      .prepare(
+        `CREATE TABLE IF NOT EXISTS user_privacy_pins (
+           user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+           pin_hash TEXT NOT NULL DEFAULT '',
+           pin_version INTEGER NOT NULL DEFAULT 1,
+           temp_pin_hash TEXT NOT NULL DEFAULT '',
+           temp_pin_expires_at TEXT DEFAULT NULL,
+           temp_pin_attempts INTEGER NOT NULL DEFAULT 0,
+           temp_pin_must_change INTEGER NOT NULL DEFAULT 0,
+           failed_attempts INTEGER NOT NULL DEFAULT 0,
+           locked_until TEXT DEFAULT NULL,
+           reset_send_count_hour INTEGER NOT NULL DEFAULT 0,
+           reset_window_started_at TEXT DEFAULT NULL,
+           last_reset_sent_at TEXT DEFAULT NULL,
+           updated_at TEXT NOT NULL
+         )`
+      )
+      .run();
+
+    _genderColEnsured.add(db);
+    _extendedUsersEnsured.add(db);
+  } catch {
+    // Non-fatal fallback; caller queries will report DB errors if truly broken
+  }
+}
+
+export async function getPrivacyPinMeta(db, userId) {
+  if (!db || !userId) {
+    return { hasPrivacyPin: false, privacyPinMustChange: false };
+  }
+  try {
+    const row = await db
+      .prepare('SELECT pin_hash, temp_pin_must_change FROM user_privacy_pins WHERE user_id = ? LIMIT 1')
+      .bind(userId)
+      .first();
+    if (!row) {
+      return { hasPrivacyPin: false, privacyPinMustChange: false };
+    }
+    return {
+      hasPrivacyPin: Boolean(typeof row.pin_hash === 'string' && row.pin_hash.trim() !== ''),
+      privacyPinMustChange: Boolean(row.temp_pin_must_change)
+    };
+  } catch {
+    return { hasPrivacyPin: false, privacyPinMustChange: false };
+  }
+}
+
+function hexToBytes(hex) {
+  if (typeof hex !== 'string' || hex.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(hex)) {
+    return null;
+  }
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+function bytesToHex(bytes) {
+  let out = '';
+  for (let i = 0; i < bytes.length; i++) {
+    out += bytes[i].toString(16).padStart(2, '0');
+  }
+  return out;
+}
+
+export async function hashSecretPin(pin, iterations = 100000) {
+  if (typeof pin !== 'string' || !pin) {
+    throw new Error('invalid_pin');
+  }
+  const safeIterations = Math.max(10000, Math.min(100000, Math.floor(Number(iterations) || 100000)));
+  const saltBytes = new Uint8Array(16);
+  crypto.getRandomValues(saltBytes);
+  const enc = new TextEncoder();
+  const keyMat = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(pin),
+    { name: 'PBKDF2' },
+    false,
+    ['deriveBits']
+  );
+  const derived = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: saltBytes, iterations: safeIterations, hash: 'SHA-256' },
+    keyMat,
+    256
+  );
+  return `pbkdf2_sha256$${safeIterations}$${bytesToHex(saltBytes)}$${bytesToHex(new Uint8Array(derived))}`;
+}
+
+export async function verifySecretPin(pin, encoded) {
+  if (typeof pin !== 'string' || !pin || typeof encoded !== 'string' || !encoded) {
+    return false;
+  }
+  const parts = encoded.split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2_sha256') return false;
+  const iterations = parseInt(parts[1], 10);
+  if (!Number.isFinite(iterations) || iterations < 10000 || iterations > 100000) return false;
+  const saltBytes = hexToBytes(parts[2]);
+  const expectedHex = parts[3].toLowerCase();
+  if (!saltBytes || saltBytes.length < 8 || expectedHex.length !== 64) return false;
+
+  try {
+    const enc = new TextEncoder();
+    const keyMat = await crypto.subtle.importKey(
+      'raw',
+      enc.encode(pin),
+      { name: 'PBKDF2' },
+      false,
+      ['deriveBits']
+    );
+    const derived = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' },
+      keyMat,
+      256
+    );
+    const actualHex = bytesToHex(new Uint8Array(derived));
+    return timingSafeEqualStr(actualHex, expectedHex);
+  } catch {
+    return false;
+  }
+}
+
 export const PROFILE_ADDRESS_COMPLETE_SQL = `(
   length(trim(display_name)) BETWEEN 2 AND 80
   AND length(trim(city)) BETWEEN 2 AND 80
   AND length(trim(state)) BETWEEN 2 AND 80
-  AND (
-    lower(trim(coalesce(gender, ''))) = 'female'
-    OR (
-      length(trim(address_line1)) BETWEEN 3 AND 160
-      AND length(trim(postal_code)) BETWEEN 3 AND 16
-      AND length(trim(country_code)) = 2
-    )
-  )
 )`;
 
 export function hasValidProfileAddress(row) {
@@ -161,36 +379,22 @@ export function hasValidProfileAddress(row) {
   const displayName = String(row.display_name || '').trim();
   const city = String(row.city || '').trim();
   const state = String(row.state || '').trim();
-  if (
-    displayName.length < 2 || displayName.length > 80 ||
-    city.length < 2 || city.length > 80 ||
-    state.length < 2 || state.length > 80
-  ) {
-    return false;
-  }
-  if (normalizeGender(row.gender) === 'female') {
-    return true;
-  }
-  const addressLine1 = String(row.address_line1 || '').trim();
-  const postalCode = String(row.postal_code || '').trim();
-  const countryCode = String(row.country_code || '').trim();
   return (
-    addressLine1.length >= 3 && addressLine1.length <= 160 &&
-    postalCode.length >= 3 && postalCode.length <= 16 &&
-    countryCode.length === 2
+    displayName.length >= 2 && displayName.length <= 80 &&
+    city.length >= 2 && city.length <= 80 &&
+    state.length >= 2 && state.length <= 80
   );
 }
 
 export function computeProfileCompleted(userRow) {
-  // Selfie and Government ID are not required for Female Saalik and are optional
-  // for Male Saalik (required only for I'tikaf registration), so profile completion
-  // depends solely on the user's gender-appropriate profile/location details.
+  // Minimum completed profile requires displayName, city, and state.
+  // Postal code, street address, Selfie, and Government ID are optional for regular Saaliks.
   return Boolean(hasValidProfileAddress(userRow));
 }
 
 export async function recomputeAllUsersProfileCompleted(db) {
   if (!db) return;
-  await ensureUsersGenderColumn(db);
+  await ensureExtendedUsersSchema(db);
   await db
     .prepare(
       `UPDATE users
@@ -498,28 +702,70 @@ export function serializeUser(userRow, rbac, opts = {}) {
     hasAdminAccess: false,
     hasMashaikhAccess: false
   };
-  const avatarVerified = Boolean(row.avatar_verified);
+  const gender = normalizeGender(row.gender);
+  const isFemale = gender === 'female';
+  const avatarVerified = isFemale ? false : Boolean(row.avatar_verified);
+  const photoUploaded = isFemale ? false : Boolean(row.photo_uploaded);
+  const govIdUploaded = isFemale ? false : Boolean(row.gov_id_uploaded);
+  const govIdStatus = isFemale ? 'missing' : (row.gov_id_status || (govIdUploaded ? 'pending_review' : 'missing'));
+  const govIdVerified = !isFemale && govIdStatus === 'verified';
+  const hasPrivacyPin = opts && opts.hasPrivacyPin !== undefined
+    ? Boolean(opts.hasPrivacyPin)
+    : Boolean(row.has_privacy_pin);
+  const privacyPinMustChange = opts && opts.privacyPinMustChange !== undefined
+    ? Boolean(opts.privacyPinMustChange)
+    : Boolean(row.privacy_pin_must_change);
+  const rawItekaaf = Number(row.itekaaf_count);
+  const itekaafCount = Number.isFinite(rawItekaaf) ? Math.max(0, Math.floor(rawItekaaf)) : 0;
+
   const profileCompleted = (opts && opts.onboardingPolicy)
     ? (Boolean(row.profile_completed) || computeProfileCompleted(row, r, opts.onboardingPolicy))
     : Boolean(row.profile_completed);
+
   const base = {
     id: row.id || '',
     email: row.email || '',
     displayName: row.display_name || '',
-    gender: normalizeGender(row.gender),
-    addressLine1: row.address_line1 || '',
+    fatherHusbandName: row.father_husband_name || '',
+    gender,
+    dob: isFemale ? '' : (row.dob || ''),
+    addressLine1: isFemale ? '' : (row.address_line1 || ''),
     addressLine2: row.address_line2 || '',
     city: row.city || '',
     state: row.state || '',
     postalCode: row.postal_code || '',
     countryCode: row.country_code || '',
     countryName: row.country_name || '',
-    phone: row.phone || '',
+    phone: isFemale ? '' : (row.phone || ''),
+    whatsappNumber: isFemale ? '' : (row.whatsapp_number || ''),
+    contactEmail: isFemale ? '' : (row.contact_email || ''),
+    profession: row.profession || '',
+    deeniAcademics: row.deeni_academics || '',
+    baithWhen: row.baith_when || '',
+    shaikName: row.shaik_name || '',
+    itekaafCount,
+    sabaqLevel: normalizeSabaqLevel(row.sabaq_level) || '',
+    rabtaMessageRecency: normalizeRabtaRecency(row.rabta_message_recency) || '',
+    rabtaMulaakhatRecency: normalizeRabtaRecency(row.rabta_mulaakhat_recency) || '',
+    adminVerificationRequested: Boolean(row.admin_verification_requested),
+    photoUploaded,
+    photoUrl: (photoUploaded && row.id)
+      ? ('/api/profile/photo/' + row.id + '?v=' + encodeURIComponent(row.photo_updated_at || '1'))
+      : null,
+    photoUpdatedAt: isFemale ? null : (row.photo_updated_at || null),
     avatarVerified,
-    avatarUrl: avatarVerified
+    avatarUrl: (avatarVerified && row.id)
       ? ('/api/profile/avatar/' + row.id + '?v=' + encodeURIComponent(row.avatar_updated_at || '1'))
       : null,
-    avatarUpdatedAt: row.avatar_updated_at || null,
+    avatarUpdatedAt: isFemale ? null : (row.avatar_updated_at || null),
+    hasPrivacyPin,
+    privacyPinMustChange,
+    adminEligible: {
+      hasSelfie: avatarVerified,
+      hasGovId: govIdUploaded,
+      govIdVerified,
+      eligible: avatarVerified && govIdVerified
+    },
     profileCompleted,
     status: row.status || 'active',
     suspendedReason: row.suspended_reason || '',
@@ -532,11 +778,9 @@ export function serializeUser(userRow, rbac, opts = {}) {
     hasMashaikhAccess: Boolean(r.hasMashaikhAccess)
   };
   if (includeGovId) {
-    const govIdUploaded = Boolean(row.gov_id_uploaded);
-    const govIdStatus = row.gov_id_status || (govIdUploaded ? 'pending_review' : 'missing');
-    const govIdType = row.gov_id_type || '';
-    const govIdLast4 = row.gov_id_last4 || '';
-    const govIdUpdatedAt = row.gov_id_updated_at || null;
+    const govIdType = isFemale ? '' : (row.gov_id_type || '');
+    const govIdLast4 = isFemale ? '' : (row.gov_id_last4 || '');
+    const govIdUpdatedAt = isFemale ? null : (row.gov_id_updated_at || null);
     base.govIdUploaded = govIdUploaded;
     base.govIdStatus = govIdStatus;
     base.govIdType = govIdType;
@@ -547,6 +791,43 @@ export function serializeUser(userRow, rbac, opts = {}) {
       : null;
   }
   return base;
+}
+
+export function serializeUserForSpoc(userRow) {
+  const row = userRow || {};
+  const gender = normalizeGender(row.gender);
+  const rawItekaaf = Number(row.itekaaf_count);
+  const itekaafCount = Number.isFinite(rawItekaaf) ? Math.max(0, Math.floor(rawItekaaf)) : 0;
+
+  // Physically omits sabaqLevel, login email, avatar/photo/govId, roles, and sessions.
+  const out = {
+    id: row.id || '',
+    displayName: row.display_name || '',
+    fatherHusbandName: row.father_husband_name || '',
+    gender,
+    addressLine2: row.address_line2 || '',
+    city: row.city || '',
+    state: row.state || '',
+    countryCode: row.country_code || '',
+    countryName: row.country_name || '',
+    profession: row.profession || '',
+    deeniAcademics: row.deeni_academics || '',
+    baithWhen: row.baith_when || '',
+    shaikName: row.shaik_name || '',
+    itekaafCount,
+    rabtaMessageRecency: normalizeRabtaRecency(row.rabta_message_recency) || '',
+    rabtaMulaakhatRecency: normalizeRabtaRecency(row.rabta_mulaakhat_recency) || ''
+  };
+
+  if (gender === 'male') {
+    out.dob = row.dob || '';
+    out.addressLine1 = row.address_line1 || '';
+    out.phone = row.phone || '';
+    out.whatsappNumber = row.whatsapp_number || '';
+    out.contactEmail = row.contact_email || '';
+  }
+
+  return out;
 }
 
 export async function resolveAuthContext(request, env) {
@@ -571,7 +852,7 @@ export async function resolveAuthContext(request, env) {
 
   let row = null;
   try {
-    await ensureUsersGenderColumn(db);
+    await ensureExtendedUsersSchema(db);
     const tokenHash = await sha256Hex(token);
     row = await db
       .prepare(
@@ -586,7 +867,9 @@ export async function resolveAuthContext(request, env) {
            u.email,
            u.email_verified,
            u.display_name,
+           u.father_husband_name,
            u.gender,
+           u.dob,
            u.address_line1,
            u.address_line2,
            u.city,
@@ -595,6 +878,19 @@ export async function resolveAuthContext(request, env) {
            u.country_code,
            u.country_name,
            u.phone,
+           u.whatsapp_number,
+           u.contact_email,
+           u.profession,
+           u.deeni_academics,
+           u.baith_when,
+           u.shaik_name,
+           u.itekaaf_count,
+           u.sabaq_level,
+           u.rabta_message_recency,
+           u.rabta_mulaakhat_recency,
+           u.admin_verification_requested,
+           u.photo_uploaded,
+           u.photo_updated_at,
            u.avatar_verified,
            u.avatar_updated_at,
            u.avatar_meta_json,
@@ -676,10 +972,12 @@ export async function resolveAuthContext(request, env) {
 
   let rbac;
   let onboardingPolicy;
+  let pinMeta;
   try {
-    [rbac, onboardingPolicy] = await Promise.all([
+    [rbac, onboardingPolicy, pinMeta] = await Promise.all([
       resolveUserRbac(db, row.id),
-      getOnboardingPolicy(db)
+      getOnboardingPolicy(db),
+      getPrivacyPinMeta(db, row.id)
     ]);
   } catch {
     return {
@@ -689,7 +987,11 @@ export async function resolveAuthContext(request, env) {
       dbAvailable: false
     };
   }
-  const user = serializeUser(row, rbac, { onboardingPolicy });
+  const user = serializeUser(row, rbac, {
+    onboardingPolicy,
+    hasPrivacyPin: pinMeta.hasPrivacyPin,
+    privacyPinMustChange: pinMeta.privacyPinMustChange
+  });
 
   return {
     authenticated: true,
@@ -860,7 +1162,7 @@ export async function revokeUserSessions(db, userId, exceptSessionId = null) {
 }
 
 export async function upsertGoogleUser(db, env, claims) {
-  await ensureUsersGenderColumn(db);
+  await ensureExtendedUsersSchema(db);
   const googleSub = sanitizeText(claims && claims.sub, 128);
   const email = sanitizeText(claims && claims.email, 160).toLowerCase();
   if (!googleSub || !isValidEmail(email)) {
@@ -970,11 +1272,16 @@ export async function upsertGoogleUser(db, env, claims) {
     .bind(userId)
     .first();
 
-  const [rbac, onboardingPolicy] = await Promise.all([
+  const [rbac, onboardingPolicy, pinMeta] = await Promise.all([
     resolveUserRbac(db, userId),
-    getOnboardingPolicy(db)
+    getOnboardingPolicy(db),
+    getPrivacyPinMeta(db, userId)
   ]);
-  const user = serializeUser(userRow, rbac, { onboardingPolicy });
+  const user = serializeUser(userRow, rbac, {
+    onboardingPolicy,
+    hasPrivacyPin: pinMeta.hasPrivacyPin,
+    privacyPinMustChange: pinMeta.privacyPinMustChange
+  });
 
   return { userRow, rbac, user, onboardingPolicy, isNewUser };
 }

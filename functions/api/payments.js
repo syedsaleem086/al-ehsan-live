@@ -15,6 +15,7 @@ import {
   requireAuth,
   toSqliteUtc
 } from '../_lib/auth.js';
+import { sendEmail } from '../_lib/email.js';
 
 const VALID_CURRENCIES = Object.assign(Object.create(null), {
   AUD: 'A$',
@@ -162,33 +163,17 @@ async function sendReceiptEmail(env, receipt) {
   if (!receipt || !receipt.donorEmail || !isValidEmail(receipt.donorEmail)) {
     return 'no_email';
   }
-  const apiKey = env && typeof env.RESEND_API_KEY === 'string' ? env.RESEND_API_KEY.trim() : '';
-  if (!apiKey) {
-    return 'not_configured';
-  }
   const from = (env && env.RESEND_FROM) || 'Rahmat Group Receipts <receipts@al-ehsan.org>';
   const subjectPrefix = receipt.verified === true ? 'Official Digital Receipt ' : 'Contribution Submission ';
-  try {
-    const fetchOpts = {
-      method: 'POST',
-      headers: {
-        Authorization: 'Bearer ' + apiKey,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        from,
-        to: [receipt.donorEmail],
-        subject: subjectPrefix + receipt.receiptId + ' - Rahmat Group',
-        html: buildReceiptEmailHtml(receipt)
-      })
-    };
-    const signal = getFetchSignal();
-    if (signal) fetchOpts.signal = signal;
-    const res = await fetch('https://api.resend.com/emails', fetchOpts);
-    return res.ok ? 'sent' : 'email_failed';
-  } catch {
-    return 'email_failed';
-  }
+  const result = await sendEmail(env, {
+    to: receipt.donorEmail,
+    from,
+    subject: subjectPrefix + receipt.receiptId + ' - Rahmat Group',
+    html: buildReceiptEmailHtml(receipt)
+  });
+  if (result.ok) return 'sent';
+  if (result.error === 'email_not_configured') return 'not_configured';
+  return 'email_failed';
 }
 
 function parseFundBreakdown(raw, expectedAmount, fallbackFund) {

@@ -67,6 +67,7 @@
   var cachedCdNode = null;
   var cachedStatusNode = null;
   var lastAnnouncedPhase = '';
+  var lastWindowBucket = '';
 
   // =========================================================================
   // UTILITIES
@@ -638,6 +639,91 @@
     };
   }
 
+  function finiteOrNull(v) {
+    return typeof v === 'number' && Number.isFinite(v) ? v : null;
+  }
+
+  function buildWindows(days) {
+    var td = days && days.today ? days.today : null;
+    var yd = days && days.yesterday ? days.yesterday : null;
+    if (!td) {
+      return {
+        fajr: null,
+        sunrise: null,
+        ishraq: null,
+        duhaEnd: null,
+        zawalStart: null,
+        dhuhr: null,
+        asr: null,
+        sunsetMakruhStart: null,
+        maghrib: null,
+        isha: null,
+        islamicMidnight: null,
+        tahajjudStart: null,
+        tomorrowFajr: null,
+        ydayTahajjudStart: null
+      };
+    }
+    var mk = td.makruh || null;
+    var zawalStart = (mk && Array.isArray(mk.istiwa) && Number.isFinite(mk.istiwa[0]))
+      ? mk.istiwa[0]
+      : (Number.isFinite(td.transit)
+          ? (td.transit - 5 * MS_PER_MIN)
+          : (Number.isFinite(td.dhuhr) ? (td.dhuhr - 10 * MS_PER_MIN) : null));
+    var sunsetMakruhStart = (mk && Array.isArray(mk.sunset) && Number.isFinite(mk.sunset[0]))
+      ? mk.sunset[0]
+      : (Number.isFinite(td.sunset)
+          ? (td.sunset - 15 * MS_PER_MIN)
+          : (Number.isFinite(td.maghrib) ? (td.maghrib - 15 * MS_PER_MIN) : null));
+    var ishraq = finiteOrNull(td.ishraq);
+    if (ishraq === null && td.ishraq === undefined && Number.isFinite(td.sunrise)) {
+      ishraq = td.sunrise + 15 * MS_PER_MIN;
+    }
+    var duhaEnd = finiteOrNull(td.duhaEnd);
+    if (duhaEnd === null && td.duhaEnd === undefined && Number.isFinite(zawalStart)) {
+      duhaEnd = zawalStart - 5 * MS_PER_MIN;
+    }
+    return {
+      fajr: finiteOrNull(td.fajr),
+      sunrise: finiteOrNull(td.sunrise),
+      ishraq: ishraq,
+      duhaEnd: duhaEnd,
+      zawalStart: zawalStart,
+      dhuhr: finiteOrNull(td.dhuhr),
+      asr: finiteOrNull(td.asr),
+      sunsetMakruhStart: sunsetMakruhStart,
+      maghrib: finiteOrNull(td.maghrib),
+      isha: finiteOrNull(td.isha),
+      islamicMidnight: finiteOrNull(td.islamicMidnight),
+      tahajjudStart: finiteOrNull(td.tahajjudLastThird),
+      tomorrowFajr: finiteOrNull(td.tomorrowFajr),
+      ydayTahajjudStart: yd ? finiteOrNull(yd.tahajjudLastThird) : null
+    };
+  }
+
+  function getWindowBucket(nowMs, w) {
+    if (!w) return '';
+    var yT = (w.ydayTahajjudStart !== null && w.fajr !== null && nowMs >= w.ydayTahajjudStart && nowMs < w.fajr) ? 1 : 0;
+    var duha = (w.ishraq !== null && w.duhaEnd !== null && nowMs >= w.ishraq && nowMs < w.duhaEnd) ? 1 : 0;
+    var mid = (w.islamicMidnight !== null && nowMs >= w.islamicMidnight) ? 1 : 0;
+    var tah = (w.tahajjudStart !== null && nowMs >= w.tahajjudStart) ? 1 : 0;
+    return '' + yT + duha + mid + tah;
+  }
+
+  function dispatchSnapshot(snap) {
+    if (typeof document === 'undefined' || typeof document.dispatchEvent !== 'function') return;
+    try {
+      var ev;
+      if (typeof CustomEvent === 'function') {
+        ev = new CustomEvent('ae:namaz-snapshot', { detail: snap });
+      } else {
+        ev = document.createEvent('CustomEvent');
+        ev.initCustomEvent('ae:namaz-snapshot', false, false, snap);
+      }
+      document.dispatchEvent(ev);
+    } catch (_) {}
+  }
+
   function buildSnapshot(now) {
     var dt = now instanceof Date ? now : new Date();
     var nowMs = dt.getTime();
@@ -733,6 +819,7 @@
         prayers: prayers,
         byKey: byKey,
         tomorrowFajrMs: tomorrowFajrMs,
+        windows: buildWindows(days),
         hasAstro: hasAstro,
         timesSig: prayers.map(function (p) { return p.timeStr; }).join(',')
       };
@@ -791,11 +878,12 @@
       madhab: cfg.madhab,
       timeFormat: cfg.timeFormat,
       dateKey: civil.dateKey,
-      isFriday: civil.isFriday,
+      isFriday: Boolean(civil && civil.isFriday),
       hijri: base.hijri,
       qibla: base.qibla,
       prayers: base.prayers,
       tomorrowFajrMs: base.tomorrowFajrMs,
+      windows: base.windows,
       solar: solar,
       featFlags: featFlags,
       theme: theme,
@@ -1011,6 +1099,7 @@
     }
 
     lastRenderSig = snap.renderSig;
+    lastWindowBucket = getWindowBucket(snap.updatedAtMs, snap.windows);
     cachedCdNode = mountEl.querySelector('[data-aenw-cd]');
     if (focusSel) {
       var toFocus = mountEl.querySelector(focusSel);
@@ -1018,6 +1107,7 @@
         try { toFocus.focus({ preventScroll: true }); } catch (_) { try { toFocus.focus(); } catch (__) {} }
       }
     }
+    dispatchSnapshot(snap);
     return true;
   }
 
@@ -1084,6 +1174,12 @@
     if (snap.renderSig !== lastRenderSig) {
       renderIntoMount(snap);
       return;
+    }
+
+    var windowBucket = getWindowBucket(snap.updatedAtMs, snap.windows);
+    if (windowBucket !== lastWindowBucket) {
+      lastWindowBucket = windowBucket;
+      dispatchSnapshot(snap);
     }
 
     // Zero-DOM-rebuild in-place countdown text update
@@ -1222,6 +1318,7 @@
     cachedCdNode = null;
     cachedStatusNode = null;
     lastAnnouncedPhase = '';
+    lastWindowBucket = '';
     lastRenderSig = '';
     cachedDayKey = '';
     cachedDayObj = null;

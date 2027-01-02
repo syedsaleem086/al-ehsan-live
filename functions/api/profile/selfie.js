@@ -118,19 +118,6 @@ export async function onRequestPost(context) {
   }
 
   const policy = await getOnboardingPolicy(db);
-  if (!policy.requireSelfie) {
-    return jsonResponse(
-      {
-        ok: false,
-        error: 'selfie_disabled',
-        message: 'Live selfie verification is currently disabled by the administrator.'
-      },
-      403,
-      req,
-      env,
-      cors
-    );
-  }
 
   const parsed = await readJsonBody(req, MAX_JSON_BYTES);
   if (!parsed.ok) {
@@ -460,6 +447,20 @@ export async function onRequestDelete(context) {
   const db = getDb(env);
   if (!db) {
     return jsonResponse({ ok: false, error: 'db_not_configured' }, 503, req, env, cors);
+  }
+
+  if (auth.hasAdminAccess === true) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'admin_verification_locked',
+        message: 'Verified selfie cannot be removed while your account holds Admin Console access. Upload a replacement selfie instead.'
+      },
+      403,
+      req,
+      env,
+      cors
+    );
   }
 
   try {

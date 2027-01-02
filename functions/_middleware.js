@@ -30,7 +30,7 @@ export async function onRequest(context) {
       })
       .on('title', {
         element(el) {
-          el.setInnerContent('Al-Ehsan Admin Center - Feature Manager');
+          el.setInnerContent('Al-Ehsan Admin Console - Feature Manager');
         }
       })
       .transform(response);
@@ -44,7 +44,7 @@ export async function onRequest(context) {
     )
     .replace(
       /<title>[^<]*<\/title>/i,
-      '<title>Al-Ehsan Admin Center - Feature Manager</title>'
+      '<title>Al-Ehsan Admin Console - Feature Manager</title>'
     );
   const headers = new Headers(response.headers);
   headers.delete('content-length');

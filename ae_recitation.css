@@ -111,6 +111,16 @@
   width: 100%;
   margin-inline: auto;
   box-sizing: border-box;
+  overflow: visible !important;
+}
+
+@supports (overflow-x: clip) {
+  .ae-rec-column,
+  .ae-mz-wrap.ae-rec-column,
+  .dsm-wrap.ae-rec-column {
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+  }
 }
 
 .ae-rec-column *,
@@ -278,6 +288,30 @@
   color: var(--text-muted);
 }
 
+/* Sticky Recitation Toolbar Bar (Sibling Immediately After Masthead) */
+.ae-rec-sticky-bar {
+  position: -webkit-sticky;
+  position: sticky;
+  top: calc(var(--topbar-h, 56px) + env(safe-area-inset-top, 0px));
+  z-index: 45;
+  margin: -4px 0 14px;
+  padding: 8px 10px;
+  background: var(--topbar-bg, var(--surface));
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  border-radius: 0 0 14px 14px;
+  transition: top 0.2s ease, background-color 0.2s ease;
+}
+
+.ae-chrome-hidden .ae-rec-sticky-bar {
+  top: env(safe-area-inset-top, 0px);
+}
+
+.ae-rec-sticky-bar .ae-rec-toolbar {
+  margin-top: 0;
+}
+
 /* Action Toolbar */
 .ae-rec-toolbar {
   display: flex;
@@ -307,6 +341,19 @@
   cursor: pointer;
   touch-action: manipulation;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.1s ease, box-shadow 0.16s ease;
+}
+
+.ae-rec-tb-btn.ae-rec-tb-icon-only {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  flex: 0 0 auto;
+}
+
+.ae-rec-tb-btn.ae-rec-tb-icon-only svg {
+  width: 18px;
+  height: 18px;
 }
 
 .ae-rec-tb-btn:hover {
@@ -677,6 +724,107 @@ html[data-rec-ro="off"] .ae-rec-layer-ro,
 html[data-rec-notes="hidden"] .ae-rec-note,
 html[data-rec-en="off"][data-rec-ur="off"][data-rec-tr="off"][data-rec-ro="off"] .ae-rec-layers {
   display: none !important;
+}
+
+/* Per-Card Show / Hide Translation Button & Card-Scoped Overrides */
+.ae-rec-card-trans-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--rec-chip-border);
+  background: var(--rec-chip-bg);
+  color: var(--rec-chip-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.ae-rec-card-trans-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ae-rec-card-trans-btn.is-open,
+.ae-rec-card-trans-btn[aria-expanded="true"] {
+  background: var(--rec-emerald);
+  border-color: var(--rec-emerald);
+  color: var(--rec-emerald-text);
+}
+
+.ae-rec-card-trans-btn svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+}
+
+.ae-rec-card-trans-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-top: 8px;
+}
+
+.ae-rec-card.is-card-trans-hidden .ae-rec-layers,
+.ae-rec-card.is-trans-collapsed:not(.is-card-trans-open) .ae-rec-layers {
+  display: none !important;
+}
+
+html[data-rec-mode="recite"] .ae-rec-card.is-card-trans-open .ae-rec-layers,
+html[data-rec-en="off"][data-rec-ur="off"][data-rec-tr="off"][data-rec-ro="off"] .ae-rec-card.is-card-trans-open .ae-rec-layers,
+.ae-rec-card.is-card-trans-open .ae-rec-layers {
+  display: flex !important;
+}
+
+html[data-rec-en="off"] .ae-rec-card.is-card-trans-open .ae-rec-layer-en,
+html[data-rec-ur="off"] .ae-rec-card.is-card-trans-open .ae-rec-layer-ur {
+  display: block !important;
+}
+
+.ae-rec-card.is-card-trans-open .ae-rec-layers .ae-rec-layer-en ~ .ae-rec-layer-ur {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* Default Card Collapse Behavior (Generic Wazaif / Extra Zikr Views)
+   Views supplying custom collapsed layouts (Manzil, Azkar) set data-rec-custom-collapse="1"
+   or .is-custom-collapse so they control collapsed presentation cleanly. */
+[data-rec-collapsed="1"]:not([data-rec-custom-collapse="1"]) .ae-rec-card:not(.is-card-expanded):not(.is-custom-collapse) {
+  padding: 12px 15px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+}
+
+[data-rec-collapsed="1"]:not([data-rec-custom-collapse="1"]) .ae-rec-card:not(.is-card-expanded):not(.is-custom-collapse) .ae-rec-card-head {
+  margin-bottom: 0;
+  align-items: center;
+  cursor: pointer;
+}
+
+[data-rec-collapsed="1"]:not([data-rec-custom-collapse="1"]) .ae-rec-card:not(.is-card-expanded):not(.is-custom-collapse) .ae-rec-ar-well,
+[data-rec-collapsed="1"]:not([data-rec-custom-collapse="1"]) .ae-rec-card:not(.is-card-expanded):not(.is-custom-collapse) .ae-rec-layers,
+[data-rec-collapsed="1"]:not([data-rec-custom-collapse="1"]) .ae-rec-card:not(.is-card-expanded):not(.is-custom-collapse) .ae-rec-note,
+[data-rec-collapsed="1"]:not([data-rec-custom-collapse="1"]) .ae-rec-card:not(.is-card-expanded):not(.is-custom-collapse) .ae-rec-disclosure,
+[data-rec-collapsed="1"]:not([data-rec-custom-collapse="1"]) .ae-rec-card:not(.is-card-expanded):not(.is-custom-collapse) .ae-rec-action-dock,
+[data-rec-collapsed="1"]:not([data-rec-custom-collapse="1"]) .ae-rec-card:not(.is-card-expanded):not(.is-custom-collapse) .ae-rec-card-trans-wrap,
+[data-rec-collapsed="1"]:not([data-rec-custom-collapse="1"]) .ae-rec-card:not(.is-card-expanded):not(.is-custom-collapse) .ae-rec-card-trans-btn,
+[data-rec-collapsed="1"]:not([data-rec-custom-collapse="1"]) .ae-rec-card:not(.is-card-expanded):not(.is-custom-collapse) .ae-hb-widget,
+[data-rec-collapsed="1"]:not([data-rec-custom-collapse="1"]) .ae-rec-card:not(.is-card-expanded):not(.is-custom-collapse) .ae-hb-cue-list,
+[data-rec-collapsed="1"]:not([data-rec-custom-collapse="1"]) .ae-rec-card:not(.is-card-expanded):not(.is-custom-collapse) .ae-hb-rep-bar,
+[data-rec-collapsed="1"]:not([data-rec-custom-collapse="1"]) .ae-rec-card:not(.is-card-expanded):not(.is-custom-collapse) .ae-hb-rest-arabic {
+  display: none !important;
+}
+
+[data-rec-collapsed="1"]:not([data-rec-custom-collapse="1"]) .ae-rec-card:not(.is-card-expanded):not(.is-custom-collapse) .ae-rec-counter-dock {
+  margin-top: 8px;
+  padding-top: 8px;
 }
 
 /* ==========================================================================
@@ -1360,6 +1508,7 @@ html[lang="ur"] .ae-rec-layer-ro-lbl {
 html[lang="ur"] .ae-rec-masthead-title,
 html[lang="ur"] .ae-rec-card-title,
 html[lang="ur"] .ae-rec-tb-btn,
+html[lang="ur"] .ae-rec-card-trans-btn,
 html[lang="ur"] .ae-rec-intro-btn,
 html[lang="ur"] .ae-rec-note-sum,
 html[lang="ur"] .ae-rec-cnt-main,
@@ -1370,6 +1519,12 @@ html[lang="ur"] .ae-rec-sheet-lbl {
   font-family: 'Jameel Noori Nastaleeq', serif;
   font-weight: 400 !important;
   letter-spacing: 0 !important;
+}
+
+html[lang="ur"] .ae-rec-tb-btn:not(.ae-rec-tb-icon-only),
+html[lang="ur"] .ae-rec-card-trans-btn {
+  line-height: 1.75;
+  overflow: visible;
 }
 
 html[lang="ur"] .ae-rec-seg-3 > button,
@@ -1520,16 +1675,1295 @@ html[data-senior="on"] .ae-rec-tb-btn {
 }
 
 /* ==========================================================================
-   12. PRINT MEDIA READABILITY
+   12. MANZIL CONTINUOUS MUSHAF VIEW (Slide 29 - Ruled Indo-Pak Flow)
+   ========================================================================== */
+
+.ae-manzil-mushaf {
+  background: var(--surface);
+  border: 1px solid var(--rec-well-border);
+  border-radius: 18px;
+  padding: 20px 20px 18px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+}
+
+.ae-manzil-bismillah {
+  font-family: 'AlQuran Neo v5x1', serif !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  letter-spacing: 0 !important;
+  font-synthesis: none;
+  font-size: clamp(22px, calc(var(--arabic-fs, 32px) * 0.92), 42px);
+  line-height: 2.05;
+  text-align: center;
+  direction: rtl;
+  unicode-bidi: isolate;
+  color: var(--accent);
+  background: var(--rec-well-bg);
+  border: 1px solid var(--rec-well-border);
+  border-radius: 12px;
+  padding: 8px 14px;
+  margin: 14px 0 12px;
+}
+
+.ae-manzil-bismillah:first-child {
+  margin-top: 0;
+}
+
+.ae-manzil-run {
+  --manzil-line-h: calc(clamp(24px, var(--arabic-fs, 32px), 50px) * 2.32);
+  font-family: 'AlQuran Neo v5x1', serif !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  font-synthesis: none;
+  -webkit-text-stroke: var(--arabic-stroke, 0em) currentColor;
+  paint-order: stroke fill;
+  font-feature-settings: "kern" 1, "liga" 1, "ccmp" 1, "mark" 1, "mkmk" 1;
+  font-size: clamp(24px, var(--arabic-fs, 32px), 50px);
+  line-height: var(--manzil-line-h);
+  direction: rtl;
+  unicode-bidi: isolate;
+  text-align: justify;
+  text-align-last: right;
+  word-spacing: 0.05em;
+  overflow-wrap: break-word;
+  color: var(--text);
+  padding: 4px 2px 6px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--manzil-line-h) - 1px),
+    rgba(var(--accent-rgb, 112, 73, 4), 0.13) calc(var(--manzil-line-h) - 1px),
+    rgba(var(--accent-rgb, 112, 73, 4), 0.13) var(--manzil-line-h)
+  );
+}
+
+.ae-manzil-run .ae-manzil-ayah {
+  display: inline;
+  border-radius: 6px;
+  transition: background-color 0.18s ease;
+}
+
+.ae-manzil-run .ae-manzil-ayah.is-playing {
+  background: var(--accent-soft);
+}
+
+.ae-manzil-surah-end {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px 0 18px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.ae-manzil-surah-end::before,
+.ae-manzil-surah-end::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--border);
+}
+
+.ae-manzil-surah-end-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--rec-chip-bg);
+  border: 1px solid var(--rec-chip-border);
+  color: var(--rec-chip-text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ae-manzil-surah-end-pill .ae-ar {
+  font-family: 'AlQuran Neo v5x1', serif !important;
+  font-weight: 400 !important;
+  font-size: 1.08rem;
+  line-height: 1.5;
+}
+
+.ae-manzil-surah-end:last-child {
+  margin-bottom: 0;
+}
+
+/* ==========================================================================
+   13. SALAT-UL-TASBIH 4-RAKA'AT VISUAL GUIDE (Slide 34)
+   ========================================================================== */
+
+.ae-st-guide {
+  background: var(--surface);
+  border: 1px solid var(--rec-well-border);
+  border-radius: 18px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+}
+
+.ae-st-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.ae-st-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.3;
+}
+
+.ae-st-sub {
+  margin: 3px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.ae-st-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ae-st-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--rec-chip-bg);
+  border: 1px solid var(--rec-chip-border);
+  color: var(--rec-chip-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ae-st-badge.is-done,
+.ae-st-badge.done {
+  background: var(--rec-done-bg);
+  border-color: var(--rec-done-border);
+  color: var(--rec-done-text);
+}
+
+.ae-st-kalimah {
+  font-family: 'AlQuran Neo v5x1', serif !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  letter-spacing: 0 !important;
+  font-synthesis: none;
+  direction: rtl;
+  unicode-bidi: isolate;
+  text-align: center;
+  font-size: clamp(24px, calc(var(--arabic-fs, 32px) * 0.94), 44px);
+  line-height: 2.15;
+  padding: 14px 14px;
+  margin: 0 0 12px;
+  border-radius: 14px;
+  background: var(--rec-well-bg);
+  border: 1px solid var(--rec-well-border);
+  color: var(--text);
+}
+
+.ae-st-explain {
+  font-size: 0.86rem;
+  line-height: 1.58;
+  color: var(--text-muted);
+  margin: 0 0 12px;
+}
+
+.ae-st-explain.ae-ur {
+  font-family: 'Jameel Noori Nastaleeq', serif !important;
+  font-size: clamp(19px, calc(var(--urdu-fs, 24px) * 0.92), 26px) !important;
+  line-height: 2.1 !important;
+  color: var(--text);
+  direction: rtl;
+  text-align: right;
+}
+
+.ae-st-formula {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  border-radius: 11px;
+  background: var(--rec-well-bg);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.ae-st-formula span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: var(--rec-chip-bg);
+  border: 1px solid var(--rec-chip-border);
+  color: var(--rec-chip-text);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ae-st-rakaat-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.ae-st-rakaat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  flex: 1 1 260px;
+  margin-bottom: 14px;
+}
+
+.ae-st-rakaat-bar .ae-st-rakaat-grid {
+  margin-bottom: 0;
+}
+
+.ae-st-rakaat-btn,
+.ae-st-rbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.1s ease;
+}
+
+.ae-st-rakaat-btn:hover,
+.ae-st-rbtn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ae-st-rakaat-btn:active,
+.ae-st-rbtn:active {
+  transform: scale(0.97);
+}
+
+.ae-st-rakaat-btn.is-done,
+.ae-st-rakaat-btn.done,
+.ae-st-rbtn.is-done,
+.ae-st-rbtn.done {
+  background: var(--rec-done-bg);
+  border-color: var(--rec-done-border);
+  color: var(--rec-done-text);
+}
+
+.ae-st-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 11px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  touch-action: manipulation;
+}
+
+.ae-st-reset-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ae-st-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: 9px;
+}
+
+.ae-st-step {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  text-align: start;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.ae-st-step.is-done,
+.ae-st-step.done {
+  border-color: var(--rec-done-card-border);
+  background: var(--emerald-soft, rgba(12, 74, 56, 0.10));
+}
+
+.ae-st-step-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  flex: 0 0 50px;
+  border-radius: 12px;
+  background: var(--rec-well-bg);
+  border: 1px solid var(--rec-well-border);
+  color: var(--accent);
+}
+
+.ae-st-step-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ae-st-step-en {
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--text);
+}
+
+.ae-st-step-ur {
+  font-family: 'Jameel Noori Nastaleeq', serif !important;
+  font-weight: 400 !important;
+  font-size: 1.02rem;
+  line-height: 1.85;
+  color: var(--text-muted);
+  direction: rtl;
+  text-align: right;
+}
+
+.ae-st-step-cnt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 44px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-text, #ffffff);
+  font-size: 0.84rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ae-st-step.is-done .ae-st-step-cnt,
+.ae-st-step.done .ae-st-step-cnt {
+  background: var(--rec-done-bg);
+  color: var(--rec-done-text);
+}
+
+/* ==========================================================================
+   14. HIZB-UL-BAHR INTERACTIVE RECITATION GUIDE (Al-Ehsan Theme-Mapped)
+   Strict AlQuran Neo v5x1 (Arabic) & Jameel Noori Nastaleeq (Urdu)
+   ========================================================================== */
+
+.ae-hb-ar,
+.ae-hb-cue-ar,
+.ae-hb-key-ar,
+.ae-hb-dir-ar,
+.ae-hb-step-ar,
+.ae-hb-strike-ar {
+  font-family: 'AlQuran Neo v5x1', serif !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  letter-spacing: 0 !important;
+  font-synthesis: none;
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+.ae-hb-svg-ico {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.ae-hb-top-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 13px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  border: 1px solid var(--rec-well-border);
+  color: var(--text);
+}
+
+.ae-hb-top-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ae-hb-top-ico {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.ae-hb-top-sub {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.ae-hb-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ae-hb-top-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.ae-hb-top-badge.done {
+  background: var(--rec-done-bg);
+  border-color: var(--rec-done-border);
+  color: var(--rec-done-text);
+}
+
+.ae-hb-reset-all-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.ae-hb-reset-all-btn:hover {
+  background: var(--accent-soft);
+}
+
+.ae-hb-reset-all-btn:active {
+  transform: scale(0.97);
+}
+
+/* Inline Trigger Word Highlight & Circular Pin Inside Arabic Well */
+.ae-hb-trigger {
+  background: var(--accent-soft);
+  border-bottom: 2px solid var(--accent);
+  border-radius: 6px;
+  padding: 0 4px;
+}
+
+.ae-hb-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-inline: 2px 3px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text, #ffffff);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: super;
+  user-select: none;
+}
+
+/* Action Cue Pills (Parts 2 & 6) */
+.ae-hb-cue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+
+.ae-hb-cue-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-inline-start: 3.5px solid var(--accent);
+  color: var(--text);
+}
+
+.ae-hb-cue-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text, #ffffff);
+  font-size: 0.76rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.ae-hb-cue-ico-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.ae-hb-cue-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ae-hb-cue-top {
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.48;
+  color: var(--text);
+  direction: ltr;
+  text-align: left;
+}
+
+.ae-hb-cue-ar {
+  font-size: 1.24rem;
+  color: var(--accent);
+  margin: 0 2px;
+}
+
+.ae-hb-cue-ur {
+  font-family: 'Jameel Noori Nastaleeq', serif !important;
+  font-weight: 400 !important;
+  font-size: clamp(18px, calc(var(--urdu-fs, 24px) * 0.88), 24px);
+  line-height: 1.95;
+  color: var(--text);
+  direction: rtl;
+  text-align: right;
+}
+
+.ae-hb-cue-ur .ae-hb-ar {
+  font-size: 1.15rem;
+  color: var(--accent);
+  margin: 0 2px;
+}
+
+/* Interactive Widget Card Shell (Parts 4, 5, 8, 10, 11) */
+.ae-hb-widget {
+  margin: 10px 0 8px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: var(--surface-alt);
+  border: 1px solid var(--rec-well-border);
+  color: var(--text);
+  direction: ltr;
+  text-align: left;
+}
+
+.ae-hb-w-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ae-hb-w-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 0.87rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ae-hb-w-title .ae-hb-ar {
+  font-size: 1.32rem;
+  color: var(--accent);
+  line-height: 1.45;
+}
+
+.ae-hb-w-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ae-hb-w-status {
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.ae-hb-w-status.done {
+  background: var(--rec-done-bg);
+  color: var(--rec-done-text);
+}
+
+.ae-hb-mini-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.ae-hb-mini-reset:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ae-hb-rest-arabic {
+  margin-top: 10px;
+}
+
+.ae-hb-live-cue {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--accent);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.ae-hb-live-cue-ur {
+  display: block;
+  font-family: 'Jameel Noori Nastaleeq', serif !important;
+  font-weight: 400 !important;
+  font-size: clamp(18px, calc(var(--urdu-fs, 24px) * 0.86), 23px);
+  line-height: 1.9;
+  direction: rtl;
+  text-align: right;
+  color: var(--text);
+  margin-top: 4px;
+}
+
+/* Stepper Rows (Parts 4, 5, 11) */
+.ae-hb-stepper-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ae-hb-step-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.ae-hb-step-row:active {
+  transform: scale(0.99);
+}
+
+.ae-hb-step-row.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ae-hb-step-row.done {
+  border-color: var(--rec-done-card-border);
+  background: var(--emerald-soft, rgba(12, 74, 56, 0.11));
+}
+
+.ae-hb-step-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.ae-hb-step-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.ae-hb-step-row.active .ae-hb-step-circle {
+  background: var(--accent);
+  color: var(--accent-text, #ffffff);
+  border-color: var(--accent);
+}
+
+.ae-hb-step-row.done .ae-hb-step-circle {
+  background: var(--rec-done-bg);
+  color: var(--rec-done-text);
+  border-color: var(--rec-done-border);
+}
+
+.ae-hb-step-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.ae-hb-step-row.done .ae-hb-step-ico {
+  background: var(--emerald-soft, rgba(12, 74, 56, 0.14));
+  color: var(--accent-emerald, #0c4a38);
+}
+
+[data-theme="dark-luxury"] .ae-hb-step-row.done .ae-hb-step-ico {
+  color: #34d399;
+}
+
+.ae-hb-step-cue {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ae-hb-step-en {
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.ae-hb-step-ur {
+  font-family: 'Jameel Noori Nastaleeq', serif !important;
+  font-weight: 400 !important;
+  font-size: 0.98rem;
+  line-height: 1.7;
+  color: var(--accent);
+  direction: rtl;
+  text-align: right;
+}
+
+.ae-hb-step-ar {
+  font-size: clamp(21px, calc(var(--arabic-fs, 32px) * 0.78), 36px);
+  line-height: 1.85;
+  color: var(--text);
+  text-align: right;
+  flex: 1 1 auto;
+}
+
+/* RTL 5-Letter Right-Hand Finger Key (Pinky 1 -> Thumb 5) */
+.ae-hb-finger-key {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 9px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--rec-well-bg);
+  border: 1px dashed var(--border-strong);
+  direction: rtl;
+}
+
+.ae-hb-finger-key.is-inline {
+  margin-top: 0;
+  margin-bottom: 4px;
+  padding: 7px;
+}
+
+.ae-hb-key-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  text-align: center;
+  min-width: 0;
+}
+
+.ae-hb-key-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  direction: rtl;
+}
+
+.ae-hb-key-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.ae-hb-key-ar {
+  font-size: 1.55rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.ae-hb-key-en {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  direction: ltr;
+}
+
+.ae-hb-key-ur {
+  font-family: 'Jameel Noori Nastaleeq', serif !important;
+  font-weight: 400 !important;
+  font-size: 0.88rem;
+  line-height: 1.75;
+  color: var(--text);
+}
+
+/* Part 8: Shahatil Wujuh (3x) Left-Hand Strike Tiles */
+.ae-hb-strike-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  direction: rtl;
+  margin-bottom: 10px;
+}
+
+.ae-hb-strike-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.ae-hb-strike-tile:active {
+  transform: scale(0.97);
+}
+
+.ae-hb-strike-tile.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ae-hb-strike-tile.done {
+  border-color: var(--rec-done-card-border);
+  background: var(--emerald-soft, rgba(12, 74, 56, 0.11));
+}
+
+.ae-hb-strike-idx {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.ae-hb-strike-tile.done .ae-hb-strike-idx {
+  color: var(--accent-emerald, #0c4a38);
+}
+
+[data-theme="dark-luxury"] .ae-hb-strike-tile.done .ae-hb-strike-idx {
+  color: #34d399;
+}
+
+.ae-hb-strike-ar {
+  font-size: clamp(19px, calc(var(--arabic-fs, 32px) * 0.68), 28px);
+  line-height: 1.75;
+  text-align: center;
+}
+
+/* Part 10: Ha-Mim (7x) 7-Direction Blowing Grid */
+.ae-hb-dir-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ae-hb-dir-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 56px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  text-align: center;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.ae-hb-dir-tile:active {
+  transform: scale(0.97);
+}
+
+.ae-hb-dir-tile.is-palms {
+  grid-column: span 2;
+}
+
+.ae-hb-dir-tile.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ae-hb-dir-tile.done {
+  border-color: var(--rec-done-card-border);
+  background: var(--emerald-soft, rgba(12, 74, 56, 0.11));
+}
+
+.ae-hb-dir-ico-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  border: 1px solid var(--rec-well-border);
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+
+.ae-hb-dir-tile.active .ae-hb-dir-ico-wrap {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text, #ffffff);
+}
+
+.ae-hb-dir-tile.done .ae-hb-dir-ico-wrap {
+  background: var(--rec-done-bg);
+  border-color: var(--rec-done-border);
+  color: var(--rec-done-text);
+}
+
+.ae-hb-dir-ar {
+  font-size: 1.9rem;
+  line-height: 1.75;
+  color: var(--text);
+}
+
+.ae-hb-dir-en {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ae-hb-dir-ur {
+  font-family: 'Jameel Noori Nastaleeq', serif !important;
+  font-weight: 400 !important;
+  font-size: 0.92rem;
+  line-height: 1.75;
+  color: var(--text-muted);
+  direction: rtl;
+}
+
+/* Compact Repeat Counter Bar (Parts 12, 14, 15, 16, 17, 18) */
+.ae-hb-rep-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--rec-well-border);
+  direction: ltr;
+  text-align: left;
+}
+
+.ae-hb-rep-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 170px;
+}
+
+.ae-hb-rep-en {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ae-hb-rep-ur {
+  font-family: 'Jameel Noori Nastaleeq', serif !important;
+  font-weight: 400 !important;
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--text-muted);
+  direction: rtl;
+  text-align: right;
+}
+
+.ae-hb-rep-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ae-hb-rep-dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ae-hb-rep-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  background: transparent;
+}
+
+.ae-hb-rep-dot.filled {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.ae-hb-rep-bar.is-done .ae-hb-rep-dot.filled {
+  background: var(--rec-done-bg);
+  border-color: var(--rec-done-border);
+}
+
+.ae-hb-rep-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-text, #ffffff);
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.ae-hb-rep-btn:active {
+  transform: scale(0.96);
+}
+
+.ae-hb-rep-btn.done {
+  background: var(--rec-done-bg);
+  border-color: var(--rec-done-border);
+  color: var(--rec-done-text);
+}
+
+@media (max-width: 520px) {
+  .ae-manzil-mushaf {
+    padding: 15px 14px 14px;
+    border-radius: 16px;
+  }
+
+  .ae-st-guide {
+    padding: 14px 13px;
+    border-radius: 16px;
+  }
+
+  .ae-st-rakaat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ae-hb-step-row {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .ae-hb-step-ar {
+    font-size: clamp(22px, calc(var(--arabic-fs, 32px) * 0.84), 38px);
+  }
+
+  .ae-hb-step-left {
+    border-top: 1px dashed var(--border);
+    padding-top: 6px;
+  }
+
+  .ae-hb-dir-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ae-hb-dir-tile.is-palms {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 390px) {
+  .ae-rec-sticky-bar {
+    padding: 7px 6px;
+  }
+
+  .ae-hb-finger-key {
+    gap: 4px;
+    padding: 6px 4px;
+  }
+
+  .ae-hb-key-item {
+    padding: 5px 2px;
+  }
+
+  .ae-hb-key-ar {
+    font-size: 1.35rem;
+  }
+
+  .ae-hb-strike-grid {
+    gap: 6px;
+  }
+}
+
+/* ==========================================================================
+   15. PRINT MEDIA READABILITY
    ========================================================================== */
 
 @media print {
+  .ae-rec-sticky-bar,
   .ae-rec-toolbar,
   .ae-rec-counter-dock,
   .ae-rec-action-dock,
   .ae-rec-progress,
   .ae-rec-card-actions,
-  .ae-rec-intro-btn {
+  .ae-rec-card-trans-btn,
+  .ae-rec-intro-btn,
+  .ae-hb-top-strip,
+  .ae-hb-mini-reset {
     display: none !important;
   }
 

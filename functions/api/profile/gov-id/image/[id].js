@@ -7,6 +7,7 @@ import {
 } from '../../../../_lib/http.js';
 import {
   getDb,
+  normalizeGender,
   requireAuth,
   writeAuditLog
 } from '../../../../_lib/auth.js';
@@ -71,12 +72,22 @@ export async function onRequestGet(context) {
 
   try {
     const row = await db
-      .prepare('SELECT mime_type, data_base64, back_data_base64 FROM user_gov_ids WHERE user_id = ? LIMIT 1')
+      .prepare(
+        `SELECT g.mime_type, g.data_base64, g.back_data_base64, u.gender
+         FROM user_gov_ids g
+         JOIN users u ON u.id = g.user_id
+         WHERE g.user_id = ?
+         LIMIT 1`
+      )
       .bind(targetId)
       .first();
 
-    const base64Data = row ? (side === 'back' ? row.back_data_base64 : row.data_base64) : null;
-    if (!row || !base64Data) {
+    if (!row || normalizeGender(row.gender) === 'female') {
+      return jsonResponse({ ok: false, error: 'gov_id_not_found' }, 404, req, env, cors);
+    }
+
+    const base64Data = side === 'back' ? row.back_data_base64 : row.data_base64;
+    if (!base64Data) {
       return jsonResponse({ ok: false, error: 'gov_id_not_found' }, 404, req, env, cors);
     }
 

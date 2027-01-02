@@ -86,22 +86,6 @@ export async function onRequestPost(context) {
     );
   }
 
-  const db = getDb(env);
-  const policy = await getOnboardingPolicy(db);
-  if (!policy.requireGovId) {
-    return jsonResponse(
-      {
-        ok: false,
-        error: 'gov_id_disabled',
-        message: 'Government ID verification is currently disabled by the administrator.'
-      },
-      403,
-      req,
-      env,
-      cors
-    );
-  }
-
   const parsed = await readJsonBody(req, MAX_JSON_BYTES);
   if (!parsed.ok) {
     return jsonResponse({ ok: false, error: parsed.error }, parsed.status, req, env, cors);

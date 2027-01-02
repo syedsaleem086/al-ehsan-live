@@ -1455,7 +1455,7 @@
           y += 50;
         } else if (b.kind === 'ur') {
           g.fillStyle = dark ? '#e2e8f0' : '#1e293b';
-          g.font = '20px "Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", serif';
+          g.font = '20px "Jameel Noori Nastaleeq", serif';
           try { g.direction = 'rtl'; } catch (_) {}
           g.textAlign = 'right';
           g.fillText(safeSlice(b.text, 68), w - 36, y);

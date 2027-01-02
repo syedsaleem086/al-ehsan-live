@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Al-Ehsan Admin Center & Feature Manager - Modern Sanctuary UI
+   Al-Ehsan Admin Console & Feature Manager - Modern Sanctuary UI
    Harmonized with golden-glint, dark-luxury, classic-light, RTL Urdu,
    and Senior Mode (Large Text). Zero external dependencies.
    ========================================================================== */
@@ -2414,14 +2414,107 @@ html[lang="ur"] .ae-admin-shell .ae-fm-status {
 html[lang="ur"] .ae-fm-tpl-name,
 html[lang="ur"] .ae-fm-tpl-desc,
 html[lang="ur"] .ae-fm-tpl-diff-path,
-html[lang="ur"] .ae-fm-crumb-btn {
+html[lang="ur"] .ae-fm-crumb-btn,
+html[lang="ur"] .ae-fm-phase-badge,
+html[lang="ur"] .ae-admin-subtab {
   font-weight: 400 !important;
   line-height: 1.95 !important;
   overflow: visible;
 }
 
+/* ---- Phase 2 Badge Pill on Feature Manager Cards ---- */
+.ae-fm-phase-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: rgba(109, 40, 217, 0.12);
+  color: #6d28d9;
+  border: 1px solid rgba(109, 40, 217, 0.28);
+  white-space: nowrap;
+}
+
+html[data-theme="dark-luxury"] .ae-fm-phase-badge {
+  background: rgba(196, 181, 253, 0.16);
+  color: #ddd6fe;
+  border-color: rgba(196, 181, 253, 0.34);
+}
+
+/* ---- Admin Console Sub-Tabs (Directory & Services/Inbox) ---- */
+.ae-admin-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ae-admin-subtab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.ae-admin-subtab:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.ae-admin-subtab.is-active {
+  background: var(--accent-emerald, var(--accent));
+  color: var(--emerald-text, #fff);
+  border-color: var(--accent-emerald, var(--accent));
+}
+
+/* ---- Queue Manager: Master Request Mulaakhat Toggle & Token Pill ---- */
+.ae-q-req-master {
+  border-width: 2px;
+  border-color: var(--border-strong);
+  background: var(--surface-alt);
+}
+
+.ae-q-req-master.is-live {
+  border-color: var(--success, #0f766e);
+  background: rgba(15, 118, 110, 0.08);
+}
+
+.ae-q-token-pill {
+  min-width: 52px;
+  height: 52px;
+  padding: 0 8px;
+  border-radius: 14px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  font-weight: 800;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 2px solid var(--border-strong);
+}
+
+.ae-admin-verif-gate {
+  border-width: 1.5px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ae-admin-tab,
+  .ae-admin-subtab,
   .ae-fm-card,
   .ae-fm-group-btn,
   .ae-admin-kpi-card {
