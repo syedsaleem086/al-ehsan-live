@@ -49,6 +49,19 @@
     return !!(global.AE && typeof global.AE.isMashaikhAccess === 'function' && global.AE.isMashaikhAccess());
   }
 
+  function mzFm() { return global.AEFeatures || null; }
+  function mzVis(id, opts) { var F = mzFm(); return !F || F.isVisible(id, opts); }
+  function mzTitle(id, en, ur) { var F = mzFm(); return F ? F.getTitle(id, en, ur) : L(en, ur); }
+  function mzSub(id, en, ur) { var F = mzFm(); return F ? F.getSubtitle(id, en, ur) : L(en, ur); }
+  function mzOrder(list, idKey, opts) { var F = mzFm(); return F ? F.applyList(list, idKey || 'fid', opts) : list; }
+  function mzEmptyTabsHTML(enMsg, urMsg) {
+    return '<section class="ae-mz-card" style="text-align:center;padding:24px 16px;">' +
+      '<p class="' + (isUr() ? 'ae-ur' : '') + '" style="margin:0;color:var(--mz-muted);font-size:0.92rem;">' +
+        esc(L(enMsg || 'This section has no active tabs right now.', urMsg || 'اس حصے میں اس وقت کوئی فعال ٹیب موجود نہیں ہے۔')) +
+      '</p>' +
+    '</section>';
+  }
+
   function esc(s) {
     if (AE && typeof AE.esc === 'function') return AE.esc(s == null ? '' : String(s));
     return String(s == null ? '' : s)
@@ -1152,6 +1165,7 @@
      ------------------------------------------------------------------------ */
   var LATAIF = [
     {
+      fid: 'latifa_qalb',
       num: 1, numUr: '۱', id: 'qalb', shortEn: 'Qalb', shortUr: 'قلب', stripUr: 'قلب',
       en: 'Latifa-e-Qalb', ur: 'لطیفۂ قلب', ar: 'قَلْب',
       x: 65.5, y: 74.5,
@@ -1170,6 +1184,7 @@
       hintUr: 'زبان کو تالو سے لگا کر خاموش دھیان بائیں سینے (لطیفۂ قلب) پر جمائیں اور نیت کریں کہ اللہ کی رحمت دل میں اتر رہی ہے اور دل "اللّٰه، اللّٰه" کہہ رہا ہے۔'
     },
     {
+      fid: 'latifa_ruh',
       num: 2, numUr: '۲', id: 'ruh', shortEn: 'Rooh', shortUr: 'روح', stripUr: 'روح',
       en: 'Latifa-e-Rooh', ur: 'لطیفۂ روح', ar: 'رُوْح',
       x: 34.5, y: 74.5,
@@ -1188,6 +1203,7 @@
       hintUr: 'دھیان دائیں سینے میں لطیفۂ روح کی طرف متوجہ کریں تاکہ روح میں اللہ کی محبت، بیداری اور روحانی تازگی پیدا ہو۔'
     },
     {
+      fid: 'latifa_sirr',
       num: 3, numUr: '۳', id: 'sirr', shortEn: 'Sirr', shortUr: 'سرّ', stripUr: 'سر',
       en: 'Latifa-e-Sirr', ur: 'لطیفۂ سرّ', ar: 'سِرّ',
       x: 59.5, y: 68.5,
@@ -1206,6 +1222,7 @@
       hintUr: 'قلب کے اوپر لطیفۂ سرّ میں خاموش ذکرِ الٰہی جاری رکھیں تاکہ خلوصِ نیت اور باطنی سکون نصیب ہو۔'
     },
     {
+      fid: 'latifa_khafi',
       num: 4, numUr: '۴', id: 'khafi', shortEn: 'Khafi', shortUr: 'خفی', stripUr: 'خفی',
       en: 'Latifa-e-Khafi', ur: 'لطیفۂ خفی', ar: 'خَفِيّ',
       x: 40.5, y: 68.5,
@@ -1224,6 +1241,7 @@
       hintUr: 'روح کے اوپر لطیفۂ خفی پر نہایت لطیف اور پوشیدہ ذکرِ الٰہی پر دھیان جمائیں تاکہ غیر اللہ کا خیال مٹ جائے۔'
     },
     {
+      fid: 'latifa_akhfa',
       num: 5, numUr: '۵', id: 'akhfa', shortEn: 'Akhfa', shortUr: 'اخفیٰ', stripUr: 'اخفیٰ',
       en: 'Latifa-e-Akhfa', ur: 'لطیفۂ اخفیٰ', ar: 'أَخْفٰى',
       x: 50.0, y: 65.5,
@@ -1242,6 +1260,7 @@
       hintUr: 'سینے کے عین وسط میں لطیفۂ اخفیٰ پر دھیان جما کر کامل سکون اور عاجزی کے ساتھ اللہ کے حضور متوجہ رہیں۔'
     },
     {
+      fid: 'latifa_nafs',
       num: 6, numUr: '۶', id: 'nafs', shortEn: 'Nafs', shortUr: 'نفس', stripUr: 'نفس',
       en: 'Latifa-e-Nafs', ur: 'لطیفۂ نفس', ar: 'نَفْس',
       x: 50.0, y: 35.5,
@@ -1260,6 +1279,7 @@
       hintUr: 'پیشانی کے وسط میں لطیفۂ نفس پر دھیان رکھیں تاکہ نفس کا تزکیہ ہو اور نفسِ مطمئنہ کی کیفیت پیدا ہو۔'
     },
     {
+      fid: 'latifa_qalbia',
       num: 7, numUr: '۷', id: 'qalbia', shortEn: 'Qalbia', shortUr: 'قالبیہ', stripUr: 'قالبیہ',
       en: 'Latifa-e-Qalbia', ur: 'لطیفۂ قالبیہ', ar: 'قَالَبِيَّة',
       x: 50.0, y: 25.5,
@@ -1282,6 +1302,7 @@
   /* Authentic Naqshbandi Mujaddidi Ashghaal Visual Guide */
   var ASHGHAAL_GUIDE = [
     {
+      fid: 'ashghaal_zikr_qalbi',
       id: 'zikr-qalbi',
       shortEn: 'Zikr-e-Qalbi', shortUr: 'ذکرِ قلبی',
       titleEn: 'Zikr-e-Qalbi (Ism-e-Zaat)', titleUr: 'ذکرِ قلبی (اسمِ ذات)',
@@ -1300,6 +1321,7 @@
       methodUr: 'آنکھیں نرمی سے بند اور زبان تالو سے لگا کر خاموش دھیان بائیں سینے میں لطیفۂ قلب پر جمائیں۔ تصور کریں کہ اللہ تعالیٰ کی رحمت دل میں آ رہی ہے اور دل محبت سے "اللّٰه، اللّٰه" کہہ رہا ہے۔'
     },
     {
+      fid: 'ashghaal_pas_anfas',
       id: 'pas-e-anfas',
       shortEn: 'Pas-e-Anfas', shortUr: 'پاسِ انفاس',
       titleEn: 'Pas-e-Anfas (Guarding the Breath · Ashghaal)', titleUr: 'پاسِ انفاس (سانس کی حفاظت · شغل)',
@@ -1318,6 +1340,7 @@
       methodUr: 'ہر سانس کو غفلت سے محفوظ رکھیں: سانس اندر لیتے وقت دھیان سے "اللّٰه" کا ذکر دل میں اتاریں اور سانس باہر نکالتے وقت بھی دل کو یادِ الٰہی میں بیدار رکھیں۔ نوٹ: یہ مراقبہ کے سات اسباق سے الگ نقشبندی شغل ہے۔'
     },
     {
+      fid: 'ashghaal_nafi_isbat',
       id: 'nafi-isbat',
       shortEn: 'Nafi-o-Isbat', shortUr: 'نفی و اثبات',
       titleEn: 'Nafi-o-Isbat (La Ilaha Illallah)', titleUr: 'نفی و اثبات (لا الہ الا اللہ)',
@@ -1336,6 +1359,7 @@
       methodUr: 'زیرِ ناف سانس روک کر "لَاۤ" کو اوپر سر (دماغ) کی طرف کھینچتے ہوئے غیر اللہ کی نفی کریں، پھر "إِلٰهَ" کو دائیں کندھے کی جانب لائیں اور "إِلَّا اللّٰهُ" کی محبت بھری ضرب بائیں سینے میں لطیفۂ قلب پر لگائیں۔'
     },
     {
+      fid: 'ashghaal_wuquf_sultan',
       id: 'wuquf-sultan',
       shortEn: 'Sultan-ul-Azkar', shortUr: 'سلطان الاذکار',
       titleEn: 'Wuquf-e-Qalbi & Sultan-ul-Azkar', titleUr: 'وقوفِ قلبی و سلطان الاذکار',
@@ -1354,6 +1378,7 @@
       methodUr: 'ہر وقت وقوفِ قلبی (دل کا اللہ کی طرف متوجہ رہنا) قائم رکھیں۔ سلطان الاذکار میں تصور کریں کہ لطیفۂ قالبیہ اور ساتوں لطائف سمیت پورے بدن کا ہر ذرہ ایک ساتھ خاموش ذکرِ الٰہی میں منور ہے۔'
     },
     {
+      fid: 'ashghaal_muraqabah',
       id: 'muraqabah-posture',
       shortEn: 'Muraqabah', shortUr: 'مراقبہ',
       titleEn: 'Muraqabah (Ahadiyyat / Ma\'iyyat / Aqrabiyyat)', titleUr: 'مراقبہ (احدیت / معیت / اقربیت)',
@@ -1987,6 +2012,7 @@
 
   var DAILY_AWRAD = [
     {
+      fid: 'awrad_istighfar',
       id: 'istighfar',
       titleEn: 'Istighfar',
       titleUr: 'استغفار',
@@ -1999,6 +2025,7 @@
       ur: 'میں اللہ اپنے رب سے ہر گناہ کی بخشش مانگتا ہوں اور اسی کی طرف توبہ کرتا ہوں۔'
     },
     {
+      fid: 'awrad_durood',
       id: 'durood',
       titleEn: 'Durood Sharif',
       titleUr: 'درود شریف',
@@ -2011,6 +2038,7 @@
       ur: 'اے اللہ! ہمارے سردار حضرت محمد ﷺ اور آپ کی آل پر رحمت، برکت اور سلامتی نازل فرما۔'
     },
     {
+      fid: 'awrad_kalima',
       id: 'kalima',
       titleEn: 'Kalima Tayyibah / Ism-e-Zat',
       titleUr: 'کلمۂ طیبہ / اسمِ ذات',
@@ -2023,6 +2051,7 @@
       ur: 'اللہ کے سوا کوئی معبود نہیں، حضرت محمد ﷺ اللہ کے رسول ہیں۔ (یا قلب میں خاموش ذکرِ اسمِ ذات)'
     },
     {
+      fid: 'awrad_ikhlas',
       id: 'ikhlas',
       titleEn: 'Surah Al-Ikhlas',
       titleUr: 'سورۃ الاخلاص',
@@ -2036,13 +2065,28 @@
     }
   ];
 
+  var KHATMAT_SHARIFAH_FIDS = [
+    'khatmat_opening',
+    'khatmat_jilani',
+    'khatmat_naqshband',
+    'khatmat_baqibillah',
+    'khatmat_mujaddid',
+    'khatmat_masoom',
+    'khatmat_mazhar',
+    'khatmat_fazalali',
+    'khatmat_abdulmalik',
+    'khatmat_ghulamhabib',
+    'khatmat_zulfiqar',
+    'khatmat_talha'
+  ];
+
   var TILAWAT_SURAHS = [
-    { id: 36, nameEn: 'Surah Yaseen', nameUr: 'سورۃ یٰسٓ', ar: 'يٰسٓ', timeEn: 'After Fajr · Heart of the Qur\'an', timeUr: 'بعد فجر · قرآن کا دل', verses: 83 },
-    { id: 67, nameEn: 'Surah Al-Mulk', nameUr: 'سورۃ الملک', ar: 'الْمُلْكُ', timeEn: 'Before Sleep · Shield in the Grave', timeUr: 'سونے سے پہلے · عذابِ قبر سے نجات', verses: 30 },
-    { id: 56, nameEn: 'Surah Al-Waqi\'ah', nameUr: 'سورۃ الواقعہ', ar: 'الْوَاقِعَةُ', timeEn: 'After Maghrib · Barakah in Provision', timeUr: 'بعد مغرب · رزق میں برکت', verses: 96 },
-    { id: 18, nameEn: 'Surah Al-Kahf', nameUr: 'سورۃ الکہف', ar: 'الْكَهْفُ', timeEn: 'Jumu\'ah · Illumination Between Fridays', timeUr: 'جمعہ کے دن · دونوں جمعوں کے درمیان نور', verses: 110 },
-    { id: 55, nameEn: 'Surah Ar-Rahman', nameUr: 'سورۃ الرحمن', ar: 'الرَّحْمٰنُ', timeEn: 'Daily Adornment · Gratitude & Mercy', timeUr: 'قرآن کی زینت · شکر و رحمت', verses: 78 },
-    { id: 73, nameEn: 'Surah Al-Muzzammil', nameUr: 'سورۃ المزمل', ar: 'الْمُزَّمِّلُ', timeEn: 'Tahajjud & Night Devotion', timeUr: 'تہجد اور شب کی عبادت', verses: 20 }
+    { fid: 'tilawat_surah_36', id: 36, nameEn: 'Surah Yaseen', nameUr: 'سورۃ یٰسٓ', ar: 'يٰسٓ', timeEn: 'After Fajr · Heart of the Qur\'an', timeUr: 'بعد فجر · قرآن کا دل', verses: 83 },
+    { fid: 'tilawat_surah_67', id: 67, nameEn: 'Surah Al-Mulk', nameUr: 'سورۃ الملک', ar: 'الْمُلْكُ', timeEn: 'Before Sleep · Shield in the Grave', timeUr: 'سونے سے پہلے · عذابِ قبر سے نجات', verses: 30 },
+    { fid: 'tilawat_surah_56', id: 56, nameEn: 'Surah Al-Waqi\'ah', nameUr: 'سورۃ الواقعہ', ar: 'الْوَاقِعَةُ', timeEn: 'After Maghrib · Barakah in Provision', timeUr: 'بعد مغرب · رزق میں برکت', verses: 96 },
+    { fid: 'tilawat_surah_18', id: 18, nameEn: 'Surah Al-Kahf', nameUr: 'سورۃ الکہف', ar: 'الْكَهْفُ', timeEn: 'Jumu\'ah · Illumination Between Fridays', timeUr: 'جمعہ کے دن · دونوں جمعوں کے درمیان نور', verses: 110 },
+    { fid: 'tilawat_surah_55', id: 55, nameEn: 'Surah Ar-Rahman', nameUr: 'سورۃ الرحمن', ar: 'الرَّحْمٰنُ', timeEn: 'Daily Adornment · Gratitude & Mercy', timeUr: 'قرآن کی زینت · شکر و رحمت', verses: 78 },
+    { fid: 'tilawat_surah_73', id: 73, nameEn: 'Surah Al-Muzzammil', nameUr: 'سورۃ المزمل', ar: 'الْمُزَّمِّلُ', timeEn: 'Tahajjud & Night Devotion', timeUr: 'تہجد اور شب کی عبادت', verses: 20 }
   ];
 
   var JUZ_START_MAP = [
@@ -2058,8 +2102,9 @@
   ];
 
   var TASBEEH_PRESETS = {
-    fatimah: { nameEn: 'Tasbeeh-e-Fatimah (33/33/34)', nameUr: 'تسبیحِ فاطمہ (33/33/34)', isFatimah: true },
+    fatimah: { fid: 'tb_preset_fatimah', nameEn: 'Tasbeeh-e-Fatimah (33/33/34)', nameUr: 'تسبیحِ فاطمہ (33/33/34)', isFatimah: true },
     istighfar: {
+      fid: 'tb_preset_istighfar',
       nameEn: 'Istighfar (100)', nameUr: 'استغفار (100)', target: 100,
       arabic: 'أَسْتَغْفِرُ اللّٰهَ الْعَظِيْمَ وَأَتُوْبُ إِلَيْهِ',
       tr: 'Astaghfirullahal-\'Azim wa atubu ilayh',
@@ -2068,6 +2113,7 @@
       audio: 'audio/taleem/a7554d82.mp3'
     },
     durood: {
+      fid: 'tb_preset_durood',
       nameEn: 'Durood Sharif (100)', nameUr: 'درود شریف (100)', target: 100,
       arabic: 'اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَّعَلٰۤى اٰلِهٖ وَبَارِكْ وَسَلِّمْ',
       tr: 'Allahumma salli \'ala Muhammadin wa \'ala aalihi wa barik wa sallim',
@@ -2076,6 +2122,7 @@
       audio: 'audio/durood_short.mp3'
     },
     subhanallah: {
+      fid: 'tb_preset_subhanallah',
       nameEn: 'SubhanAllahi wa biHamdihi (100)', nameUr: 'سبحان اللہ وبحمدہ (100)', target: 100,
       arabic: 'سُبْحَانَ اللّٰهِ وَبِحَمْدِهٖ',
       tr: 'SubhanAllahi wa bi-Hamdihi',
@@ -2084,6 +2131,7 @@
       audio: 'audio/subhanallah.mp3'
     },
     tahlil: {
+      fid: 'tb_preset_tahlil',
       nameEn: 'La ilaha illAllah (100)', nameUr: 'لا الہ الا اللہ (100)', target: 100,
       arabic: 'لَاۤ إِلٰهَ إِلَّا اللّٰهُ وَحْدَهٗ لَا شَرِيْكَ لَهٗ',
       tr: 'La ilaha illAllahu wahdahu la sharika lah',
@@ -2094,26 +2142,34 @@
     custom: { nameEn: 'Custom Target', nameUr: 'اپنی مرضی کی تعداد', isCustom: true }
   };
 
+  var TASBEEH_BUILTIN_LIST = [
+    { key: 'fatimah', fid: 'tb_preset_fatimah' },
+    { key: 'istighfar', fid: 'tb_preset_istighfar' },
+    { key: 'durood', fid: 'tb_preset_durood' },
+    { key: 'subhanallah', fid: 'tb_preset_subhanallah' },
+    { key: 'tahlil', fid: 'tb_preset_tahlil' }
+  ];
+
   var QURANIC_WAZAIF_LIST = [
-    { slug: 'manzil-sharif', titleEn: 'Manzil Sharif', titleUr: 'منزل شریف', descEn: '33 Qur\'anic passages for protection & spiritual shield', descUr: 'حفاظت، سکون اور روحانی حصار کی 33 قرآنی آیات' },
-    { slug: 'seven-munjiyat', titleEn: 'Seven Munjiyat', titleUr: 'آیاتِ منجیات (7 آیات)', descEn: '7 verses of deliverance, relief & deep tawakkul', descUr: 'مصائب سے نجات اور کامل توکل کی سات مبارک آیات' },
-    { slug: 'forty-rabbana-duas', titleEn: '40 Rabbana Duas', titleUr: 'چالیس ربّنا دعائیں', descEn: 'Complete 40 Qur\'anic supplications beginning with Rabbana', descUr: 'قرآنِ مجید کی مکمل 40 جامع ربّنا دعائیں' },
-    { slug: 'ayat-e-shifa', titleEn: 'Ayat-e-Shifa', titleUr: 'آیاتِ شفا (6 آیات)', descEn: '6 Qur\'anic verses of physical and spiritual healing', descUr: 'جسمانی و روحانی بیماریوں سے شفا کی چھ قرآنی آیات' },
-    { slug: 'ayat-e-sakina', titleEn: 'Ayat-e-Sakina', titleUr: 'آیاتِ سکینہ', descEn: 'Verses of divine tranquility and serenity of heart', descUr: 'قلب و ذہن کے اطمینان اور سکینت کی قرآنی آیات' },
-    { slug: 'ayat-e-hifazat', titleEn: 'Ayat-e-Hifazat', titleUr: 'آیاتِ حفاظت', descEn: 'Verses invoking Allah\'s constant guardianship', descUr: 'اللہ تعالیٰ کی حفاظت و نگہبانی کی آیاتِ مبارکہ' },
-    { slug: 'five-verses-protection', titleEn: 'Protection from Envy, Enemies & Fitnah (5 Verses)', titleUr: 'حاسدین، دشمنوں کے شر اور فتنہ سے حفاظت کی 5 آیات', descEn: 'Recite after Fajr & Maghrib for protection from envy, the evil of enemies & fitnah', descUr: 'ان آیات کو فجر اور مغرب کے بعد پڑھنا چاہئے، ان کی برکت سے حاسدین کے حسد، دشمنوں کے شر اور فتنہ سے حفاظت ہوتی ہے۔' },
-    { slug: 'ruqyah-shariah', titleEn: 'Ruqyah Shariah', titleUr: 'رقیہ شرعیہ', descEn: 'Authentic Qur\'anic & Prophetic healing litany', descUr: 'مسنون قرآنی و نبوی دم اور روحانی علاج' }
+    { fid: 'qw_manzil', slug: 'manzil-sharif', titleEn: 'Manzil Sharif', titleUr: 'منزل شریف', descEn: '33 Qur\'anic passages for protection & spiritual shield', descUr: 'حفاظت، سکون اور روحانی حصار کی 33 قرآنی آیات' },
+    { fid: 'qw_munjiyat', slug: 'seven-munjiyat', titleEn: 'Seven Munjiyat', titleUr: 'آیاتِ منجیات (7 آیات)', descEn: '7 verses of deliverance, relief & deep tawakkul', descUr: 'مصائب سے نجات اور کامل توکل کی سات مبارک آیات' },
+    { fid: 'qw_rabbana', slug: 'forty-rabbana-duas', titleEn: '40 Rabbana Duas', titleUr: 'چالیس ربّنا دعائیں', descEn: 'Complete 40 Qur\'anic supplications beginning with Rabbana', descUr: 'قرآنِ مجید کی مکمل 40 جامع ربّنا دعائیں' },
+    { fid: 'qw_shifa', slug: 'ayat-e-shifa', titleEn: 'Ayat-e-Shifa', titleUr: 'آیاتِ شفا (6 آیات)', descEn: '6 Qur\'anic verses of physical and spiritual healing', descUr: 'جسمانی و روحانی بیماریوں سے شفا کی چھ قرآنی آیات' },
+    { fid: 'qw_sakina', slug: 'ayat-e-sakina', titleEn: 'Ayat-e-Sakina', titleUr: 'آیاتِ سکینہ', descEn: 'Verses of divine tranquility and serenity of heart', descUr: 'قلب و ذہن کے اطمینان اور سکینت کی قرآنی آیات' },
+    { fid: 'qw_hifazat', slug: 'ayat-e-hifazat', titleEn: 'Ayat-e-Hifazat', titleUr: 'آیاتِ حفاظت', descEn: 'Verses invoking Allah\'s constant guardianship', descUr: 'اللہ تعالیٰ کی حفاظت و نگہبانی کی آیاتِ مبارکہ' },
+    { fid: 'qw_five_protection', slug: 'five-verses-protection', titleEn: 'Protection from Envy, Enemies & Fitnah (5 Verses)', titleUr: 'حاسدین، دشمنوں کے شر اور فتنہ سے حفاظت کی 5 آیات', descEn: 'Recite after Fajr & Maghrib for protection from envy, the evil of enemies & fitnah', descUr: 'ان آیات کو فجر اور مغرب کے بعد پڑھنا چاہئے، ان کی برکت سے حاسدین کے حسد، دشمنوں کے شر اور فتنہ سے حفاظت ہوتی ہے۔' },
+    { fid: 'qw_ruqyah', slug: 'ruqyah-shariah', titleEn: 'Ruqyah Shariah', titleUr: 'رقیہ شرعیہ', descEn: 'Authentic Qur\'anic & Prophetic healing litany', descUr: 'مسنون قرآنی و نبوی دم اور روحانی علاج' }
   ];
 
   var MISC_TOPICS = [
-    { slug: 'hizbul-bahr', titleEn: 'Hizb-ul-Bahr', titleUr: 'حزب البحر الشریف', descEn: 'Litany of the Sea by Imam Abul Hasan ash-Shadhili (RH)', descUr: 'امام ابوالحسن شاذلیؒ کا عظیم حفاظتی وظیفہ' },
-    { slug: 'dua-e-saifi', titleEn: 'Dua-e-Saifi', titleUr: 'دعائے سیفی', descEn: 'Classical litany of spiritual strength & refuge', descUr: 'عظیم الشان ماثور دعا و وظیفہ' },
-    { slug: 'dua-ganjul-arsh', titleEn: 'Dua Ganjul Arsh', titleUr: 'دعائے گنج العرش', descEn: 'Devotional invocation of Divine Names & Tawhid', descUr: 'اسمائے الٰہیہ اور توحید پر مشتمل بابرکت دعا' },
-    { slug: 'durood-sharif-collection', titleEn: 'Durood Collection', titleUr: 'مجموعہ درود شریف', descEn: '20 authentic & classical Salawat upon Prophet ﷺ', descUr: '20 مستند و مشہور درود شریف کا جامع مجموعہ' },
-    { slug: 'jawami-azkar-and-istighfar', titleEn: 'Jawami\' al-Zikr & Istighfar', titleUr: 'جوامع الاذکار و استغفار', descEn: 'Multiplied prophetic praise & repentance formulas', descUr: 'مضاعف تسبیحات اور جامع استغفار' },
-    { slug: 'jumuah-friday-sunnahs-and-virtues', titleEn: 'Jumu\'ah Sunnahs & Virtues', titleUr: 'جمعہ کی سنتیں اور فضائل', descEn: 'Surah Al-Kahf, Ghusl, Friday Durood & blessed etiquettes', descUr: 'سورۃ الکہف، غسل، درودِ جمعہ اور مسنون آداب' },
-    { slug: 'salat-ul-tasbih', titleEn: 'Salat-ul-Tasbih', titleUr: 'صلوٰۃ التسبیح کا طریقہ', descEn: 'Complete 4-rak\'ah step-by-step guide with 300 tasbihat', descUr: 'چار رکعت نفل نماز اور 300 تسبیحات کا مکمل طریقہ' },
-    { slug: 'ramadan-fasting-and-laylatul-qadr', titleEn: 'Ramadan, Fasting & Laylatul Qadr', titleUr: 'رمضان، روزہ اور شبِ قدر', descEn: 'Crescent, Sehri, Iftar, Taraweeh & Laylatul Qadr duas', descUr: 'چاند، سحری، افطار، تراویح اور شبِ قدر کی مسنون دعائیں' }
+    { fid: 'misc_hizbul_bahr', slug: 'hizbul-bahr', titleEn: 'Hizb-ul-Bahr', titleUr: 'حزب البحر الشریف', descEn: 'Litany of the Sea by Imam Abul Hasan ash-Shadhili (RH)', descUr: 'امام ابوالحسن شاذلیؒ کا عظیم حفاظتی وظیفہ' },
+    { fid: 'misc_dua_saifi', slug: 'dua-e-saifi', titleEn: 'Dua-e-Saifi', titleUr: 'دعائے سیفی', descEn: 'Classical litany of spiritual strength & refuge', descUr: 'عظیم الشان ماثور دعا و وظیفہ' },
+    { fid: 'misc_ganjul_arsh', slug: 'dua-ganjul-arsh', titleEn: 'Dua Ganjul Arsh', titleUr: 'دعائے گنج العرش', descEn: 'Devotional invocation of Divine Names & Tawhid', descUr: 'اسمائے الٰہیہ اور توحید پر مشتمل بابرکت دعا' },
+    { fid: 'misc_durood_col', slug: 'durood-sharif-collection', titleEn: 'Durood Collection', titleUr: 'مجموعہ درود شریف', descEn: '20 authentic & classical Salawat upon Prophet ﷺ', descUr: '20 مستند و مشہور درود شریف کا جامع مجموعہ' },
+    { fid: 'misc_jawami', slug: 'jawami-azkar-and-istighfar', titleEn: 'Jawami\' al-Zikr & Istighfar', titleUr: 'جوامع الاذکار و استغفار', descEn: 'Multiplied prophetic praise & repentance formulas', descUr: 'مضاعف تسبیحات اور جامع استغفار' },
+    { fid: 'misc_jumuah', slug: 'jumuah-friday-sunnahs-and-virtues', titleEn: 'Jumu\'ah Sunnahs & Virtues', titleUr: 'جمعہ کی سنتیں اور فضائل', descEn: 'Surah Al-Kahf, Ghusl, Friday Durood & blessed etiquettes', descUr: 'سورۃ الکہف، غسل، درودِ جمعہ اور مسنون آداب' },
+    { fid: 'misc_salat_tasbih', slug: 'salat-ul-tasbih', titleEn: 'Salat-ul-Tasbih', titleUr: 'صلوٰۃ التسبیح کا طریقہ', descEn: 'Complete 4-rak\'ah step-by-step guide with 300 tasbihat', descUr: 'چار رکعت نفل نماز اور 300 تسبیحات کا مکمل طریقہ' },
+    { fid: 'misc_ramadan', slug: 'ramadan-fasting-and-laylatul-qadr', titleEn: 'Ramadan, Fasting & Laylatul Qadr', titleUr: 'رمضان، روزہ اور شبِ قدر', descEn: 'Crescent, Sehri, Iftar, Taraweeh & Laylatul Qadr duas', descUr: 'چاند، سحری، افطار، تراویح اور شبِ قدر کی مسنون دعائیں' }
   ];
 
   /* Urdu Localization Maps for Topics, Grades & Moods */
@@ -2144,12 +2200,46 @@
   };
 
   var AZKAR_CATS = [
-    { key: 'morning', en: 'Morning', ur: 'صبح' },
-    { key: 'evening', en: 'Evening', ur: 'شام' },
-    { key: 'salah', en: 'After Salah', ur: 'بعد نماز' },
-    { key: 'jumuah', en: "Jumu'ah", ur: 'جمعہ' },
-    { key: 'night', en: 'Night', ur: 'رات / نیند' }
+    { fid: 'azkar_tab_morning', key: 'morning', en: 'Morning', ur: 'صبح' },
+    { fid: 'azkar_tab_evening', key: 'evening', en: 'Evening', ur: 'شام' },
+    { fid: 'azkar_tab_salah', key: 'salah', en: 'After Salah', ur: 'بعد نماز' },
+    { fid: 'azkar_tab_jumuah', key: 'jumuah', en: "Jumu'ah", ur: 'جمعہ' },
+    { fid: 'azkar_tab_night', key: 'night', en: 'Night', ur: 'رات / نیند' }
   ];
+
+  var AZKAR_ITEM_FID = {
+    m_ayatul_kursi: 'azkar_m_ayatul_kursi',
+    m_3quls: 'azkar_m_3quls',
+    m_sayyidul_istighfar: 'azkar_m_sayyidul_istighfar',
+    m_asbahna: 'azkar_m_asbahna',
+    m_bismillah_ladhi: 'azkar_m_bismillah_ladhi',
+    m_hasbiyallah: 'azkar_m_hasbiyallah',
+    m_raditu: 'azkar_m_raditu',
+    m_subhanallah_100: 'azkar_m_subhanallah_100',
+    m_tahlil_100: 'azkar_m_tahlil_100',
+    e_ayatul_kursi: 'azkar_e_ayatul_kursi',
+    e_baqarah_last2: 'azkar_e_baqarah_last2',
+    e_amsayna: 'azkar_e_amsayna',
+    e_kalimat_tammat: 'azkar_e_kalimat_tammat',
+    e_bismillah_ladhi: 'azkar_e_bismillah_ladhi',
+    e_sayyidul_istighfar: 'azkar_e_sayyidul_istighfar',
+    e_3quls: 'azkar_e_3quls',
+    s_istighfar_3: 'azkar_s_istighfar_3',
+    s_subhanallah_33: 'azkar_s_subhanallah_33',
+    s_alhamdulillah_33: 'azkar_s_alhamdulillah_33',
+    s_allahuakbar_34: 'azkar_s_allahuakbar_34',
+    s_a_inni: 'azkar_s_a_inni',
+    j_durood_ibrahim: 'azkar_j_durood_ibrahim',
+    j_durood_short_80: 'azkar_j_durood_short_80',
+    j_ayat_karimah: 'azkar_j_ayat_karimah',
+    n_ayatul_kursi: 'azkar_n_ayatul_kursi',
+    n_baqarah_last2: 'azkar_n_baqarah_last2',
+    n_3quls: 'azkar_n_3quls',
+    n_bismika: 'azkar_n_bismika',
+    n_kafirun: 'azkar_n_kafirun',
+    n_qini_adhabak: 'azkar_n_qini_adhabak',
+    n_tasbih_sleep: 'azkar_n_tasbih_sleep'
+  };
 
   function localizeMood(moodId) {
     if (!moodId) return '';
@@ -2178,6 +2268,7 @@
 
   var ADAAB_CARDS = [
     {
+      fid: 'adaab_virtue_13_28',
       badgeEn: 'Qur\'an 13:28', badgeUr: 'القرآن 13:28',
       titleEn: 'Tranquility of the Heart', titleUr: 'دلوں کا اطمینان',
       arabic: 'أَلَا بِذِكْرِ اللّٰهِ تَطْمَئِنُّ الْقُلُوْبُ',
@@ -2186,6 +2277,7 @@
       ur: 'خبردار! اللہ ہی کے ذکر سے دلوں کو حقیقی اطمینان نصیب ہوتا ہے۔'
     },
     {
+      fid: 'adaab_virtue_2_152',
       badgeEn: 'Qur\'an 2:152', badgeUr: 'القرآن 2:152',
       titleEn: 'Allah Remembers Those Who Remember Him', titleUr: 'اللہ کی یاد کا عظیم صلہ',
       arabic: 'فَاذْكُرُوْنِيْۤ أَذْكُرْكُمْ وَاشْكُرُوْا لِيْ وَلَا تَكْفُرُوْنِ',
@@ -2196,14 +2288,15 @@
   ];
 
   var ADAAB_ETIQUETTE = [
-    { en: 'Purification (Wudu) & Cleanliness', ur: 'باوضو اور پاک صاف حالت میں بیٹھنا', bodyEn: 'Begin with fresh Wudu when possible, clean garments, and a quiet, fragrant space.', bodyUr: 'ممکن ہو تو تازہ وضو، پاک لباس اور پرسکون جگہ کا اہتمام کریں۔' },
-    { en: 'Facing the Qiblah with Humility', ur: 'قبلہ رخ اور عاجزی کے ساتھ بیٹھنا', bodyEn: 'Sit with adab facing the Qiblah, lowering the gaze and letting go of worldly haste.', bodyUr: 'قبلہ رخ، نگاہیں جھکا کر، ادب اور عاجزی کے ساتھ بیٹھیں۔' },
-    { en: 'Presence of Heart (Hudur-e-Qalb)', ur: 'حضورِ قلب اور دھیان', bodyEn: 'Reflect upon the meaning of each phrase so the tongue and heart move together.', bodyUr: 'ہر کلمے کے مفہوم پر دھیان رکھیں تاکہ زبان کے ساتھ دل بھی ذاکر ہو۔' },
-    { en: 'Soft, Measured Voice & Steadiness', ur: 'پست آواز، وقار اور استقامت', bodyEn: 'Recite calmly without straining. Small consistent daily remembrance is most beloved to Allah.', bodyUr: 'نرمی اور ٹھہراؤ سے ذکر کریں۔ قلیل مگر دائمی عمل اللہ کے ہاں سب سے زیادہ محبوب ہے۔' }
+    { fid: 'adaab_etq_wudu', en: 'Purification (Wudu) & Cleanliness', ur: 'باوضو اور پاک صاف حالت میں بیٹھنا', bodyEn: 'Begin with fresh Wudu when possible, clean garments, and a quiet, fragrant space.', bodyUr: 'ممکن ہو تو تازہ وضو، پاک لباس اور پرسکون جگہ کا اہتمام کریں۔' },
+    { fid: 'adaab_etq_qiblah', en: 'Facing the Qiblah with Humility', ur: 'قبلہ رخ اور عاجزی کے ساتھ بیٹھنا', bodyEn: 'Sit with adab facing the Qiblah, lowering the gaze and letting go of worldly haste.', bodyUr: 'قبلہ رخ، نگاہیں جھکا کر، ادب اور عاجزی کے ساتھ بیٹھیں۔' },
+    { fid: 'adaab_etq_hudur', en: 'Presence of Heart (Hudur-e-Qalb)', ur: 'حضورِ قلب اور دھیان', bodyEn: 'Reflect upon the meaning of each phrase so the tongue and heart move together.', bodyUr: 'ہر کلمے کے مفہوم پر دھیان رکھیں تاکہ زبان کے ساتھ دل بھی ذاکر ہو۔' },
+    { fid: 'adaab_etq_voice', en: 'Soft, Measured Voice & Steadiness', ur: 'پست آواز، وقار اور استقامت', bodyEn: 'Recite calmly without straining. Small consistent daily remembrance is most beloved to Allah.', bodyUr: 'نرمی اور ٹھہراؤ سے ذکر کریں۔ قلیل مگر دائمی عمل اللہ کے ہاں سب سے زیادہ محبوب ہے۔' }
   ];
 
   var ADAAB_DUAS = [
     {
+      fid: 'adaab_dua_taawwuz',
       titleEn: 'Seeking Refuge (Ta\'awwuz)', titleUr: 'تعوذ (تلاوت و ذکر سے پہلے)',
       arabic: 'أَعُوْذُ بِاللّٰهِ مِنَ الشَّيْطٰنِ الرَّجِيْمِ',
       tr: 'A\'udhu billahi minash-Shaytanir-Rajim',
@@ -2212,6 +2305,7 @@
       audio: 'audio/taawwuz.mp3'
     },
     {
+      fid: 'adaab_dua_tasmiyah',
       titleEn: 'Opening with Bismillah (Tasmiyah)', titleUr: 'تسمیہ (ہر نیک عمل کا آغاز)',
       arabic: 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ',
       tr: 'Bismillahir-Rahmanir-Rahim',
@@ -2220,6 +2314,7 @@
       audio: 'audio/tasmiyah.mp3'
     },
     {
+      fid: 'adaab_dua_before_tilawah',
       titleEn: 'Dua Before Tilawah & Sacred Study', titleUr: 'تلاوت اور ذکر سے پہلے کی دعا',
       arabic: 'اَللّٰهُمَّ افْتَحْ عَلَيْنَا حِكْمَتَكَ وَانْشُرْ عَلَيْنَا رَحْمَتَكَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',
       tr: 'Allahummaftah \'alayna hikmataka wanshur \'alayna rahmataka ya Dhal-Jalali wal-Ikram',
@@ -2227,6 +2322,7 @@
       ur: 'اے اللہ! ہم پر اپنی حکمت کے دروازے کھول دے اور ہم پر اپنی رحمت پھیلا دے، اے جلال و اکرام والے!'
     },
     {
+      fid: 'adaab_dua_after_tilawah',
       titleEn: 'Dua After Tilawah of the Qur\'an', titleUr: 'تلاوتِ قرآن کے بعد کی دعا',
       arabic: 'اَللّٰهُمَّ ارْحَمْنِيْ بِالْقُرْاٰنِ وَاجْعَلْهُ لِيْۤ إِمَامًا وَّنُوْرًا وَّهُدًى وَّرَحْمَةً',
       tr: 'Allahummarhamni bil-Qur\'ani waj\'alhu li imaman wa nuran wa hudan wa rahmah',
@@ -2234,6 +2330,7 @@
       ur: 'اے اللہ! قرآن کے ذریعے مجھ پر رحم فرما اور اسے میرے لیے پیشوا، نور، ہدایت اور رحمت بنا دے۔'
     },
     {
+      fid: 'adaab_dua_kaffarah',
       titleEn: 'Kaffarat-ul-Majlis (Closing Every Sitting)', titleUr: 'کفارۂ مجلس (ذکر و مجلس کے اختتام پر)',
       arabic: 'سُبْحَانَكَ اللّٰهُمَّ وَبِحَمْدِكَ، أَشْهَدُ أَنْ لَّاۤ إِلٰهَ إِلَّاۤ أَنْتَ، أَسْتَغْفِرُكَ وَأَتُوْبُ إِلَيْكَ',
       tr: 'SubhanakAllahumma wa bi-Hamdika, ashhadu an la ilaha illa Anta, astaghfiruka wa atubu ilayk',
@@ -2280,8 +2377,9 @@
       '.ae-mz-pause-btn{min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid var(--mz-border);background:var(--mz-card-2);color:var(--mz-text);font-size:0.82rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;flex:0 0 auto;}',
       '.ae-mz-pause-btn.active{background:var(--mz-emerald);color:#fff;border-color:var(--mz-emerald);}',
 
-      '.ae-mz-rightnow{position:relative;overflow:hidden;width:100%;min-height:62px;border:1px solid rgba(229,184,99,0.34);border-radius:18px;padding:14px 16px;margin-bottom:14px;background-size:cover;background-position:center;color:#ffffff;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;text-align:start;box-shadow:var(--shadow-md,0 8px 20px rgba(12,74,56,0.2));}',
-      '.ae-mz-rightnow::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;inset:0;background:linear-gradient(135deg,rgba(10,56,42,0.92) 0%,rgba(19,82,63,0.86) 62%,rgba(112,73,4,0.84) 100%);pointer-events:none;}',
+      '.ae-mz-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}',
+      '.ae-mz-rightnow{position:relative;overflow:hidden;width:100%;min-height:62px;border:1px solid rgba(229,184,99,0.34);border-radius:18px;padding:14px 16px;margin-bottom:14px;background-color:#0c4a38;background-size:cover;background-position:center;color:#ffffff;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;text-align:start;box-shadow:var(--shadow-md,0 8px 20px rgba(12,74,56,0.2));}',
+      '.ae-mz-rightnow::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;inset:0;background-image:linear-gradient(135deg,rgba(10,56,42,0.92) 0%,rgba(19,82,63,0.86) 62%,rgba(112,73,4,0.84) 100%);pointer-events:none;}',
       '.ae-mz-rightnow>*{position:relative;z-index:1;}',
       '.ae-mz-rightnow-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1;}',
       '.ae-mz-rightnow-dot{width:10px;height:10px;border-radius:50%;background:#e5b863;flex:0 0 10px;box-shadow:0 0 0 4px rgba(229,184,99,0.28);}',
@@ -2921,7 +3019,8 @@
     } else if (rs.kind === 'awrad') {
       m.awradCounts[rs.key] = val;
       m.awradChecks[rs.key] = val >= target;
-      if (DAILY_AWRAD.every(function (x) { return !!m.awradChecks[x.id]; })) {
+      var visAwradSync = mzOrder(DAILY_AWRAD, 'fid');
+      if (visAwradSync.length && visAwradSync.every(function (x) { return !!m.awradChecks[x.id]; })) {
         m.todayDone.tasbiyat = true;
         m.history[todayKey()] = Object.assign({}, m.todayDone);
       }
@@ -3019,7 +3118,10 @@
 
   function getKhatmStepTarget(v, slug, idx) {
     if (v && v.repeat && Number(v.repeat) > 0) return Number(v.repeat);
-    if (slug === 'khatmat-sharifah') return idx === 0 ? 11 : 100;
+    if (slug === 'khatmat-sharifah') {
+      var origI = (v && v.index != null) ? Number(v.index) : idx;
+      return origI === 0 ? 11 : 100;
+    }
     return 1;
   }
 
@@ -3473,9 +3575,9 @@
               '<span class="ae-mz-ring-num">' + doneCount + '/6</span>' +
             '</div>' +
             '<div class="ae-mz-banner-body">' +
-              '<h2 class="ae-mz-banner-title' + (isUr() ? ' ae-ur' : '') + '">' +
+              '<h1 class="ae-mz-banner-title' + (isUr() ? ' ae-ur' : '') + '">' +
                 esc(L(doneCount + ' of 6 Today · Steady Istiqamah', 'آج ' + doneCount + ' از 6 مکمل · پُرسکون استقامت')) +
-              '</h2>' +
+              '</h1>' +
               '<p class="ae-mz-banner-sub' + (isUr() ? ' ae-ur' : '') + '">' +
                 esc(L('Gentle daily devotion without pressure.', 'بغیر کسی دباؤ کے نرم اور مستقل روحانی معمول۔')) +
               '</p>' +
@@ -3637,8 +3739,14 @@
     var isAsh = guideMode === 'ashghaal';
     var ash = isAsh ? getAshghaalById(activeAshghaalId) : null;
     var activePts = ash && Array.isArray(ash.points) ? ash.points : [activeId];
+    var diagramLataif = isAsh
+      ? LATAIF
+      : (function () {
+          var vis = mzOrder(LATAIF, 'fid');
+          return vis.length ? vis : [LATAIF[0]];
+        })();
 
-    var pts = LATAIF.map(function (lf) {
+    var pts = diagramLataif.map(function (lf) {
       var act = activePts.indexOf(lf.id) !== -1;
       var style = 'left:' + lf.x + '%;top:' + lf.y + '%;' +
         '--lf-c:' + lf.color + ';' +
@@ -3646,7 +3754,7 @@
         '--lf-glow:' + lf.glow + ';' +
         '--lf-ring:' + lf.ring + ';' +
         '--lf-ring-active:' + lf.ringActive + ';';
-      var lbl = L(lf.num + '. ' + lf.en, lf.num + '۔ ' + lf.ur);
+      var lbl = (isUr() ? (lf.num + '۔ ') : (lf.num + '. ')) + mzTitle(lf.fid, lf.en, lf.ur);
       return '<button type="button" class="ae-mz-lataif-pt' + (act ? ' active' : '') + '" data-latifa="' + lf.id + '" style="' + style + '" aria-label="' + esc(lbl) + '" aria-pressed="' + (act ? 'true' : 'false') + '" title="' + esc(lbl) + '">' +
         '<span class="ae-mz-lataif-pt-ar" lang="ar" dir="rtl">اللّٰه</span>' +
         '<span class="ae-mz-lataif-badge" aria-hidden="true">' + lf.num + '</span>' +
@@ -3668,7 +3776,7 @@
     var dotStyle = 'background:' + lat.color + ';border:1.5px solid ' + lat.ring + ';';
     return '<div class="ae-mz-guide-title-row">' +
         '<span class="ae-mz-pill-dot" style="' + dotStyle + '" aria-hidden="true"></span>' +
-        '<span class="ae-mz-guide-name' + (isUr() ? ' ae-ur' : '') + '">' + esc(L(lat.shortEn, lat.stripUr || lat.shortUr)) + '</span>' +
+        '<span class="ae-mz-guide-name' + (isUr() ? ' ae-ur' : '') + '">' + esc(mzTitle(lat.fid, lat.shortEn, lat.stripUr || lat.shortUr)) + '</span>' +
         (sabaqMin ? '<span class="ae-mz-guide-min-chip' + (isUr() ? ' ae-ur' : '') + '">' + esc(formatMinPill(sabaqMin)) + '</span>' : '') +
       '</div>' +
       '<div class="ae-ar ae-mz-guide-ar" lang="ar" dir="rtl">' + formatDhikrArHTML(lat.dhikrAr) + '</div>' +
@@ -3680,7 +3788,7 @@
     var dotStyle = 'background:' + ash.color + ';border:1.5px solid rgba(148,163,184,0.65);';
     return '<div class="ae-mz-guide-title-row">' +
         '<span class="ae-mz-pill-dot" style="' + dotStyle + '" aria-hidden="true"></span>' +
-        '<span class="ae-mz-guide-name' + (isUr() ? ' ae-ur' : '') + '">' + esc(L(ash.shortEn, ash.shortUr)) + '</span>' +
+        '<span class="ae-mz-guide-name' + (isUr() ? ' ae-ur' : '') + '">' + esc(mzTitle(ash.fid, ash.shortEn, ash.shortUr)) + '</span>' +
       '</div>' +
       '<div class="ae-ar ae-mz-guide-ar" lang="ar" dir="rtl">' + formatDhikrArHTML(ash.dhikrAr) + '</div>' +
       '<p class="ae-mz-guide-spot' + (isUr() ? ' ae-ur' : '') + '">' + esc(L(ash.spotEn || ash.locEn, ash.spotUr || ash.locUr)) + '</p>' +
@@ -4093,6 +4201,23 @@
       }, 500);
     }
 
+    function getVisibleLataif() {
+      var list = mzOrder(LATAIF, 'fid');
+      return list.length ? list : [LATAIF[0]];
+    }
+
+    function getVisibleAshghaal() {
+      return mzOrder(ASHGHAAL_GUIDE, 'fid');
+    }
+
+    function latifaStripLabel(lf) {
+      return mzTitle(lf.fid, lf.shortEn, lf.stripUr || lf.shortUr);
+    }
+
+    function latifaFullLabel(lf) {
+      return mzTitle(lf.fid, lf.en, lf.ur);
+    }
+
     function syncVoiceButtonDOM() {
       var playingSlot = getMuraqabaPlayingSlot() || voicePreviewSlot;
       var startActive = playingSlot === 'guidance' || playingSlot === 'short' || playingSlot === 'start';
@@ -4107,13 +4232,13 @@
       if (prevStartBtn) {
         prevStartBtn.classList.toggle('ae-mz-btn-gold', startActive);
         prevStartBtn.innerHTML = (startActive ? SVG.stop : SVG.play) + ' <span class="' + (isUr() ? 'ae-ur' : '') + '">' +
-          esc(startActive ? L('Stop', 'بند کریں') : L('Preview Start', 'ابتدائی آواز')) + '</span>';
+          esc(startActive ? L('Stop', 'بند کریں') : mzTitle('muraqaba_voice_prev_start', 'Preview Start', 'ابتدائی آواز')) + '</span>';
       }
       var prevEndBtn = root.querySelector('#mz-mq-preview-end');
       if (prevEndBtn) {
         prevEndBtn.classList.toggle('ae-mz-btn-gold', endActive);
         prevEndBtn.innerHTML = (endActive ? SVG.stop : SVG.play) + ' <span class="' + (isUr() ? 'ae-ur' : '') + '">' +
-          esc(endActive ? L('Stop', 'بند کریں') : L('Preview End (La Ilaha Illallah)', 'اختتامی الارم (لا الہ الا اللہ)')) + '</span>';
+          esc(endActive ? L('Stop', 'بند کریں') : mzTitle('muraqaba_voice_prev_end', 'Preview End (La Ilaha Illallah)', 'اختتامی الارم (لا الہ الا اللہ)')) + '</span>';
       }
     }
 
@@ -4154,21 +4279,27 @@
       paint();
     }
 
-    function buildModeBarHTML(lifetimeSessions) {
-      return '<div class="ae-mz-mq-modebar" role="tablist" aria-label="' + esc(L('Muraqaba sections', 'مراقبہ کے حصے')) + '">' +
-        '<button type="button" role="tab" aria-selected="' + (activeView === 'practice' ? 'true' : 'false') + '" class="ae-mz-mq-modebtn' + (activeView === 'practice' ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-mq-tab="practice">' +
-          SVG.muraqaba +
-          '<span>' + esc(L('Sabaq & Timer', 'سبق و مراقبہ')) + '</span>' +
-        '</button>' +
-        '<button type="button" role="tab" aria-selected="' + (activeView === 'ashghaal' ? 'true' : 'false') + '" class="ae-mz-mq-modebtn' + (activeView === 'ashghaal' ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-mq-tab="ashghaal">' +
-          SVG.layers +
-          '<span>' + esc(L('Ashghaal', 'اشغال')) + '</span>' +
-        '</button>' +
-        '<button type="button" role="tab" aria-selected="' + (activeView === 'dashboard' ? 'true' : 'false') + '" class="ae-mz-mq-modebtn' + (activeView === 'dashboard' ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-mq-tab="dashboard">' +
-          SVG.report +
-          '<span>' + esc(L('History', 'تاریخچہ')) + '</span>' +
-          '<span class="ae-mz-mq-modebadge">' + lifetimeSessions + '</span>' +
-        '</button>' +
+    function getVisibleMuraqabaTabs() {
+      var defs = [
+        { fid: 'muraqaba_tab_practice', key: 'practice', icon: SVG.muraqaba, en: 'Sabaq & Timer', ur: 'سبق و مراقبہ' },
+        { fid: 'muraqaba_tab_ashghaal', key: 'ashghaal', icon: SVG.layers, en: 'Ashghaal', ur: 'اشغال' },
+        { fid: 'muraqaba_tab_history', key: 'dashboard', icon: SVG.report, en: 'History', ur: 'تاریخچہ', showBadge: true }
+      ];
+      return mzOrder(defs, 'fid');
+    }
+
+    function buildModeBarHTML(lifetimeSessions, visTabs) {
+      var tabs = visTabs || getVisibleMuraqabaTabs();
+      if (!tabs.length) return '';
+      return '<div class="ae-mz-mq-modebar" style="grid-template-columns:repeat(' + tabs.length + ',minmax(0,1fr));" role="tablist" aria-label="' + esc(L('Muraqaba sections', 'مراقبہ کے حصے')) + '">' +
+        tabs.map(function (t) {
+          var isAct = activeView === t.key;
+          return '<button type="button" role="tab" aria-selected="' + (isAct ? 'true' : 'false') + '" class="ae-mz-mq-modebtn' + (isAct ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-mq-tab="' + t.key + '">' +
+            t.icon +
+            '<span>' + esc(mzTitle(t.fid, t.en, t.ur)) + '</span>' +
+            (t.showBadge ? '<span class="ae-mz-mq-modebadge">' + lifetimeSessions + '</span>' : '') +
+          '</button>';
+        }).join('') +
       '</div>';
     }
 
@@ -4187,26 +4318,29 @@
 
       function paintZoomModal() {
         var isAshModal = zoomMode === 'ashghaal';
+        var visLataif = getVisibleLataif();
+        var visAsh = getVisibleAshghaal();
+        var ashPool = visAsh.length ? visAsh : [ASHGHAAL_GUIDE[0]];
         var latIdx = 0;
-        for (var li = 0; li < LATAIF.length; li++) {
-          if (LATAIF[li].id === zoomLatifaId) { latIdx = li; break; }
+        for (var li = 0; li < visLataif.length; li++) {
+          if (visLataif[li].id === zoomLatifaId) { latIdx = li; break; }
         }
-        var lat = LATAIF[latIdx] || LATAIF[0];
+        var lat = visLataif[latIdx] || visLataif[0];
         var ashIdx = 0;
-        for (var ai = 0; ai < ASHGHAAL_GUIDE.length; ai++) {
-          if (ASHGHAAL_GUIDE[ai].id === zoomAshghaalId) { ashIdx = ai; break; }
+        for (var ai = 0; ai < ashPool.length; ai++) {
+          if (ashPool[ai].id === zoomAshghaalId) { ashIdx = ai; break; }
         }
-        var ash = ASHGHAAL_GUIDE[ashIdx] || ASHGHAAL_GUIDE[0];
+        var ash = ashPool[ashIdx] || ashPool[0];
         var stepText = isAshModal
-          ? ((ashIdx + 1) + ' / ' + ASHGHAAL_GUIDE.length)
-          : (lat.num + ' / ' + LATAIF.length);
+          ? ((ashIdx + 1) + ' / ' + ashPool.length)
+          : ((latIdx + 1) + ' / ' + visLataif.length);
         var prevLabel = isAshModal ? L('← Prev', '→ پچھلا') : L('← Prev Sabaq', '→ پچھلا سبق');
         var nextLabel = isAshModal ? L('Next →', 'اگلا ←') : L('Next Sabaq →', 'اگلا سبق ←');
 
         ov.innerHTML =
           '<div style="width:min(92vw,470px);display:flex;align-items:center;justify-content:space-between;gap:8px;color:#FFFDF7;">' +
             '<strong id="ae-mz-zoom-title" class="' + (isUr() ? 'ae-ur' : '') + '" style="font-size:1.05rem;">' +
-              esc(isAshModal ? L(ash.titleEn, ash.titleUr) : L('Sabaq ' + lat.num + ' · ' + lat.en, 'سبق ' + lat.num + ' · ' + lat.ur)) +
+              esc(isAshModal ? mzTitle(ash.fid, ash.titleEn, ash.titleUr) : (L('Sabaq ' + lat.num + ' · ', 'سبق ' + lat.num + ' · ') + latifaFullLabel(lat))) +
             '</strong>' +
             '<button type="button" id="ae-mz-zoom-close" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-gold">' + esc(L('Close', 'بند کریں')) + '</button>' +
           '</div>' +
@@ -4227,14 +4361,14 @@
         var stepZoom = function (delta, focusBtnId) {
           haptic('light');
           if (isAshModal) {
-            var nextAshIdx = (ashIdx + delta + ASHGHAAL_GUIDE.length) % ASHGHAAL_GUIDE.length;
-            zoomAshghaalId = ASHGHAAL_GUIDE[nextAshIdx].id;
+            var nextAshIdx = (ashIdx + delta + ashPool.length) % ashPool.length;
+            zoomAshghaalId = ashPool[nextAshIdx].id;
             activeAshghaalId = zoomAshghaalId;
             paintZoomModal();
             if (activeView === 'ashghaal') paint();
           } else {
-            var nextLatIdx = (latIdx + delta + LATAIF.length) % LATAIF.length;
-            zoomLatifaId = LATAIF[nextLatIdx].id;
+            var nextLatIdx = (latIdx + delta + visLataif.length) % visLataif.length;
+            zoomLatifaId = visLataif[nextLatIdx].id;
             if (!isMuraqabaCycleActive()) {
               m.muraqabaLatifa = zoomLatifaId;
               m.muraqabaMin = getSabaqMin(m, m.muraqabaLatifa);
@@ -4330,6 +4464,13 @@
     }
 
     function buildAshghaalTabHTML() {
+      var visAsh = getVisibleAshghaal();
+      if (!visAsh.length) {
+        return mzEmptyTabsHTML('No Ashghaal guides are active right now.', 'اس وقت کوئی شغل رہنمائی فعال نہیں ہے۔');
+      }
+      if (!visAsh.some(function (a) { return a.id === activeAshghaalId; })) {
+        activeAshghaalId = visAsh[0].id;
+      }
       var curAsh = getAshghaalById(activeAshghaalId);
       return '<section class="ae-mz-guide-card" aria-label="' + esc(L('Separate Naqshbandi Ashghaal Guide', 'نقشبندی اشغال کی علیحدہ رہنمائی')) + '">' +
         '<div class="ae-mz-guide-head" style="flex-wrap:wrap;">' +
@@ -4337,12 +4478,12 @@
           '<button type="button" class="ae-mz-btn ae-mz-btn-sm" data-open-zoom="ashghaal">' + esc(L('Enlarge Image', 'تصویر بڑی کریں')) + '</button>' +
         '</div>' +
         '<div class="ae-mz-ash-pills" style="margin-top:0;margin-bottom:14px;padding-top:0;border-top:none;" role="group" aria-label="' + esc(L('Ashghaal selector', 'اشغال کا انتخاب')) + '">' +
-          ASHGHAAL_GUIDE.map(function (ash) {
+          visAsh.map(function (ash) {
             var actA = ash.id === activeAshghaalId;
             var aDot = 'background:' + ash.color + ';border:1.5px solid rgba(148,163,184,0.65);';
             return '<button type="button" class="ae-mz-ash-pill' + (actA ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-ashghaal="' + ash.id + '" aria-pressed="' + (actA ? 'true' : 'false') + '">' +
               '<span class="ae-mz-pill-dot" style="' + aDot + '" aria-hidden="true"></span>' +
-              '<span>' + esc(L(ash.shortEn, ash.shortUr)) + '</span>' +
+              '<span>' + esc(mzTitle(ash.fid, ash.shortEn, ash.shortUr)) + '</span>' +
             '</button>';
           }).join('') +
         '</div>' +
@@ -4375,14 +4516,16 @@
         '<div class="ae-mz-today-head">' +
           '<div class="ae-mz-today-head-left">' +
             '<h3 class="ae-mz-today-title' + (isUr() ? ' ae-ur' : '') + '">' +
-              esc(L('Today', 'آج کا مراقبہ')) +
+              esc(mzTitle('muraqaba_today_card', 'Today', 'آج کا مراقبہ')) +
             '</h3>' +
             '<span class="ae-mz-today-total-pill' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Total: ', 'کل: ') + formatDurShort(todayTotalSec)) + '</span>' +
           '</div>' +
-          '<button type="button" class="ae-mz-report-open-link' + (isUr() ? ' ae-ur' : '') + '" id="mz-goto-report">' +
-            '<span>' + esc(L('My Report', 'میری رپورٹ')) + '</span>' +
-            '<span class="ae-mz-chev-rtl" style="display:inline-flex;">' + SVG.chev + '</span>' +
-          '</button>' +
+          (mzVis('mamulat_report')
+            ? '<button type="button" class="ae-mz-report-open-link' + (isUr() ? ' ae-ur' : '') + '" id="mz-goto-report">' +
+                '<span>' + esc(L('My Report', 'میری رپورٹ')) + '</span>' +
+                '<span class="ae-mz-chev-rtl" style="display:inline-flex;">' + SVG.chev + '</span>' +
+              '</button>'
+            : '') +
         '</div>' +
         (todayLogs.length
           ? todayLogs.map(function (s) {
@@ -4424,17 +4567,51 @@
     }
 
     function buildPracticeHTML() {
+      var showSabaqStrip = mzVis('muraqaba_sabaq_strip');
+      var showMultiSabaq = mzVis('muraqaba_multi_sabaq');
+      var showVoiceAudio = mzVis('muraqaba_voice_audio');
+      var showLocationGuide = mzVis('muraqaba_location_guide');
+      var showTodayCard = mzVis('muraqaba_today_card');
+      if (!showMultiSabaq && timerMode === 'sequence') {
+        timerMode = 'simple';
+      }
+
+      var visibleLataif = getVisibleLataif();
+      if (!isMuraqabaCycleActive() && !visibleLataif.some(function (lf) { return lf.id === m.muraqabaLatifa; })) {
+        m.muraqabaLatifa = visibleLataif[0].id;
+        m.muraqabaMin = getSabaqMin(m, m.muraqabaLatifa);
+        loadActiveSabaqTime();
+      }
+
       var lat = currentLatifa();
+      var visLatIdx = 0;
+      for (var vi = 0; vi < visibleLataif.length; vi++) {
+        if (visibleLataif[vi].id === lat.id) { visLatIdx = vi; break; }
+      }
       var curMin = getSabaqMin(m, lat.id);
       var isCustomVal = PRESET_VALS.indexOf(curMin) === -1;
       var voiceOn = m.muraqabaVoiceAlarm !== false;
+      var showVoiceMaster = showVoiceAudio && mzVis('muraqaba_voice_master');
+      var voiceStartModes = showVoiceAudio ? mzOrder([
+        { fid: 'muraqaba_voice_guidance', mode: 'guidance', en: 'Full Guidance + Allah 3x', ur: 'مکمل رہنمائی + اللہ ×3' },
+        { fid: 'muraqaba_voice_short', mode: 'short', en: 'Allah 3x Only', ur: 'صرف اللہ ×3' }
+      ], 'fid') : [];
+      if (voiceStartModes.length && !voiceStartModes.some(function (sm) { return sm.mode === m.muraqabaStartMode; })) {
+        m.muraqabaStartMode = voiceStartModes[0].mode;
+      }
       var startMode = m.muraqabaStartMode === 'short' ? 'short' : 'guidance';
       var playingSlot = getMuraqabaPlayingSlot() || voicePreviewSlot;
       var startPrevOn = playingSlot === 'guidance' || playingSlot === 'short' || playingSlot === 'start';
       var endPrevOn = playingSlot === 'end';
       var anyAudioPlaying = startPrevOn || endPrevOn;
+      var voicePrevBtns = showVoiceAudio ? mzOrder([
+        { fid: 'muraqaba_voice_prev_start', id: 'mz-mq-preview-start', active: startPrevOn, en: 'Preview Start', ur: 'ابتدائی آواز' },
+        { fid: 'muraqaba_voice_prev_end', id: 'mz-mq-preview-end', active: endPrevOn, en: 'Preview End (La Ilaha Illallah)', ur: 'اختتامی الارم (لا الہ الا اللہ)' }
+      ], 'fid') : [];
+      var hasVoiceDrawer = showVoiceAudio && (voiceStartModes.length > 0 || voicePrevBtns.length > 0);
+      if (!hasVoiceDrawer) audioOptsOpen = false;
       var isSessionActive = running || hasStartedThisCycle || !!transitionPendingNext;
-      var showSequencePicker = timerMode === 'sequence' && !isSessionActive;
+      var showSequencePicker = showMultiSabaq && timerMode === 'sequence' && !isSessionActive;
       var savedSabaqNo = cleanText(m.lastCustomSabaqNo || '');
 
       var radius = 92;
@@ -4446,7 +4623,10 @@
       var tipY = 110 + Math.sin(tipAngle) * radius;
 
       var dotStyle = 'background:' + lat.color + ';border:1.5px solid ' + lat.ring + ';box-shadow:0 0 8px ' + lat.glow + ';';
-      var planList = Array.isArray(m.muraqabaPlan) ? m.muraqabaPlan : [lat.id];
+      var visLatIds = visibleLataif.map(function (x) { return x.id; });
+      var planList = (Array.isArray(m.muraqabaPlan) ? m.muraqabaPlan : [lat.id]).filter(function (pid) {
+        return visLatIds.indexOf(pid) !== -1;
+      });
       var planTotalMins = 0;
       planList.forEach(function (pid) { planTotalMins += getSabaqMin(m, pid); });
 
@@ -4463,61 +4643,68 @@
               var ql = getLatifaById(qid);
               var qCls = qIdx < multiIdx ? ' done' : (qIdx === multiIdx ? ' now' : '');
               return '<span class="ae-mz-seq-chip' + qCls + (isUr() ? ' ae-ur' : '') + '">' +
-                esc(L(ql.num + '. ' + ql.shortEn, (ql.numUr || ql.num) + ' ' + (ql.stripUr || ql.shortUr))) +
+                esc((isUr() ? ((ql.numUr || ql.num) + ' ') : (ql.num + '. ')) + latifaStripLabel(ql)) +
               '</span>';
             }).join('') +
           '</div>'
         : '';
 
       /* Step 1: Effortless Subject / Sabaq Selector Bar */
-      var subjectStripHTML =
-        '<nav class="ae-mz-sabaq-strip" aria-label="' + esc(L('Choose Sabaq', 'سبق منتخب کریں')) + '">' +
-          '<div class="ae-mz-sabaq-pills" role="group">' +
-            LATAIF.map(function (lf) {
-              var act = !showSequencePicker && lf.id === m.muraqabaLatifa;
-              var lfDot = 'background:' + lf.color + ';border:1.5px solid ' + lf.ring + ';';
-              var lfMin = getSabaqMin(m, lf.id);
-              return '<button type="button" class="ae-mz-sabaq-pill' + (act ? ' active' : '') + '" data-latifa="' + lf.id + '" data-strip-latifa="1" aria-pressed="' + (act ? 'true' : 'false') + '">' +
-                '<span class="ae-mz-pill-dot" style="' + lfDot + '" aria-hidden="true"></span>' +
-                '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L(lf.num + '. ' + lf.shortEn, (lf.numUr || lf.num) + ' ' + (lf.stripUr || lf.shortUr))) + '</span>' +
-                '<span class="ae-mz-sabaq-min" data-latifa-min="' + lf.id + '">' + esc(formatMinCompact(lfMin)) + '</span>' +
-              '</button>';
-            }).join('') +
-          '</div>' +
-          '<button type="button" class="ae-mz-multi-btn' + (timerMode === 'sequence' ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-timer-mode="' + (timerMode === 'sequence' ? 'simple' : 'sequence') + '" aria-pressed="' + (timerMode === 'sequence' ? 'true' : 'false') + '" title="' + esc(L('Run multiple Sabaqs in one sitting', 'ایک نشست میں متعدد اسباق کا مسلسل ٹائمر')) + '">' +
-            SVG.layers +
-            '<span>' + esc(L('Multi-Sabaq', 'متعدد اسباق')) + '</span>' +
-          '</button>' +
-        '</nav>';
+      var subjectStripHTML = (showSabaqStrip || showMultiSabaq)
+        ? '<nav class="ae-mz-sabaq-strip" aria-label="' + esc(L('Choose Sabaq', 'سبق منتخب کریں')) + '">' +
+            (showSabaqStrip
+              ? '<div class="ae-mz-sabaq-pills" role="group">' +
+                  visibleLataif.map(function (lf) {
+                    var act = !showSequencePicker && lf.id === m.muraqabaLatifa;
+                    var lfDot = 'background:' + lf.color + ';border:1.5px solid ' + lf.ring + ';';
+                    var lfMin = getSabaqMin(m, lf.id);
+                    return '<button type="button" class="ae-mz-sabaq-pill' + (act ? ' active' : '') + '" data-latifa="' + lf.id + '" data-strip-latifa="1" aria-pressed="' + (act ? 'true' : 'false') + '">' +
+                      '<span class="ae-mz-pill-dot" style="' + lfDot + '" aria-hidden="true"></span>' +
+                      '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc((isUr() ? ((lf.numUr || lf.num) + ' ') : (lf.num + '. ')) + latifaStripLabel(lf)) + '</span>' +
+                      '<span class="ae-mz-sabaq-min" data-latifa-min="' + lf.id + '">' + esc(formatMinCompact(lfMin)) + '</span>' +
+                    '</button>';
+                  }).join('') +
+                '</div>'
+              : '') +
+            (showMultiSabaq
+              ? '<button type="button" class="ae-mz-multi-btn' + (timerMode === 'sequence' ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-timer-mode="' + (timerMode === 'sequence' ? 'simple' : 'sequence') + '" aria-pressed="' + (timerMode === 'sequence' ? 'true' : 'false') + '" title="' + esc(L('Run multiple Sabaqs in one sitting', 'ایک نشست میں متعدد اسباق کا مسلسل ٹائمر')) + '">' +
+                  SVG.layers +
+                  '<span>' + esc(mzTitle('muraqaba_multi_sabaq', 'Multi-Sabaq', 'متعدد اسباق')) + '</span>' +
+                '</button>'
+              : '') +
+          '</nav>'
+        : '';
 
       /* Lightweight Inline Audio Options Popover / Drawer (Hidden until ... is tapped) */
-      var audioDrawerHTML =
-        '<div class="ae-mz-audio-drawer" id="mz-mq-audio-drawer"' + (audioOptsOpen ? '' : ' hidden') + '>' +
-          '<div class="ae-mz-audio-mode-row" role="group" aria-label="' + esc(L('Start Audio Mode', 'ابتدائی آواز کا انداز')) + '">' +
-            '<button type="button" class="ae-mz-audio-mode-btn' + (startMode === 'guidance' ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-start-mode="guidance">' +
-              esc(L('Full Guidance + Allah 3x', 'مکمل رہنمائی + اللہ ×3')) +
-            '</button>' +
-            '<button type="button" class="ae-mz-audio-mode-btn' + (startMode === 'short' ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-start-mode="short">' +
-              esc(L('Allah 3x Only', 'صرف اللہ ×3')) +
-            '</button>' +
-          '</div>' +
-          '<div class="ae-mz-audio-prev-row">' +
-            '<button type="button" class="ae-mz-audio-prev-btn' + (startPrevOn ? ' ae-mz-btn-gold' : '') + '" id="mz-mq-preview-start">' +
-              (startPrevOn ? SVG.stop : SVG.play) +
-              ' <span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(startPrevOn ? L('Stop', 'بند کریں') : L('Preview Start', 'ابتدائی آواز')) + '</span>' +
-            '</button>' +
-            '<button type="button" class="ae-mz-audio-prev-btn' + (endPrevOn ? ' ae-mz-btn-gold' : '') + '" id="mz-mq-preview-end">' +
-              (endPrevOn ? SVG.stop : SVG.play) +
-              ' <span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(endPrevOn ? L('Stop', 'بند کریں') : L('Preview End (La Ilaha Illallah)', 'اختتامی الارم (لا الہ الا اللہ)')) + '</span>' +
-            '</button>' +
-          '</div>' +
-          '<p class="ae-mz-audio-attrib' + (isUr() ? ' ae-ur' : '') + '">' +
-            esc(L(
-              'Voice: Hazrat Shaykh Sayyed Muhammad Talha Qasmi (DB) · @hmstalhaqasmi',
-              'آواز: حضرت شیخ سید محمد طلحہ قاسمی نقشبندی دامت برکاتہم · @hmstalhaqasmi'
-            )) +
-          '</p>' +
-        '</div>';
+      var audioDrawerHTML = hasVoiceDrawer
+        ? '<div class="ae-mz-audio-drawer" id="mz-mq-audio-drawer"' + (audioOptsOpen ? '' : ' hidden') + '>' +
+            (voiceStartModes.length
+              ? '<div class="ae-mz-audio-mode-row" role="group" aria-label="' + esc(L('Start Audio Mode', 'ابتدائی آواز کا انداز')) + '">' +
+                  voiceStartModes.map(function (sm) {
+                    return '<button type="button" class="ae-mz-audio-mode-btn' + (startMode === sm.mode ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-start-mode="' + sm.mode + '">' +
+                      esc(mzTitle(sm.fid, sm.en, sm.ur)) +
+                    '</button>';
+                  }).join('') +
+                '</div>'
+              : '') +
+            (voicePrevBtns.length
+              ? '<div class="ae-mz-audio-prev-row">' +
+                  voicePrevBtns.map(function (pb) {
+                    return '<button type="button" class="ae-mz-audio-prev-btn' + (pb.active ? ' ae-mz-btn-gold' : '') + '" id="' + pb.id + '">' +
+                      (pb.active ? SVG.stop : SVG.play) +
+                      ' <span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(pb.active ? L('Stop', 'بند کریں') : mzTitle(pb.fid, pb.en, pb.ur)) + '</span>' +
+                    '</button>';
+                  }).join('') +
+                '</div>'
+              : '') +
+            '<p class="ae-mz-audio-attrib' + (isUr() ? ' ae-ur' : '') + '">' +
+              esc(L(
+                'Voice: Hazrat Shaykh Sayyed Muhammad Talha Qasmi (DB) · @hmstalhaqasmi',
+                'آواز: حضرت شیخ سید محمد طلحہ قاسمی نقشبندی دامت برکاتہم · @hmstalhaqasmi'
+              )) +
+            '</p>' +
+          '</div>'
+        : '';
 
       /* Timer Body: Clean Simple Timer OR Compact Multi-Sabaq Planner */
       var durUrCls = isUr() ? ' ae-ur' : '';
@@ -4531,7 +4718,7 @@
             '</button>' +
           '</div>' +
           '<div class="ae-mz-seq-list">' +
-            LATAIF.map(function (lf) {
+            visibleLataif.map(function (lf) {
               var inPlan = planList.indexOf(lf.id) !== -1;
               var sMin = getSabaqMin(m, lf.id);
               var lfDot = 'background:' + lf.color + ';border:1.5px solid ' + lf.ring + ';';
@@ -4539,11 +4726,11 @@
                 '<button type="button" class="ae-mz-seq-pick" data-plan-toggle="' + lf.id + '" aria-pressed="' + (inPlan ? 'true' : 'false') + '">' +
                   '<span class="ae-mz-seq-chk' + (inPlan ? ' checked' : '') + '" aria-hidden="true">' + (inPlan ? SVG.check : '') + '</span>' +
                   '<span class="ae-mz-pill-dot" style="' + lfDot + '" aria-hidden="true"></span>' +
-                  '<span class="ae-mz-seq-name' + (isUr() ? ' ae-ur' : '') + '">' + esc(L(lf.num + '. ' + lf.shortEn, (lf.numUr || lf.num) + ' ' + (lf.stripUr || lf.shortUr))) + '</span>' +
+                  '<span class="ae-mz-seq-name' + (isUr() ? ' ae-ur' : '') + '">' + esc((isUr() ? ((lf.numUr || lf.num) + ' ') : (lf.num + '. ')) + latifaStripLabel(lf)) + '</span>' +
                 '</button>' +
                 '<div class="ae-mz-seq-ctrl">' +
                   '<button type="button" class="ae-mz-seq-step" data-plan-step="-5" data-plan-id="' + lf.id + '" aria-label="-5m">−</button>' +
-                  '<input type="number" class="ae-mz-seq-val" min="1" max="240" value="' + sMin + '" data-plan-input="' + lf.id + '" aria-label="' + esc(lf.en + ' minutes') + '"/>' +
+                  '<input type="number" class="ae-mz-seq-val" min="1" max="240" value="' + sMin + '" data-plan-input="' + lf.id + '" aria-label="' + esc(latifaFullLabel(lf) + ' minutes') + '"/>' +
                   '<button type="button" class="ae-mz-seq-step" data-plan-step="5" data-plan-id="' + lf.id + '" aria-label="+5m">+</button>' +
                   '<span class="ae-mz-seq-unit">' + esc(L('m', 'م')) + '</span>' +
                 '</div>' +
@@ -4644,8 +4831,40 @@
           timerFootRightHTML +
         '</div>';
 
+      var sideCards = mzOrder([
+        {
+          fid: 'muraqaba_location_guide',
+          render: function () {
+            return '<section class="ae-mz-guide-card" aria-label="' + esc(L('Sabaq Location Focus', 'سبق کا روشن مقام')) + '">' +
+              '<div class="ae-mz-guide-head">' +
+                '<span class="ae-mz-guide-kicker' + (isUr() ? ' ae-ur' : '') + '">' + esc(mzTitle('muraqaba_location_guide', 'Sabaq ' + (visLatIdx + 1) + ' of ' + visibleLataif.length + ' · Highlighted Point Only', 'سبق ' + (visLatIdx + 1) + ' از ' + visibleLataif.length + ' · صرف موجودہ مقام')) + '</span>' +
+                '<button type="button" class="ae-mz-btn ae-mz-btn-sm" data-open-zoom="lataif">' + esc(L('Enlarge', 'بڑا دیکھیں')) + '</button>' +
+              '</div>' +
+              '<div class="ae-mz-guide-body">' +
+                buildLataifDiagramSVG(m.muraqabaLatifa, 'lataif', activeAshghaalId) +
+                '<div class="ae-mz-sabaq-nav">' +
+                  '<button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-prev-sabaq">' + esc(L('← Prev Sabaq', '→ پچھلا سبق')) + '</button>' +
+                  '<span style="font-size:0.78rem;font-weight:700;color:var(--mz-gold);">' + esc(L('Sabaq ' + (visLatIdx + 1) + ' / ' + visibleLataif.length, 'سبق ' + (visLatIdx + 1) + ' از ' + visibleLataif.length)) + '</span>' +
+                  '<button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-next-sabaq">' + esc(L('Next Sabaq →', 'اگلا سبق ←')) + '</button>' +
+                '</div>' +
+                '<div class="ae-mz-guide-copy" id="mz-lataif-info">' +
+                  buildLatifaInfoHTML(lat, curMin) +
+                '</div>' +
+              '</div>' +
+            '</section>';
+          }
+        },
+        {
+          fid: 'muraqaba_today_card',
+          render: function () {
+            return buildTodaySessionsCardHTML();
+          }
+        }
+      ], 'fid');
+      var hasSideCol = (showLocationGuide || showTodayCard) && sideCards.length > 0;
+
       return subjectStripHTML +
-        '<div class="ae-mz-mq-grid">' +
+        '<div class="ae-mz-mq-grid"' + (hasSideCol ? '' : ' style="grid-template-columns:1fr;max-width:520px;margin:0 auto;"') + '>' +
           '<div class="ae-mz-mq-col-timer">' +
             '<section class="ae-mz-timer-hero" aria-label="' + esc(L('Muraqabah Timer', 'مراقبہ ٹائمر')) + '">' +
               '<div class="ae-mz-timer-head">' +
@@ -4654,18 +4873,24 @@
                     ? '<span class="ae-mz-timer-subj-dot" style="background:#E5B863;border:1.5px solid #FCE3A0;" aria-hidden="true"></span>' +
                       '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Multi-Sabaq · ' + formatMinPill(planTotalMins), 'متعدد اسباق · ' + formatMinPill(planTotalMins))) + '</span>'
                     : '<span class="ae-mz-timer-subj-dot" style="' + dotStyle + '" aria-hidden="true"></span>' +
-                      '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L(lat.shortEn, lat.stripUr || lat.shortUr)) + '</span>' +
+                      '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(latifaStripLabel(lat)) + '</span>' +
                       (multiQueue.length > 1 && multiIdx >= 0 ? '<span class="ae-mz-timer-step-tag">' + (multiIdx + 1) + '/' + multiQueue.length + '</span>' : '')) +
                 '</div>' +
-                '<div class="ae-mz-mq-voice-grp">' +
-                  '<button type="button" class="ae-mz-chime-btn' + (voiceOn ? ' on' : '') + (anyAudioPlaying ? ' playing' : '') + '" id="mz-mq-voice-toggle" aria-pressed="' + (voiceOn ? 'true' : 'false') + '" title="' + esc(L('Toggle voice guidance & ending alarm', 'آواز آن یا خاموش کریں')) + '">' +
-                    (voiceOn ? SVG.audio : SVG.mute) +
-                    '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(voiceOn ? L('Voice', 'آواز') : L('Muted', 'خاموش')) + '</span>' +
-                  '</button>' +
-                  '<button type="button" class="ae-mz-audio-more-btn' + (audioOptsOpen ? ' open' : '') + '" id="mz-mq-audio-opts-btn" aria-expanded="' + (audioOptsOpen ? 'true' : 'false') + '" aria-controls="mz-mq-audio-drawer" aria-label="' + esc(L('Audio options & preview', 'آواز کی ترتیبات اور سنیں')) + '" title="' + esc(L('Audio options & preview', 'آواز کی ترتیبات اور سنیں')) + '">' +
-                    SVG.more +
-                  '</button>' +
-                '</div>' +
+                ((showVoiceMaster || hasVoiceDrawer)
+                  ? '<div class="ae-mz-mq-voice-grp">' +
+                      (showVoiceMaster
+                        ? '<button type="button" class="ae-mz-chime-btn' + (voiceOn ? ' on' : '') + (anyAudioPlaying ? ' playing' : '') + '" id="mz-mq-voice-toggle" aria-pressed="' + (voiceOn ? 'true' : 'false') + '" title="' + esc(mzTitle('muraqaba_voice_master', 'Toggle voice guidance & ending alarm', 'آواز آن یا خاموش کریں')) + '">' +
+                            (voiceOn ? SVG.audio : SVG.mute) +
+                            '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(voiceOn ? L('Voice', 'آواز') : L('Muted', 'خاموش')) + '</span>' +
+                          '</button>'
+                        : '') +
+                      (hasVoiceDrawer
+                        ? '<button type="button" class="ae-mz-audio-more-btn' + (audioOptsOpen ? ' open' : '') + '" id="mz-mq-audio-opts-btn" aria-expanded="' + (audioOptsOpen ? 'true' : 'false') + '" aria-controls="mz-mq-audio-drawer" aria-label="' + esc(L('Audio options & preview', 'آواز کی ترتیبات اور سنیں')) + '" title="' + esc(L('Audio options & preview', 'آواز کی ترتیبات اور سنیں')) + '">' +
+                            SVG.more +
+                          '</button>'
+                        : '') +
+                    '</div>'
+                  : '') +
               '</div>' +
 
               audioDrawerHTML +
@@ -4679,7 +4904,9 @@
                       (lastCompletedBanner.nextEn ? (' · ' + esc(L('Next: ' + lastCompletedBanner.nextEn, 'اگلا: ' + lastCompletedBanner.nextUr))) : '') +
                     '</div>' +
                     '<div style="display:inline-flex;align-items:center;gap:4px;">' +
-                      '<button type="button" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-gold' + durUrCls + '" style="min-height:30px;padding:3px 10px;font-size:0.74rem;" data-mq-tab="dashboard">' + esc(L('Report', 'رپورٹ')) + '</button>' +
+                      (mzVis('muraqaba_tab_history')
+                        ? '<button type="button" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-gold' + durUrCls + '" style="min-height:30px;padding:3px 10px;font-size:0.74rem;" data-mq-tab="dashboard">' + esc(L('Report', 'رپورٹ')) + '</button>'
+                        : '') +
                       '<button type="button" class="ae-mz-banner-x" id="mz-mq-banner-close" aria-label="' + esc(L('Dismiss', 'بند کریں')) + '">&times;</button>' +
                     '</div>' +
                   '</div>'
@@ -4689,28 +4916,11 @@
             '</section>' +
           '</div>' +
 
-          '<div class="ae-mz-mq-col-side">' +
-            '<section class="ae-mz-guide-card" aria-label="' + esc(L('Sabaq Location Focus', 'سبق کا روشن مقام')) + '">' +
-              '<div class="ae-mz-guide-head">' +
-                '<span class="ae-mz-guide-kicker' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Sabaq ' + lat.num + ' of 7 · Highlighted Point Only', 'سبق ' + lat.num + ' از 7 · صرف موجودہ مقام')) + '</span>' +
-                '<button type="button" class="ae-mz-btn ae-mz-btn-sm" data-open-zoom="lataif">' + esc(L('Enlarge', 'بڑا دیکھیں')) + '</button>' +
-              '</div>' +
-
-              '<div class="ae-mz-guide-body">' +
-                buildLataifDiagramSVG(m.muraqabaLatifa, 'lataif', activeAshghaalId) +
-                '<div class="ae-mz-sabaq-nav">' +
-                  '<button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-prev-sabaq">' + esc(L('← Prev Sabaq', '→ پچھلا سبق')) + '</button>' +
-                  '<span style="font-size:0.78rem;font-weight:700;color:var(--mz-gold);">' + esc(L('Sabaq ' + lat.num + ' / 7', 'سبق ' + lat.num + ' از 7')) + '</span>' +
-                  '<button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-next-sabaq">' + esc(L('Next Sabaq →', 'اگلا سبق ←')) + '</button>' +
-                '</div>' +
-                '<div class="ae-mz-guide-copy" id="mz-lataif-info">' +
-                  buildLatifaInfoHTML(lat, curMin) +
-                '</div>' +
-              '</div>' +
-            '</section>' +
-
-            buildTodaySessionsCardHTML() +
-          '</div>' +
+          (hasSideCol
+            ? '<div class="ae-mz-mq-col-side">' +
+                sideCards.map(function (c) { return c.render(); }).join('') +
+              '</div>'
+            : '') +
         '</div>';
     }
 
@@ -4742,251 +4952,318 @@
                 '<div id="mz-mq-dash-live-digits" role="timer" aria-live="polite" aria-atomic="true" style="font-size:1.15rem;font-weight:800;font-variant-numeric:tabular-nums;">' + formatMMSS(remaining) + '</div>' +
               '</div>' +
             '</div>' +
-            '<button type="button" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-gold" data-mq-tab="practice">' + esc(L('Return to Timer', 'ٹائمر پر واپس جائیں')) + '</button>' +
+            (mzVis('muraqaba_tab_practice')
+              ? '<button type="button" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-gold" data-mq-tab="practice">' + esc(L('Return to Timer', 'ٹائمر پر واپس جائیں')) + '</button>'
+              : '') +
           '</div>'
         : '';
 
-      return liveRunningStrip +
-        '<section class="ae-mz-dash-hero">' +
-          '<div class="ae-mz-dash-hero-top">' +
-            '<div>' +
-              '<div style="font-size:0.74rem;font-weight:700;' + (isUr() ? '' : 'letter-spacing:0.06em;text-transform:uppercase;') + 'color:#E5B863;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                esc(L('Muraqaba Summary', 'مراقبہ خلاصہ')) +
+      var histBlocks = mzOrder([
+        {
+          fid: 'muraqaba_hist_summary',
+          render: function () {
+            return '<section class="ae-mz-dash-hero">' +
+              '<div class="ae-mz-dash-hero-top">' +
+                '<div>' +
+                  '<div style="font-size:0.74rem;font-weight:700;' + (isUr() ? '' : 'letter-spacing:0.06em;text-transform:uppercase;') + 'color:#E5B863;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                    esc(mzTitle('muraqaba_hist_summary', 'Muraqaba Summary', 'مراقبہ خلاصہ')) +
+                  '</div>' +
+                  '<div class="ae-mz-dash-big">' + esc(formatTotalDuration(stats.totalSec)) + '</div>' +
+                  '<div class="ae-mz-dash-sub' + (isUr() ? ' ae-ur' : '') + '">' +
+                    esc(L(
+                      stats.sessionCount + ' sessions · ' + stats.activeDays30 + ' active days in last 30d' + (stats.gentleStreak > 1 ? ' · ' + stats.gentleStreak + 'd steady rhythm' : ''),
+                      stats.sessionCount + ' نشستیں · گزشتہ 30 دن میں ' + stats.activeDays30 + ' فعال دن' + (stats.gentleStreak > 1 ? ' · ' + stats.gentleStreak + ' دن کا تسلسل' : '')
+                    )) +
+                  '</div>' +
+                '</div>' +
               '</div>' +
-              '<div class="ae-mz-dash-big">' + esc(formatTotalDuration(stats.totalSec)) + '</div>' +
-              '<div class="ae-mz-dash-sub' + (isUr() ? ' ae-ur' : '') + '">' +
-                esc(L(
-                  stats.sessionCount + ' sessions · ' + stats.activeDays30 + ' active days in last 30d' + (stats.gentleStreak > 1 ? ' · ' + stats.gentleStreak + 'd steady rhythm' : ''),
-                  stats.sessionCount + ' نشستیں · گزشتہ 30 دن میں ' + stats.activeDays30 + ' فعال دن' + (stats.gentleStreak > 1 ? ' · ' + stats.gentleStreak + ' دن کا تسلسل' : '')
-                )) +
+              '<div class="ae-mz-dash-ranges" role="group" aria-label="' + esc(L('Timeframe filter', 'مدت کا انتخاب')) + '">' +
+                ranges.map(function (rg) {
+                  return '<button type="button" class="ae-mz-dash-range' + (dashRange === rg.k ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-dash-range="' + rg.k + '">' + esc(L(rg.en, rg.ur)) + '</button>';
+                }).join('') +
+              '</div>' +
+            '</section>';
+          }
+        },
+        {
+          fid: 'muraqaba_hist_kpis',
+          render: function () {
+            return '<div class="ae-mz-kpi-grid">' +
+              '<div class="ae-mz-kpi-card">' +
+                '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Sessions', 'کل نشستیں')) + '</div>' +
+                '<div class="ae-mz-kpi-val">' + stats.sessionCount + '</div>' +
+                '<div class="ae-mz-kpi-hint' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Today: ' + stats.todaySessions + ' · Lifetime: ' + stats.lifetimeSessions, 'آج: ' + stats.todaySessions + ' · کل: ' + stats.lifetimeSessions)) + '</div>' +
+              '</div>' +
+              '<div class="ae-mz-kpi-card">' +
+                '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Total Time Spent', 'کل وقت')) + '</div>' +
+                '<div class="ae-mz-kpi-val">' + esc(formatTotalDuration(stats.totalSec)) + '</div>' +
+                '<div class="ae-mz-kpi-hint' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Today: ' + formatTotalDuration(stats.todaySec), 'آج: ' + formatTotalDuration(stats.todaySec))) + '</div>' +
+              '</div>' +
+              '<div class="ae-mz-kpi-card">' +
+                '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Avg Session Time', 'اوسط دورانیہ')) + '</div>' +
+                '<div class="ae-mz-kpi-val">' + esc(stats.loggedCount ? formatSessionDuration(stats.avgSec) : L('0m', '0 منٹ')) + '</div>' +
+              '</div>' +
+              '<div class="ae-mz-kpi-card">' +
+                '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Longest Sitting', 'طویل ترین نشست')) + '</div>' +
+                '<div class="ae-mz-kpi-val">' + esc(stats.longestSec ? formatSessionDuration(stats.longestSec) : L('0m', '0 منٹ')) + '</div>' +
+                '<div class="ae-mz-kpi-hint' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('30d active: ' + stats.activeDays30 + '/30 days', '30 دن میں ' + stats.activeDays30 + ' فعال دن')) + '</div>' +
               '</div>' +
             '</div>' +
-          '</div>' +
-          '<div class="ae-mz-dash-ranges" role="group" aria-label="' + esc(L('Timeframe filter', 'مدت کا انتخاب')) + '">' +
-            ranges.map(function (rg) {
-              return '<button type="button" class="ae-mz-dash-range' + (dashRange === rg.k ? ' active' : '') + (isUr() ? ' ae-ur' : '') + '" data-dash-range="' + rg.k + '">' + esc(L(rg.en, rg.ur)) + '</button>';
-            }).join('') +
-          '</div>' +
-        '</section>' +
-
-        '<div class="ae-mz-kpi-grid">' +
-          '<div class="ae-mz-kpi-card">' +
-            '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Sessions', 'کل نشستیں')) + '</div>' +
-            '<div class="ae-mz-kpi-val">' + stats.sessionCount + '</div>' +
-            '<div class="ae-mz-kpi-hint' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Today: ' + stats.todaySessions + ' · Lifetime: ' + stats.lifetimeSessions, 'آج: ' + stats.todaySessions + ' · کل: ' + stats.lifetimeSessions)) + '</div>' +
-          '</div>' +
-          '<div class="ae-mz-kpi-card">' +
-            '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Total Time Spent', 'کل وقت')) + '</div>' +
-            '<div class="ae-mz-kpi-val">' + esc(formatTotalDuration(stats.totalSec)) + '</div>' +
-            '<div class="ae-mz-kpi-hint' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Today: ' + formatTotalDuration(stats.todaySec), 'آج: ' + formatTotalDuration(stats.todaySec))) + '</div>' +
-          '</div>' +
-          '<div class="ae-mz-kpi-card">' +
-            '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Avg Session Time', 'اوسط دورانیہ')) + '</div>' +
-            '<div class="ae-mz-kpi-val">' + esc(stats.loggedCount ? formatSessionDuration(stats.avgSec) : L('0m', '0 منٹ')) + '</div>' +
-          '</div>' +
-          '<div class="ae-mz-kpi-card">' +
-            '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Longest Sitting', 'طویل ترین نشست')) + '</div>' +
-            '<div class="ae-mz-kpi-val">' + esc(stats.longestSec ? formatSessionDuration(stats.longestSec) : L('0m', '0 منٹ')) + '</div>' +
-            '<div class="ae-mz-kpi-hint' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('30d active: ' + stats.activeDays30 + '/30 days', '30 دن میں ' + stats.activeDays30 + ' فعال دن')) + '</div>' +
-          '</div>' +
-        '</div>' +
-
-        (stats.legacySessions > 0 && dashRange === 'all'
-          ? '<div style="font-size:0.78rem;color:var(--mz-muted);margin:-4px 0 12px;padding:8px 12px;border-radius:11px;background:var(--mz-card);border:1px dashed var(--mz-border);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L(
-                'Includes ' + stats.legacySessions + ' earlier sessions.',
-                'اس میں ' + stats.legacySessions + ' سابقہ نشستیں شامل ہیں۔'
-              )) +
-            '</div>'
-          : '') +
-
-        '<div class="ae-mz-dash-grid">' +
-          '<section class="ae-mz-card" style="margin-bottom:0;">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">' +
-              '<h3 style="margin:0;font-size:0.96rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                esc(L('14-Day Daily Muraqaba Time (min)', 'گزشتہ 14 دن کا روزانہ مراقبہ (منٹ)')) +
-              '</h3>' +
-              (function () {
-                var actDays = stats.daily14.filter(function (d) { return d.mins > 0; });
-                var sumM = actDays.reduce(function (acc, d) { return acc + d.mins; }, 0);
-                var avgM = actDays.length ? Math.round(sumM / actDays.length) : 0;
-                return '<span style="font-size:0.74rem;color:var(--mz-muted);display:inline-flex;align-items:center;gap:8px;">' +
-                  (avgM > 0 ? '<span style="padding:2px 8px;border-radius:999px;background:var(--accent-soft,rgba(229,184,99,0.16));color:var(--mz-gold);font-weight:700;">' + esc(L('Avg ' + avgM + 'm/day', 'اوسط ' + avgM + ' منٹ')) + '</span>' : '') +
-                  '<span>' + esc(L('Tap any bar', 'بار پر ٹیپ کریں')) + '</span>' +
-                '</span>';
-              })() +
-            '</div>' +
-            buildMuraqabaDailyBarsSVG(stats.daily14, dashSelectedDay) +
-            (selectedDayObj
-              ? '<div class="ae-mz-day-callout">' +
-                  '<span><strong>' + esc(formatShortDateLabel(selectedDayObj.key)) + '</strong> (' + esc(selectedDayObj.key) + ')</span>' +
-                  '<span style="font-weight:700;color:var(--mz-gold);">' + esc(selectedDayObj.sessions + ' ' + L('sessions', 'نشستیں') + ' · ' + formatTotalDuration(selectedDayObj.totalSec)) + '</span>' +
+            (stats.legacySessions > 0 && dashRange === 'all'
+              ? '<div style="font-size:0.78rem;color:var(--mz-muted);margin:-4px 0 12px;padding:8px 12px;border-radius:11px;background:var(--mz-card);border:1px dashed var(--mz-border);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                  esc(L(
+                    'Includes ' + stats.legacySessions + ' earlier sessions.',
+                    'اس میں ' + stats.legacySessions + ' سابقہ نشستیں شامل ہیں۔'
+                  )) +
                 '</div>'
-              : '') +
-          '</section>' +
-
-          '<section class="ae-mz-card" style="margin-bottom:0;">' +
-            '<h3 style="margin:0 0 6px;font-size:0.96rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Time & Sessions by Sabaq', 'ہر سبق کا وقت اور نشستیں')) +
-            '</h3>' +
-            '<div class="ae-mz-donut-layout">' +
-              buildMuraqabaDonutSVG(stats.bySabaq, stats.totalSec) +
-              '<div class="ae-mz-sabaq-bars">' +
-                rankedSabaq.map(function (row) {
-                  var dot = 'background:' + row.lat.color + ';border:1px solid ' + row.lat.ring + ';';
-                  var fillCol = row.lat.id === 'khafi' ? '#475569' : (row.lat.id === 'sirr' ? '#94A3B8' : row.lat.color);
-                  return '<div class="ae-mz-sabaq-brow">' +
-                    '<div class="ae-mz-sabaq-btop">' +
-                      '<span class="ae-mz-sabaq-bname">' +
-                        '<span class="ae-mz-pill-dot" style="' + dot + '"></span>' +
-                        '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(row.lat.num + '. ' + L(row.lat.shortEn, row.lat.shortUr)) + '</span>' +
-                      '</span>' +
-                      '<span class="ae-mz-sabaq-bmeta">' + esc(row.count + 'x · ' + formatTotalDuration(row.totalSec) + (row.pct > 0 ? ' (' + row.pct + '%)' : '')) + '</span>' +
-                    '</div>' +
-                    '<div class="ae-mz-bar-track" style="height:6px;margin-top:2px;"><div class="ae-mz-bar-fill" style="width:' + row.pct + '%;background:' + fillCol + ';"></div></div>' +
+              : '');
+          }
+        },
+        {
+          fid: 'muraqaba_hist_14d',
+          isChartPair: true,
+          render: function (inGrid) {
+            return '<section class="ae-mz-card"' + (inGrid ? ' style="margin-bottom:0;"' : '') + '>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">' +
+                '<h3 style="margin:0;font-size:0.96rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                  esc(mzTitle('muraqaba_hist_14d', '14-Day Daily Muraqaba Time (min)', 'گزشتہ 14 دن کا روزانہ مراقبہ (منٹ)')) +
+                '</h3>' +
+                (function () {
+                  var actDays = stats.daily14.filter(function (d) { return d.mins > 0; });
+                  var sumM = actDays.reduce(function (acc, d) { return acc + d.mins; }, 0);
+                  var avgM = actDays.length ? Math.round(sumM / actDays.length) : 0;
+                  return '<span style="font-size:0.74rem;color:var(--mz-muted);display:inline-flex;align-items:center;gap:8px;">' +
+                    (avgM > 0 ? '<span style="padding:2px 8px;border-radius:999px;background:var(--accent-soft,rgba(229,184,99,0.16));color:var(--mz-gold);font-weight:700;">' + esc(L('Avg ' + avgM + 'm/day', 'اوسط ' + avgM + ' منٹ')) + '</span>' : '') +
+                    '<span>' + esc(L('Tap any bar', 'بار پر ٹیپ کریں')) + '</span>' +
+                  '</span>';
+                })() +
+              '</div>' +
+              buildMuraqabaDailyBarsSVG(stats.daily14, dashSelectedDay) +
+              (selectedDayObj
+                ? '<div class="ae-mz-day-callout">' +
+                    '<span><strong>' + esc(formatShortDateLabel(selectedDayObj.key)) + '</strong> (' + esc(selectedDayObj.key) + ')</span>' +
+                    '<span style="font-weight:700;color:var(--mz-gold);">' + esc(selectedDayObj.sessions + ' ' + L('sessions', 'نشستیں') + ' · ' + formatTotalDuration(selectedDayObj.totalSec)) + '</span>' +
+                  '</div>'
+                : '') +
+            '</section>';
+          }
+        },
+        {
+          fid: 'muraqaba_hist_bysabaq',
+          isChartPair: true,
+          render: function (inGrid) {
+            return '<section class="ae-mz-card"' + (inGrid ? ' style="margin-bottom:0;"' : '') + '>' +
+              '<h3 style="margin:0 0 6px;font-size:0.96rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                esc(mzTitle('muraqaba_hist_bysabaq', 'Time & Sessions by Sabaq', 'ہر سبق کا وقت اور نشستیں')) +
+              '</h3>' +
+              '<div class="ae-mz-donut-layout">' +
+                buildMuraqabaDonutSVG(stats.bySabaq, stats.totalSec) +
+                '<div class="ae-mz-sabaq-bars">' +
+                  rankedSabaq.map(function (row) {
+                    var dot = 'background:' + row.lat.color + ';border:1px solid ' + row.lat.ring + ';';
+                    var fillCol = row.lat.id === 'khafi' ? '#475569' : (row.lat.id === 'sirr' ? '#94A3B8' : row.lat.color);
+                    return '<div class="ae-mz-sabaq-brow">' +
+                      '<div class="ae-mz-sabaq-btop">' +
+                        '<span class="ae-mz-sabaq-bname">' +
+                          '<span class="ae-mz-pill-dot" style="' + dot + '"></span>' +
+                          '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(row.lat.num + '. ' + L(row.lat.shortEn, row.lat.shortUr)) + '</span>' +
+                        '</span>' +
+                        '<span class="ae-mz-sabaq-bmeta">' + esc(row.count + 'x · ' + formatTotalDuration(row.totalSec) + (row.pct > 0 ? ' (' + row.pct + '%)' : '')) + '</span>' +
+                      '</div>' +
+                      '<div class="ae-mz-bar-track" style="height:6px;margin-top:2px;"><div class="ae-mz-bar-fill" style="width:' + row.pct + '%;background:' + fillCol + ';"></div></div>' +
+                    '</div>';
+                  }).join('') +
+                '</div>' +
+              '</div>' +
+            '</section>';
+          }
+        },
+        {
+          fid: 'muraqaba_hist_heatmap',
+          render: function () {
+            return '<section class="ae-mz-card">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+                '<h3 style="margin:0;font-size:0.96rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                  esc(mzTitle('muraqaba_hist_heatmap', 'Last 30 Days', 'گزشتہ 30 دن')) +
+                '</h3>' +
+                '<span style="font-size:0.74rem;color:var(--mz-muted);">' + esc(L('0m · 1-15m · 16-30m · 31-60m · 60m+', '0 · 1-15 · 16-30 · 31-60 · 60+ منٹ')) + '</span>' +
+              '</div>' +
+              '<div class="ae-mz-mheatmap">' +
+                stats.daily30.map(function (d) {
+                  var cls = d.mins >= 60 ? ' m4' : (d.mins >= 31 ? ' m3' : (d.mins >= 16 ? ' m2' : (d.mins > 0 ? ' m1' : '')));
+                  return '<div class="ae-mz-mhcell' + cls + (d.isToday ? ' today' : '') + '" title="' + esc(d.key + ': ' + d.sessions + ' sessions, ' + formatTotalDuration(d.totalSec)) + '">' +
+                    '<span>' + d.dayNum + '</span>' +
+                    (d.mins > 0 ? '<span style="font-size:0.56rem;opacity:0.9;">' + d.mins + 'm</span>' : '') +
                   '</div>';
                 }).join('') +
               '</div>' +
-            '</div>' +
-          '</section>' +
-        '</div>' +
+            '</section>';
+          }
+        },
+        {
+          fid: 'muraqaba_hist_log',
+          render: function () {
+            return '<section class="ae-mz-card">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+                '<h3 style="margin:0;font-size:0.98rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                  esc(mzTitle('muraqaba_hist_log', 'Session History', 'نشستوں کا ریکارڈ') + ' (' + filteredLogs.length + ')') +
+                '</h3>' +
+                '<button type="button" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-primary" id="mz-dash-manual-toggle">' +
+                  esc(dashManualOpen ? L('Close Form', 'فارم بند کریں') : L('+ Log Past Session', '+ پچھلی نشست درج کریں')) +
+                '</button>' +
+              '</div>' +
 
-        '<section class="ae-mz-card">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-            '<h3 style="margin:0;font-size:0.96rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Last 30 Days', 'گزشتہ 30 دن')) +
-            '</h3>' +
-            '<span style="font-size:0.74rem;color:var(--mz-muted);">' + esc(L('0m · 1-15m · 16-30m · 31-60m · 60m+', '0 · 1-15 · 16-30 · 31-60 · 60+ منٹ')) + '</span>' +
-          '</div>' +
-          '<div class="ae-mz-mheatmap">' +
-            stats.daily30.map(function (d) {
-              var cls = d.mins >= 60 ? ' m4' : (d.mins >= 31 ? ' m3' : (d.mins >= 16 ? ' m2' : (d.mins > 0 ? ' m1' : '')));
-              return '<div class="ae-mz-mhcell' + cls + (d.isToday ? ' today' : '') + '" title="' + esc(d.key + ': ' + d.sessions + ' sessions, ' + formatTotalDuration(d.totalSec)) + '">' +
-                '<span>' + d.dayNum + '</span>' +
-                (d.mins > 0 ? '<span style="font-size:0.56rem;opacity:0.9;">' + d.mins + 'm</span>' : '') +
-              '</div>';
-            }).join('') +
-          '</div>' +
-        '</section>' +
-
-        '<section class="ae-mz-card">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
-            '<h3 style="margin:0;font-size:0.98rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Session History (' + filteredLogs.length + ')', 'نشستوں کا ریکارڈ (' + filteredLogs.length + ')')) +
-            '</h3>' +
-            '<button type="button" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-primary" id="mz-dash-manual-toggle">' +
-              esc(dashManualOpen ? L('Close Form', 'فارم بند کریں') : L('+ Log Past Session', '+ پچھلی نشست درج کریں')) +
-            '</button>' +
-          '</div>' +
-
-          (dashManualOpen
-            ? '<div class="ae-mz-manual-form">' +
-                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;">' +
-                  '<div>' +
-                    '<label for="mz-man-sabaq" style="display:block;font-size:0.76rem;font-weight:700;color:var(--mz-muted);margin-bottom:4px;">' + esc(L('Sabaq', 'سبق')) + '</label>' +
-                    '<select id="mz-man-sabaq" class="ae-mz-select" style="min-height:42px;padding:6px 10px;font-size:0.86rem;">' +
-                      LATAIF.map(function (lf) {
-                        return '<option value="' + lf.id + '"' + (lf.id === m.muraqabaLatifa ? ' selected' : '') + '>' + esc(lf.num + '. ' + L(lf.en, lf.ur)) + '</option>';
-                      }).join('') +
-                    '</select>' +
-                  '</div>' +
-                  '<div>' +
-                    '<label for="mz-man-mins" style="display:block;font-size:0.76rem;font-weight:700;color:var(--mz-muted);margin-bottom:4px;">' + esc(L('Duration (minutes)', 'دورانیہ (منٹ)')) + '</label>' +
-                    '<input type="number" id="mz-man-mins" class="ae-mz-input" style="min-height:42px;" min="1" max="240" value="' + getSabaqMin(m, m.muraqabaLatifa) + '"/>' +
-                  '</div>' +
-                  '<div>' +
-                    '<label for="mz-man-date" style="display:block;font-size:0.76rem;font-weight:700;color:var(--mz-muted);margin-bottom:4px;">' + esc(L('Date', 'تاریخ')) + '</label>' +
-                    '<input type="date" id="mz-man-date" class="ae-mz-input" style="min-height:42px;" max="' + todayKey() + '" value="' + todayKey() + '"/>' +
-                  '</div>' +
-                '</div>' +
-                '<input type="text" id="mz-man-sabaq-num" class="ae-mz-input" style="min-height:42px;" maxlength="60" value="' + esc(cleanText(m.lastCustomSabaqNo || '')) + '" placeholder="' + esc(L('Sabaq Number (Optional) e.g. Sabaq 3 or Nafi-o-Isbat', 'سبق نمبر (اختیاری) مثلاً سبق 3 یا نفی و اثبات')) + '"/>' +
-                '<input type="text" id="mz-man-note" class="ae-mz-input" style="min-height:42px;" maxlength="200" placeholder="' + esc(L('Optional note (e.g., After Fajr, deep peace)...', 'اختیاری نوٹ (مثلاً فجر کے بعد، قلبی سکون)...')) + '"/>' +
-                '<div class="ae-mz-btn-row">' +
-                  '<button type="button" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-gold" id="mz-man-save">' + SVG.check + ' <span>' + esc(L('Save Session', 'نشست محفوظ کریں')) + '</span></button>' +
-                '</div>' +
-              '</div>'
-            : '') +
-
-          '<div class="ae-mz-pill-row" style="margin:4px 0 12px;gap:6px;" role="group" aria-label="' + esc(L('Filter sessions by Sabaq', 'سبق کے لحاظ سے فلٹر')) + '">' +
-            '<button type="button" class="ae-mz-pill' + (dashSabaqFilter === 'all' ? ' active' : '') + '" data-dash-sabaq="all" style="min-height:36px;padding:4px 11px;font-size:0.78rem;">' + esc(L('All Sabaqs', 'تمام اسباق')) + '</button>' +
-            LATAIF.map(function (lf) {
-              var act = dashSabaqFilter === lf.id;
-              return '<button type="button" class="ae-mz-pill' + (act ? ' active' : '') + '" data-dash-sabaq="' + lf.id + '" style="min-height:36px;padding:4px 10px;font-size:0.78rem;">' +
-                '<span class="ae-mz-pill-dot" style="background:' + lf.color + ';border:1px solid ' + lf.ring + ';"></span>' +
-                '<span>' + esc(lf.num + '. ' + L(lf.shortEn, lf.shortUr)) + '</span>' +
-              '</button>';
-            }).join('') +
-          '</div>' +
-
-          (visibleLogs.length
-            ? visibleLogs.map(function (s) {
-                var lf = getLatifaById(s.sabaqId);
-                var badgeStyle = 'background:' + lf.color + ';color:' + lf.textColor + ';border:1px solid ' + lf.ring + ';';
-                var timeWindow = (s.startTime || '') + (s.endTime ? (' - ' + s.endTime) : '');
-                var targetDiff = s.plannedSec && Math.abs((s.actualSec || 0) - s.plannedSec) >= 60;
-                var earlyCls = s.status === 'quit-saved' ? ' is-early' : '';
-                return '<div class="ae-mz-session-item">' +
-                  '<div class="ae-mz-session-left">' +
-                    '<span class="ae-mz-session-badge" style="' + badgeStyle + '">' + lf.num + '</span>' +
-                    '<div style="min-width:0;flex:1;">' +
-                      '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-                        '<span style="font-weight:700;font-size:0.9rem;color:var(--mz-text);line-height:1.3;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                          esc(L('Sabaq ' + lf.num + ' · ' + lf.en, 'سبق ' + lf.num + ' · ' + lf.ur)) +
-                        '</span>' +
-                        (s.customSabaqNo ? '<span class="ae-mz-sabaq-pill-tag">' + escClean(s.customSabaqNo) + '</span>' : '') +
+              (dashManualOpen
+                ? '<div class="ae-mz-manual-form">' +
+                    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;">' +
+                      '<div>' +
+                        '<label for="mz-man-sabaq" style="display:block;font-size:0.76rem;font-weight:700;color:var(--mz-muted);margin-bottom:4px;">' + esc(L('Sabaq', 'سبق')) + '</label>' +
+                        '<select id="mz-man-sabaq" class="ae-mz-select" style="min-height:42px;padding:6px 10px;font-size:0.86rem;">' +
+                          LATAIF.map(function (lf) {
+                            return '<option value="' + lf.id + '"' + (lf.id === m.muraqabaLatifa ? ' selected' : '') + '>' + esc(lf.num + '. ' + L(lf.en, lf.ur)) + '</option>';
+                          }).join('') +
+                        '</select>' +
                       '</div>' +
-                      '<div style="font-size:0.76rem;color:var(--mz-muted);margin-top:2px;">' +
-                        esc(formatShortDateLabel(s.date) + ' · ' + s.date + (timeWindow ? (' · ' + timeWindow) : '')) +
+                      '<div>' +
+                        '<label for="mz-man-mins" style="display:block;font-size:0.76rem;font-weight:700;color:var(--mz-muted);margin-bottom:4px;">' + esc(L('Duration (minutes)', 'دورانیہ (منٹ)')) + '</label>' +
+                        '<input type="number" id="mz-man-mins" class="ae-mz-input" style="min-height:42px;" min="1" max="240" value="' + getSabaqMin(m, m.muraqabaLatifa) + '"/>' +
                       '</div>' +
-                      (s.note ? '<div style="font-size:0.8rem;color:var(--mz-text);margin-top:5px;line-height:1.4;">' + escClean(s.note) + '</div>' : '') +
+                      '<div>' +
+                        '<label for="mz-man-date" style="display:block;font-size:0.76rem;font-weight:700;color:var(--mz-muted);margin-bottom:4px;">' + esc(L('Date', 'تاریخ')) + '</label>' +
+                        '<input type="date" id="mz-man-date" class="ae-mz-input" style="min-height:42px;" max="' + todayKey() + '" value="' + todayKey() + '"/>' +
+                      '</div>' +
                     '</div>' +
-                  '</div>' +
-                  '<div class="ae-mz-session-right">' +
-                    '<div class="ae-mz-session-dur">' + esc(formatSessionDuration(s.actualSec)) + '</div>' +
-                    (targetDiff ? '<div style="font-size:0.7rem;color:var(--mz-muted);">' + esc(L('Target ' + formatMinPill(Math.round(s.plannedSec / 60)), 'ہدف ' + formatMinPill(Math.round(s.plannedSec / 60)))) + '</div>' : '') +
-                    '<span class="ae-mz-session-tag' + earlyCls + '">' + esc(formatSessionStatusLabel(s.status)) + '</span>' +
-                    '<button type="button" data-del-mq="' + esc(s.id) + '" style="border:none;background:transparent;color:var(--danger,#9f1239);font-size:0.74rem;font-weight:700;cursor:pointer;padding:4px 2px;margin-top:2px;">' + esc(L('Delete', 'حذف')) + '</button>' +
-                  '</div>' +
-                '</div>';
-              }).join('') +
-              (filteredLogs.length > 12
-                ? '<button type="button" class="ae-mz-btn" id="mz-dash-toggle-all" style="width:100%;margin-top:6px;">' +
-                    esc(dashShowAllLogs
-                      ? L('Show Recent 12 Sessions', 'حالیہ 12 نشستیں دکھائیں')
-                      : L('View All ' + filteredLogs.length + ' Sessions', 'تمام ' + filteredLogs.length + ' نشستیں دیکھیں')) +
-                  '</button>'
-                : '')
-            : '<div style="text-align:center;padding:24px 12px;color:var(--mz-muted);font-size:0.86rem;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                esc(L('No Muraqaba sessions logged in this view yet. Complete a sitting or tap "+ Log Past Session" above.', 'ابھی تک اس حصے میں کوئی نشست درج نہیں ہوئی۔ مراقبہ مکمل کریں یا اوپر سے نشست درج کریں۔')) +
-              '</div>') +
-        '</section>' +
+                    '<input type="text" id="mz-man-sabaq-num" class="ae-mz-input" style="min-height:42px;" maxlength="60" value="' + esc(cleanText(m.lastCustomSabaqNo || '')) + '" placeholder="' + esc(L('Sabaq Number (Optional) e.g. Sabaq 3 or Nafi-o-Isbat', 'سبق نمبر (اختیاری) مثلاً سبق 3 یا نفی و اثبات')) + '"/>' +
+                    '<input type="text" id="mz-man-note" class="ae-mz-input" style="min-height:42px;" maxlength="200" placeholder="' + esc(L('Optional note (e.g., After Fajr, deep peace)...', 'اختیاری نوٹ (مثلاً فجر کے بعد، قلبی سکون)...')) + '"/>' +
+                    '<div class="ae-mz-btn-row">' +
+                      '<button type="button" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-gold" id="mz-man-save">' + SVG.check + ' <span>' + esc(L('Save Session', 'نشست محفوظ کریں')) + '</span></button>' +
+                    '</div>' +
+                  '</div>'
+                : '') +
 
-        '<section class="ae-mz-card">' +
-          '<h3 style="margin:0 0 6px;font-size:0.96rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-            esc(L('Export Muraqaba Report', 'مراقبہ رپورٹ ایکسپورٹ کریں')) +
-          '</h3>' +
-          '<p style="margin:0 0 10px;font-size:0.8rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-            esc(L('Share your session counts, per-Sabaq times, and full session log with your Shaykh or save in My Report.', 'اپنی نشستوں کی تعداد، ہر سبق کا وقت اور کل دورانیہ پی ڈی ایف یا سی ایس وی میں محفوظ کریں۔')) +
-          '</p>' +
-          '<div class="ae-mz-btn-row">' +
-            '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-dash-pdf">' + SVG.print + ' <span>' + esc(L('Download PDF', 'پی ڈی ایف ڈاؤن لوڈ')) + '</span></button>' +
-            '<button type="button" class="ae-mz-btn ae-mz-btn-gold" id="mz-dash-copy">' + SVG.copy + ' <span>' + esc(L('Copy Summary', 'خلاصہ کاپی')) + '</span></button>' +
-            '<button type="button" class="ae-mz-btn" id="mz-dash-csv">' + SVG.download + ' <span>' + esc(L('Export CSV', 'CSV ڈاؤن لوڈ')) + '</span></button>' +
-          '</div>' +
-        '</section>';
+              '<div class="ae-mz-pill-row" style="margin:4px 0 12px;gap:6px;" role="group" aria-label="' + esc(L('Filter sessions by Sabaq', 'سبق کے لحاظ سے فلٹر')) + '">' +
+                '<button type="button" class="ae-mz-pill' + (dashSabaqFilter === 'all' ? ' active' : '') + '" data-dash-sabaq="all" style="min-height:36px;padding:4px 11px;font-size:0.78rem;">' + esc(L('All Sabaqs', 'تمام اسباق')) + '</button>' +
+                LATAIF.map(function (lf) {
+                  var act = dashSabaqFilter === lf.id;
+                  return '<button type="button" class="ae-mz-pill' + (act ? ' active' : '') + '" data-dash-sabaq="' + lf.id + '" style="min-height:36px;padding:4px 10px;font-size:0.78rem;">' +
+                    '<span class="ae-mz-pill-dot" style="background:' + lf.color + ';border:1px solid ' + lf.ring + ';"></span>' +
+                    '<span>' + esc(lf.num + '. ' + L(lf.shortEn, lf.shortUr)) + '</span>' +
+                  '</button>';
+                }).join('') +
+              '</div>' +
+
+              (visibleLogs.length
+                ? visibleLogs.map(function (s) {
+                    var lf = getLatifaById(s.sabaqId);
+                    var badgeStyle = 'background:' + lf.color + ';color:' + lf.textColor + ';border:1px solid ' + lf.ring + ';';
+                    var timeWindow = (s.startTime || '') + (s.endTime ? (' - ' + s.endTime) : '');
+                    var targetDiff = s.plannedSec && Math.abs((s.actualSec || 0) - s.plannedSec) >= 60;
+                    var earlyCls = s.status === 'quit-saved' ? ' is-early' : '';
+                    return '<div class="ae-mz-session-item">' +
+                      '<div class="ae-mz-session-left">' +
+                        '<span class="ae-mz-session-badge" style="' + badgeStyle + '">' + lf.num + '</span>' +
+                        '<div style="min-width:0;flex:1;">' +
+                          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                            '<span style="font-weight:700;font-size:0.9rem;color:var(--mz-text);line-height:1.3;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                              esc(L('Sabaq ' + lf.num + ' · ' + lf.en, 'سبق ' + lf.num + ' · ' + lf.ur)) +
+                            '</span>' +
+                            (s.customSabaqNo ? '<span class="ae-mz-sabaq-pill-tag">' + escClean(s.customSabaqNo) + '</span>' : '') +
+                          '</div>' +
+                          '<div style="font-size:0.76rem;color:var(--mz-muted);margin-top:2px;">' +
+                            esc(formatShortDateLabel(s.date) + ' · ' + s.date + (timeWindow ? (' · ' + timeWindow) : '')) +
+                          '</div>' +
+                          (s.note ? '<div style="font-size:0.8rem;color:var(--mz-text);margin-top:5px;line-height:1.4;">' + escClean(s.note) + '</div>' : '') +
+                        '</div>' +
+                      '</div>' +
+                      '<div class="ae-mz-session-right">' +
+                        '<div class="ae-mz-session-dur">' + esc(formatSessionDuration(s.actualSec)) + '</div>' +
+                        (targetDiff ? '<div style="font-size:0.7rem;color:var(--mz-muted);">' + esc(L('Target ' + formatMinPill(Math.round(s.plannedSec / 60)), 'ہدف ' + formatMinPill(Math.round(s.plannedSec / 60)))) + '</div>' : '') +
+                        '<span class="ae-mz-session-tag' + earlyCls + '">' + esc(formatSessionStatusLabel(s.status)) + '</span>' +
+                        '<button type="button" data-del-mq="' + esc(s.id) + '" style="border:none;background:transparent;color:var(--danger,#9f1239);font-size:0.74rem;font-weight:700;cursor:pointer;padding:4px 2px;margin-top:2px;">' + esc(L('Delete', 'حذف')) + '</button>' +
+                      '</div>' +
+                    '</div>';
+                  }).join('') +
+                  (filteredLogs.length > 12
+                    ? '<button type="button" class="ae-mz-btn" id="mz-dash-toggle-all" style="width:100%;margin-top:6px;">' +
+                        esc(dashShowAllLogs
+                          ? L('Show Recent 12 Sessions', 'حالیہ 12 نشستیں دکھائیں')
+                          : L('View All ' + filteredLogs.length + ' Sessions', 'تمام ' + filteredLogs.length + ' نشستیں دیکھیں')) +
+                      '</button>'
+                    : '')
+                : '<div style="text-align:center;padding:24px 12px;color:var(--mz-muted);font-size:0.86rem;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                    esc(L('No Muraqaba sessions logged in this view yet. Complete a sitting or tap "+ Log Past Session" above.', 'ابھی تک اس حصے میں کوئی نشست درج نہیں ہوئی۔ مراقبہ مکمل کریں یا اوپر سے نشست درج کریں۔')) +
+                  '</div>') +
+            '</section>';
+          }
+        },
+        {
+          fid: 'muraqaba_hist_export',
+          render: function () {
+            return '<section class="ae-mz-card">' +
+              '<h3 style="margin:0 0 6px;font-size:0.96rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                esc(mzTitle('muraqaba_hist_export', 'Export Muraqaba Report', 'مراقبہ رپورٹ ایکسپورٹ کریں')) +
+              '</h3>' +
+              '<p style="margin:0 0 10px;font-size:0.8rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                esc(L('Share your session counts, per-Sabaq times, and full session log with your Shaykh or save in My Report.', 'اپنی نشستوں کی تعداد، ہر سبق کا وقت اور کل دورانیہ پی ڈی ایف یا سی ایس وی میں محفوظ کریں۔')) +
+              '</p>' +
+              '<div class="ae-mz-btn-row">' +
+                '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-dash-pdf">' + SVG.print + ' <span>' + esc(L('Download PDF', 'پی ڈی ایف ڈاؤن لوڈ')) + '</span></button>' +
+                '<button type="button" class="ae-mz-btn ae-mz-btn-gold" id="mz-dash-copy">' + SVG.copy + ' <span>' + esc(L('Copy Summary', 'خلاصہ کاپی')) + '</span></button>' +
+                '<button type="button" class="ae-mz-btn" id="mz-dash-csv">' + SVG.download + ' <span>' + esc(L('Export CSV', 'CSV ڈاؤن لوڈ')) + '</span></button>' +
+              '</div>' +
+            '</section>';
+          }
+        }
+      ], 'fid');
+
+      if (!histBlocks.length) {
+        return liveRunningStrip + mzEmptyTabsHTML('No history sections are active right now.', 'اس وقت تاریخچہ کے کوئی حصے فعال نہیں ہیں۔');
+      }
+
+      var histOut = '';
+      for (var hi = 0; hi < histBlocks.length; hi++) {
+        if (histBlocks[hi].isChartPair && hi + 1 < histBlocks.length && histBlocks[hi + 1].isChartPair) {
+          histOut += '<div class="ae-mz-dash-grid">' + histBlocks[hi].render(true) + histBlocks[hi + 1].render(true) + '</div>';
+          hi += 1;
+        } else {
+          histOut += histBlocks[hi].render(false);
+        }
+      }
+      return liveRunningStrip + histOut;
     }
 
     function paint() {
+      var visTabs = getVisibleMuraqabaTabs();
       var allStats = computeMuraqabaStats(m, 'all');
-      var viewStats = activeView === 'dashboard' ? computeMuraqabaStats(m, dashRange) : allStats;
       var famBarHtml = (AE.Sulooq && typeof AE.Sulooq.renderMemberSwitcherBar === 'function')
         ? AE.Sulooq.renderMemberSwitcherBar()
         : '';
 
+      if (!visTabs.length) {
+        root.innerHTML =
+          '<div class="ae-mz-wrap ae-mz-mq-wrap">' +
+            famBarHtml +
+            mzEmptyTabsHTML() +
+          '</div>';
+        if (AE.Sulooq && typeof AE.Sulooq.bindMemberSwitcherBar === 'function') {
+          AE.Sulooq.bindMemberSwitcherBar(root, function () {
+            m = ensureState().mamulat;
+            loadActiveSabaqTime();
+            paint();
+          });
+        }
+        return;
+      }
+
+      if (!visTabs.some(function (t) { return t.key === activeView; })) {
+        activeView = visTabs[0].key;
+      }
+      var viewStats = activeView === 'dashboard' ? computeMuraqabaStats(m, dashRange) : allStats;
+
       root.innerHTML =
         '<div class="ae-mz-wrap ae-mz-mq-wrap">' +
           famBarHtml +
-          buildModeBarHTML(allStats.lifetimeSessions) +
+          buildModeBarHTML(allStats.lifetimeSessions, visTabs) +
           (activeView === 'practice'
             ? buildPracticeHTML(allStats)
             : (activeView === 'ashghaal' ? buildAshghaalTabHTML() : buildDashboardHTML(viewStats))) +
@@ -5025,7 +5302,7 @@
       root.querySelectorAll('[data-mq-tab]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var nextTab = btn.getAttribute('data-mq-tab');
-          if (nextTab === 'practice' || nextTab === 'ashghaal' || nextTab === 'dashboard') {
+          if (visTabs.some(function (t) { return t.key === nextTab; })) {
             activeView = nextTab;
             haptic('light');
             paint();
@@ -5239,12 +5516,13 @@
           toast('End & Save or complete the active sitting before switching Sabaq.', 'سبق تبدیل کرنے سے پہلے جاری نشست ختم اور محفوظ یا مکمل کریں۔');
           return;
         }
+        var visLataif = getVisibleLataif();
         var curIdx = 0;
-        for (var si = 0; si < LATAIF.length; si++) {
-          if (LATAIF[si].id === m.muraqabaLatifa) { curIdx = si; break; }
+        for (var si = 0; si < visLataif.length; si++) {
+          if (visLataif[si].id === m.muraqabaLatifa) { curIdx = si; break; }
         }
-        var nextIdx = (curIdx + delta + LATAIF.length) % LATAIF.length;
-        m.muraqabaLatifa = LATAIF[nextIdx].id;
+        var nextIdx = (curIdx + delta + visLataif.length) % visLataif.length;
+        m.muraqabaLatifa = visLataif[nextIdx].id;
         m.muraqabaMin = getSabaqMin(m, m.muraqabaLatifa);
         loadActiveSabaqTime();
         saveState();
@@ -5391,8 +5669,8 @@
           var idx = list.indexOf(lid);
           if (idx === -1) list.push(lid);
           else list.splice(idx, 1);
-          /* Keep in authentic Lataif 1..7 order */
-          m.muraqabaPlan = LATAIF.map(function (x) { return x.id; }).filter(function (id) { return list.indexOf(id) !== -1; });
+          var visLataif = getVisibleLataif();
+          m.muraqabaPlan = visLataif.map(function (x) { return x.id; }).filter(function (id) { return list.indexOf(id) !== -1; });
           saveState();
           haptic('light');
           paint();
@@ -5430,7 +5708,10 @@
       var startPlanBtn = root.querySelector('#mz-mq-start-plan');
       if (startPlanBtn) {
         startPlanBtn.addEventListener('click', function () {
-          var list = Array.isArray(m.muraqabaPlan) ? m.muraqabaPlan.slice() : [];
+          var visIds = getVisibleLataif().map(function (x) { return x.id; });
+          var list = (Array.isArray(m.muraqabaPlan) ? m.muraqabaPlan.slice() : []).filter(function (id) {
+            return visIds.indexOf(id) !== -1;
+          });
           if (!list.length) return;
           stopTimer(false);
           multiQueue = list;
@@ -5715,6 +5996,7 @@
 
     var activeTab = resolveTasbiyatTab(params);
     var loadedTopics = {};
+    var activeKhatmViewTopic = null;
     var disposed = false;
     var activeToolbarCleanup = null;
     var onTasbiyatAudioChange = function () {
@@ -5722,8 +6004,8 @@
       if (!bodyEl) return;
       if (activeTab === 'awrad') {
         syncAwradAudioDOM(bodyEl);
-      } else if (loadedTopics[activeTab]) {
-        syncTopicAudioDOM(bodyEl, loadedTopics[activeTab], activeTab);
+      } else if (activeKhatmViewTopic || loadedTopics[activeTab]) {
+        syncTopicAudioDOM(bodyEl, activeKhatmViewTopic || loadedTopics[activeTab], activeTab);
       }
     };
     document.addEventListener('ae:audio-change', onTasbiyatAudioChange);
@@ -5733,6 +6015,10 @@
       document.removeEventListener('ae:audio-change', onTasbiyatAudioChange);
     });
 
+    function getVisibleAwrad() {
+      return mzOrder(DAILY_AWRAD, 'fid');
+    }
+
     function getAwradCount(item) {
       if (m.awradCounts && typeof m.awradCounts[item.id] === 'number') {
         return Math.max(0, Math.min(item.target, m.awradCounts[item.id]));
@@ -5740,10 +6026,11 @@
       return m.awradChecks[item.id] ? item.target : 0;
     }
 
-    function countAwradDone() {
+    function countAwradDone(list) {
+      var arr = list || getVisibleAwrad();
       var c = 0;
-      for (var i = 0; i < DAILY_AWRAD.length; i++) {
-        if (getAwradCount(DAILY_AWRAD[i]) >= DAILY_AWRAD[i].target) c++;
+      for (var i = 0; i < arr.length; i++) {
+        if (getAwradCount(arr[i]) >= arr[i].target) c++;
       }
       return c;
     }
@@ -5761,20 +6048,46 @@
       }
     }
 
+    function getVisibleTasbiyatTabs(mashaikhOn) {
+      var defs = [
+        { fid: 'tasbiyat_tab_awrad', key: 'awrad', en: 'Daily Awrad', ur: 'روزانہ اوراد' }
+      ];
+      if (mashaikhOn) {
+        defs.push({ fid: 'tasbiyat_tab_khwajagan', key: 'khatm-khwajagan', en: "Khatm-e-Jami' Khwajagan", ur: 'ختمِ جمیع خواجگان', isMashaikhBadge: true });
+      }
+      defs.push({ fid: 'tasbiyat_tab_khatmat', key: 'khatmat-sharifah', en: 'Khatmat-e-Sharifah', ur: 'ختماتِ شریفہ' });
+      return mzOrder(defs, 'fid');
+    }
+
     function paint() {
       if (activeToolbarCleanup) { activeToolbarCleanup(); activeToolbarCleanup = null; }
       var mashaikhOn = isMashaikh();
+      var visTabs = getVisibleTasbiyatTabs(mashaikhOn);
+      var keepMashaikhGateView = (activeTab === 'khatm-khwajagan' && !mashaikhOn && mzVis('tasbiyat_tab_khwajagan'));
+
+      if (!visTabs.length && !keepMashaikhGateView) {
+        root.innerHTML =
+          '<div class="ae-mz-wrap ae-rec-column">' +
+            mzEmptyTabsHTML() +
+          '</div>';
+        return;
+      }
+
+      if (!keepMashaikhGateView && !visTabs.some(function (t) { return t.key === activeTab; })) {
+        activeTab = visTabs[0].key;
+      }
+
       root.innerHTML =
         '<div class="ae-mz-wrap ae-rec-column">' +
           '<div class="ae-mz-tabs" role="tablist">' +
-            '<button type="button" role="tab" aria-selected="' + (activeTab === 'awrad' ? 'true' : 'false') + '" class="ae-mz-tab' + (activeTab === 'awrad' ? ' active' : '') + '" data-tab="awrad">' + esc(L('Daily Awrad', 'روزانہ اوراد')) + '</button>' +
-            (mashaikhOn
-              ? '<button type="button" role="tab" aria-selected="' + (activeTab === 'khatm-khwajagan' ? 'true' : 'false') + '" class="ae-mz-tab' + (activeTab === 'khatm-khwajagan' ? ' active' : '') + '" data-tab="khatm-khwajagan">' +
-                  '<span>' + esc(L("Khatm-e-Jami' Khwajagan", 'ختمِ جمیع خواجگان')) + '</span>' +
-                  buildMashaikhBadgeHTML() +
-                '</button>'
-              : '') +
-            '<button type="button" role="tab" aria-selected="' + (activeTab === 'khatmat-sharifah' ? 'true' : 'false') + '" class="ae-mz-tab' + (activeTab === 'khatmat-sharifah' ? ' active' : '') + '" data-tab="khatmat-sharifah">' + esc(L('Khatmat-e-Sharifah', 'ختماتِ شریفہ')) + '</button>' +
+            visTabs.map(function (t) {
+              var isAct = activeTab === t.key;
+              return '<button type="button" role="tab" aria-selected="' + (isAct ? 'true' : 'false') + '" class="ae-mz-tab' + (isAct ? ' active' : '') + '" data-tab="' + t.key + '">' +
+                (t.isMashaikhBadge
+                  ? '<span>' + esc(mzTitle(t.fid, t.en, t.ur)) + '</span>' + buildMashaikhBadgeHTML()
+                  : esc(mzTitle(t.fid, t.en, t.ur))) +
+              '</button>';
+            }).join('') +
           '</div>' +
           '<div id="mz-tasbiyat-body"></div>' +
         '</div>';
@@ -5794,75 +6107,86 @@
 
     function renderAwradTab(body) {
       if (activeToolbarCleanup) { activeToolbarCleanup(); activeToolbarCleanup = null; }
-      var doneCnt = countAwradDone();
+      activeKhatmViewTopic = null;
+      var showDisplayBar = mzVis('tasbiyat_display_bar');
+      var visAwrad = getVisibleAwrad();
+      var doneCnt = countAwradDone(visAwrad);
       var doneAll = !!m.todayDone.tasbiyat;
       var byId = {};
-      DAILY_AWRAD.forEach(function (it) { byId[it.id] = it; });
+      visAwrad.forEach(function (it) { byId[it.id] = it; });
 
       var mastheadHTML = (rec && typeof rec.renderMastheadHTML === 'function')
         ? rec.renderMastheadHTML({
             kicker: L("Daily Ma'mulat", 'روزانہ معمولات'),
-            title: L('Daily Awrad', 'روزانہ اوراد'),
+            title: mzTitle('tasbiyat_tab_awrad', 'Daily Awrad', 'روزانہ اوراد'),
             subtitle: L('Essential daily remembrance of the Naqshbandi Silsilah', 'سلسلہ عالیہ نقشبندیہ کے مسنون روزانہ اوراد'),
             done: doneCnt,
-            total: DAILY_AWRAD.length,
+            total: visAwrad.length,
             totalLabelEn: 'completed',
             totalLabelUr: 'مکمل',
-            resetHTML: '<button type="button" class="ae-rec-tb-btn is-ghost" id="mz-awrad-reset">' + esc(L('Reset', 'دوبارہ')) + '</button>'
+            resetHTML: (showDisplayBar && visAwrad.length) ? '<button type="button" class="ae-rec-tb-btn is-ghost" id="mz-awrad-reset">' + esc(L('Reset', 'دوبارہ')) + '</button>' : ''
           })
         : '';
 
       body.innerHTML =
         mastheadHTML +
         '<div id="mz-awrad-list">' +
-          DAILY_AWRAD.map(function (item, idx) {
-            var cur = getAwradCount(item);
-            var isDone = cur >= item.target;
-            var stepLbl = padStep(idx + 1);
-            var audioUrl = resolveLocalAudio(item.arabic, item.audio, '');
-            var playingThis = isAudioPlayingUrl(audioUrl);
-            var audioBtnHTML = audioUrl
-              ? '<button type="button" class="ae-rec-audio-pill' + (playingThis ? ' is-playing' : '') + '" data-awrad-audio="' + esc(audioUrl) + '" data-awrad-lbl="' + esc(L(item.titleEn, item.titleUr)) + '">' +
-                  (playingThis ? SVG.stop : SVG.play) + '<span>' + esc(playingThis ? L('Stop', 'روکیں') : L('Listen', 'سنیں')) + '</span>' +
-                '</button>'
-              : '';
-            var layersHTML = (rec && typeof rec.renderLayersHTML === 'function')
-              ? rec.renderLayersHTML({ tr: item.tr, en: item.en, ur: item.ur, repeat: item.target })
-              : '';
-            var dockHTML = (rec && typeof rec.renderCounterDockHTML === 'function')
-              ? rec.renderCounterDockHTML({
-                  key: item.id,
-                  cur: cur,
-                  max: item.target,
-                  showTasbeeh: item.target >= 33,
-                  tasbeehAttrs: 'data-awrad-tasbeeh="' + esc(item.id) + '" data-open-tasbeeh-custom="' + esc(item.id) + '"',
-                  audioBtnHTML: audioBtnHTML
-                })
-              : '';
+          (visAwrad.length
+            ? visAwrad.map(function (item, idx) {
+                var cur = getAwradCount(item);
+                var isDone = cur >= item.target;
+                var stepLbl = padStep(idx + 1);
+                var dispTitle = mzTitle(item.fid, item.titleEn, item.titleUr);
+                var audioUrl = resolveLocalAudio(item.arabic, item.audio, '');
+                var playingThis = isAudioPlayingUrl(audioUrl);
+                var audioBtnHTML = audioUrl
+                  ? '<button type="button" class="ae-rec-audio-pill' + (playingThis ? ' is-playing' : '') + '" data-awrad-audio="' + esc(audioUrl) + '" data-awrad-lbl="' + esc(dispTitle) + '">' +
+                      (playingThis ? SVG.stop : SVG.play) + '<span>' + esc(playingThis ? L('Stop', 'روکیں') : L('Listen', 'سنیں')) + '</span>' +
+                    '</button>'
+                  : '';
+                var layersHTML = (rec && typeof rec.renderLayersHTML === 'function')
+                  ? rec.renderLayersHTML({ tr: item.tr, en: item.en, ur: item.ur, repeat: item.target })
+                  : '';
+                var dockHTML = (rec && typeof rec.renderCounterDockHTML === 'function')
+                  ? rec.renderCounterDockHTML({
+                      key: item.id,
+                      cur: cur,
+                      max: item.target,
+                      showTasbeeh: item.target >= 33,
+                      tasbeehAttrs: 'data-awrad-tasbeeh="' + esc(item.id) + '" data-open-tasbeeh-custom="' + esc(item.id) + '"',
+                      audioBtnHTML: audioBtnHTML
+                    })
+                  : '';
 
-            return '<article class="ae-rec-card' + (isDone ? ' is-done' : '') + (playingThis ? ' is-playing' : '') + '" data-rec-key="awrad_' + esc(item.id) + '" data-awrad-card="' + esc(item.id) + '">' +
-              '<div class="ae-rec-card-head">' +
-                '<button type="button" class="ae-rec-medallion is-interactive' + (isDone ? ' is-done' : '') + '" data-awrad-chk="' + esc(item.id) + '" data-rec-step-label="' + stepLbl + '" aria-pressed="' + (isDone ? 'true' : 'false') + '" aria-label="' + esc(L('Toggle ' + item.titleEn, item.titleUr + ' مکمل کریں')) + '">' +
-                  (isDone ? SVG.check : stepLbl) +
-                '</button>' +
-                '<div class="ae-rec-card-titles">' +
-                  '<h3 class="ae-rec-card-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(L(item.titleEn, item.titleUr)) + '</h3>' +
-                '</div>' +
-                '<div class="ae-rec-card-actions">' +
-                  '<button type="button" class="ae-rec-icon-btn" data-awrad-copy="' + esc(item.id) + '" aria-label="' + esc(L('Copy dhikr', 'ذکر کاپی کریں')) + '" title="' + esc(L('Copy dhikr', 'ذکر کاپی کریں')) + '">' + SVG.copy + '</button>' +
-                '</div>' +
-              '</div>' +
-              '<div class="ae-rec-ar-well ae-ar" lang="ar" dir="rtl">' + esc(item.arabic) + '</div>' +
-              layersHTML +
-              dockHTML +
-            '</article>';
-          }).join('') +
+                return '<article class="ae-rec-card' + (isDone ? ' is-done' : '') + (playingThis ? ' is-playing' : '') + '" data-rec-key="awrad_' + esc(item.id) + '" data-awrad-card="' + esc(item.id) + '">' +
+                  '<div class="ae-rec-card-head">' +
+                    '<button type="button" class="ae-rec-medallion is-interactive' + (isDone ? ' is-done' : '') + '" data-awrad-chk="' + esc(item.id) + '" data-rec-step-label="' + stepLbl + '" aria-pressed="' + (isDone ? 'true' : 'false') + '" aria-label="' + esc(L('Toggle ', 'مکمل کریں ') + dispTitle) + '">' +
+                      (isDone ? SVG.check : stepLbl) +
+                    '</button>' +
+                    '<div class="ae-rec-card-titles">' +
+                      '<h3 class="ae-rec-card-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(dispTitle) + '</h3>' +
+                    '</div>' +
+                    '<div class="ae-rec-card-actions">' +
+                      '<button type="button" class="ae-rec-icon-btn" data-awrad-copy="' + esc(item.id) + '" aria-label="' + esc(L('Copy dhikr', 'ذکر کاپی کریں')) + '" title="' + esc(L('Copy dhikr', 'ذکر کاپی کریں')) + '">' + SVG.copy + '</button>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="ae-rec-ar-well ae-ar" lang="ar" dir="rtl">' + esc(item.arabic) + '</div>' +
+                  layersHTML +
+                  dockHTML +
+                '</article>';
+              }).join('')
+            : mzEmptyTabsHTML('No Daily Awrad items are active right now.', 'اس وقت کوئی روزانہ ورد فعال نہیں ہے۔')) +
         '</div>' +
         '<div class="ae-rec-card" style="padding:14px 16px;">' +
           '<button type="button" class="ae-mz-btn ' + (doneAll ? 'ae-mz-btn-gold' : 'ae-mz-btn-primary') + '" id="mz-mark-tasbiyat" style="width:100%;">' +
             SVG.check + ' <span>' + esc(doneAll ? L('Daily Tasbiyat Completed Today', 'آج کی تسبیحات مکمل ہو چکیں') : L('Mark Daily Tasbiyat Complete', 'آج کی تسبیحات مکمل درج کریں')) + '</span>' +
           '</button>' +
         '</div>';
+
+      if (!showDisplayBar) {
+        var awradTb = body.querySelector('.ae-rec-toolbar');
+        if (awradTb && awradTb.parentNode) awradTb.parentNode.removeChild(awradTb);
+      }
 
       if (rec && typeof rec.bindToolbarControls === 'function') {
         activeToolbarCleanup = rec.bindToolbarControls(body);
@@ -5882,7 +6206,7 @@
         var nowDone = clamped >= item.target;
         m.awradCounts[item.id] = clamped;
         m.awradChecks[item.id] = nowDone;
-        if (DAILY_AWRAD.every(function (x) { return !!m.awradChecks[x.id]; })) {
+        if (visAwrad.length && visAwrad.every(function (x) { return !!m.awradChecks[x.id]; })) {
           m.todayDone.tasbiyat = true;
         }
         syncTodayHistory();
@@ -5894,7 +6218,7 @@
           if (med) med.setAttribute('aria-pressed', nowDone ? 'true' : 'false');
         }
         if (rec && typeof rec.patchMastheadProgress === 'function') {
-          rec.patchMastheadProgress(body, countAwradDone(), DAILY_AWRAD.length, 'completed', 'مکمل');
+          rec.patchMastheadProgress(body, countAwradDone(visAwrad), visAwrad.length, 'completed', 'مکمل');
         }
         syncMarkTasbiyatBtn();
         if (rec && typeof rec.playFeedback === 'function') {
@@ -5920,7 +6244,7 @@
             if (act === 'tasbeeh') {
               var z = ensureState().zikr;
               z.presetId = 'custom';
-              z.customTitle = L(found.titleEn, found.titleUr);
+              z.customTitle = mzTitle(found.fid, found.titleEn, found.titleUr);
               z.customArabic = found.arabic;
               z.customTarget = found.target;
               z.target = found.target;
@@ -5970,7 +6294,7 @@
           if (cpBtn) {
             var cFound = byId[cpBtn.getAttribute('data-awrad-copy')];
             if (cFound) {
-              copyStr([L(cFound.titleEn, cFound.titleUr), cFound.arabic, cFound.en, cFound.ur].filter(Boolean).join('\n\n'), 'Copied to clipboard', 'کاپی ہو گیا');
+              copyStr([mzTitle(cFound.fid, cFound.titleEn, cFound.titleUr), cFound.arabic, cFound.en, cFound.ur].filter(Boolean).join('\n\n'), 'Copied to clipboard', 'کاپی ہو گیا');
             }
             return;
           }
@@ -5986,7 +6310,7 @@
       var rstAwrad = body.querySelector('#mz-awrad-reset');
       if (rstAwrad) {
         rstAwrad.addEventListener('click', function () {
-          DAILY_AWRAD.forEach(function (x) {
+          visAwrad.forEach(function (x) {
             m.awradCounts[x.id] = 0;
             m.awradChecks[x.id] = false;
           });
@@ -6031,15 +6355,32 @@
           return;
         }
         loadedTopics[slug] = topic;
-        var verses = topic.verses || [];
         var shortSub = slug === 'khatm-khwajagan'
           ? L('Sacred Naqshbandi litany for fulfillment of needs & spiritual serenity', 'قضائے حاجات، برکت اور روحانی سکون کا مستند نقشبندی ورد')
           : L('Blessed litanies of the Noble Mashayikh of the Silsilah', 'مشائخِ کرام سلسلہ عالیہ کے مستند روحانی ختمات');
 
         function paintKhatmInner() {
           if (activeToolbarCleanup) { activeToolbarCleanup(); activeToolbarCleanup = null; }
-          var stats = getTopicCounterStats(topic, slug, true);
-          var introTxt = getTopicIntro(topic, slug);
+          var showDisplayBar = mzVis('tasbiyat_display_bar');
+          var viewTopic = topic;
+          if (slug === 'khatmat-sharifah') {
+            var mappedVerses = (topic.verses || []).map(function (v, idx) {
+              var origIdx = (v && v.index != null) ? Number(v.index) : idx;
+              var fid = KHATMAT_SHARIFAH_FIDS[origIdx] || '';
+              var clone = Object.assign({}, v);
+              if (clone.index == null) clone.index = origIdx;
+              if (fid) {
+                clone._fid = fid;
+                clone.surah_name = mzTitle(fid, v.surah_name || v.title || '', v.surah_name_ur || '');
+              }
+              return clone;
+            });
+            viewTopic = Object.assign({}, topic, { verses: mzOrder(mappedVerses, '_fid') });
+          }
+          activeKhatmViewTopic = viewTopic;
+          var verses = viewTopic.verses || [];
+          var stats = getTopicCounterStats(viewTopic, slug, true);
+          var introTxt = getTopicIntro(viewTopic, slug);
           var mashaikhStrip = (slug === 'khatm-khwajagan' && isMashaikh())
             ? '<div style="display:flex;justify-content:flex-end;margin-bottom:8px;">' + buildMashaikhBadgeHTML() + '</div>'
             : '';
@@ -6047,7 +6388,7 @@
           var mastheadHTML = (rec && typeof rec.renderMastheadHTML === 'function')
             ? rec.renderMastheadHTML({
                 kicker: L('Naqshbandi Khatm', 'نقشبندی ختم شریف'),
-                title: getTopicTitle(topic, slug),
+                title: getTopicTitle(viewTopic, slug),
                 subtitle: shortSub,
                 intro: introTxt,
                 introLabelEn: 'Instructions',
@@ -6056,26 +6397,33 @@
                 total: verses.length,
                 totalLabelEn: 'steps completed',
                 totalLabelUr: 'مراحل مکمل',
-                playAllHTML: buildTopicPlayAllButtonHTML(topic, slug),
-                resetHTML: '<button type="button" class="ae-rec-tb-btn is-ghost" id="mz-khatm-reset">' + esc(L('Reset Steps', 'مراحل صاف کریں')) + '</button>'
+                playAllHTML: showDisplayBar ? buildTopicPlayAllButtonHTML(viewTopic, slug) : '',
+                resetHTML: (showDisplayBar && verses.length) ? '<button type="button" class="ae-rec-tb-btn is-ghost" id="mz-khatm-reset">' + esc(L('Reset Steps', 'مراحل صاف کریں')) + '</button>' : ''
               })
             : '';
 
           body.innerHTML =
             mashaikhStrip +
             mastheadHTML +
-            buildTopicWarningHTML(topic) +
+            buildTopicWarningHTML(viewTopic) +
             '<div id="mz-khatm-list">' +
-              buildTopicCardsHTML(topic, slug, { showCheckbox: true, inlineCounter: true }) +
+              (verses.length
+                ? buildTopicCardsHTML(viewTopic, slug, { showCheckbox: true, inlineCounter: true })
+                : mzEmptyTabsHTML('No Khatmat items are active right now.', 'اس وقت کوئی ختم فعال نہیں ہے۔')) +
             '</div>';
+
+          if (!showDisplayBar) {
+            var khatmTb = body.querySelector('.ae-rec-toolbar');
+            if (khatmTb && khatmTb.parentNode) khatmTb.parentNode.removeChild(khatmTb);
+          }
 
           if (rec && typeof rec.bindToolbarControls === 'function') {
             activeToolbarCleanup = rec.bindToolbarControls(body);
           }
 
           var listEl = body.querySelector('#mz-khatm-list');
-          bindTopicCardActions(listEl, topic, slug, function () {
-            var updated = getTopicCounterStats(topic, slug, true);
+          bindTopicCardActions(listEl, viewTopic, slug, function () {
+            var updated = getTopicCounterStats(viewTopic, slug, true);
             if (rec && typeof rec.patchMastheadProgress === 'function') {
               rec.patchMastheadProgress(body, updated.done, verses.length, 'steps completed', 'مراحل مکمل');
             }
@@ -6085,7 +6433,7 @@
               toast('Khatm completed. May Allah accept it.', 'ختم شریف مکمل ہو گیا۔ اللہ قبول فرمائے۔');
             }
           }, function () {
-            syncTopicAudioDOM(body, topic, slug);
+            syncTopicAudioDOM(body, viewTopic, slug);
           }, { inlineCounter: true });
 
           var playAllBtn = body.querySelector('[data-topic-playall]');
@@ -6093,10 +6441,10 @@
             playAllBtn.addEventListener('click', function () {
               if (seqState.active) {
                 stopSequence(false);
-                syncTopicAudioDOM(body, topic, slug);
+                syncTopicAudioDOM(body, viewTopic, slug);
               } else {
-                startAudioSequence(getPlayableTopicEntries(topic, slug), function () {
-                  syncTopicAudioDOM(body, topic, slug);
+                startAudioSequence(getPlayableTopicEntries(viewTopic, slug), function () {
+                  syncTopicAudioDOM(body, viewTopic, slug);
                 });
               }
             });
@@ -6137,9 +6485,84 @@
 
     function paint() {
       var isDone = !!m.todayDone.tilawat;
-      var checkedCount = TILAWAT_SURAHS.filter(function (s) { return !!m.tilawatSurahs[s.id]; }).length;
+      var visSurahs = mzOrder(TILAWAT_SURAHS, 'fid');
+      var checkedCount = visSurahs.filter(function (s) { return !!m.tilawatSurahs[s.id]; }).length;
       var juzNum = Math.max(1, Math.min(30, Number(m.dailyJuz) || 1));
       var juzStart = JUZ_START_MAP[juzNum - 1] || [1, 1];
+
+      var tilawatBlocks = mzOrder([
+        {
+          fid: 'tilawat_daily_juz',
+          render: function () {
+            return '<section class="ae-mz-card">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' +
+                '<div>' +
+                  '<div style="font-weight:700;font-size:0.96rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                    esc(mzTitle('tilawat_daily_juz', 'Daily Para / Juz', 'روزانہ پارہ')) +
+                  '</div>' +
+                  '<div style="font-size:0.78rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                    esc(L('Para ' + juzNum + ' (Starts Surah ' + juzStart[0] + ':' + juzStart[1] + ')', 'پارہ ' + juzNum + ' (آغاز سورۃ ' + juzStart[0] + ':' + juzStart[1] + ')')) +
+                  '</div>' +
+                '</div>' +
+                '<div class="ae-mz-btn-row">' +
+                  '<button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-juz-prev" aria-label="' + esc(L('Previous Juz', 'پچھلا پارہ')) + '">-</button>' +
+                  '<span style="font-weight:800;font-size:0.94rem;min-width:68px;text-align:center;color:var(--mz-gold);">' + esc(L('Juz ' + juzNum, 'پارہ ' + juzNum)) + '</span>' +
+                  '<button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-juz-next" aria-label="' + esc(L('Next Juz', 'اگلا پارہ')) + '">+</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ae-mz-btn-row">' +
+                '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-juz-normal" style="flex:1 1 130px;">' +
+                  SVG.tilawat + ' <span>' + esc(L('Read Para ' + juzNum, 'پارہ ' + juzNum + ' پڑھیں')) + '</span>' +
+                '</button>' +
+                '<button type="button" class="ae-mz-btn" id="mz-juz-mushaf" style="flex:1 1 130px;">' +
+                  '<span>' + esc(L('15-Line Mushaf', '15 سطری مصحف')) + '</span>' +
+                '</button>' +
+              '</div>' +
+            '</section>';
+          }
+        },
+        {
+          fid: 'tilawat_surahs',
+          render: function () {
+            return visSurahs.map(function (s) {
+              var sDone = !!m.tilawatSurahs[s.id];
+              var sLabel = mzTitle(s.fid, s.nameEn, s.nameUr);
+              return '<article class="ae-mz-card" style="display:flex;flex-direction:column;gap:10px;">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+                  '<button type="button" class="ae-mz-checkbox' + (sDone ? ' checked' : '') + '" data-surah-chk="' + s.id + '" aria-label="' + esc(L('Mark ' + sLabel + ' read today', sLabel + ' مکمل نشان')) + '">' + (sDone ? SVG.check : '') + '</button>' +
+                  '<div style="min-width:0;flex:1;">' +
+                    '<div style="font-weight:700;font-size:1rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                      esc(s.id + '. ' + sLabel) +
+                    '</div>' +
+                    '<div style="font-size:0.82rem;color:var(--mz-muted);margin-top:2px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                      esc(L(s.timeEn, s.timeUr)) + ' · ' + s.verses + ' ' + esc(L('Ayat', 'آیات')) +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="ae-ar" lang="ar" dir="rtl" style="font-size:clamp(1.3rem,5vw,1.65rem);color:var(--mz-gold);flex:0 0 auto;">' + esc(s.ar) + '</div>' +
+                '</div>' +
+                '<div class="ae-mz-btn-row">' +
+                  '<button type="button" class="ae-mz-btn ae-mz-btn-primary" data-open-surah="' + s.id + '" style="flex:1 1 130px;white-space:nowrap;">' +
+                    SVG.tilawat + ' <span>' + esc(L('Normal Reading', 'عام تلاوت')) + '</span>' +
+                  '</button>' +
+                  '<button type="button" class="ae-mz-btn" data-open-mushaf="' + s.id + '" style="flex:1 1 130px;white-space:nowrap;">' +
+                    '<span>' + esc(L('15-Line Mushaf', '15 سطری مصحف')) + '</span>' +
+                  '</button>' +
+                '</div>' +
+              '</article>';
+            }).join('');
+          }
+        },
+        {
+          fid: 'tilawat_complete_btn',
+          render: function () {
+            return '<div class="ae-mz-card">' +
+              '<button type="button" class="ae-mz-btn ' + (isDone ? 'ae-mz-btn-gold' : 'ae-mz-btn-primary') + '" id="mz-mark-tilawat" style="width:100%;">' +
+                SVG.check + ' <span>' + esc(isDone ? L("Today's Tilawat Completed", 'آج کی تلاوت مکمل ہو چکی') : mzTitle('tilawat_complete_btn', "Mark Today's Tilawat Complete", 'آج کی تلاوت مکمل درج کریں')) + '</span>' +
+              '</button>' +
+            '</div>';
+          }
+        }
+      ], 'fid');
 
       root.innerHTML =
         '<div class="ae-mz-wrap">' +
@@ -6149,69 +6572,14 @@
             '</h3>' +
             '<p style="font-size:0.84rem;color:rgba(247,240,224,0.88);margin:0;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
               esc(L(
-                checkedCount + ' of ' + TILAWAT_SURAHS.length + ' read today',
-                'آج ' + checkedCount + ' از ' + TILAWAT_SURAHS.length + ' مکمل'
+                checkedCount + ' of ' + visSurahs.length + ' read today',
+                'آج ' + checkedCount + ' از ' + visSurahs.length + ' مکمل'
               )) +
             '</p>' +
           '</div>' +
-
-          '<section class="ae-mz-card">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' +
-              '<div>' +
-                '<div style="font-weight:700;font-size:0.96rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                  esc(L('Daily Para / Juz', 'روزانہ پارہ')) +
-                '</div>' +
-                '<div style="font-size:0.78rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                  esc(L('Para ' + juzNum + ' (Starts Surah ' + juzStart[0] + ':' + juzStart[1] + ')', 'پارہ ' + juzNum + ' (آغاز سورۃ ' + juzStart[0] + ':' + juzStart[1] + ')')) +
-                '</div>' +
-              '</div>' +
-              '<div class="ae-mz-btn-row">' +
-                '<button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-juz-prev" aria-label="' + esc(L('Previous Juz', 'پچھلا پارہ')) + '">-</button>' +
-                '<span style="font-weight:800;font-size:0.94rem;min-width:68px;text-align:center;color:var(--mz-gold);">' + esc(L('Juz ' + juzNum, 'پارہ ' + juzNum)) + '</span>' +
-                '<button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-juz-next" aria-label="' + esc(L('Next Juz', 'اگلا پارہ')) + '">+</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="ae-mz-btn-row">' +
-              '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-juz-normal" style="flex:1 1 130px;">' +
-                SVG.tilawat + ' <span>' + esc(L('Read Para ' + juzNum, 'پارہ ' + juzNum + ' پڑھیں')) + '</span>' +
-              '</button>' +
-              '<button type="button" class="ae-mz-btn" id="mz-juz-mushaf" style="flex:1 1 130px;">' +
-                '<span>' + esc(L('15-Line Mushaf', '15 سطری مصحف')) + '</span>' +
-              '</button>' +
-            '</div>' +
-          '</section>' +
-
-          TILAWAT_SURAHS.map(function (s) {
-            var sDone = !!m.tilawatSurahs[s.id];
-            return '<article class="ae-mz-card" style="display:flex;flex-direction:column;gap:10px;">' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-                '<button type="button" class="ae-mz-checkbox' + (sDone ? ' checked' : '') + '" data-surah-chk="' + s.id + '" aria-label="' + esc(L('Mark ' + s.nameEn + ' read today', s.nameUr + ' مکمل نشان')) + '">' + (sDone ? SVG.check : '') + '</button>' +
-                '<div style="min-width:0;flex:1;">' +
-                  '<div style="font-weight:700;font-size:1rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                    esc(s.id + '. ' + L(s.nameEn, s.nameUr)) +
-                  '</div>' +
-                  '<div style="font-size:0.82rem;color:var(--mz-muted);margin-top:2px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                    esc(L(s.timeEn, s.timeUr)) + ' · ' + s.verses + ' ' + esc(L('Ayat', 'آیات')) +
-                  '</div>' +
-                '</div>' +
-                '<div class="ae-ar" lang="ar" dir="rtl" style="font-size:clamp(1.3rem,5vw,1.65rem);color:var(--mz-gold);flex:0 0 auto;">' + esc(s.ar) + '</div>' +
-              '</div>' +
-              '<div class="ae-mz-btn-row">' +
-                '<button type="button" class="ae-mz-btn ae-mz-btn-primary" data-open-surah="' + s.id + '" style="flex:1 1 130px;white-space:nowrap;">' +
-                  SVG.tilawat + ' <span>' + esc(L('Normal Reading', 'عام تلاوت')) + '</span>' +
-                '</button>' +
-                '<button type="button" class="ae-mz-btn" data-open-mushaf="' + s.id + '" style="flex:1 1 130px;white-space:nowrap;">' +
-                  '<span>' + esc(L('15-Line Mushaf', '15 سطری مصحف')) + '</span>' +
-                '</button>' +
-              '</div>' +
-            '</article>';
-          }).join('') +
-
-          '<div class="ae-mz-card">' +
-            '<button type="button" class="ae-mz-btn ' + (isDone ? 'ae-mz-btn-gold' : 'ae-mz-btn-primary') + '" id="mz-mark-tilawat" style="width:100%;">' +
-              SVG.check + ' <span>' + esc(isDone ? L("Today's Tilawat Completed", 'آج کی تلاوت مکمل ہو چکی') : L("Mark Today's Tilawat Complete", 'آج کی تلاوت مکمل درج کریں')) + '</span>' +
-            '</button>' +
-          '</div>' +
+          (tilawatBlocks.length
+            ? tilawatBlocks.map(function (b) { return b.render(); }).join('')
+            : mzEmptyTabsHTML('No Tilawat sections are active right now.', 'اس وقت تلاوت کے کوئی حصے فعال نہیں ہیں۔')) +
         '</div>';
 
       var jp = root.querySelector('#mz-juz-prev');
@@ -6339,76 +6707,109 @@
       var canRequestNotif = (typeof global.Notification !== 'undefined' && global.Notification.permission === 'default');
       var notifGranted = (typeof global.Notification !== 'undefined' && global.Notification.permission === 'granted');
 
+      var wuqufBlocks = mzOrder([
+        {
+          fid: 'wuquf_intro',
+          render: function () {
+            return '<section class="ae-mz-card">' +
+              '<h3 style="margin:0 0 6px;font-size:1.04rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                esc(mzTitle('wuquf_intro', 'Wuquf-e-Qalbi (Vigilant Heart Awareness)', 'وقوفِ قلبی (دل کی دائمی بیداری)')) +
+              '</h3>' +
+              '<p class="' + (isUr() ? 'ae-mz-ur-text ae-ur' : 'ae-mz-en') + '" style="margin:0;">' +
+                esc(L(
+                  'Wuquf-e-Qalbi is one of the foundational Naqshbandi principles: turning the heart gently and continuously toward Allah Almighty, whether in solitude or amidst daily responsibilities, guarding the heart from heedlessness.',
+                  'وقوفِ قلبی سلسلہ نقشبندیہ کے بنیادی اصولوں میں سے ہے: خلوت ہو یا جلوت، اپنے دل کو ہر لمحہ اللہ تعالیٰ کی طرف متوجہ رکھنا اور دل کو غفلت سے بچانا۔'
+                )) +
+              '</p>' +
+            '</section>';
+          }
+        },
+        {
+          fid: 'wuquf_60s_timer',
+          render: function () {
+            return '<section class="ae-mz-oled mz-oled-sanctuary">' +
+              '<div style="font-size:0.84rem;color:#E5B863;margin-bottom:6px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                esc(mzTitle('wuquf_60s_timer', '60-Second Heart Pause', '60 سیکنڈ قلبی توجہ')) +
+              '</div>' +
+              '<div style="position:relative;width:156px;height:156px;margin:10px auto;display:flex;align-items:center;justify-content:center;">' +
+                '<svg width="156" height="156" viewBox="0 0 156 156" style="transform:rotate(-90deg)">' +
+                  '<circle cx="78" cy="78" r="' + r + '" fill="none" stroke="rgba(229,184,99,0.22)" stroke-width="7"/>' +
+                  '<circle id="mz-wq-ring" cx="78" cy="78" r="' + r + '" fill="none" stroke="#E5B863" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + dash.toFixed(1) + '"/>' +
+                '</svg>' +
+                '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">' +
+                  '<div id="mz-wq-sec" style="font-size:1.95rem;font-weight:700;color:#F8F1E1;font-variant-numeric:tabular-nums;">' + formatMMSS(secLeft) + '</div>' +
+                  '<div class="ae-ar" lang="ar" dir="rtl" style="color:#E5B863;">اَللّٰهُ حَاضِرِيْ</div>' +
+                '</div>' +
+              '</div>' +
+              '<p style="font-size:0.84rem;color:#D6D1C4;margin:6px 0 14px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                esc(L('Rest your awareness gently on the heart: "Allah is with me, Allah sees me."', 'اپنے دل پر نرمی سے توجہ رکھیں: اللہ میرے ساتھ ہے، اللہ مجھے دیکھ رہا ہے۔')) +
+              '</p>' +
+              '<div class="ae-mz-btn-row" style="justify-content:center;">' +
+                '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-wq-toggle">' +
+                  esc(running ? L('Pause', 'روکیں') : L('Begin 60s Pause', '60 سیکنڈ مشق شروع کریں')) +
+                '</button>' +
+                '<button type="button" class="ae-mz-btn" id="mz-wq-reset">' + esc(L('Reset', 'دوبارہ')) + '</button>' +
+              '</div>' +
+            '</section>';
+          }
+        },
+        {
+          fid: 'wuquf_reminders',
+          render: function () {
+            var showRemIntervals = mzVis('wuquf_rem_intervals');
+            var showRemNotif = mzVis('wuquf_rem_notif');
+            var showRemCheckin = mzVis('wuquf_rem_checkin');
+            if (!showRemIntervals && !showRemNotif && !showRemCheckin) return '';
+            return '<section class="ae-mz-card">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
+                '<div style="font-weight:700;font-size:0.95rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                  esc(mzTitle('wuquf_reminders', 'Gentle Reminder', 'یاد دہانی ٹائمر')) +
+                '</div>' +
+                (showRemIntervals
+                  ? '<span id="mz-wq-nextdue" class="ae-mz-pause-badge' + (isUr() ? ' ae-ur' : '') + '">' + esc(getNextCheckinLabel()) + '</span>'
+                  : '') +
+              '</div>' +
+              (showRemIntervals
+                ? '<p style="font-size:0.82rem;color:var(--mz-muted);margin:0 0 8px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                    esc(L(
+                      'Soft chime while the app is open' + (notifGranted ? ' (notifications on).' : '.'),
+                      'ایپ کھلی ہونے پر ہلکی گھنٹی بجتی ہے' + (notifGranted ? ' (نوٹیفکیشن آن)۔' : '۔')
+                    )) +
+                  '</p>' +
+                  '<div class="ae-mz-pill-row">' +
+                    intervals.map(function (iv) {
+                      var act = Number(m.wuqufIntervalMin) === iv.min;
+                      return '<button type="button" class="ae-mz-pill' + (act ? ' active' : '') + '" data-wuquf-min="' + iv.min + '">' + esc(L(iv.en, iv.ur)) + '</button>';
+                    }).join('') +
+                  '</div>'
+                : '') +
+              (showRemNotif && canRequestNotif && Number(m.wuqufIntervalMin) > 0
+                ? '<button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-wq-notif" style="margin-bottom:8px;">' +
+                    SVG.bell + ' <span>' + esc(mzTitle('wuquf_rem_notif', 'Enable Notifications', 'نوٹیفکیشن آن کریں')) + '</span>' +
+                  '</button>'
+                : '') +
+              (showRemCheckin
+                ? '<button type="button" class="ae-mz-btn ' + (isDone ? 'ae-mz-btn-gold' : 'ae-mz-btn-primary') + '" id="mz-wq-checkin" style="width:100%;margin-top:4px;">' +
+                    SVG.wuquf + ' <span>' + esc(mzTitle('wuquf_rem_checkin', 'Log Check-In', 'حاضری درج کریں')) + ' (' + (m.wuqufCheckins || 0) + ')</span>' +
+                  '</button>'
+                : '') +
+            '</section>';
+          }
+        }
+      ], 'fid');
+
       root.innerHTML =
         '<div class="ae-mz-wrap">' +
-          '<section class="ae-mz-card">' +
-            '<h3 style="margin:0 0 6px;font-size:1.04rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Wuquf-e-Qalbi (Vigilant Heart Awareness)', 'وقوفِ قلبی (دل کی دائمی بیداری)')) +
-            '</h3>' +
-            '<p class="' + (isUr() ? 'ae-mz-ur-text ae-ur' : 'ae-mz-en') + '" style="margin:0;">' +
-              esc(L(
-                'Wuquf-e-Qalbi is one of the foundational Naqshbandi principles: turning the heart gently and continuously toward Allah Almighty, whether in solitude or amidst daily responsibilities, guarding the heart from heedlessness.',
-                'وقوفِ قلبی سلسلہ نقشبندیہ کے بنیادی اصولوں میں سے ہے: خلوت ہو یا جلوت، اپنے دل کو ہر لمحہ اللہ تعالیٰ کی طرف متوجہ رکھنا اور دل کو غفلت سے بچانا۔'
-              )) +
-            '</p>' +
-          '</section>' +
-
-          '<section class="ae-mz-oled mz-oled-sanctuary">' +
-            '<div style="font-size:0.84rem;color:#E5B863;margin-bottom:6px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('60-Second Heart Pause', '60 سیکنڈ قلبی توجہ')) +
-            '</div>' +
-            '<div style="position:relative;width:156px;height:156px;margin:10px auto;display:flex;align-items:center;justify-content:center;">' +
-              '<svg width="156" height="156" viewBox="0 0 156 156" style="transform:rotate(-90deg)">' +
-                '<circle cx="78" cy="78" r="' + r + '" fill="none" stroke="rgba(229,184,99,0.22)" stroke-width="7"/>' +
-                '<circle id="mz-wq-ring" cx="78" cy="78" r="' + r + '" fill="none" stroke="#E5B863" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + dash.toFixed(1) + '"/>' +
-              '</svg>' +
-              '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">' +
-                '<div id="mz-wq-sec" style="font-size:1.95rem;font-weight:700;color:#F8F1E1;font-variant-numeric:tabular-nums;">' + formatMMSS(secLeft) + '</div>' +
-                '<div class="ae-ar" lang="ar" dir="rtl" style="color:#E5B863;">اَللّٰهُ حَاضِرِيْ</div>' +
-              '</div>' +
-            '</div>' +
-            '<p style="font-size:0.84rem;color:#D6D1C4;margin:6px 0 14px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Rest your awareness gently on the heart: "Allah is with me, Allah sees me."', 'اپنے دل پر نرمی سے توجہ رکھیں: اللہ میرے ساتھ ہے، اللہ مجھے دیکھ رہا ہے۔')) +
-            '</p>' +
-            '<div class="ae-mz-btn-row" style="justify-content:center;">' +
-              '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-wq-toggle">' +
-                esc(running ? L('Pause', 'روکیں') : L('Begin 60s Pause', '60 سیکنڈ مشق شروع کریں')) +
-              '</button>' +
-              '<button type="button" class="ae-mz-btn" id="mz-wq-reset">' + esc(L('Reset', 'دوبارہ')) + '</button>' +
-            '</div>' +
-          '</section>' +
-
-          '<section class="ae-mz-card">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
-              '<div style="font-weight:700;font-size:0.95rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                esc(L('Gentle Reminder', 'یاد دہانی ٹائمر')) +
-              '</div>' +
-              '<span id="mz-wq-nextdue" class="ae-mz-pause-badge' + (isUr() ? ' ae-ur' : '') + '">' + esc(getNextCheckinLabel()) + '</span>' +
-            '</div>' +
-            '<p style="font-size:0.82rem;color:var(--mz-muted);margin:0 0 8px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L(
-                'Soft chime while the app is open' + (notifGranted ? ' (notifications on).' : '.'),
-                'ایپ کھلی ہونے پر ہلکی گھنٹی بجتی ہے' + (notifGranted ? ' (نوٹیفکیشن آن)۔' : '۔')
-              )) +
-            '</p>' +
-            '<div class="ae-mz-pill-row">' +
-              intervals.map(function (iv) {
-                var act = Number(m.wuqufIntervalMin) === iv.min;
-                return '<button type="button" class="ae-mz-pill' + (act ? ' active' : '') + '" data-wuquf-min="' + iv.min + '">' + esc(L(iv.en, iv.ur)) + '</button>';
-              }).join('') +
-            '</div>' +
-            (canRequestNotif && Number(m.wuqufIntervalMin) > 0
-              ? '<button type="button" class="ae-mz-btn ae-mz-btn-sm" id="mz-wq-notif" style="margin-bottom:8px;">' +
-                  SVG.bell + ' <span>' + esc(L('Enable Notifications', 'نوٹیفکیشن آن کریں')) + '</span>' +
-                '</button>'
-              : '') +
-            '<button type="button" class="ae-mz-btn ' + (isDone ? 'ae-mz-btn-gold' : 'ae-mz-btn-primary') + '" id="mz-wq-checkin" style="width:100%;margin-top:4px;">' +
-              SVG.wuquf + ' <span>' + esc(L('Log Check-In', 'حاضری درج کریں')) + ' (' + (m.wuqufCheckins || 0) + ')</span>' +
-            '</button>' +
-          '</section>' +
+          (wuqufBlocks.length
+            ? wuqufBlocks.map(function (b) { return b.render(); }).join('')
+            : mzEmptyTabsHTML('No Wuquf-e-Qalbi sections are active right now.', 'اس وقت وقوفِ قلبی کے کوئی حصے فعال نہیں ہیں۔')) +
         '</div>';
 
-      startCountdownDisplayTicker();
+      if (mzVis('wuquf_reminders') && mzVis('wuquf_rem_intervals')) {
+        startCountdownDisplayTicker();
+      } else {
+        stopCdTicker();
+      }
 
       var tog = root.querySelector('#mz-wq-toggle');
       if (tog) {
@@ -6557,54 +6958,76 @@
         shajrahHTML = '<div class="ae-rec-card"><p class="ae-mz-en" style="margin:0;">' + esc(L('Loading...', 'لوڈ ہو رہا ہے...')) + '</p></div>';
       }
 
+      var showRabtHero = mzVis('rabt_hero');
+      var showRabtSilsilah = mzVis('rabt_silsilah');
+      var rabtBlocks = mzOrder([
+        {
+          fid: 'rabt_hero',
+          render: function () {
+            return '<section class="ae-mz-art-hero" style="background-image:url(\'art/nafi/card_geometry.webp\');">' +
+              '<h3 style="margin:0 0 6px;font-size:1.06rem;color:#FFFDF7;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                esc(mzTitle('rabt_hero', 'Etiquette of Rabt-e-Shaikh & Silsilah', 'آدابِ ربطِ شیخ و سلسلۂ عالیہ')) +
+              '</h3>' +
+              '<p style="font-size:0.84rem;color:rgba(247,240,224,0.9);margin:0 0 10px;line-height:1.5;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                esc(L(
+                  'Sincere love, respect, and spiritual companionship with righteous scholars and Mashayikh who adhere strictly to Qur\'an and Sunnah, remembering them in dua.',
+                  'قرآن و سنت کے پابند مشائخِ عظام سے خالص دینی محبت، ادب، اصلاحی تعلق اور ان کے لیے دعا کرنا، تاکہ دل میں اتباعِ سنت کا شوق تازہ رہے۔'
+                )) +
+              '</p>' +
+              '<div class="ae-mz-btn-row">' +
+                '<button type="button" class="ae-mz-btn ' + (isDone ? 'ae-mz-btn-gold' : 'ae-mz-btn-primary') + '" id="mz-mark-rabt" style="flex:1 1 160px;">' +
+                  SVG.check + ' <span>' + esc(isDone ? L('Rabt & Shajrah Completed Today', 'آج کا ربط و شجرہ مکمل') : L('Mark Complete', 'مکمل درج کریں')) + '</span>' +
+                '</button>' +
+                (showRabtSilsilah && chain.length
+                  ? '<button type="button" class="ae-mz-btn" id="mz-toggle-chain" style="background:rgba(255,255,255,0.14);color:#FFFDF7;border-color:rgba(229,184,99,0.4);">' +
+                      esc(showSilsilah ? L('Hide 41 Golden Links', 'سلسلہ چھپائیں') : L('View 41 Golden Links', '41 مشائخِ سلسلہ')) +
+                    '</button>'
+                  : '') +
+                (mzVis('mamulat_card')
+                  ? '<button type="button" class="ae-mz-btn" id="mz-open-card-shajra" style="background:rgba(229,184,99,0.18);color:#FFFDF7;border-color:rgba(229,184,99,0.48);">' +
+                      SVG.doc + ' <span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L("Ma'mulat Card & Shajra", 'معمولات کارڈ اور شجرۂ طیبہ')) + '</span>' +
+                    '</button>'
+                  : '') +
+              '</div>' +
+            '</section>';
+          }
+        },
+        {
+          fid: 'rabt_silsilah',
+          render: function () {
+            if (!chain.length || (showRabtHero && !showSilsilah)) return '';
+            return '<section class="ae-rec-card">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
+                '<h4 style="margin:0;font-size:0.96rem;color:var(--mz-gold);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                  esc(mzTitle('rabt_silsilah', 'Silsila-e-Aaliya Naqshbandiya Mujaddidiya (41 Links)', 'سلسلۂ عالیہ نقشبندیہ مجددیہ (41 مشائخِ عظام)')) +
+                '</h4>' +
+              '</div>' +
+              '<div class="ae-mz-chain">' +
+                chain.map(function (n, idx) {
+                  var cleanName = cleanText(String(n || '').replace(/^\s*\d+[\.\-\)\s]+/, ''));
+                  var isArUr = /[\u0600-\u06FF]/.test(cleanName);
+                  return '<div class="ae-mz-chain-item' + (idx === 0 ? ' first' : '') + '">' +
+                    '<span class="ae-mz-chain-node">' + (idx + 1) + '</span>' +
+                    '<div style="font-size:0.88rem;color:var(--mz-text);line-height:1.45;" class="' + (isArUr && !/[a-zA-Z]/.test(cleanName) ? 'ae-ur' : '') + '">' + formatHonorificBdi(cleanName) + '</div>' +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+            '</section>';
+          }
+        },
+        {
+          fid: 'rabt_shajrah',
+          render: function () {
+            return '<div id="mz-shajrah-body">' + shajrahHTML + '</div>';
+          }
+        }
+      ], 'fid');
+
       root.innerHTML =
         '<div class="ae-mz-wrap ae-rec-column">' +
-          '<section class="ae-mz-art-hero" style="background-image:url(\'art/nafi/card_geometry.webp\');">' +
-            '<h3 style="margin:0 0 6px;font-size:1.06rem;color:#FFFDF7;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Etiquette of Rabt-e-Shaikh & Silsilah', 'آدابِ ربطِ شیخ و سلسلۂ عالیہ')) +
-            '</h3>' +
-            '<p style="font-size:0.84rem;color:rgba(247,240,224,0.9);margin:0 0 10px;line-height:1.5;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L(
-                'Sincere love, respect, and spiritual companionship with righteous scholars and Mashayikh who adhere strictly to Qur\'an and Sunnah, remembering them in dua.',
-                'قرآن و سنت کے پابند مشائخِ عظام سے خالص دینی محبت، ادب، اصلاحی تعلق اور ان کے لیے دعا کرنا، تاکہ دل میں اتباعِ سنت کا شوق تازہ رہے۔'
-              )) +
-            '</p>' +
-            '<div class="ae-mz-btn-row">' +
-              '<button type="button" class="ae-mz-btn ' + (isDone ? 'ae-mz-btn-gold' : 'ae-mz-btn-primary') + '" id="mz-mark-rabt" style="flex:1 1 160px;">' +
-                SVG.check + ' <span>' + esc(isDone ? L('Rabt & Shajrah Completed Today', 'آج کا ربط و شجرہ مکمل') : L('Mark Complete', 'مکمل درج کریں')) + '</span>' +
-              '</button>' +
-              (chain.length
-                ? '<button type="button" class="ae-mz-btn" id="mz-toggle-chain" style="background:rgba(255,255,255,0.14);color:#FFFDF7;border-color:rgba(229,184,99,0.4);">' +
-                    esc(showSilsilah ? L('Hide 41 Golden Links', 'سلسلہ چھپائیں') : L('View 41 Golden Links', '41 مشائخِ سلسلہ')) +
-                  '</button>'
-                : '') +
-              '<button type="button" class="ae-mz-btn" id="mz-open-card-shajra" style="background:rgba(229,184,99,0.18);color:#FFFDF7;border-color:rgba(229,184,99,0.48);">' +
-                SVG.doc + ' <span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L("Ma'mulat Card & Shajra", 'معمولات کارڈ اور شجرۂ طیبہ')) + '</span>' +
-              '</button>' +
-            '</div>' +
-          '</section>' +
-
-          (showSilsilah && chain.length
-            ? '<section class="ae-rec-card">' +
-                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
-                  '<h4 style="margin:0;font-size:0.96rem;color:var(--mz-gold);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                    esc(L('Silsila-e-Aaliya Naqshbandiya Mujaddidiya (41 Links)', 'سلسلۂ عالیہ نقشبندیہ مجددیہ (41 مشائخِ عظام)')) +
-                  '</h4>' +
-                '</div>' +
-                '<div class="ae-mz-chain">' +
-                  chain.map(function (n, idx) {
-                    var cleanName = cleanText(String(n || '').replace(/^\s*\d+[\.\-\)\s]+/, ''));
-                    var isArUr = /[\u0600-\u06FF]/.test(cleanName);
-                    return '<div class="ae-mz-chain-item' + (idx === 0 ? ' first' : '') + '">' +
-                      '<span class="ae-mz-chain-node">' + (idx + 1) + '</span>' +
-                      '<div style="font-size:0.88rem;color:var(--mz-text);line-height:1.45;" class="' + (isArUr && !/[a-zA-Z]/.test(cleanName) ? 'ae-ur' : '') + '">' + formatHonorificBdi(cleanName) + '</div>' +
-                    '</div>';
-                  }).join('') +
-                '</div>' +
-              '</section>'
-            : '') +
-
-          '<div id="mz-shajrah-body">' + shajrahHTML + '</div>' +
+          (rabtBlocks.length
+            ? rabtBlocks.map(function (b) { return b.render(); }).join('')
+            : mzEmptyTabsHTML('No Rabt-e-Shaikh sections are active right now.', 'اس وقت ربطِ شیخ کے کوئی حصے فعال نہیں ہیں۔')) +
         '</div>';
 
       var mk = root.querySelector('#mz-mark-rabt');
@@ -6644,7 +7067,7 @@
       }
 
       var playAllBtn = root.querySelector('[data-topic-playall]');
-      if (playAllBtn && topic) {
+      if (playAllBtn && topic && shBody) {
         playAllBtn.addEventListener('click', function () {
           if (seqState.active) {
             stopSequence(false);
@@ -6686,6 +7109,7 @@
     var PDF_NAME = 'Mamulat-Card-Shajra-Tayyiba-EN-UR.pdf';
     var PAGES = [
       {
+        fid: 'card_pg_en_wazaif',
         id: 'en_wazaif',
         src: 'art/mamulat_card/en_wazaif.webp',
         pill: 'EN · Wazaif & Khatmaat',
@@ -6694,6 +7118,7 @@
         titleUr: 'انگریزی · وظائف و ختماتِ خواجگان'
       },
       {
+        fid: 'card_pg_en_shajra',
         id: 'en_shajra',
         src: 'art/mamulat_card/en_shajra.webp',
         pill: 'EN · Shajra Tayyiba',
@@ -6702,6 +7127,7 @@
         titleUr: 'انگریزی · شجرۂ طیبہ (سلسلۂ عالیہ)'
       },
       {
+        fid: 'card_pg_ur_wazaif',
         id: 'ur_wazaif',
         src: 'art/mamulat_card/ur_wazaif.webp',
         pill: 'اردو · وظائف و ختمات',
@@ -6710,6 +7136,7 @@
         titleUr: 'اردو · سلسلہ عالیہ نقشبندیہ مجددیہ کے وظائف و ختماتِ خواجگان'
       },
       {
+        fid: 'card_pg_ur_shajra',
         id: 'ur_shajra',
         src: 'art/mamulat_card/ur_shajra.webp',
         pill: 'اردو · شجرۂ طیبہ',
@@ -6719,88 +7146,113 @@
       }
     ];
 
-    function resolveInitialIdx() {
+    function resolveInitialPageId() {
       var req = params && params.page ? String(params.page) : '';
-      if (req === 'shajra') return isUr() ? 3 : 1;
-      if (req === 'wazaif') return isUr() ? 2 : 0;
+      if (req === 'shajra') return isUr() ? 'ur_shajra' : 'en_shajra';
+      if (req === 'wazaif') return isUr() ? 'ur_wazaif' : 'en_wazaif';
       for (var i = 0; i < PAGES.length; i++) {
-        if (PAGES[i].id === req) return i;
+        if (PAGES[i].id === req) return PAGES[i].id;
       }
-      return isUr() ? 2 : 0;
+      return isUr() ? 'ur_wazaif' : 'en_wazaif';
     }
 
-    var pageIdx = resolveInitialIdx();
+    var activePageId = resolveInitialPageId();
     var zoomPct = 100;
 
     function paint() {
-      var cur = PAGES[pageIdx] || PAGES[0];
-      var isZoomed = zoomPct > 100;
+      var showPdfActions = mzVis('card_pdf_actions');
+      var showPageTabs = mzVis('card_page_tabs');
+      var showViewerZoom = mzVis('card_viewer_zoom');
+      if (!showViewerZoom) zoomPct = 100;
+
+      var visPages = mzOrder(PAGES, 'fid', showPageTabs ? undefined : { skipParent: true });
+      if (!visPages.length) visPages = [PAGES[0]];
+      var pageIdx = -1;
+      for (var pi = 0; pi < visPages.length; pi++) {
+        if (visPages[pi].id === activePageId) { pageIdx = pi; break; }
+      }
+      if (pageIdx < 0) {
+        pageIdx = 0;
+        activePageId = visPages[0].id;
+      }
+
+      var cur = visPages[pageIdx];
+      var curTitle = mzTitle(cur.fid, cur.titleEn, cur.titleUr);
+      var isZoomed = showViewerZoom && zoomPct > 100;
 
       root.innerHTML =
         '<div class="ae-mz-wrap">' +
-          '<div class="ae-mz-card-actions">' +
-            '<a class="ae-mz-btn ae-mz-btn-primary" href="' + PDF_URL + '" download="' + PDF_NAME + '">' +
-              SVG.download +
-              '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Download PDF', 'پی ڈی ایف ڈاؤن لوڈ')) + '</span>' +
-            '</a>' +
-            '<a class="ae-mz-btn" href="' + PDF_URL + '" target="_blank" rel="noopener">' +
-              SVG.external +
-              '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Open PDF', 'پی ڈی ایف کھولیں')) + '</span>' +
-            '</a>' +
-          '</div>' +
+          (showPdfActions
+            ? '<div class="ae-mz-card-actions">' +
+                '<a class="ae-mz-btn ae-mz-btn-primary" href="' + PDF_URL + '" download="' + PDF_NAME + '">' +
+                  SVG.download +
+                  '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Download PDF', 'پی ڈی ایف ڈاؤن لوڈ')) + '</span>' +
+                '</a>' +
+                '<a class="ae-mz-btn" href="' + PDF_URL + '" target="_blank" rel="noopener">' +
+                  SVG.external +
+                  '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Open PDF', 'پی ڈی ایف کھولیں')) + '</span>' +
+                '</a>' +
+              '</div>'
+            : '') +
 
-          '<div class="ae-mz-card-pills" role="tablist" aria-label="' + esc(L("Ma'mulat Card Pages", 'معمولات کارڈ کے صفحات')) + '">' +
-            PAGES.map(function (pg, idx) {
-              var act = idx === pageIdx;
-              return '<button type="button" role="tab" aria-selected="' + (act ? 'true' : 'false') + '" class="ae-mz-card-pill' + (pg.urPill ? ' ae-ur' : '') + (act ? ' active' : '') + '" data-card-idx="' + idx + '"' + (pg.urPill ? ' lang="ur" dir="rtl"' : ' lang="en" dir="ltr"') + '>' +
-                esc(pg.pill) +
-              '</button>';
-            }).join('') +
-          '</div>' +
+          (showPageTabs
+            ? '<div class="ae-mz-card-pills" role="tablist" aria-label="' + esc(L("Ma'mulat Card Pages", 'معمولات کارڈ کے صفحات')) + '">' +
+                visPages.map(function (pg) {
+                  var act = pg.id === activePageId;
+                  return '<button type="button" role="tab" aria-selected="' + (act ? 'true' : 'false') + '" class="ae-mz-card-pill' + (pg.urPill ? ' ae-ur' : '') + (act ? ' active' : '') + '" data-card-page="' + esc(pg.id) + '"' + (pg.urPill ? ' lang="ur" dir="rtl"' : ' lang="en" dir="ltr"') + '>' +
+                    esc(mzTitle(pg.fid, pg.pill, pg.pill)) +
+                  '</button>';
+                }).join('') +
+              '</div>'
+            : '') +
 
           '<section class="ae-mz-card">' +
             '<div class="ae-mz-card-toolbar">' +
               '<div style="min-width:0;flex:1 1 180px;">' +
                 '<div style="font-weight:700;font-size:0.92rem;color:var(--mz-text);line-height:1.35;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                  esc(L(cur.titleEn, cur.titleUr)) +
+                  esc(curTitle) +
                 '</div>' +
                 '<div style="font-size:0.78rem;color:var(--mz-muted);margin-top:2px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                  esc(L('Page ' + (pageIdx + 1) + ' of ' + PAGES.length, 'صفحہ ' + (pageIdx + 1) + ' از ' + PAGES.length)) +
+                  esc(L('Page ' + (pageIdx + 1) + ' of ' + visPages.length, 'صفحہ ' + (pageIdx + 1) + ' از ' + visPages.length)) +
                 '</div>' +
               '</div>' +
-              '<div class="ae-mz-card-zoom" role="group" aria-label="' + esc(L('Zoom controls', 'زوم کنٹرول')) + '">' +
-                [100, 150, 200].map(function (zVal) {
-                  var lbl = zVal === 100 ? L('Fit', 'فٹ') : (zVal + '%');
-                  return '<button type="button" class="ae-mz-pill' + (zoomPct === zVal ? ' active' : '') + (zVal === 100 && isUr() ? ' ae-ur' : '') + '" data-card-zoom="' + zVal + '" aria-pressed="' + (zoomPct === zVal ? 'true' : 'false') + '">' +
-                    esc(lbl) +
-                  '</button>';
-                }).join('') +
-              '</div>' +
+              (showViewerZoom
+                ? '<div class="ae-mz-card-zoom" role="group" aria-label="' + esc(L('Zoom controls', 'زوم کنٹرول')) + '">' +
+                    [100, 150, 200].map(function (zVal) {
+                      var lbl = zVal === 100 ? L('Fit', 'فٹ') : (zVal + '%');
+                      return '<button type="button" class="ae-mz-pill' + (zoomPct === zVal ? ' active' : '') + (zVal === 100 && isUr() ? ' ae-ur' : '') + '" data-card-zoom="' + zVal + '" aria-pressed="' + (zoomPct === zVal ? 'true' : 'false') + '">' +
+                        esc(lbl) +
+                      '</button>';
+                    }).join('') +
+                  '</div>'
+                : '') +
             '</div>' +
 
             '<div class="ae-mz-card-viewport' + (isZoomed ? ' is-zoomed' : '') + '" id="mz-card-viewport">' +
-              '<img id="mz-card-img" class="ae-mz-card-img' + (isZoomed ? ' is-zoomed' : '') + '" src="' + cur.src + '" alt="' + esc(L(cur.titleEn, cur.titleUr)) + '" width="1800" height="1268" loading="eager" decoding="async" draggable="false"' + (isZoomed ? ' style="width:' + zoomPct + '%;"' : '') + '>' +
+              '<img id="mz-card-img" class="ae-mz-card-img' + (isZoomed ? ' is-zoomed' : '') + '" src="' + cur.src + '" alt="' + esc(curTitle) + '" width="1800" height="1268" loading="eager" decoding="async" draggable="false"' + (isZoomed ? ' style="width:' + zoomPct + '%;"' : '') + '>' +
             '</div>' +
 
-            '<div class="ae-mz-card-pager"' + (isUr() ? ' dir="rtl"' : '') + '>' +
-              '<button type="button" class="ae-mz-btn" id="mz-card-prev"' + (pageIdx <= 0 ? ' disabled' : '') + '>' +
-                (isUr() ? SVG.chev : SVG.prev) +
-                '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Prev Page', 'پچھلا صفحہ')) + '</span>' +
-              '</button>' +
-              '<span dir="ltr" style="font-size:0.82rem;font-weight:700;color:var(--mz-muted);">' + (pageIdx + 1) + ' / ' + PAGES.length + '</span>' +
-              '<button type="button" class="ae-mz-btn" id="mz-card-next"' + (pageIdx >= PAGES.length - 1 ? ' disabled' : '') + '>' +
-                '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Next Page', 'اگلا صفحہ')) + '</span>' +
-                (isUr() ? SVG.prev : SVG.chev) +
-              '</button>' +
-            '</div>' +
+            (showViewerZoom
+              ? '<div class="ae-mz-card-pager"' + (isUr() ? ' dir="rtl"' : '') + '>' +
+                  '<button type="button" class="ae-mz-btn" id="mz-card-prev"' + (pageIdx <= 0 ? ' disabled' : '') + '>' +
+                    (isUr() ? SVG.chev : SVG.prev) +
+                    '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Prev Page', 'پچھلا صفحہ')) + '</span>' +
+                  '</button>' +
+                  '<span dir="ltr" style="font-size:0.82rem;font-weight:700;color:var(--mz-muted);">' + (pageIdx + 1) + ' / ' + visPages.length + '</span>' +
+                  '<button type="button" class="ae-mz-btn" id="mz-card-next"' + (pageIdx >= visPages.length - 1 ? ' disabled' : '') + '>' +
+                    '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Next Page', 'اگلا صفحہ')) + '</span>' +
+                    (isUr() ? SVG.prev : SVG.chev) +
+                  '</button>' +
+                '</div>'
+              : '') +
           '</section>' +
         '</div>';
 
-      root.querySelectorAll('[data-card-idx]').forEach(function (btn) {
+      root.querySelectorAll('[data-card-page]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          var nextIdx = Number(btn.getAttribute('data-card-idx'));
-          if (!isNaN(nextIdx) && nextIdx >= 0 && nextIdx < PAGES.length) {
-            pageIdx = nextIdx;
+          var nextId = btn.getAttribute('data-card-page');
+          if (nextId && nextId !== activePageId && visPages.some(function (pg) { return pg.id === nextId; })) {
+            activePageId = nextId;
             haptic('light');
             paint();
           }
@@ -6822,7 +7274,7 @@
       if (prevBtn) {
         prevBtn.addEventListener('click', function () {
           if (pageIdx > 0) {
-            pageIdx -= 1;
+            activePageId = visPages[pageIdx - 1].id;
             haptic('light');
             paint();
           }
@@ -6832,8 +7284,8 @@
       var nextBtn = root.querySelector('#mz-card-next');
       if (nextBtn) {
         nextBtn.addEventListener('click', function () {
-          if (pageIdx < PAGES.length - 1) {
-            pageIdx += 1;
+          if (pageIdx < visPages.length - 1) {
+            activePageId = visPages[pageIdx + 1].id;
             haptic('light');
             paint();
           }
@@ -7521,13 +7973,15 @@
 
     function paintUnlocked() {
       var checklist = [
-        { k: 'muraqaba', en: 'Muraqaba (Silent Contemplation)', ur: 'مراقبہ (خاموش حضوری)' },
-        { k: 'tasbiyat', en: 'Tasbiyat & Daily Awrad', ur: 'تسبیحات اور روزانہ اوراد' },
-        { k: 'tilawat', en: "Daily Qur'an Tilawat", ur: 'روزانہ تلاوتِ قرآن' },
-        { k: 'wuquf', en: 'Wuquf-e-Qalbi (Heart Awareness)', ur: 'وقوفِ قلبی' },
-        { k: 'rabt', en: 'Rabt-e-Shaikh & Shajrah', ur: 'ربطِ شیخ و شجرۂ طیبہ' },
-        { k: 'report', en: 'Daily Reflection', ur: 'روزانہ تاثرات' }
+        { fid: 'rep_chk_muraqaba', k: 'muraqaba', en: 'Muraqaba (Silent Contemplation)', ur: 'مراقبہ (خاموش حضوری)' },
+        { fid: 'rep_chk_tasbiyat', k: 'tasbiyat', en: 'Tasbiyat & Daily Awrad', ur: 'تسبیحات اور روزانہ اوراد' },
+        { fid: 'rep_chk_tilawat', k: 'tilawat', en: "Daily Qur'an Tilawat", ur: 'روزانہ تلاوتِ قرآن' },
+        { fid: 'rep_chk_wuquf', k: 'wuquf', en: 'Wuquf-e-Qalbi (Heart Awareness)', ur: 'وقوفِ قلبی' },
+        { fid: 'rep_chk_rabt', k: 'rabt', en: 'Rabt-e-Shaikh & Shajrah', ur: 'ربطِ شیخ و شجرۂ طیبہ' },
+        { fid: 'rep_chk_report', k: 'report', en: 'Daily Reflection', ur: 'روزانہ تاثرات' }
       ];
+      var visChecklist = mzOrder(checklist, 'fid');
+      var visChkDone = visChecklist.filter(function (c) { return !!m.todayDone[c.k]; }).length;
       var moods = [
         { id: 'Peaceful', ur: 'پُرسکون' },
         { id: 'Striving', ur: 'کوشاں' },
@@ -7552,165 +8006,206 @@
         ? AE.Sulooq.renderMemberSwitcherBar()
         : '';
 
+      var reportBlocks = mzOrder([
+        {
+          fid: 'report_muraqaba_kpi',
+          render: function () {
+            return '<section class="ae-mz-card">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+                '<h3 style="margin:0;font-size:0.98rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                  esc(mzTitle('report_muraqaba_kpi', 'Muraqaba Time & Sessions', 'مراقبہ کا وقت اور نشستیں')) +
+                '</h3>' +
+                (mzVis('mamulat_muraqaba')
+                  ? '<button type="button" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-primary" id="mz-rep-open-mq-dash">' +
+                      '<span>' + esc(L('Muraqaba Summary', 'مراقبہ خلاصہ')) + '</span><span class="ae-mz-chev-rtl" style="display:inline-flex;">' + SVG.chev + '</span>' +
+                    '</button>'
+                  : '') +
+              '</div>' +
+              '<div class="ae-mz-kpi-grid" style="margin-bottom:0;">' +
+                '<div class="ae-mz-kpi-card" style="background:var(--mz-card-2);">' +
+                  '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Total Sessions', 'کل نشستیں')) + '</div>' +
+                  '<div class="ae-mz-kpi-val">' + mqSummary.lifetimeSessions + '</div>' +
+                '</div>' +
+                '<div class="ae-mz-kpi-card" style="background:var(--mz-card-2);">' +
+                  '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Total Time', 'کل وقت')) + '</div>' +
+                  '<div class="ae-mz-kpi-val">' + esc(formatTotalDuration(mqSummary.allTotalSec)) + '</div>' +
+                '</div>' +
+                '<div class="ae-mz-kpi-card" style="background:var(--mz-card-2);">' +
+                  '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Today', 'آج')) + '</div>' +
+                  '<div class="ae-mz-kpi-val">' + esc(formatTotalDuration(mqSummary.todaySec)) + '</div>' +
+                '</div>' +
+                '<div class="ae-mz-kpi-card" style="background:var(--mz-card-2);">' +
+                  '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Avg Session', 'اوسط نشست')) + '</div>' +
+                  '<div class="ae-mz-kpi-val">' + esc(mqSummary.loggedCount ? formatSessionDuration(mqSummary.avgSec) : L('0m', '0 منٹ')) + '</div>' +
+                '</div>' +
+              '</div>' +
+            '</section>';
+          }
+        },
+        {
+          fid: 'report_checklist',
+          render: function () {
+            var chkTotal = visChecklist.length;
+            return '<section class="ae-mz-card">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+                '<h3 style="margin:0;font-size:1.02rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                  esc(mzTitle('report_checklist', "Today's " + chkTotal + "-Item Ma'mulat (" + visChkDone + '/' + chkTotal + ')', 'آج کے معمولات (' + visChkDone + '/' + chkTotal + ')')) +
+                '</h3>' +
+                '<span style="font-size:0.78rem;color:var(--mz-muted);display:inline-flex;align-items:center;gap:4px;">' + SVG.lock + ' ' + esc(L('Private', 'نجی')) + '</span>' +
+              '</div>' +
+              (m.restPause
+                ? '<div class="ae-mz-pause-badge" style="margin-bottom:10px;">' + esc(L('Rest / Travel Pause Active', 'سفر / آرام کا وقفہ فعال')) + '</div>'
+                : '') +
+              buildWeekStripHTML() +
+              '<div>' +
+                visChecklist.map(function (c) {
+                  var on = !!m.todayDone[c.k];
+                  var lbl = mzTitle(c.fid, c.en, c.ur);
+                  return '<div class="ae-mz-check-row">' +
+                    '<button type="button" class="ae-mz-checkbox' + (on ? ' checked' : '') + '" data-rep-chk="' + c.k + '" aria-label="' + esc(lbl) + '">' + (on ? SVG.check : '') + '</button>' +
+                    '<div style="flex:1;font-size:0.94rem;font-weight:600;color:var(--mz-text);padding-top:3px;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(lbl) + '</div>' +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+            '</section>';
+          }
+        },
+        {
+          fid: 'report_30d_heatmap',
+          render: function () {
+            return '<section class="ae-mz-card">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
+                '<h3 style="margin:0;font-size:0.98rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                  esc(mzTitle('report_30d_heatmap', 'Last 30 Days', 'گزشتہ 30 دن')) +
+                '</h3>' +
+                '<span style="font-size:0.8rem;font-weight:700;color:var(--mz-emerald);">' +
+                  esc(L(active30 + ' / 30 active days', active30 + ' / 30 فعال ایام')) +
+                '</span>' +
+              '</div>' +
+              '<div class="ae-mz-heatmap" aria-label="' + esc(L('Last 30 days', 'گزشتہ 30 دن')) + '">' +
+                days30.map(function (d) {
+                  var lvl = d.done >= 5 ? ' lvl3' : (d.done >= 3 ? ' lvl2' : (d.done > 0 ? ' lvl1' : ''));
+                  return '<div class="ae-mz-hcell' + lvl + (d.isToday ? ' today' : '') + '" title="' + esc(d.key + ': ' + d.done + '/6') + '">' + d.dayNum + '</div>';
+                }).join('') +
+              '</div>' +
+              '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--mz-border);">' +
+                '<div style="font-size:0.84rem;font-weight:700;color:var(--mz-muted);margin-bottom:8px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                  esc(L('30-Day Practice Breakdown', 'گزشتہ 30 دن کی کارکردگی')) +
+                '</div>' +
+                checklist.map(function (c) {
+                  var cnt = practiceCounts[c.k] || 0;
+                  var pct = Math.min(100, Math.round((cnt / 30) * 100));
+                  return '<div class="ae-mz-bar-row">' +
+                    '<div style="display:flex;justify-content:space-between;font-size:0.82rem;color:var(--mz-text);">' +
+                      '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L(c.en, c.ur)) + '</span>' +
+                      '<span style="font-weight:700;color:var(--mz-gold);">' + cnt + '/30</span>' +
+                    '</div>' +
+                    '<div class="ae-mz-bar-track"><div class="ae-mz-bar-fill" style="width:' + pct + '%;"></div></div>' +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+            '</section>';
+          }
+        },
+        {
+          fid: 'report_reflections',
+          render: function () {
+            return '<section class="ae-mz-card">' +
+              '<h3 style="margin:0 0 6px;font-size:1rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                esc(mzTitle('report_reflections', 'Daily Reflection', 'روزانہ تاثرات')) +
+              '</h3>' +
+              '<p style="font-size:0.82rem;color:var(--mz-muted);margin:0 0 8px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                esc(L('What brought your heart closest to Allah today?', 'آج کون سا عمل دل کو اللہ کے قریب لایا؟')) +
+              '</p>' +
+              '<div class="ae-mz-pill-row">' +
+                moods.map(function (md) {
+                  return '<button type="button" class="ae-mz-pill' + (selectedMood === md.id ? ' active' : '') + '" data-mood="' + esc(md.id) + '">' + esc(L(md.id, md.ur)) + '</button>';
+                }).join('') +
+              '</div>' +
+              '<textarea id="mz-ref-text" class="ae-mz-textarea" placeholder="' + esc(L('Write a brief reflection...', 'مختصر تاثرات تحریر کریں...')) + '">' + esc(draftReflection) + '</textarea>' +
+              '<div class="ae-mz-btn-row" style="margin-top:10px;">' +
+                '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-save-ref" style="flex:1 1 180px;">' +
+                  SVG.check + ' <span>' + esc(L('Save Reflection', 'تاثرات محفوظ کریں')) + '</span>' +
+                '</button>' +
+              '</div>' +
+              (m.reflections.length
+                ? '<div style="margin-top:14px;border-top:1px solid var(--mz-border);padding-top:10px;">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
+                      '<div style="font-size:0.84rem;font-weight:700;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Saved Reflections (' + m.reflections.length + ')', 'محفوظ تحریریں (' + m.reflections.length + ')')) + '</div>' +
+                    '</div>' +
+                    visibleReflections.map(function (r) {
+                      return '<div style="padding:10px 12px;border-radius:12px;background:var(--mz-card-2);margin-bottom:8px;border:1px solid var(--mz-border);">' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.76rem;color:var(--mz-muted);margin-bottom:4px;">' +
+                          '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(r.date + (r.time ? ' · ' + r.time : '') + (r.mood ? ' · ' + localizeMood(r.mood) : '')) + '</span>' +
+                          '<button type="button" data-del-ref="' + esc(r.id) + '" style="min-height:40px;min-width:48px;border:none;background:transparent;color:var(--danger,#9f1239);font-weight:700;cursor:pointer;">' + esc(L('Delete', 'حذف')) + '</button>' +
+                        '</div>' +
+                        '<div style="font-size:0.9rem;color:var(--mz-text);white-space:pre-wrap;line-height:1.5;">' + escClean(r.text) + '</div>' +
+                      '</div>';
+                    }).join('') +
+                    (m.reflections.length > 10
+                      ? '<button type="button" class="ae-mz-btn" id="mz-toggle-all-refs" style="width:100%;margin-top:4px;">' +
+                          esc(showAllReflections
+                            ? L('Show Recent 10 Reflections', 'حالیہ 10 تحریریں دکھائیں')
+                            : L('View All Reflections (' + m.reflections.length + ')', 'تمام تحریریں دیکھیں (' + m.reflections.length + ')')) +
+                        '</button>'
+                      : '') +
+                  '</div>'
+                : '') +
+            '</section>';
+          }
+        },
+        {
+          fid: 'report_share_shaykh',
+          render: function () {
+            var shareBtns = mzOrder([
+              { fid: 'rep_share_wa', id: 'mz-exp-wa', cls: 'ae-mz-btn ae-mz-btn-primary', ico: SVG.rabt, en: 'Send via WhatsApp', ur: 'واٹس ایپ پر بھیجیں' },
+              { fid: 'rep_share_pdf', id: 'mz-exp-pdf', cls: 'ae-mz-btn ae-mz-btn-gold', ico: SVG.print, en: 'Download PDF', ur: 'پی ڈی ایف ڈاؤن لوڈ' },
+              { fid: 'rep_share_copy', id: 'mz-exp-copy', cls: 'ae-mz-btn', ico: SVG.copy, en: 'Copy Summary', ur: 'خلاصہ کاپی' },
+              { fid: 'rep_share_txt', id: 'mz-exp-txt', cls: 'ae-mz-btn', ico: '', en: 'Save Text', ur: 'ٹیکسٹ محفوظ کریں' }
+            ], 'fid');
+            if (!shareBtns.length) return '';
+            return '<section class="ae-mz-card">' +
+              '<h3 style="margin:0 0 6px;font-size:1rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                esc(mzTitle('report_share_shaykh', 'Send Report to Hazrat DB', 'حضرت دامت برکاتہم کو رپورٹ بھیجیں')) +
+              '</h3>' +
+              '<p style="font-size:0.82rem;color:var(--mz-muted);margin:0 0 10px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+                esc(L('Report will clearly include the active profile name (' + getReportProfileMeta().memberName + ' · ' + getReportProfileMeta().relation + ') and current Sabaq.', 'رپورٹ میں موجودہ فرد کا نام (' + getReportProfileMeta().memberName + ' · ' + getReportProfileMeta().relation + ') اور موجودہ سبق واضح طور پر درج ہوگا۔')) +
+              '</p>' +
+              '<div class="ae-mz-btn-row">' +
+                shareBtns.map(function (b) {
+                  return '<button type="button" class="' + b.cls + '" id="' + b.id + '">' + (b.ico ? (b.ico + ' ') : '') + '<span>' + esc(mzTitle(b.fid, b.en, b.ur)) + '</span></button>';
+                }).join('') +
+              '</div>' +
+            '</section>';
+          }
+        },
+        {
+          fid: 'report_pin_setup',
+          render: function () {
+            return '<section class="ae-mz-card">' +
+              '<div style="display:flex;flex-direction:column;gap:10px;">' +
+                '<div>' +
+                  '<div style="font-weight:700;font-size:0.94rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(mzTitle('report_pin_setup', 'PIN Lock', 'پن لاک')) + '</div>' +
+                  '<div style="font-size:0.8rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(m.privatePin ? L('PIN lock active', 'پن لاک فعال ہے') : L('Optional lock for My Report', 'میری رپورٹ کے لیے اختیاری تالا')) + '</div>' +
+                '</div>' +
+                '<div class="ae-mz-btn-row">' +
+                  '<input type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" id="mz-pin-input" class="ae-mz-input" style="width:112px;text-align:center;" placeholder="' + esc(L('4 digits', '4 ہندسے')) + '" aria-label="' + esc(L('New 4-digit PIN', 'نیا 4 ہندسوں کا پن')) + '"/>' +
+                  '<input type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" id="mz-pin-confirm" class="ae-mz-input" style="width:124px;text-align:center;" placeholder="' + esc(L('Confirm PIN', 'پن کی تصدیق')) + '" aria-label="' + esc(L('Confirm 4-digit PIN', 'پن کی تصدیق کریں')) + '"/>' +
+                  '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-pin-save">' + esc(L(m.privatePin ? 'Update PIN' : 'Set PIN', 'پن محفوظ')) + '</button>' +
+                  (m.privatePin ? '<button type="button" class="ae-mz-btn" id="mz-pin-clear">' + esc(L('Remove', 'ہٹائیں')) + '</button>' : '') +
+                '</div>' +
+              '</div>' +
+            '</section>';
+          }
+        }
+      ], 'fid');
+
       root.innerHTML =
         '<div class="ae-mz-wrap">' +
           famBarHtml +
-          '<section class="ae-mz-card">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
-              '<h3 style="margin:0;font-size:0.98rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                esc(L('Muraqaba Time & Sessions', 'مراقبہ کا وقت اور نشستیں')) +
-              '</h3>' +
-              '<button type="button" class="ae-mz-btn ae-mz-btn-sm ae-mz-btn-primary" id="mz-rep-open-mq-dash">' +
-                '<span>' + esc(L('Muraqaba Summary', 'مراقبہ خلاصہ')) + '</span><span class="ae-mz-chev-rtl" style="display:inline-flex;">' + SVG.chev + '</span>' +
-              '</button>' +
-            '</div>' +
-            '<div class="ae-mz-kpi-grid" style="margin-bottom:0;">' +
-              '<div class="ae-mz-kpi-card" style="background:var(--mz-card-2);">' +
-                '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Total Sessions', 'کل نشستیں')) + '</div>' +
-                '<div class="ae-mz-kpi-val">' + mqSummary.lifetimeSessions + '</div>' +
-              '</div>' +
-              '<div class="ae-mz-kpi-card" style="background:var(--mz-card-2);">' +
-                '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Total Time', 'کل وقت')) + '</div>' +
-                '<div class="ae-mz-kpi-val">' + esc(formatTotalDuration(mqSummary.allTotalSec)) + '</div>' +
-              '</div>' +
-              '<div class="ae-mz-kpi-card" style="background:var(--mz-card-2);">' +
-                '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Today', 'آج')) + '</div>' +
-                '<div class="ae-mz-kpi-val">' + esc(formatTotalDuration(mqSummary.todaySec)) + '</div>' +
-              '</div>' +
-              '<div class="ae-mz-kpi-card" style="background:var(--mz-card-2);">' +
-                '<div class="ae-mz-kpi-lbl' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Avg Session', 'اوسط نشست')) + '</div>' +
-                '<div class="ae-mz-kpi-val">' + esc(mqSummary.loggedCount ? formatSessionDuration(mqSummary.avgSec) : L('0m', '0 منٹ')) + '</div>' +
-              '</div>' +
-            '</div>' +
-          '</section>' +
-
-          '<section class="ae-mz-card">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
-              '<h3 style="margin:0;font-size:1.02rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                esc(L("Today's 6-Item Ma'mulat (" + countTodayDone() + '/6)', 'آج کے معمولات (' + countTodayDone() + '/6)')) +
-              '</h3>' +
-              '<span style="font-size:0.78rem;color:var(--mz-muted);display:inline-flex;align-items:center;gap:4px;">' + SVG.lock + ' ' + esc(L('Private', 'نجی')) + '</span>' +
-            '</div>' +
-            (m.restPause
-              ? '<div class="ae-mz-pause-badge" style="margin-bottom:10px;">' + esc(L('Rest / Travel Pause Active', 'سفر / آرام کا وقفہ فعال')) + '</div>'
-              : '') +
-            buildWeekStripHTML() +
-            '<div>' +
-              checklist.map(function (c) {
-                var on = !!m.todayDone[c.k];
-                return '<div class="ae-mz-check-row">' +
-                  '<button type="button" class="ae-mz-checkbox' + (on ? ' checked' : '') + '" data-rep-chk="' + c.k + '" aria-label="' + esc(c.en) + '">' + (on ? SVG.check : '') + '</button>' +
-                  '<div style="flex:1;font-size:0.94rem;font-weight:600;color:var(--mz-text);padding-top:3px;" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L(c.en, c.ur)) + '</div>' +
-                '</div>';
-              }).join('') +
-            '</div>' +
-          '</section>' +
-
-          '<section class="ae-mz-card">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
-              '<h3 style="margin:0;font-size:0.98rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                esc(L('Last 30 Days', 'گزشتہ 30 دن')) +
-              '</h3>' +
-              '<span style="font-size:0.8rem;font-weight:700;color:var(--mz-emerald);">' +
-                esc(L(active30 + ' / 30 active days', active30 + ' / 30 فعال ایام')) +
-              '</span>' +
-            '</div>' +
-            '<div class="ae-mz-heatmap" aria-label="' + esc(L('Last 30 days', 'گزشتہ 30 دن')) + '">' +
-              days30.map(function (d) {
-                var lvl = d.done >= 5 ? ' lvl3' : (d.done >= 3 ? ' lvl2' : (d.done > 0 ? ' lvl1' : ''));
-                return '<div class="ae-mz-hcell' + lvl + (d.isToday ? ' today' : '') + '" title="' + esc(d.key + ': ' + d.done + '/6') + '">' + d.dayNum + '</div>';
-              }).join('') +
-            '</div>' +
-            '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--mz-border);">' +
-              '<div style="font-size:0.84rem;font-weight:700;color:var(--mz-muted);margin-bottom:8px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-                esc(L('30-Day Practice Breakdown', 'گزشتہ 30 دن کی کارکردگی')) +
-              '</div>' +
-              checklist.map(function (c) {
-                var cnt = practiceCounts[c.k] || 0;
-                var pct = Math.min(100, Math.round((cnt / 30) * 100));
-                return '<div class="ae-mz-bar-row">' +
-                  '<div style="display:flex;justify-content:space-between;font-size:0.82rem;color:var(--mz-text);">' +
-                    '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L(c.en, c.ur)) + '</span>' +
-                    '<span style="font-weight:700;color:var(--mz-gold);">' + cnt + '/30</span>' +
-                  '</div>' +
-                  '<div class="ae-mz-bar-track"><div class="ae-mz-bar-fill" style="width:' + pct + '%;"></div></div>' +
-                '</div>';
-              }).join('') +
-            '</div>' +
-          '</section>' +
-
-          '<section class="ae-mz-card">' +
-            '<h3 style="margin:0 0 6px;font-size:1rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Daily Reflection', 'روزانہ تاثرات')) +
-            '</h3>' +
-            '<p style="font-size:0.82rem;color:var(--mz-muted);margin:0 0 8px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('What brought your heart closest to Allah today?', 'آج کون سا عمل دل کو اللہ کے قریب لایا؟')) +
-            '</p>' +
-            '<div class="ae-mz-pill-row">' +
-              moods.map(function (md) {
-                return '<button type="button" class="ae-mz-pill' + (selectedMood === md.id ? ' active' : '') + '" data-mood="' + esc(md.id) + '">' + esc(L(md.id, md.ur)) + '</button>';
-              }).join('') +
-            '</div>' +
-            '<textarea id="mz-ref-text" class="ae-mz-textarea" placeholder="' + esc(L('Write a brief reflection...', 'مختصر تاثرات تحریر کریں...')) + '">' + esc(draftReflection) + '</textarea>' +
-            '<div class="ae-mz-btn-row" style="margin-top:10px;">' +
-              '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-save-ref" style="flex:1 1 180px;">' +
-                SVG.check + ' <span>' + esc(L('Save Reflection', 'تاثرات محفوظ کریں')) + '</span>' +
-              '</button>' +
-            '</div>' +
-            (m.reflections.length
-              ? '<div style="margin-top:14px;border-top:1px solid var(--mz-border);padding-top:10px;">' +
-                  '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
-                    '<div style="font-size:0.84rem;font-weight:700;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Saved Reflections (' + m.reflections.length + ')', 'محفوظ تحریریں (' + m.reflections.length + ')')) + '</div>' +
-                  '</div>' +
-                  visibleReflections.map(function (r) {
-                    return '<div style="padding:10px 12px;border-radius:12px;background:var(--mz-card-2);margin-bottom:8px;border:1px solid var(--mz-border);">' +
-                      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.76rem;color:var(--mz-muted);margin-bottom:4px;">' +
-                        '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(r.date + (r.time ? ' · ' + r.time : '') + (r.mood ? ' · ' + localizeMood(r.mood) : '')) + '</span>' +
-                        '<button type="button" data-del-ref="' + esc(r.id) + '" style="min-height:40px;min-width:48px;border:none;background:transparent;color:var(--danger,#9f1239);font-weight:700;cursor:pointer;">' + esc(L('Delete', 'حذف')) + '</button>' +
-                      '</div>' +
-                      '<div style="font-size:0.9rem;color:var(--mz-text);white-space:pre-wrap;line-height:1.5;">' + escClean(r.text) + '</div>' +
-                    '</div>';
-                  }).join('') +
-                  (m.reflections.length > 10
-                    ? '<button type="button" class="ae-mz-btn" id="mz-toggle-all-refs" style="width:100%;margin-top:4px;">' +
-                        esc(showAllReflections
-                          ? L('Show Recent 10 Reflections', 'حالیہ 10 تحریریں دکھائیں')
-                          : L('View All Reflections (' + m.reflections.length + ')', 'تمام تحریریں دیکھیں (' + m.reflections.length + ')')) +
-                      '</button>'
-                    : '') +
-                '</div>'
-              : '') +
-          '</section>' +
-
-          '<section class="ae-mz-card">' +
-            '<h3 style="margin:0 0 6px;font-size:1rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Send Report to Hazrat DB', 'حضرت دامت برکاتہم کو رپورٹ بھیجیں')) +
-            '</h3>' +
-            '<p style="font-size:0.82rem;color:var(--mz-muted);margin:0 0 10px;" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-              esc(L('Report will clearly include the active profile name (' + getReportProfileMeta().memberName + ' · ' + getReportProfileMeta().relation + ') and current Sabaq.', 'رپورٹ میں موجودہ فرد کا نام (' + getReportProfileMeta().memberName + ' · ' + getReportProfileMeta().relation + ') اور موجودہ سبق واضح طور پر درج ہوگا۔')) +
-            '</p>' +
-            '<div class="ae-mz-btn-row">' +
-              '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-exp-wa">' + SVG.rabt + ' <span>' + esc(L('Send via WhatsApp', 'واٹس ایپ پر بھیجیں')) + '</span></button>' +
-              '<button type="button" class="ae-mz-btn ae-mz-btn-gold" id="mz-exp-pdf">' + SVG.print + ' <span>' + esc(L('Download PDF', 'پی ڈی ایف ڈاؤن لوڈ')) + '</span></button>' +
-              '<button type="button" class="ae-mz-btn" id="mz-exp-copy">' + SVG.copy + ' <span>' + esc(L('Copy Summary', 'خلاصہ کاپی')) + '</span></button>' +
-              '<button type="button" class="ae-mz-btn" id="mz-exp-txt">' + esc(L('Save Text', 'ٹیکسٹ محفوظ کریں')) + '</button>' +
-            '</div>' +
-          '</section>' +
-
-          '<section class="ae-mz-card">' +
-            '<div style="display:flex;flex-direction:column;gap:10px;">' +
-              '<div>' +
-                '<div style="font-weight:700;font-size:0.94rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('PIN Lock', 'پن لاک')) + '</div>' +
-                '<div style="font-size:0.8rem;color:var(--mz-muted);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(m.privatePin ? L('PIN lock active', 'پن لاک فعال ہے') : L('Optional lock for My Report', 'میری رپورٹ کے لیے اختیاری تالا')) + '</div>' +
-              '</div>' +
-              '<div class="ae-mz-btn-row">' +
-                '<input type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" id="mz-pin-input" class="ae-mz-input" style="width:112px;text-align:center;" placeholder="' + esc(L('4 digits', '4 ہندسے')) + '" aria-label="' + esc(L('New 4-digit PIN', 'نیا 4 ہندسوں کا پن')) + '"/>' +
-                '<input type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" id="mz-pin-confirm" class="ae-mz-input" style="width:124px;text-align:center;" placeholder="' + esc(L('Confirm PIN', 'پن کی تصدیق')) + '" aria-label="' + esc(L('Confirm 4-digit PIN', 'پن کی تصدیق کریں')) + '"/>' +
-                '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-pin-save">' + esc(L(m.privatePin ? 'Update PIN' : 'Set PIN', 'پن محفوظ')) + '</button>' +
-                (m.privatePin ? '<button type="button" class="ae-mz-btn" id="mz-pin-clear">' + esc(L('Remove', 'ہٹائیں')) + '</button>' : '') +
-              '</div>' +
-            '</div>' +
-          '</section>' +
+          (reportBlocks.length
+            ? reportBlocks.map(function (b) { return b.render(); }).join('')
+            : mzEmptyTabsHTML('No report sections are active right now.', 'اس وقت رپورٹ کے کوئی حصے فعال نہیں ہیں۔')) +
         '</div>';
 
       if (AE.Sulooq && typeof AE.Sulooq.bindMemberSwitcherBar === 'function') {
@@ -7887,8 +8382,17 @@
   /* ========================================================================
      PRODUCT 3: ZIKR & WAZAIF (PLATE 08)
      ======================================================================== */
-  function getAzkarProgress(listKey) {
+  function getVisibleAzkarItems(listKey) {
     var data = (global.MASNOON_AZKAR && Array.isArray(global.MASNOON_AZKAR[listKey])) ? global.MASNOON_AZKAR[listKey] : [];
+    var F = mzFm();
+    var skipP = Boolean(listKey !== 'morning' && F && !F.isVisible('zikr_morning') && F.isVisible('zikr_evening'));
+    return mzOrder(data, function (it) {
+      return (it && AZKAR_ITEM_FID[it.id]) || (it ? ('azkar_' + it.id) : '');
+    }, skipP ? { skipParent: true } : undefined);
+  }
+
+  function getAzkarProgress(listKey) {
+    var data = getVisibleAzkarItems(listKey);
     var counts = ensureState().zikr.azkarDone;
     var done = 0;
     for (var i = 0; i < data.length; i++) {
@@ -7931,8 +8435,10 @@
       });
     }
 
+    var zikrHubHeading = Fz ? Fz.getTitle('zikr', 'Zikr & Wazaif', 'ذکر و وظائف') : L('Zikr & Wazaif', 'ذکر و وظائف');
     root.innerHTML =
       '<div class="ae-mz-wrap">' +
+        '<h1 class="ae-mz-sr-only">' + esc(zikrHubHeading) + '</h1>' +
         '<button type="button" class="ae-mz-rightnow" id="mz-rightnow-btn" style="background-image:url(\'art/nafi/hero_parchment.webp\');">' +
           '<span class="ae-mz-rightnow-left">' +
             '<span class="ae-mz-rightnow-dot" aria-hidden="true"></span>' +
@@ -7962,6 +8468,17 @@
   }
 
   /* 2. Eyes-Free Smart Tasbeeh: 'zikr-tasbeeh' (Plate 08 Right - 33 Shaded Beads + Full Zone Tap + Sound Click) */
+  function getVisibleTasbeehPresetKeys(includeCustom) {
+    var z = ensureState().zikr;
+    var visBuiltins = mzOrder(TASBEEH_BUILTIN_LIST, 'fid', mzVis('tasbeeh_presets') ? undefined : { skipParent: true });
+    var keys = visBuiltins.map(function (x) { return x.key; });
+    if (includeCustom && (mzVis('tasbeeh_custom_form') || z.presetId === 'custom')) {
+      keys.push('custom');
+    }
+    if (!keys.length) keys.push('fatimah');
+    return keys;
+  }
+
   function getActiveTasbeehMeta() {
     var z = ensureState().zikr;
     var preset = TASBEEH_PRESETS[z.presetId] || TASBEEH_PRESETS.fatimah;
@@ -7994,7 +8511,7 @@
       };
     }
     return {
-      stepLabel: L(preset.nameEn, preset.nameUr),
+      stepLabel: preset.fid ? mzTitle(preset.fid, preset.nameEn, preset.nameUr) : L(preset.nameEn, preset.nameUr),
       target: preset.target,
       arabic: preset.arabic,
       tr: preset.tr,
@@ -8018,11 +8535,15 @@
 
   function advanceNextDhikr() {
     var z = ensureState().zikr;
-    if (z.presetId === 'fatimah') {
+    var visBuiltins = mzOrder(TASBEEH_BUILTIN_LIST, 'fid', mzVis('tasbeeh_presets') ? undefined : { skipParent: true });
+    var fatimahVisible = visBuiltins.some(function (x) { return x.key === 'fatimah'; }) || !visBuiltins.length;
+    if (z.presetId === 'fatimah' && fatimahVisible) {
       z.stepIdx = ((z.stepIdx || 0) + 1) % 3;
       z.count = 0;
     } else {
-      var order = ['fatimah', 'istighfar', 'durood', 'subhanallah', 'tahlil', 'custom'];
+      var order = visBuiltins.map(function (x) { return x.key; });
+      if (mzVis('tasbeeh_custom_form')) order.push('custom');
+      if (!order.length) order.push('fatimah');
       var idx = order.indexOf(z.presetId);
       z.presetId = order[(idx + 1) % order.length];
       z.stepIdx = 0;
@@ -8102,6 +8623,19 @@
     setVolumeTasbeehBridge(Boolean(z.volKey));
 
     function paint(didPulse) {
+      var showPresets = mzVis('tasbeeh_presets');
+      var showCustomForm = mzVis('tasbeeh_custom_form');
+      var showDisplayAudio = mzVis('tasbeeh_display_audio');
+      var showControls = mzVis('tasbeeh_controls');
+      var presetKeys = getVisibleTasbeehPresetKeys(true);
+      if (presetKeys.indexOf(z.presetId) === -1) {
+        z.presetId = presetKeys[0];
+        z.stepIdx = 0;
+        z.count = 0;
+        z.returnSync = null;
+        z.target = getActiveTasbeehMeta().target;
+      }
+
       var meta = getActiveTasbeehMeta();
       var countNow = z.count || 0;
       var pct = Math.min(1, countNow / meta.target);
@@ -8111,6 +8645,26 @@
       var playingThis = isAudioPlayingUrl(meta.audio);
       var roundNum = Math.floor(Math.max(0, countNow - 1) / 33) + 1;
       var beadInRound = countNow === 0 ? 0 : (((countNow - 1) % 33) + 1);
+
+      var visCtrlBtns = showControls ? mzOrder([
+        {
+          fid: 'tb_ctrl_undo',
+          html: '<button type="button" class="ae-mz-btn" id="mz-tb-undo" aria-label="' + esc(L('Undo 1 count', '1 کم کریں')) + '"' + (countNow <= 0 ? ' disabled style="opacity:0.48;"' : '') + '>' + esc(mzTitle('tb_ctrl_undo', '-1', '-1')) + '</button>'
+        },
+        {
+          fid: 'tb_ctrl_reset',
+          html: '<button type="button" class="ae-mz-btn" id="mz-tb-reset">' + esc(mzTitle('tb_ctrl_reset', 'Reset', 'صفر')) + '</button>'
+        },
+        {
+          fid: 'tb_ctrl_haptic',
+          html: '<button type="button" class="ae-mz-btn" id="mz-tb-haptic">' + esc(mzTitle('tb_ctrl_haptic', 'Vibrate', 'وائبریشن') + ': ' + L(z.haptics ? 'On' : 'Off', z.haptics ? 'آن' : 'بند')) + '</button>'
+        },
+        {
+          fid: 'tb_ctrl_next',
+          html: '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-tb-next"><span>' + esc(mzTitle('tb_ctrl_next', 'Next Dhikr ›', 'اگلا ذکر ›')) + '</span></button>'
+        }
+      ], 'fid') : [];
+      var showTotals = showControls && mzVis('tb_ctrl_totals');
 
       /* 33 Tactile Shaded Golden Misbaha Beads + Active Luminous Bead Highlight */
       var beadElements = '';
@@ -8130,16 +8684,19 @@
         '<div class="ae-mz-wrap ae-mz-tasbeeh-stage">' +
           '<div class="ae-mz-tb-deck">' +
             '<div class="ae-mz-tb-info-col">' +
-              '<div style="width:100%;display:flex;align-items:center;gap:8px;">' +
-                '<select id="mz-tb-preset" class="ae-mz-select" style="flex:1 1 auto;" aria-label="' + esc(L('Select Dhikr Preset', 'ذکر منتخب کریں')) + '">' +
-                  Object.keys(TASBEEH_PRESETS).map(function (k) {
-                    var p = TASBEEH_PRESETS[k];
-                    return '<option value="' + k + '"' + (z.presetId === k ? ' selected' : '') + '>' + esc(L(p.nameEn, p.nameUr)) + '</option>';
-                  }).join('') +
-                '</select>' +
-              '</div>' +
+              (showPresets
+                ? '<div style="width:100%;display:flex;align-items:center;gap:8px;">' +
+                    '<select id="mz-tb-preset" class="ae-mz-select" style="flex:1 1 auto;" aria-label="' + esc(mzTitle('tasbeeh_presets', 'Select Dhikr Preset', 'ذکر منتخب کریں')) + '">' +
+                      presetKeys.map(function (k) {
+                        var p = TASBEEH_PRESETS[k];
+                        var pLbl = p.fid ? mzTitle(p.fid, p.nameEn, p.nameUr) : L(p.nameEn, p.nameUr);
+                        return '<option value="' + k + '"' + (z.presetId === k ? ' selected' : '') + '>' + esc(pLbl) + '</option>';
+                      }).join('') +
+                    '</select>' +
+                  '</div>'
+                : '') +
 
-              (meta.isCustom
+              (meta.isCustom && showCustomForm
                 ? '<div class="ae-mz-card" style="width:100%;margin-bottom:0;padding:12px;">' +
                     '<div style="display:grid;grid-template-columns:1fr 86px;gap:8px;">' +
                       '<input type="text" id="mz-tb-ctitle" class="ae-mz-input" value="' + esc(z.customTitle) + '" placeholder="' + esc(L('Dhikr Title', 'ذکر کا عنوان')) + '" aria-label="Custom dhikr title"/>' +
@@ -8152,16 +8709,18 @@
               '<section class="ae-mz-card" style="width:100%;text-align:center;margin-bottom:0;padding:14px 16px;">' +
                 '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
                   '<span style="font-size:0.78rem;font-weight:700;color:var(--mz-emerald);" class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(meta.stepLabel) + '</span>' +
-                  '<div class="ae-mz-btn-row" style="gap:6px;">' +
-                    '<button type="button" class="ae-mz-btn ae-mz-btn-sm' + (z.soundClick ? ' ae-mz-btn-gold' : '') + '" id="mz-tb-sound" aria-pressed="' + (z.soundClick ? 'true' : 'false') + '" aria-label="' + esc(L('Toggle bead sound', 'تسبیح کی آواز')) + '">' +
-                      (z.soundClick ? SVG.audio : SVG.mute) + ' <span>' + esc(L(z.soundClick ? 'Sound: On' : 'Sound: Off', z.soundClick ? 'آواز: آن' : 'آواز: بند')) + '</span>' +
-                    '</button>' +
-                    (meta.audio
-                      ? '<button type="button" class="ae-mz-btn ae-mz-btn-sm' + (playingThis ? ' ae-mz-btn-gold' : '') + '" id="mz-tb-audio">' +
-                          (playingThis ? SVG.stop : SVG.play) + ' <span>' + esc(playingThis ? L('Stop', 'روکیں') : L('Listen', 'سنیں')) + '</span>' +
-                        '</button>'
-                      : '') +
-                  '</div>' +
+                  (showDisplayAudio
+                    ? '<div class="ae-mz-btn-row" style="gap:6px;">' +
+                        '<button type="button" class="ae-mz-btn ae-mz-btn-sm' + (z.soundClick ? ' ae-mz-btn-gold' : '') + '" id="mz-tb-sound" aria-pressed="' + (z.soundClick ? 'true' : 'false') + '" aria-label="' + esc(L('Toggle bead sound', 'تسبیح کی آواز')) + '">' +
+                          (z.soundClick ? SVG.audio : SVG.mute) + ' <span>' + esc(L(z.soundClick ? 'Sound: On' : 'Sound: Off', z.soundClick ? 'آواز: آن' : 'آواز: بند')) + '</span>' +
+                        '</button>' +
+                        (meta.audio
+                          ? '<button type="button" class="ae-mz-btn ae-mz-btn-sm' + (playingThis ? ' ae-mz-btn-gold' : '') + '" id="mz-tb-audio">' +
+                              (playingThis ? SVG.stop : SVG.play) + ' <span>' + esc(playingThis ? L('Stop', 'روکیں') : L('Listen', 'سنیں')) + '</span>' +
+                            '</button>'
+                          : '') +
+                      '</div>'
+                    : '') +
                 '</div>' +
                 '<div class="ae-ar" lang="ar" dir="rtl" style="font-size:clamp(1.55rem,5.8vw,2.05rem);color:var(--mz-text);margin:4px 0;">' + esc(meta.arabic) + '</div>' +
                 (meta.tr ? '<div class="ae-mz-tr" style="margin:2px 0;">' + esc(meta.tr) + '</div>' : '') +
@@ -8201,20 +8760,17 @@
                 '<div class="ae-mz-tb-kbd-hint"><kbd>Space</kbd><span>' + esc(L('to count dhikr', 'تسبیح گننے کے لیے')) + '</span></div>' +
               '</div>' +
 
-              '<div class="ae-mz-tb-actions">' +
-                '<button type="button" class="ae-mz-btn" id="mz-tb-undo" aria-label="' + esc(L('Undo 1 count', '1 کم کریں')) + '"' + (countNow <= 0 ? ' disabled style="opacity:0.48;"' : '') + '>-1</button>' +
-                '<button type="button" class="ae-mz-btn" id="mz-tb-reset">' + esc(L('Reset', 'صفر')) + '</button>' +
-                '<button type="button" class="ae-mz-btn" id="mz-tb-haptic">' +
-                  esc(L('Vibrate: ' + (z.haptics ? 'On' : 'Off'), 'وائبریشن: ' + (z.haptics ? 'آن' : 'بند'))) +
-                '</button>' +
-                '<button type="button" class="ae-mz-btn ae-mz-btn-primary" id="mz-tb-next">' +
-                  '<span>' + esc(L('Next Dhikr ›', 'اگلا ذکر ›')) + '</span>' +
-                '</button>' +
-              '</div>' +
+              (visCtrlBtns.length
+                ? '<div class="ae-mz-tb-actions"' + (visCtrlBtns.length < 4 ? ' style="grid-template-columns:repeat(' + visCtrlBtns.length + ',minmax(0,1fr));"' : '') + '>' +
+                    visCtrlBtns.map(function (cb) { return cb.html; }).join('') +
+                  '</div>'
+                : '') +
 
-              '<div id="mz-tb-totals" style="font-size:0.78rem;color:var(--mz-muted);text-align:center;">' +
-                esc(L('Today: ' + (z.totalToday || 0) + ' · Lifetime: ' + (z.totalLifetime || 0), 'آج: ' + (z.totalToday || 0) + ' · کل: ' + (z.totalLifetime || 0))) +
-              '</div>' +
+              (showTotals
+                ? '<div id="mz-tb-totals" style="font-size:0.78rem;color:var(--mz-muted);text-align:center;">' +
+                    esc(L('Today: ' + (z.totalToday || 0) + ' · Lifetime: ' + (z.totalLifetime || 0), 'آج: ' + (z.totalToday || 0) + ' · کل: ' + (z.totalLifetime || 0))) +
+                  '</div>'
+                : '') +
             '</div>' +
           '</div>' +
         '</div>';
@@ -8448,74 +9004,98 @@
         })
       : '';
 
+    var adaabBlocks = mzOrder([
+      {
+        fid: 'adaab_virtues',
+        render: function () {
+          var visVirtues = mzOrder(ADAAB_CARDS, 'fid');
+          if (!visVirtues.length) return '';
+          return visVirtues.map(function (c, idx) {
+            var stepLbl = padStep(idx + 1);
+            var layersHTML = (rec && typeof rec.renderLayersHTML === 'function')
+              ? rec.renderLayersHTML({ tr: c.tr, en: c.en, ur: c.ur })
+              : '';
+            return '<article class="ae-rec-card">' +
+              '<div class="ae-rec-card-head">' +
+                '<span class="ae-rec-medallion">' + stepLbl + '</span>' +
+                '<div class="ae-rec-card-titles">' +
+                  '<h3 class="ae-rec-card-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(mzTitle(c.fid, c.titleEn, c.titleUr)) + '</h3>' +
+                  '<p class="ae-rec-card-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(L(c.badgeEn, c.badgeUr)) + '</p>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ae-rec-ar-well ae-ar" lang="ar" dir="rtl">' + esc(c.arabic) + '</div>' +
+              layersHTML +
+            '</article>';
+          }).join('');
+        }
+      },
+      {
+        fid: 'adaab_etiquettes',
+        render: function () {
+          var visEtq = mzOrder(ADAAB_ETIQUETTE, 'fid');
+          if (!visEtq.length) return '';
+          return '<section class="ae-rec-card">' +
+            '<h3 class="ae-rec-card-title' + (isUr() ? ' ae-ur' : '') + '" style="margin-bottom:10px;">' +
+              esc(mzTitle('adaab_etiquettes', 'Core Etiquettes', 'بنیادی آداب')) +
+            '</h3>' +
+            visEtq.map(function (e, i) {
+              var etLayers = (rec && typeof rec.renderLayersHTML === 'function')
+                ? rec.renderLayersHTML({ en: e.bodyEn, ur: e.bodyUr })
+                : ('<div class="ae-mz-en">' + esc(e.bodyEn) + '</div><div class="ae-mz-ur-text ae-ur">' + esc(e.bodyUr) + '</div>');
+              return '<div style="padding:10px 0;border-bottom:1px solid var(--mz-border);">' +
+                '<div style="font-weight:700;font-size:0.95rem;color:var(--mz-gold);" class="' + (isUr() ? 'ae-ur' : '') + '">' + (i + 1) + '. ' + esc(mzTitle(e.fid, e.en, e.ur)) + '</div>' +
+                etLayers +
+              '</div>';
+            }).join('') +
+          '</section>';
+        }
+      },
+      {
+        fid: 'adaab_duas',
+        render: function () {
+          var visDuas = mzOrder(ADAAB_DUAS, 'fid');
+          if (!visDuas.length) return '';
+          return '<h3 style="margin:16px 4px 10px;font-size:1.05rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
+            esc(mzTitle('adaab_duas', 'Duas Before & After Tilawah and Zikr', 'تلاوت اور ذکر سے پہلے و بعد کی دعائیں')) +
+          '</h3>' +
+          visDuas.map(function (d, idx) {
+            var stepLbl = padStep(idx + 1);
+            var duaTitle = mzTitle(d.fid, d.titleEn, d.titleUr);
+            var aUrl = resolveLocalAudio(d.arabic, d.audio, '');
+            var playingThis = isAudioPlayingUrl(aUrl);
+            var layersHTML = (rec && typeof rec.renderLayersHTML === 'function')
+              ? rec.renderLayersHTML({ tr: d.tr, en: d.en, ur: d.ur })
+              : '';
+            return '<article class="ae-rec-card' + (playingThis ? ' is-playing' : '') + '">' +
+              '<div class="ae-rec-card-head">' +
+                '<span class="ae-rec-medallion">' + stepLbl + '</span>' +
+                '<div class="ae-rec-card-titles">' +
+                  '<h3 class="ae-rec-card-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(duaTitle) + '</h3>' +
+                '</div>' +
+                '<div class="ae-rec-card-actions">' +
+                  '<button type="button" class="ae-rec-icon-btn" data-adaab-copy="' + esc(d.fid) + '" aria-label="' + esc(L('Copy dua', 'دعا کاپی کریں')) + '" title="' + esc(L('Copy dua', 'دعا کاپی کریں')) + '">' + SVG.copy + '</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ae-rec-ar-well ae-ar" lang="ar" dir="rtl">' + esc(d.arabic) + '</div>' +
+              layersHTML +
+              (aUrl
+                ? '<div class="ae-rec-action-dock">' +
+                    '<button type="button" class="ae-rec-audio-pill' + (playingThis ? ' is-playing' : '') + '" data-adaab-audio="' + esc(aUrl) + '" data-adaab-lbl="' + esc(duaTitle) + '">' +
+                      (playingThis ? SVG.stop : SVG.play) + '<span>' + esc(playingThis ? L('Stop', 'روکیں') : L('Listen', 'سنیں')) + '</span>' +
+                    '</button>' +
+                  '</div>'
+                : '') +
+            '</article>';
+          }).join('');
+        }
+      }
+    ], 'fid');
+
+    var adaabRenderedHTML = adaabBlocks.map(function (b) { return b.render(); }).join('');
     root.innerHTML =
       '<div class="ae-mz-wrap ae-rec-column">' +
         mastheadHTML +
-
-        ADAAB_CARDS.map(function (c, idx) {
-          var stepLbl = padStep(idx + 1);
-          var layersHTML = (rec && typeof rec.renderLayersHTML === 'function')
-            ? rec.renderLayersHTML({ tr: c.tr, en: c.en, ur: c.ur })
-            : '';
-          return '<article class="ae-rec-card">' +
-            '<div class="ae-rec-card-head">' +
-              '<span class="ae-rec-medallion">' + stepLbl + '</span>' +
-              '<div class="ae-rec-card-titles">' +
-                '<h3 class="ae-rec-card-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(L(c.titleEn, c.titleUr)) + '</h3>' +
-                '<p class="ae-rec-card-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(L(c.badgeEn, c.badgeUr)) + '</p>' +
-              '</div>' +
-            '</div>' +
-            '<div class="ae-rec-ar-well ae-ar" lang="ar" dir="rtl">' + esc(c.arabic) + '</div>' +
-            layersHTML +
-          '</article>';
-        }).join('') +
-
-        '<section class="ae-rec-card">' +
-          '<h3 class="ae-rec-card-title' + (isUr() ? ' ae-ur' : '') + '" style="margin-bottom:10px;">' +
-            esc(L('Core Etiquettes', 'بنیادی آداب')) +
-          '</h3>' +
-          ADAAB_ETIQUETTE.map(function (e, i) {
-            var etLayers = (rec && typeof rec.renderLayersHTML === 'function')
-              ? rec.renderLayersHTML({ en: e.bodyEn, ur: e.bodyUr })
-              : ('<div class="ae-mz-en">' + esc(e.bodyEn) + '</div><div class="ae-mz-ur-text ae-ur">' + esc(e.bodyUr) + '</div>');
-            return '<div style="padding:10px 0;border-bottom:1px solid var(--mz-border);">' +
-              '<div style="font-weight:700;font-size:0.95rem;color:var(--mz-gold);" class="' + (isUr() ? 'ae-ur' : '') + '">' + (i + 1) + '. ' + esc(L(e.en, e.ur)) + '</div>' +
-              etLayers +
-            '</div>';
-          }).join('') +
-        '</section>' +
-
-        '<h3 style="margin:16px 4px 10px;font-size:1.05rem;color:var(--mz-text);" class="' + (isUr() ? 'ae-ur' : '') + '">' +
-          esc(L('Duas Before & After Tilawah and Zikr', 'تلاوت اور ذکر سے پہلے و بعد کی دعائیں')) +
-        '</h3>' +
-        ADAAB_DUAS.map(function (d, idx) {
-          var stepLbl = padStep(idx + 1);
-          var aUrl = resolveLocalAudio(d.arabic, d.audio, '');
-          var playingThis = isAudioPlayingUrl(aUrl);
-          var layersHTML = (rec && typeof rec.renderLayersHTML === 'function')
-            ? rec.renderLayersHTML({ tr: d.tr, en: d.en, ur: d.ur })
-            : '';
-          return '<article class="ae-rec-card' + (playingThis ? ' is-playing' : '') + '">' +
-            '<div class="ae-rec-card-head">' +
-              '<span class="ae-rec-medallion">' + stepLbl + '</span>' +
-              '<div class="ae-rec-card-titles">' +
-                '<h3 class="ae-rec-card-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(L(d.titleEn, d.titleUr)) + '</h3>' +
-              '</div>' +
-              '<div class="ae-rec-card-actions">' +
-                '<button type="button" class="ae-rec-icon-btn" data-adaab-copy="' + idx + '" aria-label="' + esc(L('Copy dua', 'دعا کاپی کریں')) + '" title="' + esc(L('Copy dua', 'دعا کاپی کریں')) + '">' + SVG.copy + '</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="ae-rec-ar-well ae-ar" lang="ar" dir="rtl">' + esc(d.arabic) + '</div>' +
-            layersHTML +
-            (aUrl
-              ? '<div class="ae-rec-action-dock">' +
-                  '<button type="button" class="ae-rec-audio-pill' + (playingThis ? ' is-playing' : '') + '" data-adaab-audio="' + esc(aUrl) + '" data-adaab-lbl="' + esc(L(d.titleEn, d.titleUr)) + '">' +
-                    (playingThis ? SVG.stop : SVG.play) + '<span>' + esc(playingThis ? L('Stop', 'روکیں') : L('Listen', 'سنیں')) + '</span>' +
-                  '</button>' +
-                '</div>'
-              : '') +
-          '</article>';
-        }).join('') +
+        (adaabRenderedHTML || mzEmptyTabsHTML('No Adaab-e-Zikr sections are active right now.', 'اس وقت آدابِ ذکر کے کوئی حصے فعال نہیں ہیں۔')) +
       '</div>';
 
     var tbCleanup = (rec && typeof rec.bindToolbarControls === 'function') ? rec.bindToolbarControls(root) : null;
@@ -8528,8 +9108,9 @@
 
     root.querySelectorAll('[data-adaab-copy]').forEach(function (b) {
       b.addEventListener('click', function () {
-        var d = ADAAB_DUAS[Number(b.getAttribute('data-adaab-copy'))];
-        if (d) copyStr([L(d.titleEn, d.titleUr), d.arabic, d.en, d.ur].filter(Boolean).join('\n\n'), 'Dua copied', 'دعا کاپی ہو گئی');
+        var fid = b.getAttribute('data-adaab-copy');
+        var d = ADAAB_DUAS.filter(function (x) { return x.fid === fid; })[0];
+        if (d) copyStr([mzTitle(d.fid, d.titleEn, d.titleUr), d.arabic, d.en, d.ur].filter(Boolean).join('\n\n'), 'Dua copied', 'دعا کاپی ہو گئی');
       });
     });
     root.querySelectorAll('[data-adaab-audio]').forEach(function (b) {
@@ -8554,12 +9135,22 @@
     var highlightId = (params && params.id) ? String(params.id) : '';
     var toolbarCleanup = null;
 
+    function getVisibleAzkarCats() {
+      var F = mzFm();
+      if (F && !F.isVisible('zikr_morning') && F.isVisible('zikr_evening')) {
+        return mzOrder(AZKAR_CATS, 'fid', { skipParent: true }).filter(function (c) {
+          return c.key !== 'morning';
+        });
+      }
+      return mzOrder(AZKAR_CATS, 'fid');
+    }
+
     function getCatHeading(cat) {
-      if (cat === 'morning') return L('Morning Azkar', 'صبح کے اذکار');
-      if (cat === 'evening') return L('Evening Azkar', 'شام کے اذکار');
-      if (cat === 'salah') return L('After Salah Azkar', 'نماز کے بعد کے اذکار');
-      if (cat === 'jumuah') return L("Jumu'ah Azkar", 'جمعہ کے اذکار');
-      return L('Night Shield & Azkar', 'رات اور سونے کے اذکار');
+      if (cat === 'morning') return mzTitle('azkar_tab_morning', 'Morning Azkar', 'صبح کے اذکار');
+      if (cat === 'evening') return mzTitle('azkar_tab_evening', 'Evening Azkar', 'شام کے اذکار');
+      if (cat === 'salah') return mzTitle('azkar_tab_salah', 'After Salah Azkar', 'نماز کے بعد کے اذکار');
+      if (cat === 'jumuah') return mzTitle('azkar_tab_jumuah', "Jumu'ah Azkar", 'جمعہ کے اذکار');
+      return mzTitle('azkar_tab_night', 'Night Shield & Azkar', 'رات اور سونے کے اذکار');
     }
 
     function updateTopbarForCat(cat) {
@@ -8583,11 +9174,20 @@
       }
     }
 
-    updateTopbarForCat(activeSub);
-
     function paint() {
       if (toolbarCleanup) { toolbarCleanup(); toolbarCleanup = null; }
-      var list = (global.MASNOON_AZKAR && Array.isArray(global.MASNOON_AZKAR[activeSub])) ? global.MASNOON_AZKAR[activeSub] : [];
+      var visCats = getVisibleAzkarCats();
+      if (!visCats.length) {
+        updateTopbarForCat(activeSub);
+        root.innerHTML = '<div class="ae-mz-wrap ae-rec-column">' + mzEmptyTabsHTML() + '</div>';
+        return;
+      }
+      if (!visCats.some(function (c) { return c.key === activeSub; })) {
+        activeSub = visCats[0].key;
+      }
+      updateTopbarForCat(activeSub);
+
+      var list = getVisibleAzkarItems(activeSub);
       var byId = {};
       list.forEach(function (it) { byId[it.id] = it; });
       var prog = getAzkarProgress(activeSub);
@@ -8602,17 +9202,17 @@
             total: prog.total,
             totalLabelEn: 'completed today',
             totalLabelUr: 'آج مکمل',
-            resetHTML: '<button type="button" class="ae-rec-tb-btn is-ghost" id="mz-azk-reset">' + esc(L('Reset', 'دوبارہ')) + '</button>'
+            resetHTML: list.length ? '<button type="button" class="ae-rec-tb-btn is-ghost" id="mz-azk-reset">' + esc(L('Reset', 'دوبارہ')) + '</button>' : ''
           })
         : '';
 
       root.innerHTML =
         '<div class="ae-mz-wrap ae-rec-column">' +
           '<div class="ae-mz-tabs" role="tablist" aria-label="' + esc(L('Azkar Categories', 'اذکار کے اوقات')) + '">' +
-            AZKAR_CATS.map(function (c) {
+            visCats.map(function (c) {
               var p = getAzkarProgress(c.key);
               return '<button type="button" role="tab" aria-selected="' + (activeSub === c.key ? 'true' : 'false') + '" class="ae-mz-tab' + (activeSub === c.key ? ' active' : '') + '" data-azk-tab="' + c.key + '">' +
-                esc(L(c.en, c.ur)) + ' (' + p.total + ')' +
+                esc(mzTitle(c.fid, c.en, c.ur)) + ' (' + p.total + ')' +
               '</button>';
             }).join('') +
           '</div>' +
@@ -8620,72 +9220,75 @@
           mastheadHTML +
 
           '<div id="mz-azk-list">' +
-            list.map(function (item, idx) {
-              var target = Math.max(1, Number(item.count) || 1);
-              var cur = Math.max(0, Math.min(target, Number(z.azkarDone[item.id]) || 0));
-              var done = cur >= target;
-              var stepLbl = padStep(idx + 1);
-              var rawTitle = cleanText(L(item.title_en, item.title_ur || item.title_en));
-              var cleanTitle = (rec && typeof rec.cleanHeaderText === 'function') ? rec.cleanHeaderText(rawTitle) : rawTitle;
-              var cleanRef = (rec && typeof rec.cleanSubtitleText === 'function') ? rec.cleanSubtitleText(cleanText(item.ref || ''), cleanTitle, idx + 1) : cleanText(item.ref || '');
-              var audioUrl = resolveLocalAudio(item.arabic, item.audio_url || '', '');
-              var playingThis = isAudioPlayingUrl(audioUrl);
-              var isTargetCard = highlightId && highlightId === item.id;
+            (list.length
+              ? list.map(function (item, idx) {
+                  var target = Math.max(1, Number(item.count) || 1);
+                  var cur = Math.max(0, Math.min(target, Number(z.azkarDone[item.id]) || 0));
+                  var done = cur >= target;
+                  var stepLbl = padStep(idx + 1);
+                  var itemFid = AZKAR_ITEM_FID[item.id] || ('azkar_' + item.id);
+                  var rawTitle = cleanText(mzTitle(itemFid, item.title_en, item.title_ur || item.title_en));
+                  var cleanTitle = (rec && typeof rec.cleanHeaderText === 'function') ? rec.cleanHeaderText(rawTitle) : rawTitle;
+                  var cleanRef = (rec && typeof rec.cleanSubtitleText === 'function') ? rec.cleanSubtitleText(cleanText(item.ref || ''), cleanTitle, idx + 1) : cleanText(item.ref || '');
+                  var audioUrl = resolveLocalAudio(item.arabic, item.audio_url || '', '');
+                  var playingThis = isAudioPlayingUrl(audioUrl);
+                  var isTargetCard = highlightId && highlightId === item.id;
 
-              var audioBtnHTML = audioUrl
-                ? '<button type="button" class="ae-rec-audio-pill' + (playingThis ? ' is-playing' : '') + '" data-azk-audio="' + esc(audioUrl) + '" data-azk-lbl="' + esc(cleanTitle) + '" aria-label="' + esc(playingThis ? L('Stop audio', 'آواز بند کریں') : L('Listen', 'سنیں')) + '">' +
-                    (playingThis ? SVG.stop : SVG.play) + '<span>' + esc(playingThis ? L('Stop', 'روکیں') : L('Listen', 'سنیں')) + '</span>' +
-                  '</button>'
-                : '';
+                  var audioBtnHTML = audioUrl
+                    ? '<button type="button" class="ae-rec-audio-pill' + (playingThis ? ' is-playing' : '') + '" data-azk-audio="' + esc(audioUrl) + '" data-azk-lbl="' + esc(cleanTitle) + '" aria-label="' + esc(playingThis ? L('Stop audio', 'آواز بند کریں') : L('Listen', 'سنیں')) + '">' +
+                        (playingThis ? SVG.stop : SVG.play) + '<span>' + esc(playingThis ? L('Stop', 'روکیں') : L('Listen', 'سنیں')) + '</span>' +
+                      '</button>'
+                    : '';
 
-              var layersHTML = (rec && typeof rec.renderLayersHTML === 'function')
-                ? rec.renderLayersHTML({
-                    tr: cleanText(item.transliteration || ''),
-                    en: cleanText(item.english || ''),
-                    ur: cleanText(item.urdu || ''),
-                    repeat: target
-                  })
-                : '';
+                  var layersHTML = (rec && typeof rec.renderLayersHTML === 'function')
+                    ? rec.renderLayersHTML({
+                        tr: cleanText(item.transliteration || ''),
+                        en: cleanText(item.english || ''),
+                        ur: cleanText(item.urdu || ''),
+                        repeat: target
+                      })
+                    : '';
 
-              var disclosureHTML = (rec && typeof rec.renderScholarlyDisclosureHTML === 'function')
-                ? rec.renderScholarlyDisclosureHTML({
-                    sourceNote: cleanText(item.sourceNote || ''),
-                    titleClean: cleanTitle,
-                    labelEn: 'Source & Virtue',
-                    labelUr: 'حوالہ و فضیلت'
-                  })
-                : '';
+                  var disclosureHTML = (rec && typeof rec.renderScholarlyDisclosureHTML === 'function')
+                    ? rec.renderScholarlyDisclosureHTML({
+                        sourceNote: cleanText(item.sourceNote || ''),
+                        titleClean: cleanTitle,
+                        labelEn: 'Source & Virtue',
+                        labelUr: 'حوالہ و فضیلت'
+                      })
+                    : '';
 
-              var dockHTML = (rec && typeof rec.renderCounterDockHTML === 'function')
-                ? rec.renderCounterDockHTML({
-                    key: item.id,
-                    cur: cur,
-                    max: target,
-                    checklist: target <= 1,
-                    showTasbeeh: target >= 33,
-                    tasbeehAttrs: 'data-azk-tasbeeh="' + esc(item.id) + '" data-open-tasbeeh-custom="' + esc(item.id) + '"',
-                    audioBtnHTML: audioBtnHTML
-                  })
-                : '';
+                  var dockHTML = (rec && typeof rec.renderCounterDockHTML === 'function')
+                    ? rec.renderCounterDockHTML({
+                        key: item.id,
+                        cur: cur,
+                        max: target,
+                        checklist: target <= 1,
+                        showTasbeeh: target >= 33,
+                        tasbeehAttrs: 'data-azk-tasbeeh="' + esc(item.id) + '" data-open-tasbeeh-custom="' + esc(item.id) + '"',
+                        audioBtnHTML: audioBtnHTML
+                      })
+                    : '';
 
-              return '<article class="ae-rec-card' + (done ? ' is-done' : '') + (playingThis ? ' is-playing' : '') + (isTargetCard ? ' is-highlighted' : '') + '" data-azk-card="' + esc(item.id) + '" data-rec-key="' + esc(item.id) + '">' +
-                '<div class="ae-rec-card-head">' +
-                  '<span class="ae-rec-medallion' + (done ? ' is-done' : '') + '" data-rec-step-label="' + stepLbl + '">' + (done ? SVG.check : stepLbl) + '</span>' +
-                  '<div class="ae-rec-card-titles">' +
-                    '<h3 class="ae-rec-card-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(cleanTitle) + '</h3>' +
-                    (cleanRef ? '<p class="ae-rec-card-sub">' + esc(cleanRef) + '</p>' : '') +
-                  '</div>' +
-                  '<div class="ae-rec-card-actions">' +
-                    (item.grade ? '<span class="ae-rec-grade-pill' + (isUr() ? ' ae-ur' : '') + '">' + esc(localizeGrade(item.grade)) + '</span>' : '') +
-                    '<button type="button" class="ae-rec-icon-btn" data-azk-copy="' + esc(item.id) + '" aria-label="' + esc(L('Copy dua', 'دعا کاپی کریں')) + '" title="' + esc(L('Copy dua', 'دعا کاپی کریں')) + '">' + SVG.copy + '</button>' +
-                  '</div>' +
-                '</div>' +
-                '<div class="ae-rec-ar-well ae-ar" lang="ar" dir="rtl">' + esc(item.arabic) + '</div>' +
-                layersHTML +
-                disclosureHTML +
-                dockHTML +
-              '</article>';
-            }).join('') +
+                  return '<article class="ae-rec-card' + (done ? ' is-done' : '') + (playingThis ? ' is-playing' : '') + (isTargetCard ? ' is-highlighted' : '') + '" data-azk-card="' + esc(item.id) + '" data-rec-key="' + esc(item.id) + '">' +
+                    '<div class="ae-rec-card-head">' +
+                      '<span class="ae-rec-medallion' + (done ? ' is-done' : '') + '" data-rec-step-label="' + stepLbl + '">' + (done ? SVG.check : stepLbl) + '</span>' +
+                      '<div class="ae-rec-card-titles">' +
+                        '<h3 class="ae-rec-card-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(cleanTitle) + '</h3>' +
+                        (cleanRef ? '<p class="ae-rec-card-sub">' + esc(cleanRef) + '</p>' : '') +
+                      '</div>' +
+                      '<div class="ae-rec-card-actions">' +
+                        (item.grade ? '<span class="ae-rec-grade-pill' + (isUr() ? ' ae-ur' : '') + '">' + esc(localizeGrade(item.grade)) + '</span>' : '') +
+                        '<button type="button" class="ae-rec-icon-btn" data-azk-copy="' + esc(item.id) + '" aria-label="' + esc(L('Copy dua', 'دعا کاپی کریں')) + '" title="' + esc(L('Copy dua', 'دعا کاپی کریں')) + '">' + SVG.copy + '</button>' +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="ae-rec-ar-well ae-ar" lang="ar" dir="rtl">' + esc(item.arabic) + '</div>' +
+                    layersHTML +
+                    disclosureHTML +
+                    dockHTML +
+                  '</article>';
+                }).join('')
+              : mzEmptyTabsHTML('No Azkar items are active in this tab right now.', 'اس ٹیب میں اس وقت کوئی ذکر فعال نہیں ہے۔')) +
           '</div>' +
         '</div>';
 
@@ -8748,7 +9351,8 @@
             var cur = Math.max(0, Math.min(target, Number(z.azkarDone[id]) || 0));
 
             if (act === 'tasbeeh') {
-              var rawT = cleanText(L(item.title_en, item.title_ur || item.title_en));
+              var tbFid = AZKAR_ITEM_FID[item.id] || ('azkar_' + item.id);
+              var rawT = cleanText(mzTitle(tbFid, item.title_en, item.title_ur || item.title_en));
               z.presetId = 'custom';
               z.customTitle = (rec && typeof rec.cleanHeaderText === 'function') ? rec.cleanHeaderText(rawT) : rawT;
               z.customArabic = item.arabic;
@@ -8800,7 +9404,10 @@
           var cpBtn = ev.target.closest('[data-azk-copy]');
           if (cpBtn) {
             var cItem = byId[cpBtn.getAttribute('data-azk-copy')];
-            if (cItem) copyStr([cItem.title_en, cItem.arabic, cItem.english, cItem.urdu, cItem.ref].filter(Boolean).join('\n\n'), 'Azkar copied', 'ذکر کاپی ہو گیا');
+            if (cItem) {
+              var cpFid = AZKAR_ITEM_FID[cItem.id] || ('azkar_' + cItem.id);
+              copyStr([mzTitle(cpFid, cItem.title_en, cItem.title_ur || cItem.title_en), cItem.arabic, cItem.english, cItem.urdu, cItem.ref].filter(Boolean).join('\n\n'), 'Azkar copied', 'ذکر کاپی ہو گیا');
+            }
           }
         });
       }
@@ -8864,9 +9471,14 @@
       });
     }
 
+    function getVisibleQwList() {
+      return mzOrder(QURANIC_WAZAIF_LIST, 'fid');
+    }
+
     function paintList() {
       stopSequence(false);
       if (toolbarCleanup) { toolbarCleanup(); toolbarCleanup = null; }
+      var visibleQw = getVisibleQwList();
       root.innerHTML =
         '<div class="ae-mz-wrap ae-rec-column">' +
           '<div class="ae-mz-art-hero" style="background-image:url(\'art/nafi/card_manuscript.webp\');">' +
@@ -8877,18 +9489,20 @@
               esc(L('Choose a collection to read or listen.', 'پڑھنے یا سننے کے لیے کوئی بھی وظیفہ منتخب کریں۔')) +
             '</p>' +
           '</div>' +
-          '<div class="ae-mz-hub-grid">' +
-            QURANIC_WAZAIF_LIST.map(function (w, idx) {
-              return '<button type="button" class="ae-mz-hub-card" data-qw-slug="' + w.slug + '">' +
-                '<span class="ae-rec-medallion">' + padStep(idx + 1) + '</span>' +
-                '<div class="ae-mz-hub-copy">' +
-                  '<div class="ae-mz-hub-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(L(w.titleEn, w.titleUr)) + '</div>' +
-                  '<div class="ae-mz-hub-desc' + (isUr() ? ' ae-ur' : '') + '">' + esc(L(w.descEn, w.descUr)) + '</div>' +
-                '</div>' +
-                '<span class="ae-mz-hub-chev" aria-hidden="true">' + SVG.chev + '</span>' +
-              '</button>';
-            }).join('') +
-          '</div>' +
+          (visibleQw.length
+            ? '<div class="ae-mz-hub-grid">' +
+                visibleQw.map(function (w, idx) {
+                  return '<button type="button" class="ae-mz-hub-card" data-qw-slug="' + w.slug + '">' +
+                    '<span class="ae-rec-medallion">' + padStep(idx + 1) + '</span>' +
+                    '<div class="ae-mz-hub-copy">' +
+                      '<div class="ae-mz-hub-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(mzTitle(w.fid, w.titleEn, w.titleUr)) + '</div>' +
+                      '<div class="ae-mz-hub-desc' + (isUr() ? ' ae-ur' : '') + '">' + esc(mzSub(w.fid, w.descEn, w.descUr)) + '</div>' +
+                    '</div>' +
+                    '<span class="ae-mz-hub-chev" aria-hidden="true">' + SVG.chev + '</span>' +
+                  '</button>';
+                }).join('') +
+              '</div>'
+            : mzEmptyTabsHTML('No Quranic Wazaif are active right now.', 'اس وقت کوئی قرآنی وظیفہ فعال نہیں ہے۔')) +
         '</div>';
 
       root.querySelectorAll('[data-qw-slug]').forEach(function (b) {
@@ -8900,6 +9514,13 @@
 
     function openSlug(slug, isInitialParam) {
       stopSequence(false);
+      var metaCheck = QURANIC_WAZAIF_LIST.filter(function (w) { return w.slug === slug; })[0];
+      if (!metaCheck || !mzVis(metaCheck.fid)) {
+        activeSlug = null;
+        activeTopic = null;
+        paintList();
+        return;
+      }
       activeSlug = slug;
       searchQ = '';
       if (!isInitialParam && !readerHistPushed) {
@@ -8921,10 +9542,16 @@
 
     function paintReader() {
       if (!activeTopic) { paintList(); return; }
+      var metaItem = QURANIC_WAZAIF_LIST.filter(function (w) { return w.slug === activeSlug; })[0];
+      if (metaItem && !mzVis(metaItem.fid)) {
+        activeSlug = null;
+        activeTopic = null;
+        paintList();
+        return;
+      }
       if (toolbarCleanup) { toolbarCleanup(); toolbarCleanup = null; }
       var intro = getTopicIntro(activeTopic, activeSlug);
-      var metaItem = QURANIC_WAZAIF_LIST.filter(function (w) { return w.slug === activeSlug; })[0];
-      var subLine = metaItem ? L(metaItem.descEn, metaItem.descUr) : '';
+      var subLine = metaItem ? mzSub(metaItem.fid, metaItem.descEn, metaItem.descUr) : '';
       var verseCount = activeTopic.verses ? activeTopic.verses.length : 0;
       var stats = getTopicCounterStats(activeTopic, activeSlug, false);
 
@@ -9015,8 +9642,8 @@
 
     if (params && params.slug) {
       var targetSlug = String(params.slug).toLowerCase().trim();
-      var valid = QURANIC_WAZAIF_LIST.some(function (w) { return w.slug === targetSlug; });
-      if (valid) {
+      var targetQw = QURANIC_WAZAIF_LIST.filter(function (w) { return w.slug === targetSlug; })[0];
+      if (targetQw && mzVis(targetQw.fid)) {
         openSlug(targetSlug, true);
         return function () { runCleanups(); };
       }
@@ -9091,7 +9718,7 @@
           exitLitanyReader(true);
           return true;
         }
-        if (activeSection === 'names' && namesMode === 'quiz') {
+        if (activeSection === 'names' && namesMode === 'quiz' && mzVis('names_mode_browse')) {
           if (fromPopState && !quizHistPushed) return false;
           setNamesMode('browse');
           paint99Names(root.querySelector('#mz-misc-body'));
@@ -9104,15 +9731,31 @@
       });
     }
 
+    function getVisibleMiscTabs() {
+      var defs = [
+        { fid: 'misc_tab_litanies', key: 'litanies', en: 'Litanies', ur: 'وظائف و درود' },
+        { fid: 'misc_tab_names', key: 'names', en: '99 Names', ur: '99 اسماء' },
+        { fid: 'misc_tab_studio', key: 'builder', en: 'Wazifa Studio', ur: 'وظیفہ اسٹوڈیو' }
+      ];
+      return mzOrder(defs, 'fid');
+    }
+
     function openLitanyBySlug(slug, bodyEl, isInitialParam) {
       stopSequence(false);
+      var targetBody = bodyEl || root.querySelector('#mz-misc-body');
+      var metaCheck = MISC_TOPICS.filter(function (t) { return t.slug === slug; })[0];
+      if (!metaCheck || !mzVis(metaCheck.fid)) {
+        openLitanySlug = null;
+        openLitanyTopic = null;
+        paintLitanies(targetBody);
+        return;
+      }
       openLitanySlug = slug;
       openLitanyTopic = null;
       if (!isInitialParam && !litanyHistPushed) {
         litanyHistPushed = true;
         if (AE && typeof AE.pushHistoryStep === 'function') AE.pushHistoryStep('litany-reader');
       }
-      var targetBody = bodyEl || root.querySelector('#mz-misc-body');
       if (slug === 'dua-e-saifi' && !isMashaikh()) {
         openLitanyTopic = { __mashaikhBlocked: true };
         paintLitanies(targetBody);
@@ -9134,13 +9777,29 @@
 
     function paint() {
       if (litanyToolbarCleanup) { litanyToolbarCleanup(); litanyToolbarCleanup = null; }
+      var visTabs = getVisibleMiscTabs();
+      if (!visTabs.length) {
+        root.innerHTML = '<div class="ae-mz-wrap">' + mzEmptyTabsHTML() + '</div>';
+        return;
+      }
+      if (!visTabs.some(function (t) { return t.key === activeSection; })) {
+        activeSection = visTabs[0].key;
+        if (activeSection !== 'litanies') {
+          initialLitanySlug = '';
+          openLitanySlug = null;
+          openLitanyTopic = null;
+        }
+      }
       var colClass = (activeSection === 'litanies') ? ' ae-rec-column' : '';
       root.innerHTML =
         '<div class="ae-mz-wrap' + colClass + '">' +
-          '<div class="ae-mz-tabs ae-mz-tabs-3" role="tablist">' +
-            '<button type="button" role="tab" aria-selected="' + (activeSection === 'litanies' ? 'true' : 'false') + '" class="ae-mz-tab' + (activeSection === 'litanies' ? ' active' : '') + '" data-misc-tab="litanies" data-section="litanies">' + esc(L('Litanies', 'وظائف و درود')) + '</button>' +
-            '<button type="button" role="tab" aria-selected="' + (activeSection === 'names' ? 'true' : 'false') + '" class="ae-mz-tab' + (activeSection === 'names' ? ' active' : '') + '" data-misc-tab="names" data-section="names">' + esc(L('99 Names', '99 اسماء')) + '</button>' +
-            '<button type="button" role="tab" aria-selected="' + (activeSection === 'builder' ? 'true' : 'false') + '" class="ae-mz-tab' + (activeSection === 'builder' ? ' active' : '') + '" data-misc-tab="builder" data-section="builder">' + esc(L('Wazifa Studio', 'وظیفہ اسٹوڈیو')) + '</button>' +
+          '<div class="ae-mz-tabs ae-mz-tabs-3" style="grid-template-columns:repeat(' + visTabs.length + ',minmax(0,1fr));" role="tablist">' +
+            visTabs.map(function (t) {
+              var isAct = activeSection === t.key;
+              return '<button type="button" role="tab" aria-selected="' + (isAct ? 'true' : 'false') + '" class="ae-mz-tab' + (isAct ? ' active' : '') + '" data-misc-tab="' + t.key + '" data-section="' + t.key + '">' +
+                esc(mzTitle(t.fid, t.en, t.ur)) +
+              '</button>';
+            }).join('') +
           '</div>' +
           '<div id="mz-misc-body"></div>' +
         '</div>';
@@ -9183,6 +9842,14 @@
       if (litanyToolbarCleanup) { litanyToolbarCleanup(); litanyToolbarCleanup = null; }
       var mashaikhOn = isMashaikh();
 
+      if (openLitanySlug) {
+        var openMeta = MISC_TOPICS.filter(function (t) { return t.slug === openLitanySlug; })[0];
+        if (!openMeta || !mzVis(openMeta.fid)) {
+          openLitanySlug = null;
+          openLitanyTopic = null;
+        }
+      }
+
       if (openLitanySlug === 'dua-e-saifi' && !mashaikhOn) {
         body.innerHTML =
           '<div class="ae-rec-back-bar">' +
@@ -9201,7 +9868,7 @@
       if (openLitanySlug && openLitanyTopic && !openLitanyTopic.__mashaikhBlocked) {
         var intro = getTopicIntro(openLitanyTopic, openLitanySlug);
         var metaItem = MISC_TOPICS.filter(function (t) { return t.slug === openLitanySlug; })[0];
-        var subLine = metaItem ? L(metaItem.descEn, metaItem.descUr) : '';
+        var subLine = metaItem ? mzSub(metaItem.fid, metaItem.descEn, metaItem.descUr) : '';
         var verseCount = openLitanyTopic.verses ? openLitanyTopic.verses.length : 0;
         var stats = getTopicCounterStats(openLitanyTopic, openLitanySlug, false);
 
@@ -9266,27 +9933,28 @@
         return;
       }
 
-      var visibleTopics = MISC_TOPICS.filter(function (t) {
+      var visibleTopics = mzOrder(MISC_TOPICS, 'fid').filter(function (t) {
         return t.slug !== 'dua-e-saifi' || mashaikhOn;
       });
 
-      body.innerHTML =
-        '<div class="ae-mz-hub-grid">' +
-          visibleTopics.map(function (t, idx) {
-            var isAdv = t.slug === 'dua-e-saifi';
-            return '<button type="button" class="ae-mz-hub-card" data-lit-slug="' + t.slug + '">' +
-              '<span class="ae-rec-medallion">' + padStep(idx + 1) + '</span>' +
-              '<div class="ae-mz-hub-copy">' +
-                '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-                  '<div class="ae-mz-hub-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(L(t.titleEn, t.titleUr)) + '</div>' +
-                  (isAdv ? buildMashaikhBadgeHTML() : '') +
+      body.innerHTML = visibleTopics.length
+        ? '<div class="ae-mz-hub-grid">' +
+            visibleTopics.map(function (t, idx) {
+              var isAdv = t.slug === 'dua-e-saifi';
+              return '<button type="button" class="ae-mz-hub-card" data-lit-slug="' + t.slug + '">' +
+                '<span class="ae-rec-medallion">' + padStep(idx + 1) + '</span>' +
+                '<div class="ae-mz-hub-copy">' +
+                  '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                    '<div class="ae-mz-hub-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(mzTitle(t.fid, t.titleEn, t.titleUr)) + '</div>' +
+                    (isAdv ? buildMashaikhBadgeHTML() : '') +
+                  '</div>' +
+                  '<div class="ae-mz-hub-desc' + (isUr() ? ' ae-ur' : '') + '">' + esc(mzSub(t.fid, t.descEn, t.descUr)) + '</div>' +
                 '</div>' +
-                '<div class="ae-mz-hub-desc' + (isUr() ? ' ae-ur' : '') + '">' + esc(L(t.descEn, t.descUr)) + '</div>' +
-              '</div>' +
-              '<span class="ae-mz-hub-chev" aria-hidden="true">' + SVG.chev + '</span>' +
-            '</button>';
-          }).join('') +
-        '</div>';
+                '<span class="ae-mz-hub-chev" aria-hidden="true">' + SVG.chev + '</span>' +
+              '</button>';
+            }).join('') +
+          '</div>'
+        : mzEmptyTabsHTML('No litanies are active right now.', 'اس وقت کوئی وظیفہ فعال نہیں ہے۔');
 
       body.querySelectorAll('[data-lit-slug]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -9316,27 +9984,50 @@
     }
 
     function paint99Names(body) {
+      if (!body) return;
       var names = Array.isArray(global.ASMA_UL_HUSNA_99) ? global.ASMA_UL_HUSNA_99 : [];
       var headerAudio = 'audio/taleem/e5f4435b.mp3';
       var playingHdr = isAudioPlayingUrl(headerAudio);
 
+      var visModes = mzOrder([
+        { fid: 'names_mode_browse', mode: 'browse', id: 'mz-asma-mode-browse', en: 'Browse 99 Names', ur: '99 اسماء دیکھیں' },
+        { fid: 'names_mode_quiz', mode: 'quiz', id: 'mz-asma-mode-quiz', en: 'Flashcard Quiz', ur: 'حفظ کوئز' }
+      ], 'fid');
+      if (!visModes.length) {
+        body.innerHTML = mzEmptyTabsHTML('No 99 Names modes are active right now.', 'اس وقت اسمائے حسنیٰ کا کوئی حصہ فعال نہیں ہے۔');
+        return;
+      }
+      if (!visModes.some(function (md) { return md.mode === namesMode; })) {
+        namesMode = visModes[0].mode;
+        if (namesMode !== 'quiz') quizHistPushed = false;
+      }
+
+      var showAyahAudio = mzVis('names_ayah_audio');
+      var showNamesSearch = mzVis('names_search');
+      if (!showNamesSearch) namesQuery = '';
+
       body.innerHTML =
         '<div class="ae-mz-card">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;' + ((namesMode === 'browse' && !showNamesSearch) ? 'margin-bottom:0;' : 'margin-bottom:10px;') + '">' +
             '<div class="ae-mz-btn-row" style="gap:6px;">' +
-              '<button type="button" class="ae-mz-btn ae-mz-btn-sm' + (namesMode === 'browse' ? ' ae-mz-btn-primary' : '') + '" id="mz-asma-mode-browse">' +
-                esc(L('Browse 99 Names', '99 اسماء دیکھیں')) +
-              '</button>' +
-              '<button type="button" class="ae-mz-btn ae-mz-btn-sm' + (namesMode === 'quiz' ? ' ae-mz-btn-gold' : '') + '" id="mz-asma-mode-quiz">' +
-                SVG.quiz + ' <span>' + esc(L('Flashcard Quiz', 'حفظ کوئز')) + '</span>' +
-              '</button>' +
+              visModes.map(function (md) {
+                var isBrowse = md.mode === 'browse';
+                var actCls = namesMode === md.mode ? (isBrowse ? ' ae-mz-btn-primary' : ' ae-mz-btn-gold') : '';
+                return '<button type="button" class="ae-mz-btn ae-mz-btn-sm' + actCls + '" id="' + md.id + '">' +
+                  (isBrowse ? esc(mzTitle(md.fid, md.en, md.ur)) : (SVG.quiz + ' <span>' + esc(mzTitle(md.fid, md.en, md.ur)) + '</span>')) +
+                '</button>';
+              }).join('') +
             '</div>' +
-            '<button type="button" class="ae-mz-btn ae-mz-btn-sm' + (playingHdr ? ' ae-mz-btn-gold' : '') + '" id="mz-asma-verse-audio" aria-label="' + esc(L('Listen Quranic Ayah on Asma-ul-Husna', 'اسمائے حسنیٰ کی قرآنی آیت سنیں')) + '">' +
-              (playingHdr ? SVG.stop : SVG.audio) + ' <span>' + esc(L('Ayah 7:180', 'آیت 7:180')) + '</span>' +
-            '</button>' +
+            (showAyahAudio
+              ? '<button type="button" class="ae-mz-btn ae-mz-btn-sm' + (playingHdr ? ' ae-mz-btn-gold' : '') + '" id="mz-asma-verse-audio" aria-label="' + esc(L('Listen Quranic Ayah on Asma-ul-Husna', 'اسمائے حسنیٰ کی قرآنی آیت سنیں')) + '">' +
+                  (playingHdr ? SVG.stop : SVG.audio) + ' <span>' + esc(mzTitle('names_ayah_audio', 'Ayah 7:180', 'آیت 7:180')) + '</span>' +
+                '</button>'
+              : '') +
           '</div>' +
           (namesMode === 'browse'
-            ? '<input type="search" id="mz-asma-search" class="ae-mz-input" value="' + esc(namesQuery) + '" placeholder="' + esc(L('Search 99 Names (English, Urdu, or #)...', 'اسمائے حسنیٰ تلاش کریں...')) + '" aria-label="Search 99 Names"/>'
+            ? (showNamesSearch
+                ? '<input type="search" id="mz-asma-search" class="ae-mz-input" value="' + esc(namesQuery) + '" placeholder="' + esc(L('Search 99 Names (English, Urdu, or #)...', 'اسمائے حسنیٰ تلاش کریں...')) + '" aria-label="Search 99 Names"/>'
+                : '')
             : '<div style="font-size:0.84rem;color:var(--mz-muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
                 '<span class="' + (isUr() ? 'ae-ur' : '') + '">' + esc(L('Match each Blessed Name to its meaning.', 'ہر اسمِ الٰہی کے درست مفہوم کا انتخاب کریں۔')) + '</span>' +
                 '<span style="font-weight:700;color:var(--mz-emerald);">' + esc(L('Score: ' + quizState.score + '/' + quizState.total + ' · Streak: ' + quizState.streak, 'اسکور: ' + quizState.score + '/' + quizState.total + ' · تسلسل: ' + quizState.streak)) + '</span>' +
@@ -9364,6 +10055,7 @@
       if (namesMode === 'quiz') {
         if (quizState.idx < 0 || !names[quizState.idx]) nextAsmaQuizQuestion(names);
         var qEntry = names[quizState.idx];
+        if (!qEntry || !resultsEl) return;
         var qAudio = resolveAsmaAudio(qEntry);
         var answered = quizState.picked !== -1;
 
@@ -9758,8 +10450,11 @@
 
     paint();
 
-    if (initialLitanySlug) {
-      openLitanyBySlug(initialLitanySlug, root.querySelector('#mz-misc-body'), true);
+    if (initialLitanySlug && activeSection === 'litanies') {
+      var initMeta = MISC_TOPICS.filter(function (t) { return t.slug === initialLitanySlug; })[0];
+      if (initMeta && mzVis(initMeta.fid)) {
+        openLitanyBySlug(initialLitanySlug, root.querySelector('#mz-misc-body'), true);
+      }
     }
 
     return function () { runCleanups(); };

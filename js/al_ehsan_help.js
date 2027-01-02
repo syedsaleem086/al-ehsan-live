@@ -59,6 +59,18 @@
         histDepth: 0
     };
 
+    function isFeatVis(id) {
+        const F = global.AEFeatures;
+        if (!F || typeof F.isVisible !== 'function') return true;
+        return !!F.isVisible(id);
+    }
+
+    function featTitle(id, en, ur) {
+        const F = global.AEFeatures;
+        if (F && typeof F.getTitle === 'function') return F.getTitle(id, en, ur);
+        return t(en, ur);
+    }
+
     function isUr() {
         if (global.AE && typeof global.AE.isUr === 'function') {
             try { return !!global.AE.isUr(); } catch (_) { /* ignore */ }
@@ -862,6 +874,7 @@
                         else navigateAE('settings-advanced');
                         break;
                     case 'open-flag-reporter':
+                        if (!isFeatVis('issue_reporter')) break;
                         if (global.AE_REPORTER && typeof global.AE_REPORTER.open === 'function') {
                             global.AE_REPORTER.open();
                         } else if (global.DEEN_ERROR_FLAG && typeof global.DEEN_ERROR_FLAG.open === 'function') {
@@ -1113,6 +1126,7 @@
     }
 
     function renderFaqHtml(f, openByDefault) {
+        const allowAct = !!(f.act && (f.act.id !== 'open-flag-reporter' || isFeatVis('issue_reporter')));
         return `
             <details class="aeh-acc"${openByDefault ? ' open' : ''}>
                 <summary class="aeh-acc-sum">
@@ -1126,7 +1140,7 @@
                 </summary>
                 <div class="aeh-acc-body">
                     <p class="aeh-acc-desc">${esc(t(f.a, f.aUr))}</p>
-                    ${f.act ? `<div class="aeh-try-row">
+                    ${allowAct ? `<div class="aeh-try-row">
                         <button type="button" class="aeh-try-btn" data-aeh-act="${esc(f.act.id)}">
                             <span>${esc(t(f.act.label, f.act.labelUr))}</span>
                             <span class="material-symbols-rounded aeh-flip-rtl" style="font-size:16px;" aria-hidden="true">arrow_forward</span>
@@ -1137,6 +1151,8 @@
     }
 
     function renderSupportCardHtml() {
+        if (!isFeatVis('help_support_card')) return '';
+        const showFlag = isFeatVis('issue_reporter');
         return `
             <div class="aeh-support-card">
                 <div class="aeh-support-head">
@@ -1150,10 +1166,10 @@
                     </div>
                 </div>
                 <div class="aeh-support-btns">
-                    <button type="button" id="aeh-btn-flag" class="aeh-btn-sec" data-aeh-act="open-flag-reporter">
+                    ${showFlag ? `<button type="button" id="aeh-btn-flag" class="aeh-btn-sec" data-aeh-act="open-flag-reporter">
                         <span class="material-symbols-rounded" style="font-size:18px;" aria-hidden="true">flag</span>
-                        <span>${esc(t('Report Issue', 'غلطی بتائیں'))}</span>
-                    </button>
+                        <span>${esc(featTitle('issue_reporter', 'Report Issue', 'غلطی بتائیں'))}</span>
+                    </button>` : ''}
                     <a class="aeh-btn-sec" href="mailto:jamiasupport1@gmail.com?subject=Al-Ehsan%20Support">
                         <span class="material-symbols-rounded" style="font-size:18px;" aria-hidden="true">mail</span>
                         <span>${esc(t('Email Support', 'ای میل سپورٹ'))}</span>
@@ -1183,7 +1199,9 @@
                 if (matchHelp(hay)) guideHits.push({ cat, g });
             });
         });
-        const faqHits = QUICK_FAQS.filter((f) => matchHelp(`${f.q} ${f.qUr} ${f.a} ${f.aUr}`));
+        const faqHits = isFeatVis('help_quick_faqs')
+            ? QUICK_FAQS.filter((f) => matchHelp(`${f.q} ${f.qUr} ${f.a} ${f.aUr}`))
+            : [];
 
         if (!catHits.length && !guideHits.length && !faqHits.length) {
             return `<div class="aeh-empty-search">
@@ -1230,10 +1248,11 @@
                         <span class="aeh-cat-sub">${esc(t(c.sub, c.subUr))}</span>
                     </button>`).join('')}
             </div>
-            <div class="aeh-sec-head"><h4 class="aeh-sec-title">${esc(t('Quick FAQs', 'عام سوالات کے فوری جوابات'))}</h4></div>
+            ${isFeatVis('help_quick_faqs') ? `
+            <div class="aeh-sec-head"><h4 class="aeh-sec-title">${esc(featTitle('help_quick_faqs', 'Quick FAQs', 'عام سوالات کے فوری جوابات'))}</h4></div>
             <div class="aeh-guide-list">
                 ${QUICK_FAQS.map((f) => renderFaqHtml(f, false)).join('')}
-            </div>`;
+            </div>` : ''}`;
     }
 
     function renderTopbar() {
@@ -1264,9 +1283,9 @@
                 </div>
             </div>
             <div class="aeh-topbar-right">
-                ${state.view !== 'tour' ? `<button type="button" class="aeh-tour-pill" data-aeh-start-tour="1" aria-label="${esc(t('App Tour', 'ایپ کا تعارف'))}">
+                ${state.view !== 'tour' && isFeatVis('help_app_tour') ? `<button type="button" class="aeh-tour-pill" data-aeh-start-tour="1" aria-label="${esc(featTitle('help_app_tour', 'App Tour', 'ایپ کا تعارف'))}">
                     <span class="material-symbols-rounded" style="font-size:16px;" aria-hidden="true">play_arrow</span>
-                    <span>${esc(t('App Tour', 'ایپ کا تعارف'))}</span>
+                    <span>${esc(featTitle('help_app_tour', 'App Tour', 'ایپ کا تعارف'))}</span>
                 </button>` : ''}
                 <button type="button" class="aeh-close-btn ae-help-close" data-aeh-close="1" data-ae-help-close="1" aria-label="${esc(t('Close Help', 'مدد بند کریں'))}" title="${esc(t('Close', 'بند کریں'))}">
                     <span class="material-symbols-rounded" aria-hidden="true">close</span>
@@ -1279,6 +1298,11 @@
         if (!body) return;
 
         if (state.view === 'tour') {
+            if (!isFeatVis('help_app_tour')) {
+                state.view = 'home';
+                render(opts);
+                return;
+            }
             const step = TOUR_STEPS[state.tourIdx] || TOUR_STEPS[0];
             const isFirst = state.tourIdx === 0;
             const isLast = state.tourIdx === TOUR_STEPS.length - 1;
@@ -1355,10 +1379,10 @@
                     <h4 class="aeh-hero-heading">${esc(t('Quick Guide', 'مختصر گائیڈ'))}</h4>
                     <p class="aeh-hero-desc">${esc(t('Take a quick tour, search a question below, or pick a topic.', 'مختصر تعارف دیکھیں، نیچے کوئی سوال تلاش کریں یا موضوع منتخب کریں۔'))}</p>
                     <div class="aeh-hero-actions">
-                        <button type="button" id="aeh-btn-tour" class="aeh-btn-pri" data-aeh-start-tour="1">
+                        ${isFeatVis('help_app_tour') ? `<button type="button" id="aeh-btn-tour" class="aeh-btn-pri" data-aeh-start-tour="1">
                             <span class="material-symbols-rounded" style="font-size:19px;" aria-hidden="true">play_circle</span>
-                            <span>${esc(t('App Tour', 'ایپ کا تعارف'))}</span>
-                        </button>
+                            <span>${esc(featTitle('help_app_tour', 'App Tour', 'ایپ کا تعارف'))}</span>
+                        </button>` : ''}
                         <button type="button" class="aeh-btn-sec" data-aeh-act="open-muraqaba">
                             <span class="material-symbols-rounded" style="font-size:18px;" aria-hidden="true">self_improvement</span>
                             <span>${esc(t('Open Muraqabah', 'مراقبہ کھولیں'))}</span>
@@ -1396,10 +1420,11 @@
     }
 
     function openHelp(opts, triggerEl) {
+        if (!isFeatVis('help_center')) return;
         const o = (opts && typeof opts === 'object' && !(opts instanceof Element)) ? opts : {};
         const trig = (opts instanceof Element) ? opts : (triggerEl || (document.activeElement instanceof HTMLElement ? document.activeElement : null));
         state.query = '';
-        if (o.tour) {
+        if (o.tour && isFeatVis('help_app_tour')) {
             state.view = 'tour';
             state.tourIdx = Math.max(0, Math.min(TOUR_STEPS.length - 1, Number(o.step) || 0));
         } else if (o.category && HELP_CATEGORIES.some((c) => c.id === o.category)) {
@@ -1545,6 +1570,7 @@
                 return;
             }
             if (btn.hasAttribute('data-aeh-start-tour')) {
+                if (!isFeatVis('help_app_tour')) return;
                 const wasHome = state.view === 'home';
                 state.view = 'tour';
                 state.tourIdx = 0;
@@ -1702,10 +1728,25 @@
                     if (ov && !ov.hidden && global.getComputedStyle(ov).display !== 'none') return;
                 }
                 if (document.querySelector('.ae-hundi-modal-overlay:not([hidden]), .ae-ha-modal-overlay:not([hidden])')) return;
+                if (!isFeatVis('help_center')) return;
                 e.preventDefault();
                 openHelp();
             }
         });
+
+        if (typeof global.addEventListener === 'function') {
+            global.addEventListener('ae-features-changed', () => {
+                if (!isOpen()) return;
+                if (!isFeatVis('help_center')) {
+                    closeHelp();
+                    return;
+                }
+                if (state.view === 'tour' && !isFeatVis('help_app_tour')) {
+                    state.view = 'home';
+                }
+                render({ keepScroll: true });
+            });
+        }
     }
 
     bindEvents();

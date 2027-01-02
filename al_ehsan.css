@@ -903,7 +903,7 @@ html[dir="rtl"] #ae-btn-back svg {
   border-radius: 999px;
   background: #dc2626;
   color: #ffffff;
-  font-size: 0.64rem;
+  font-size: 0.70rem;
   font-weight: 700;
   line-height: 17px;
   text-align: center;
@@ -1312,7 +1312,7 @@ html:not([lang="ur"]) #ae-topbar-datetime .ae-dt-ur * {
   position: absolute;
   top: 8px;
   inset-inline-end: 8px;
-  font-size: 0.68rem;
+  font-size: 0.70rem;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 999px;
@@ -3025,7 +3025,7 @@ html[data-senior="on"] .ae-ar {
 @media (max-width: 380px) {
   html.senior-mode .ae-lang-pill,
   html[data-senior="on"] .ae-lang-pill {
-    font-size: 0.66rem;
+    font-size: 0.70rem;
     padding: 0 6px;
     min-width: 44px;
   }
@@ -3897,7 +3897,7 @@ html[data-senior="on"] .ae-daily-whisper {
   }
 
   .ae-prog-label {
-    font-size: 0.66rem;
+    font-size: 0.70rem;
   }
 
   .ae-prog-val {
@@ -4116,7 +4116,7 @@ html[data-senior="on"] .ae-daily-whisper {
   .ae-rail-section {
     flex: 0 0 auto;
     flex-shrink: 0;
-    font-size: 0.68rem;
+    font-size: 0.72rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -4183,7 +4183,7 @@ html[data-senior="on"] .ae-daily-whisper {
 
   .ae-rail-kbd {
     flex: 0 0 auto;
-    font-size: 0.66rem;
+    font-size: 0.70rem;
     font-weight: 700;
     padding: 2px 6px;
     border-radius: 6px;
@@ -4680,7 +4680,7 @@ html.ae-m15-fullscreen #ae-main[data-route="quran-mushaf"] > .ae-m15-shell {
   padding: 1.5px 7px;
   margin-bottom: 2px;
   border-radius: 999px;
-  font-size: 0.64rem;
+  font-size: 0.70rem;
   font-weight: 800;
   letter-spacing: 0.02em;
   background: rgba(var(--accent-rgb, 112, 73, 4), 0.15);

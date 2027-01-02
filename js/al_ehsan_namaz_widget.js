@@ -72,6 +72,12 @@
   // UTILITIES
   // =========================================================================
 
+  function isFeatVis(id) {
+    var F = global.AEFeatures;
+    if (!F || typeof F.isVisible !== 'function') return true;
+    return Boolean(F.isVisible(id));
+  }
+
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;')
@@ -746,6 +752,21 @@
       isUr
     );
 
+    var featFlags = {
+      city: isFeatVis('nw_city_picker'),
+      qibla: isFeatVis('nw_qibla_btn') && isFeatVis('salat_qibla'),
+      madhab: isFeatVis('nw_madhab_pill'),
+      countdown: isFeatVis('nw_countdown_pill'),
+      makruh: isFeatVis('nw_makruh_strip')
+    };
+    var featSig = [
+      featFlags.city ? 1 : 0,
+      featFlags.qibla ? 1 : 0,
+      featFlags.madhab ? 1 : 0,
+      featFlags.countdown ? 1 : 0,
+      featFlags.makruh ? 1 : 0
+    ].join('');
+
     var docSig = theme + '|' + (isUr ? 'ur' : 'en');
     var renderSig = [
       civil.dateKey,
@@ -757,7 +778,8 @@
       solar.nextPrayer ? solar.nextPrayer.key : '',
       solar.makruh ? solar.makruh.kind : '',
       cfg.sig,
-      docSig
+      docSig,
+      'f:' + featSig
     ].join('||');
 
     return {
@@ -775,6 +797,7 @@
       prayers: base.prayers,
       tomorrowFajrMs: base.tomorrowFajrMs,
       solar: solar,
+      featFlags: featFlags,
       theme: theme,
       lang: isUr ? 'ur' : 'en',
       isUr: isUr,
@@ -810,8 +833,16 @@
     var hijriShort = isUr ? (snap.hijri.urShort || snap.hijri.urFull) : snap.hijri.enShort;
     var hijriTitle = isUr ? snap.hijri.ur : snap.hijri.en;
 
+    var ff = snap.featFlags || {
+      city: isFeatVis('nw_city_picker'),
+      qibla: isFeatVis('nw_qibla_btn') && isFeatVis('salat_qibla'),
+      madhab: isFeatVis('nw_madhab_pill'),
+      countdown: isFeatVis('nw_countdown_pill'),
+      makruh: isFeatVis('nw_makruh_strip')
+    };
+
     var qiblaHtml = '';
-    if (snap.qibla) {
+    if (ff.qibla && snap.qibla) {
       var qTitle = isUr
         ? ('قبلہ ' + toUrduDigits(snap.qibla.roundedDeg) + '° - قبلہ کمپاس کھولیں (' + snap.qibla.cardinal + ')')
         : ('Qibla ' + snap.qibla.roundedDeg + '° ' + snap.qibla.cardinal + ' - Open Qibla Compass');
@@ -836,19 +867,20 @@
           ? (nextLabelUr + ' کا وقت: ' + (nextP ? nextP.timeStr : ''))
           : (nextLabelEn + ' at ' + (nextP ? nextP.timeStr : '')));
 
-    var cdPillHtml =
-      '<button type="button" class="aenw-cd-pill" data-aenw-action="timings" dir="' + (isUr ? 'rtl' : 'ltr') + '"' + (isUr ? ' lang="ur"' : '') + ' title="' + esc(cdTitle) + '">' +
-        (isUr
-          ? '<span class="aenw-cd-name ae-ur" lang="ur" dir="rtl">' + esc(nextLabel) + '</span> ' +
-            '<bdi class="aenw-cd-val ae-ur" data-aenw-cd="1" dir="rtl">' + esc(cdText) + '</bdi> ' +
-            '<span class="aenw-cd-in ae-ur" lang="ur" dir="rtl">باقی</span>'
-          : '<span class="aenw-cd-name">' + esc(nextLabel) + '</span> ' +
-            '<span class="aenw-cd-in">in</span> ' +
-            '<bdi class="aenw-cd-val" data-aenw-cd="1" dir="ltr">' + esc(cdText) + '</bdi>') +
-      '</button>';
+    var cdPillHtml = ff.countdown
+      ? '<button type="button" class="aenw-cd-pill" data-aenw-action="timings" dir="' + (isUr ? 'rtl' : 'ltr') + '"' + (isUr ? ' lang="ur"' : '') + ' title="' + esc(cdTitle) + '">' +
+          (isUr
+            ? '<span class="aenw-cd-name ae-ur" lang="ur" dir="rtl">' + esc(nextLabel) + '</span> ' +
+              '<bdi class="aenw-cd-val ae-ur" data-aenw-cd="1" dir="rtl">' + esc(cdText) + '</bdi> ' +
+              '<span class="aenw-cd-in ae-ur" lang="ur" dir="rtl">باقی</span>'
+            : '<span class="aenw-cd-name">' + esc(nextLabel) + '</span> ' +
+              '<span class="aenw-cd-in">in</span> ' +
+              '<bdi class="aenw-cd-val" data-aenw-cd="1" dir="ltr">' + esc(cdText) + '</bdi>') +
+        '</button>'
+      : '';
 
     var makruhHtml = '';
-    if (solar.makruh) {
+    if (ff.makruh && solar.makruh) {
       var mTitle = isUr ? solar.makruh.titleUr : solar.makruh.titleEn;
       var mNote = isUr ? solar.makruh.noteUr : solar.makruh.noteEn;
       makruhHtml =
@@ -886,6 +918,20 @@
 
     var cardAria = isUr ? 'اوقاتِ نماز' : 'Prayer Times';
 
+    var cityHtml = ff.city
+      ? '<button type="button" class="aenw-city-btn" data-aenw-action="city" title="' + esc(cityTitle) + '" aria-label="' + esc(cityTitle) + '">' +
+          SVG_PIN +
+          '<span class="aenw-city-name" dir="ltr">' + esc(snap.cityName) + '</span>' +
+        '</button>' +
+        '<span class="aenw-meta-dot aenw-hijri-dot" aria-hidden="true">&middot;</span>'
+      : '';
+
+    var madhabHtml = ff.madhab
+      ? '<button type="button" class="aenw-madhab-btn' + (isUr ? ' ae-ur' : '') + '" data-aenw-action="madhab"' + (isUr ? ' lang="ur" dir="rtl"' : '') + ' title="' + esc(madhabTitle) + '" aria-label="' + esc(madhabTitle) + '">' +
+          esc(madhabLabel) +
+        '</button>'
+      : '';
+
     return (
       '<section class="aenw-card' + (isUr ? ' aenw-is-ur' : '') + '"' +
       ' data-aenw-theme="' + esc(snap.theme) + '"' +
@@ -896,24 +942,16 @@
         '<div class="aenw-arabesque" aria-hidden="true"></div>' +
         '<div class="aenw-row1">' +
           '<div class="aenw-meta">' +
-            '<button type="button" class="aenw-city-btn" data-aenw-action="city" title="' + esc(cityTitle) + '" aria-label="' + esc(cityTitle) + '">' +
-              SVG_PIN +
-              '<span class="aenw-city-name" dir="ltr">' + esc(snap.cityName) + '</span>' +
-            '</button>' +
-            '<span class="aenw-meta-dot aenw-hijri-dot" aria-hidden="true">&middot;</span>' +
+            cityHtml +
             '<span class="aenw-hijri' + (isUr ? ' ae-ur' : '') + '" dir="' + (isUr ? 'rtl' : 'ltr') + '"' + (isUr ? ' lang="ur"' : '') + ' title="' + esc(hijriTitle) + '">' +
               '<span class="aenw-hijri-full">' + esc(hijriFull) + '</span>' +
               '<span class="aenw-hijri-short">' + esc(hijriShort) + '</span>' +
               '<span class="aenw-hijri-yr">&nbsp;' + esc(isUr ? snap.hijri.yearStrUr : snap.hijri.yearStr) + '</span>' +
             '</span>' +
             qiblaHtml +
-            '<button type="button" class="aenw-madhab-btn' + (isUr ? ' ae-ur' : '') + '" data-aenw-action="madhab"' + (isUr ? ' lang="ur" dir="rtl"' : '') + ' title="' + esc(madhabTitle) + '" aria-label="' + esc(madhabTitle) + '">' +
-              esc(madhabLabel) +
-            '</button>' +
+            madhabHtml +
           '</div>' +
-          '<div class="aenw-row1-end">' +
-            cdPillHtml +
-          '</div>' +
+          (cdPillHtml ? '<div class="aenw-row1-end">' + cdPillHtml + '</div>' : '') +
         '</div>' +
         makruhHtml +
         '<div class="aenw-prayer-strip" role="list" aria-label="' + esc(isUr ? 'پانچ فرض نمازوں کے اوقات' : 'Five Daily Prayer Times') + '">' +
@@ -963,7 +1001,8 @@
       var phaseSig = snap.solar.phase + '|' + (snap.solar.makruh ? snap.solar.makruh.kind : '');
       if (lastAnnouncedPhase && lastAnnouncedPhase !== phaseSig) {
         var nextP = snap.solar.nextPrayer;
-        var msg = snap.solar.makruh
+        var allowMakruh = !snap.featFlags || snap.featFlags.makruh;
+        var msg = (allowMakruh && snap.solar.makruh)
           ? (snap.isUr ? snap.solar.makruh.titleUr : snap.solar.makruh.titleEn)
           : (nextP ? (snap.isUr ? ('اگلی نماز: ' + nextP.nameUr + ' ' + nextP.timeStr) : ('Next prayer: ' + nextP.nameEn + ' at ' + nextP.timeStr)) : '');
         liveNode.textContent = msg;
@@ -997,6 +1036,8 @@
     if (!ae) return;
 
     if (action === 'city' || action === 'madhab') {
+      if (action === 'city' && !isFeatVis('nw_city_picker')) return;
+      if (action === 'madhab' && !isFeatVis('nw_madhab_pill')) return;
       var triggerSelector = '[data-aenw-action="' + action + '"]';
       if (typeof ae.openCitySchoolSheet === 'function') {
         ae.openCitySchoolSheet(function () {
@@ -1013,10 +1054,12 @@
         });
       }
     } else if (action === 'qibla') {
+      if (!isFeatVis('nw_qibla_btn') || !isFeatVis('salat_qibla')) return;
       if (typeof ae.navigate === 'function') {
         ae.navigate('salat-qibla');
       }
     } else if (action === 'timings') {
+      if (target.classList && target.classList.contains('aenw-cd-pill') && !isFeatVis('nw_countdown_pill')) return;
       if (typeof ae.navigate === 'function') {
         ae.navigate('salat-timings');
       }
@@ -1092,6 +1135,7 @@
     document.addEventListener('ae:app-resume', onExternalStateChange);
     if (typeof global.addEventListener === 'function') {
       global.addEventListener('ae:state-change', onExternalStateChange);
+      global.addEventListener('ae-features-changed', onExternalStateChange);
     }
 
     if (typeof MutationObserver === 'function' && document.documentElement) {
@@ -1115,6 +1159,7 @@
     document.removeEventListener('ae:app-resume', onExternalStateChange);
     if (typeof global.removeEventListener === 'function') {
       global.removeEventListener('ae:state-change', onExternalStateChange);
+      global.removeEventListener('ae-features-changed', onExternalStateChange);
     }
 
     if (attrObserver) {

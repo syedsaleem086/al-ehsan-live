@@ -699,24 +699,18 @@
         onboardingPolicy: getOnboardingPolicy(),
         user: {
           id: user.id,
-          email: user.email,
           displayName: user.displayName,
           gender: normalizeGender(user.gender),
-          addressLine1: user.addressLine1,
-          addressLine2: user.addressLine2,
           city: user.city,
           state: user.state,
-          postalCode: user.postalCode,
           countryCode: user.countryCode,
           countryName: user.countryName,
-          phone: user.phone,
           avatarVerified: Boolean(user.avatarVerified),
           avatarUrl: user.avatarUrl || null,
           avatarUpdatedAt: user.avatarUpdatedAt || null,
           govIdUploaded: Boolean(user.govIdUploaded),
           govIdStatus: user.govIdStatus || 'none',
           govIdType: user.govIdType || '',
-          govIdLast4: user.govIdLast4 || '',
           govIdUpdatedAt: user.govIdUpdatedAt || null,
           govIdImageUrl: user.govIdImageUrl || null,
           govIdBackImageUrl: user.govIdBackImageUrl || null,
@@ -767,7 +761,8 @@
       if (!st.hundi || typeof st.hundi !== 'object') st.hundi = {};
       if (!st.hundi.donor || typeof st.hundi.donor !== 'object') st.hundi.donor = { name: '', email: '' };
       if (nameToSync) st.hundi.donor.name = nameToSync;
-      if (user.email) st.hundi.donor.email = user.email;
+      // Never persist raw email PII in localStorage (hydrated in memory via AEAuth.getUser())
+      st.hundi.donor.email = '';
 
       if (typeof global.AE.setMashaikhAccess === 'function') {
         try { global.AE.setMashaikhAccess(Boolean(user.hasMashaikhAccess)); } catch (_) {}
@@ -811,6 +806,10 @@
       var drawerOv = document.getElementById('ae-drawer-overlay');
       if (drawerOv && !drawerOv.hidden && global.AE && typeof global.AE.closeDrawer === 'function') {
         try { global.AE.closeDrawer(); } catch (_) {}
+      }
+      var phH1 = document.getElementById('ae-home-heading');
+      if (phH1 && phH1.parentNode && phH1.parentNode.id === 'ae-main') {
+        phH1.parentNode.removeChild(phH1);
       }
     }
     if (document.documentElement) {
@@ -3569,17 +3568,22 @@
         btn.setAttribute('aria-label', label);
         btn.setAttribute('title', label);
 
+        function initialsSvg(txt) {
+          var safeTxt = String(txt || 'AE').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'AE';
+          var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><text x="18" y="23" text-anchor="middle" fill="#704904" font-size="14" font-weight="700" font-family="system-ui,sans-serif">' + safeTxt + '</text></svg>';
+          return '<img class="ae-topbar-avatar-img" src="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '" alt="" width="34" height="34" aria-hidden="true">';
+        }
         var curGender = normalizeGender(currentUser.gender);
         var avatarSrc = (!isFemaleSaalik(currentUser) && currentUser.avatarVerified) ? resolveAvatarUrl(currentUser.avatarUrl) : '';
         var fallbackRing = curGender === 'female'
           ? iconSvg('hijab', 22)
-          : (curGender === 'male' ? iconSvg('pagadi', 22) : ('<span>' + esc(getUserInitials(currentUser)) + '</span>'));
+          : (curGender === 'male' ? iconSvg('pagadi', 22) : initialsSvg(getUserInitials(currentUser)));
         var innerRing = avatarSrc
-          ? '<img class="ae-topbar-avatar-img" src="' + esc(avatarSrc) + '" alt="" width="36" height="36">'
+          ? '<img class="ae-topbar-avatar-img" src="' + esc(avatarSrc) + '" alt="" width="36" height="36" aria-hidden="true">'
           : fallbackRing;
 
         var adminDot = hasAdminAccess()
-          ? '<span class="ae-topbar-admin-dot" title="' + esc(t('Admin Access', 'ایڈمن رسائی')) + '" aria-hidden="true">&#9733;</span>'
+          ? '<span class="ae-topbar-admin-dot" title="' + esc(t('Admin Access', 'ایڈمن رسائی')) + '" aria-hidden="true"><svg viewBox="0 0 16 16" width="9" height="9" fill="currentColor" aria-hidden="true" style="display:block;"><path d="M8 1.2l2.1 4.2 4.7.7-3.4 3.3.8 4.6L8 11.8 3.8 14l.8-4.6-3.4-3.3 4.7-.7L8 1.2z"/></svg></span>'
           : '';
 
         btn.innerHTML =
@@ -3590,7 +3594,7 @@
         if (imgEl) {
           imgEl.addEventListener('error', function () {
             var ring = btn.querySelector('.ae-topbar-avatar-ring');
-            if (ring) ring.innerHTML = '<span>' + esc(getUserInitials(currentUser)) + '</span>';
+            if (ring) ring.innerHTML = initialsSvg(getUserInitials(currentUser));
           }, { once: true });
         }
       }

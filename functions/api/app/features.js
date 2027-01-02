@@ -3,30 +3,41 @@ import {
   getCorsHeaders,
   isDisallowedOrigin,
   jsonResponse,
+  randomHex,
   readJsonBody,
+  sanitizeText,
   sha256Hex,
   verifyCsrf
 } from '../../_lib/http.js';
 import {
   getDb,
   requirePermission,
+  toSqliteUtc,
   writeAuditLog
 } from '../../_lib/auth.js';
 import {
   appendFrontendFeaturesHistory,
   buildHumanChangeSummary,
   buildResetFeaturesConfig,
+  compactFeaturesConfig,
+  describeTemplateChanges,
+  FEATURE_BY_ID,
   FEATURE_CATALOG,
+  getBuiltInFeatureTemplates,
   getFrontendFeaturesConfig,
   getFrontendFeaturesHistory,
+  getFrontendFeaturesTemplates,
+  MAX_FEATURE_TEMPLATES,
   saveFrontendFeaturesConfig,
+  saveFrontendFeaturesTemplates,
   serializeHistoryForAdmin,
+  serializeTemplatesForAdmin,
   summarizeFeatureChanges,
   validateAndNormalizeFeaturesConfig
 } from '../../_lib/features.js';
 
 const ALLOW_METHODS = 'GET, PUT, POST, DELETE, OPTIONS';
-const MAX_BODY_BYTES = 65536;
+const MAX_BODY_BYTES = 524288;
 const MEM_CACHE_TTL_MS = 5000;
 
 // DB-scoped in-process fast cache (instant invalidation on write) + async write lock
@@ -70,7 +81,10 @@ const SUBGROUP_LABELS = {
   zikr: ['Zikr & Wazaif Features', 'ذکر و وظائف کے اندرونی حصے'],
   duas: ['Masnoon Duas Categories', 'مسنون دعاؤں کے حصے'],
   salat: ['Salat Features', 'نماز کے اندرونی حصے'],
-  masaail: ['Masaail Categories', 'مسائل کے حصے']
+  masaail: ['Masaail Categories', 'مسائل کے حصے'],
+  bayanaat: ['Bayanaat Tabs', 'بیانات کے حصے'],
+  announcements: ['Announcements Options', 'اعلانات کے اختیارات'],
+  hundi: ['Digital Hundi Sections', 'ڈیجیٹل ہنڈی کے حصے']
 };
 
 export function getFeaturesCacheKey(req) {
@@ -391,7 +405,7 @@ export async function handleSuperAdminFeaturesAction(context) {
   if (!guard.ok) return guard.response;
   const { auth, db } = guard;
 
-  const parsed = await readJsonBody(req, 8192);
+  const parsed = await readJsonBody(req, MAX_BODY_BYTES);
   if (!parsed.ok) {
     return jsonResponse({ ok: false, error: parsed.error }, parsed.status, req, env, cors);
   }
@@ -410,7 +424,7 @@ export async function handleSuperAdminFeaturesAction(context) {
       const parent = String(body.parent || '').trim().toLowerCase();
       const featureId = String(body.featureId || '').trim();
 
-      if (!['all', 'group', 'subgroup', 'feature'].includes(scope)) {
+      if (!['all', 'group', 'subgroup', 'parent', 'feature'].includes(scope)) {
         return jsonResponse({ ok: false, error: 'invalid_restore_scope', message: 'Invalid restore scope.' }, 400, req, env, cors);
       }
 
@@ -433,9 +447,16 @@ export async function handleSuperAdminFeaturesAction(context) {
         const sl = SUBGROUP_LABELS[parent] || [parent, parent];
         labelEn = `Restored "${sl[0]}" to defaults`;
         labelUr = `"${sl[1]}" اصل حالت پر بحال کیا گیا`;
+      } else if (scope === 'parent') {
+        const pm = FEATURE_BY_ID[parent];
+        const pEn = pm ? pm.titleEn : parent;
+        const pUr = pm ? pm.titleUr : parent;
+        labelEn = `Restored "${pEn}" inner options to defaults`;
+        labelUr = `"${pUr}" کے اندرونی اختیارات اصل حالت پر بحال کیے گئے`;
       } else if (scope === 'feature') {
-        labelEn = `Restored feature "${featureId}" to defaults`;
-        labelUr = `حصہ "${featureId}" اصل حالت پر بحال کیا گیا`;
+        const fm = FEATURE_BY_ID[featureId];
+        labelEn = `Restored "${fm ? fm.titleEn : featureId}" to defaults`;
+        labelUr = `"${fm ? fm.titleUr : featureId}" اصل حالت پر بحال کیا گیا`;
       }
 
       const historyList = await appendFrontendFeaturesHistory(db, {
@@ -493,6 +514,7 @@ export async function handleSuperAdminFeaturesAction(context) {
 
       const validated = validateAndNormalizeFeaturesConfig(match.config, {
         strict: false,
+        replaceAll: true,
         existing: before,
         bumpRevision: true
       });
@@ -535,6 +557,272 @@ export async function handleSuperAdminFeaturesAction(context) {
           featureConfig: saved,
           history: serializeHistoryForAdmin(historyList),
           restoredFromRevision: match.revision
+        },
+        200,
+        req,
+        env,
+        { 'Cache-Control': 'no-store', ...cors }
+      );
+    }
+
+    if (action === 'create_template') {
+      const name = sanitizeText(String(body.name || ''), 80);
+      const description = sanitizeText(String(body.description || ''), 220);
+      if (name.length < 2) {
+        return jsonResponse({ ok: false, error: 'invalid_template_name', message: 'Please enter a template name (at least 2 characters).' }, 400, req, env, cors);
+      }
+
+      const customList = await getFrontendFeaturesTemplates(db);
+      if (customList.length >= MAX_FEATURE_TEMPLATES) {
+        return jsonResponse(
+          { ok: false, error: 'template_limit_reached', message: `You can save up to ${MAX_FEATURE_TEMPLATES} custom templates. Delete an old template first.` },
+          400,
+          req,
+          env,
+          cors
+        );
+      }
+
+      let snapshotCfg = before;
+      if (body.featureConfig && typeof body.featureConfig === 'object') {
+        const val = validateAndNormalizeFeaturesConfig(body.featureConfig, { strict: true, replaceAll: true });
+        if (!val.ok) {
+          return jsonResponse({ ok: false, error: val.error, message: val.message }, 400, req, env, cors);
+        }
+        snapshotCfg = val.value;
+      }
+
+      const nowIso = toSqliteUtc();
+      const newTpl = {
+        id: `tpl_${randomHex(8)}`,
+        name,
+        description,
+        builtIn: false,
+        createdBy: actorName,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        config: compactFeaturesConfig(snapshotCfg)
+      };
+
+      const savedList = await saveFrontendFeaturesTemplates(db, [newTpl, ...customList], actorId);
+      const serialized = serializeTemplatesForAdmin(savedList);
+      const createdSummary = serialized.find((t) => t.id === newTpl.id) || null;
+
+      await writeAuditLog(db, {
+        actorUserId: auth.user ? auth.user.id : null,
+        actorEmail: auth.user ? auth.user.email : '',
+        action: 'settings.frontend_features_template_create',
+        targetType: 'app_settings',
+        targetId: newTpl.id,
+        details: { templateId: newTpl.id, name, description },
+        ipHash: await getClientIpHash(req, env)
+      });
+
+      return jsonResponse(
+        { ok: true, template: createdSummary, templates: serialized },
+        200,
+        req,
+        env,
+        { 'Cache-Control': 'no-store', ...cors }
+      );
+    }
+
+    if (action === 'update_template') {
+      const templateId = String(body.templateId || '').trim();
+      if (!templateId) {
+        return jsonResponse({ ok: false, error: 'missing_template_id', message: 'Template ID is required.' }, 400, req, env, cors);
+      }
+      const builtIns = getBuiltInFeatureTemplates();
+      if (builtIns.some((t) => t.id === templateId)) {
+        return jsonResponse({ ok: false, error: 'builtin_template_readonly', message: 'Built-in starter templates cannot be edited. Save a custom copy instead.' }, 400, req, env, cors);
+      }
+      const customList = await getFrontendFeaturesTemplates(db);
+      const idx = customList.findIndex((t) => t.id === templateId);
+      if (idx === -1) {
+        return jsonResponse({ ok: false, error: 'template_not_found', message: 'Saved template could not be found.' }, 404, req, env, cors);
+      }
+
+      const prev = customList[idx];
+      const nextName = body.name !== undefined ? sanitizeText(String(body.name || ''), 80) : prev.name;
+      if (nextName.length < 2) {
+        return jsonResponse({ ok: false, error: 'invalid_template_name', message: 'Template name must be at least 2 characters.' }, 400, req, env, cors);
+      }
+      const nextDesc = body.description !== undefined ? sanitizeText(String(body.description || ''), 220) : (prev.description || '');
+      let nextCfg = prev.config;
+      if (body.updateConfig === true) {
+        if (body.featureConfig && typeof body.featureConfig === 'object') {
+          const val = validateAndNormalizeFeaturesConfig(body.featureConfig, { strict: true, replaceAll: true });
+          if (!val.ok) {
+            return jsonResponse({ ok: false, error: val.error, message: val.message }, 400, req, env, cors);
+          }
+          nextCfg = compactFeaturesConfig(val.value);
+        } else {
+          nextCfg = compactFeaturesConfig(before);
+        }
+      }
+
+      const nextList = customList.slice();
+      nextList[idx] = {
+        ...prev,
+        name: nextName,
+        description: nextDesc,
+        updatedAt: toSqliteUtc(),
+        config: nextCfg
+      };
+
+      const savedList = await saveFrontendFeaturesTemplates(db, nextList, actorId);
+      const serialized = serializeTemplatesForAdmin(savedList);
+
+      await writeAuditLog(db, {
+        actorUserId: auth.user ? auth.user.id : null,
+        actorEmail: auth.user ? auth.user.email : '',
+        action: 'settings.frontend_features_template_update',
+        targetType: 'app_settings',
+        targetId: templateId,
+        details: { templateId, name: nextName, updatedConfig: Boolean(body.updateConfig) },
+        ipHash: await getClientIpHash(req, env)
+      });
+
+      return jsonResponse(
+        { ok: true, template: serialized.find((t) => t.id === templateId) || null, templates: serialized },
+        200,
+        req,
+        env,
+        { 'Cache-Control': 'no-store', ...cors }
+      );
+    }
+
+    if (action === 'delete_template') {
+      const templateId = String(body.templateId || '').trim();
+      if (!templateId) {
+        return jsonResponse({ ok: false, error: 'missing_template_id', message: 'Template ID is required.' }, 400, req, env, cors);
+      }
+      const builtIns = getBuiltInFeatureTemplates();
+      if (builtIns.some((t) => t.id === templateId)) {
+        return jsonResponse({ ok: false, error: 'builtin_template_readonly', message: 'Built-in starter templates cannot be deleted.' }, 400, req, env, cors);
+      }
+      const customList = await getFrontendFeaturesTemplates(db);
+      const found = customList.find((t) => t.id === templateId);
+      if (!found) {
+        return jsonResponse({ ok: false, error: 'template_not_found', message: 'Saved template could not be found.' }, 404, req, env, cors);
+      }
+
+      const nextList = customList.filter((t) => t.id !== templateId);
+      const savedList = await saveFrontendFeaturesTemplates(db, nextList, actorId);
+      const serialized = serializeTemplatesForAdmin(savedList);
+
+      await writeAuditLog(db, {
+        actorUserId: auth.user ? auth.user.id : null,
+        actorEmail: auth.user ? auth.user.email : '',
+        action: 'settings.frontend_features_template_delete',
+        targetType: 'app_settings',
+        targetId: templateId,
+        details: { templateId, name: found.name },
+        ipHash: await getClientIpHash(req, env)
+      });
+
+      return jsonResponse(
+        { ok: true, deletedId: templateId, templates: serialized },
+        200,
+        req,
+        env,
+        { 'Cache-Control': 'no-store', ...cors }
+      );
+    }
+
+    if (action === 'get_template') {
+      const templateId = String(body.templateId || '').trim();
+      const customList = await getFrontendFeaturesTemplates(db);
+      const all = [...customList, ...getBuiltInFeatureTemplates()];
+      const match = all.find((t) => t.id === templateId);
+      if (!match) {
+        return jsonResponse({ ok: false, error: 'template_not_found', message: 'Saved template could not be found.' }, 404, req, env, cors);
+      }
+      const hydrated = validateAndNormalizeFeaturesConfig(match.config || {}, { strict: false, replaceAll: true }).value;
+      const desc = describeTemplateChanges(hydrated);
+      return jsonResponse(
+        {
+          ok: true,
+          template: {
+            id: match.id,
+            name: match.name,
+            nameUr: match.nameUr || '',
+            description: match.description || '',
+            descriptionUr: match.descriptionUr || '',
+            builtIn: Boolean(match.builtIn),
+            createdBy: match.createdBy || 'Super Admin',
+            createdAt: match.createdAt || null,
+            updatedAt: match.updatedAt || null,
+            summary: {
+              totalModified: desc.totalModified,
+              hiddenCount: desc.hiddenCount,
+              renamedCount: desc.renamedCount,
+              reorderedCount: desc.reorderedCount,
+              scheduledCount: desc.scheduledCount,
+              audienceCount: desc.audienceCount
+            },
+            changesPreview: desc.changesPreview
+          },
+          featureConfig: hydrated
+        },
+        200,
+        req,
+        env,
+        { 'Cache-Control': 'no-store', ...cors }
+      );
+    }
+
+    if (action === 'apply_template') {
+      const templateId = String(body.templateId || '').trim();
+      const customList = await getFrontendFeaturesTemplates(db);
+      const all = [...customList, ...getBuiltInFeatureTemplates()];
+      const match = all.find((t) => t.id === templateId);
+      if (!match) {
+        return jsonResponse({ ok: false, error: 'template_not_found', message: 'Saved template could not be found.' }, 404, req, env, cors);
+      }
+
+      const validated = validateAndNormalizeFeaturesConfig(match.config || {}, {
+        strict: false,
+        replaceAll: true,
+        existing: before,
+        bumpRevision: true
+      });
+      const saved = await saveFrontendFeaturesConfig(db, validated.value, actorId);
+      invalidateFeaturesMemoryCache(db);
+      await purgeFeaturesEdgeCache(req);
+
+      const labelEn = `Applied template "${match.name}"`;
+      const labelUr = `ٹیمپلیٹ "${match.nameUr || match.name}" لاگو کیا گیا`;
+
+      const historyList = await appendFrontendFeaturesHistory(db, {
+        id: `rev_${saved.revision}_${Date.now()}`,
+        revision: saved.revision,
+        action: 'apply_template',
+        labelEn,
+        labelUr,
+        actorName,
+        actorEmail: (auth.user && auth.user.email) || '',
+        savedAt: saved.updatedAt,
+        config: saved
+      });
+
+      await writeAuditLog(db, {
+        actorUserId: auth.user ? auth.user.id : null,
+        actorEmail: auth.user ? auth.user.email : '',
+        action: 'settings.frontend_features_template_apply',
+        targetType: 'app_settings',
+        targetId: match.id,
+        details: { revision: saved.revision, templateId: match.id, name: match.name },
+        ipHash: await getClientIpHash(req, env)
+      });
+
+      return jsonResponse(
+        {
+          ok: true,
+          featureConfig: saved,
+          history: serializeHistoryForAdmin(historyList),
+          templates: serializeTemplatesForAdmin(customList),
+          appliedTemplate: { id: match.id, name: match.name }
         },
         200,
         req,

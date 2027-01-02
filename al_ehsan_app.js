@@ -2411,9 +2411,14 @@
 
     if (btnBack) {
       btnBack.hidden = isHome;
-      var backIco = btnBack.querySelector('.material-symbols-rounded');
-      if (backIco) backIco.textContent = AE.isUr() ? 'arrow_forward' : 'arrow_back';
-      else btnBack.textContent = AE.isUr() ? '→' : '←';
+      var backSvg = btnBack.querySelector('svg');
+      if (backSvg) {
+        backSvg.style.transform = AE.isUr() ? 'scaleX(-1)' : '';
+      } else {
+        var backIco = btnBack.querySelector('.material-symbols-rounded');
+        if (backIco) backIco.textContent = AE.isUr() ? 'arrow_forward' : 'arrow_back';
+        else btnBack.textContent = AE.isUr() ? '→' : '←';
+      }
       btnBack.setAttribute('aria-label', AE.t('Back', 'واپس'));
     }
 
@@ -2435,11 +2440,12 @@
       var star = brandTrigger.querySelector('.ae-brand-star');
       if (star) star.style.display = (isHome || isDesk) ? '' : 'none';
       brandTrigger.dataset.home = isHome ? '1' : '0';
+      var visibleBrandText = (isHome && AE.isUr()) ? 'الْإِحْسَانُ' : AE.session.activeTitle;
       brandTrigger.setAttribute('aria-label', isDesk
-        ? AE.t('Al-Ehsan Logo - Show or Hide Side Panel', 'الاحسان لوگو - سائیڈ پینل دکھائیں یا چھپائیں')
+        ? (visibleBrandText + ' - ' + AE.t('Show or Hide Side Panel', 'سائیڈ پینل دکھائیں یا چھپائیں'))
         : (isHome
-          ? AE.t('Al-Ehsan Quick Menu', 'الاحسان فوری مینو')
-          : (AE.session.activeTitle + ' - ' + AE.t('Return to Home', 'ہوم اسکرین پر جائیں'))));
+          ? (visibleBrandText + ' - ' + AE.t('Quick Menu', 'فوری مینو'))
+          : (visibleBrandText + ' - ' + AE.t('Return to Home', 'ہوم اسکرین پر جائیں'))));
     }
 
     if (btnSearch) {
@@ -2602,34 +2608,35 @@
       var badgeHtml = '';
       if (it.bayBadge) {
         var bayCnt = (global.AEBayanaat && typeof global.AEBayanaat.getUnreadCount === 'function') ? global.AEBayanaat.getUnreadCount() : 0;
-        badgeHtml = '<span class="ae-bay-nav-badge" data-ae-bay-badge="1"' + (bayCnt > 0 ? '' : ' hidden') + '>' + (bayCnt > 9 ? '9+' : bayCnt) + '</span>';
+        badgeHtml = '<span class="ae-bay-nav-badge" data-ae-bay-badge="1" aria-hidden="true"' + (bayCnt > 0 ? '' : ' hidden') + '>' + (bayCnt > 9 ? '9+' : bayCnt) + '</span>';
       } else if (it.annBadge) {
         var annCnt = (global.AEAnnouncements && typeof global.AEAnnouncements.getUnreadCount === 'function') ? global.AEAnnouncements.getUnreadCount() : 0;
-        badgeHtml = '<span class="ae-bay-nav-badge" data-ae-ann-badge="1"' + (annCnt > 0 ? '' : ' hidden') + '>' + (annCnt > 9 ? '9+' : annCnt) + '</span>';
+        badgeHtml = '<span class="ae-bay-nav-badge" data-ae-ann-badge="1" aria-hidden="true"' + (annCnt > 0 ? '' : ' hidden') + '>' + (annCnt > 9 ? '9+' : annCnt) + '</span>';
       } else if (it.inboxBadge) {
         var inbCnt = (global.AEInbox && typeof global.AEInbox.getUnreadCount === 'function') ? global.AEInbox.getUnreadCount() : 0;
-        badgeHtml = '<span class="ae-bay-nav-badge" data-ae-inbox-badge="1"' + (inbCnt > 0 ? '' : ' hidden') + '>' + (inbCnt > 9 ? '9+' : inbCnt) + '</span>';
+        badgeHtml = '<span class="ae-bay-nav-badge" data-ae-inbox-badge="1" aria-hidden="true"' + (inbCnt > 0 ? '' : ' hidden') + '>' + (inbCnt > 9 ? '9+' : inbCnt) + '</span>';
       }
       return (
         '<button type="button" class="ae-rail-item' + (it.active ? ' is-active' : '') + urCls + '"' + actAttr + helpAttr + ' aria-label="' + AE.esc(AE.t(it.en, it.ur)) + '"' + (it.active ? ' aria-current="page"' : '') + '>' +
-          '<span class="ae-rail-ico">' + (ICONS[it.icon] || '') + '</span>' +
+          '<span class="ae-rail-ico" aria-hidden="true">' + (ICONS[it.icon] || '') + '</span>' +
           '<span class="ae-rail-lbl">' + AE.esc(AE.t(it.en, it.ur)) + '</span>' +
           badgeHtml +
-          (it.kbd ? '<kbd class="ae-rail-kbd">' + it.kbd + '</kbd>' : '') +
+          (it.kbd ? '<kbd class="ae-rail-kbd" aria-hidden="true">' + it.kbd + '</kbd>' : '') +
         '</button>'
       );
     }
 
     var railRoleBadge = isSuperAdmin
-      ? '<span class="ae-badge ae-badge-gold' + urCls + '" style="font-size:0.62rem;padding:1px 6px;margin-top:2px;align-self:flex-start;">' + AE.esc(AE.t('Super Admin', 'سپر ایڈمن')) + '</span>'
+      ? '<span class="ae-badge ae-badge-gold' + urCls + '" style="font-size:0.72rem;padding:1px 6px;margin-top:2px;align-self:flex-start;">' + AE.esc(AE.t('Super Admin', 'سپر ایڈمن')) + '</span>'
       : (hasAdmin
-          ? '<span class="ae-badge ae-badge-emerald' + urCls + '" style="font-size:0.62rem;padding:1px 6px;margin-top:2px;align-self:flex-start;">' + AE.esc(AE.t('Admin', 'ایڈمن')) + '</span>'
+          ? '<span class="ae-badge ae-badge-emerald' + urCls + '" style="font-size:0.72rem;padding:1px 6px;margin-top:2px;align-self:flex-start;">' + AE.esc(AE.t('Admin', 'ایڈمن')) + '</span>'
           : (AE.isMashaikhAccess()
-              ? '<span class="ae-badge ae-badge-gold' + urCls + '" style="font-size:0.62rem;padding:1px 6px;margin-top:2px;align-self:flex-start;">' + AE.esc(AE.t('Mashaikh', 'مشائخ')) + '</span>'
+              ? '<span class="ae-badge ae-badge-gold' + urCls + '" style="font-size:0.72rem;padding:1px 6px;margin-top:2px;align-self:flex-start;">' + AE.esc(AE.t('Mashaikh', 'مشائخ')) + '</span>'
               : ''));
 
+    var railBrandVisible = AE.isUr() ? 'الْإِحْسَانُ' : 'Al-Ehsan';
     rail.innerHTML =
-      '<button type="button" class="ae-rail-brand" data-rail-action="__toggle_rail__" title="' + AE.esc(AE.t('Click logo to hide side panel', 'سائیڈ پینل چھپانے کے لیے کلک کریں')) + '" aria-label="' + AE.esc(AE.t('Hide Side Panel', 'سائیڈ پینل چھپائیں')) + '">' +
+      '<button type="button" class="ae-rail-brand" data-rail-action="__toggle_rail__" title="' + AE.esc(AE.t('Click logo to hide side panel', 'سائیڈ پینل چھپانے کے لیے کلک کریں')) + '" aria-label="' + AE.esc(railBrandVisible + ' - ' + AE.t('Hide Side Panel', 'سائیڈ پینل چھپائیں')) + '">' +
         '<span class="ae-rail-brand-emblem"><img src="icons/icon-192.png" alt="" width="34" height="34" aria-hidden="true"></span>' +
         '<span class="ae-rail-brand-copy">' +
           (AE.isUr()
@@ -3285,7 +3292,7 @@
       ? (gr.ur ? '<h2 class="ae-splash-salam-en"><bdi dir="auto">' + AE.esc(gr.ur) + '</bdi></h2>' : '')
       : '<h2 class="ae-splash-salam-en">' + AE.esc(gr.en) + '</h2>';
     overlay.innerHTML =
-      '<div class="ae-splash-card">' +
+      '<div class="ae-splash-card" role="dialog" aria-modal="true" aria-label="' + AE.esc(AE.t('Assalamu Alaikum Welcome', 'السلام علیکم خوش آمدید')) + '">' +
         '<div class="ae-splash-emblem"><img src="icons/icon-192.png" alt="Al-Ehsan" width="72" height="72"></div>' +
         '<div class="ae-splash-salam-ar ae-ar" lang="ar" dir="rtl">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ</div>' +
         splashSubHtml +
@@ -3501,9 +3508,9 @@
         ? authApi.resolveAvatarUrl(authUser.avatarUrl)
         : '';
       var drawerRolePill = isSuperAdmin
-        ? '<span class="ae-badge ae-badge-gold' + urCls + '" style="font-size:0.66rem;padding:2px 7px;">' + AE.esc(AE.t('Super Admin', 'سپر ایڈمن')) + '</span>'
+        ? '<span class="ae-badge ae-badge-gold' + urCls + '" style="font-size:0.72rem;padding:2px 7px;">' + AE.esc(AE.t('Super Admin', 'سپر ایڈمن')) + '</span>'
         : (hasAdmin
-            ? '<span class="ae-badge ae-badge-emerald' + urCls + '" style="font-size:0.66rem;padding:2px 7px;">' + AE.esc(AE.t('Admin', 'ایڈمن')) + '</span>'
+            ? '<span class="ae-badge ae-badge-emerald' + urCls + '" style="font-size:0.72rem;padding:2px 7px;">' + AE.esc(AE.t('Admin', 'ایڈمن')) + '</span>'
             : '');
       var drawerDisplayName = authUser.displayName || customProfName || AE.t('Al-Ehsan', 'الاحسان');
       drawerHeaderHtml =
@@ -3823,7 +3830,7 @@
 
     var renderGate = function () {
       modal.innerHTML =
-        '<div class="ae-wudu-card" data-theme="dark-luxury">' +
+        '<div class="ae-wudu-card" role="dialog" aria-modal="true" aria-label="' + AE.esc(AE.t('Wudu Reminder', 'وضو کی یاددہانی')) + '" data-theme="dark-luxury">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px;">' +
             '<button type="button" class="ae-lang-pill" id="ae-wudu-lang" style="color:#e5b863;min-height:44px;" aria-label="' + AE.esc(AE.t('EN / اردو - Switch Language', 'EN / اردو - زبان تبدیل کریں')) + '">EN / <span lang="ur" dir="rtl">اردو</span></button>' +
             '<button type="button" class="ae-icon-btn" id="ae-wudu-skip" style="color:#f5efe0;" aria-label="' + AE.esc(AE.t('Close', 'بند کریں')) + '">✕</button>' +
@@ -3939,6 +3946,7 @@
   }
 
   function openReporter() {
+    if (global.AEFeatures && !global.AEFeatures.isVisible('issue_reporter')) return;
     if (global.AE_REPORTER && typeof global.AE_REPORTER.open === 'function') {
       global.AE_REPORTER.open();
     } else {
@@ -4336,39 +4344,55 @@
 
     var progPillsHtml = '';
     if (showProgressStrip) {
-      var progParts = [];
-      if (!F || F.isVisible('mamulat')) {
-        progParts.push(
-          '<button type="button" class="ae-prog-pill" id="ae-prog-mamulat">' +
-            '<div class="ae-prog-top">' +
-              '<span class="ae-prog-label' + urCls + '">' + AE.esc(F ? F.getTitle('mamulat', "Ma'mulat", 'معمولات') : AE.t("Ma'mulat", 'معمولات')) + '</span>' +
-              '<span class="ae-prog-val">' + mamulatDone + '/6</span>' +
-            '</div>' +
-            '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + mamPct + '%;"></div></div>' +
-          '</button>'
-        );
+      var mamFallbackEn = F ? F.getTitle('mamulat', "Ma'mulat", 'معمولات', { lang: 'en' }) : "Ma'mulat";
+      var mamFallbackUr = F ? F.getTitle('mamulat', "Ma'mulat", 'معمولات', { lang: 'ur' }) : 'معمولات';
+      var goalFallbackEn = goalSt.isParaMode ? 'Reading Goal' : 'Ayah Goal';
+      var progItems = [
+        {
+          fid: 'prog_pill_mamulat',
+          ok: !F || F.isVisible('mamulat'),
+          html:
+            '<button type="button" class="ae-prog-pill" id="ae-prog-mamulat">' +
+              '<div class="ae-prog-top">' +
+                '<span class="ae-prog-label' + urCls + '">' + AE.esc(F ? F.getTitle('prog_pill_mamulat', mamFallbackEn, mamFallbackUr) : AE.t("Ma'mulat", 'معمولات')) + '</span>' +
+                '<span class="ae-prog-val">' + mamulatDone + '/6</span>' +
+              '</div>' +
+              '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + mamPct + '%;"></div></div>' +
+            '</button>'
+        },
+        {
+          fid: 'prog_pill_tasbeeh',
+          ok: !F || (F.isVisible('zikr') && F.isVisible('zikr_tasbeeh')),
+          html:
+            '<button type="button" class="ae-prog-pill" id="ae-prog-tasbeeh">' +
+              '<div class="ae-prog-top">' +
+                '<span class="ae-prog-label' + urCls + '">' + AE.esc(F ? F.getTitle('prog_pill_tasbeeh', 'Tasbeeh', 'تسبیح') : AE.t('Tasbeeh', 'تسبیح')) + '</span>' +
+                '<span class="ae-prog-val">' + tasbeehToday + '</span>' +
+              '</div>' +
+              '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + tasPct + '%;"></div></div>' +
+            '</button>'
+        },
+        {
+          fid: 'prog_pill_goal',
+          ok: !F || F.isVisible('quran'),
+          html:
+            '<button type="button" class="ae-prog-pill" id="ae-prog-goal">' +
+              '<div class="ae-prog-top">' +
+                '<span class="ae-prog-label' + urCls + '">' + AE.esc(F ? F.getTitle('prog_pill_goal', goalFallbackEn, 'تلاوت ہدف') : AE.t(goalFallbackEn, 'تلاوت ہدف')) + '</span>' +
+                '<span class="ae-prog-val">' + AE.esc(AE.t(goalSt.shortProgressEn, goalSt.shortProgressUr)) + '</span>' +
+              '</div>' +
+              '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + goalPct + '%;"></div></div>' +
+            '</button>'
+        }
+      ].filter(function (p) { return p.ok; });
+      if (F) {
+        progItems = F.applyList(progItems, 'fid');
       }
-      if (!F || (F.isVisible('zikr') && F.isVisible('zikr_tasbeeh'))) {
-        progParts.push(
-          '<button type="button" class="ae-prog-pill" id="ae-prog-tasbeeh">' +
-            '<div class="ae-prog-top">' +
-              '<span class="ae-prog-label' + urCls + '">' + AE.esc(AE.t('Tasbeeh', 'تسبیح')) + '</span>' +
-              '<span class="ae-prog-val">' + tasbeehToday + '</span>' +
-            '</div>' +
-            '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + tasPct + '%;"></div></div>' +
-          '</button>'
-        );
+      if (progItems.length) {
+        progPillsHtml = '<div class="ae-sanctuary-progress" aria-label="' + AE.esc(F ? F.getTitle('home_progress_strip', "Today's Progress", 'آج کی پیش رفت') : AE.t("Today's Progress", 'آج کی پیش رفت')) + '">' +
+          progItems.map(function (p) { return p.html; }).join('') +
+        '</div>';
       }
-      progParts.push(
-        '<button type="button" class="ae-prog-pill" id="ae-prog-goal">' +
-          '<div class="ae-prog-top">' +
-            '<span class="ae-prog-label' + urCls + '">' + AE.esc(goalSt.isParaMode ? AE.t('Reading Goal', 'تلاوت ہدف') : AE.t('Ayah Goal', 'تلاوت ہدف')) + '</span>' +
-            '<span class="ae-prog-val">' + AE.esc(AE.t(goalSt.shortProgressEn, goalSt.shortProgressUr)) + '</span>' +
-          '</div>' +
-          '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + goalPct + '%;"></div></div>' +
-        '</button>'
-      );
-      progPillsHtml = '<div class="ae-sanctuary-progress" aria-label="' + AE.esc(F ? F.getTitle('home_progress_strip', "Today's Progress", 'آج کی پیش رفت') : AE.t("Today's Progress", 'آج کی پیش رفت')) + '">' + progParts.join('') + '</div>';
     }
 
     var mainBlocks = [];
@@ -4429,11 +4453,14 @@
     }
     if (showQuickAccess) {
       var qaBtns = [
-        { fid: 'mamulat_muraqaba', id: 'ae-side-muraqaba', en: 'Muraqabah', ur: 'مراقبہ' },
-        { fid: 'hundi', id: 'ae-side-hundi', en: 'Digital Hundi', ur: 'ڈیجیٹل ہنڈی' },
-        { fid: 'mamulat_report', id: 'ae-side-report', en: 'My Report', ur: 'میری رپورٹ' },
-        { fid: 'inbox', id: 'ae-side-inbox', en: 'Inbox', ur: 'ان باکس' }
-      ].filter(function (b) { return !F || F.isVisible(b.fid); });
+        { fid: 'qa_btn_muraqaba', targetFid: 'mamulat_muraqaba', id: 'ae-side-muraqaba', en: 'Muraqabah', ur: 'مراقبہ' },
+        { fid: 'qa_btn_hundi',    targetFid: 'hundi',            id: 'ae-side-hundi',    en: 'Digital Hundi', ur: 'ڈیجیٹل ہنڈی' },
+        { fid: 'qa_btn_report',   targetFid: 'mamulat_report',   id: 'ae-side-report',   en: 'My Report', ur: 'میری رپورٹ' },
+        { fid: 'qa_btn_inbox',    targetFid: 'inbox',            id: 'ae-side-inbox',    en: 'Inbox', ur: 'ان باکس' }
+      ].filter(function (b) { return !F || F.isVisible(b.targetFid); });
+      if (F) {
+        qaBtns = F.applyList(qaBtns, 'fid');
+      }
       if (qaBtns.length) {
         var qaHeading = F ? F.getTitle('home_quick_access', 'Quick Access', 'فوری رسائی') : AE.t('Quick Access', 'فوری رسائی');
         sideBlocks.push({
@@ -4443,7 +4470,9 @@
               '<div style="font-size:0.74rem;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:var(--text-muted);" class="' + urCls.trim() + '">' + AE.esc(qaHeading) + '</div>' +
               '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">' +
                 qaBtns.map(function (b) {
-                  var lbl = F ? F.getTitle(b.fid, b.en, b.ur) : AE.t(b.en, b.ur);
+                  var fbEn = F ? F.getTitle(b.targetFid, b.en, b.ur, { lang: 'en' }) : b.en;
+                  var fbUr = F ? F.getTitle(b.targetFid, b.en, b.ur, { lang: 'ur' }) : b.ur;
+                  var lbl = F ? F.getTitle(b.fid, fbEn, fbUr) : AE.t(b.en, b.ur);
                   return '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="' + b.id + '" style="justify-content:center;">' + AE.esc(lbl) + '</button>';
                 }).join('') +
               '</div>' +
@@ -4834,6 +4863,27 @@
     ];
     var urCls = AE.isUr() ? ' ae-ur' : '';
     var schoolLabel = AE.state.madhab === 'shafi' ? AE.t("Shafi'i", 'شافعی') : AE.t('Hanafi', 'حنفی');
+    var F = global.AEFeatures || null;
+    var showSetHelp = !F || F.isVisible('help_center');
+    var showSetFlag = !F || F.isVisible('issue_reporter');
+    var setSupportBtns = [];
+    if (showSetHelp) {
+      setSupportBtns.push(
+        '<button type="button" class="ae-btn ae-btn-outline" data-ae-open-help="1" id="ae-set-help-btn">' +
+          ICONS.help + '<span>' + AE.esc(F ? F.getTitle('help_center', 'Help', 'مدد') : AE.t('Help', 'مدد')) + '</span>' +
+        '</button>'
+      );
+    }
+    if (showSetFlag) {
+      setSupportBtns.push(
+        '<button type="button" class="ae-btn ae-btn-outline" id="ae-set-flag-btn">' +
+          ICONS.flag + '<span>' + AE.esc(F ? F.getTitle('issue_reporter', 'Report Issue', 'غلطی بتائیں') : AE.t('Report Issue', 'غلطی بتائیں')) + '</span>' +
+        '</button>'
+      );
+    }
+    var setSupportRowHtml = setSupportBtns.length
+      ? '<div style="display:grid;grid-template-columns:repeat(' + setSupportBtns.length + ',minmax(0,1fr));gap:10px;">' + setSupportBtns.join('') + '</div>'
+      : '';
 
     container.innerHTML =
       '<section class="ae-settings-grid">' +
@@ -4923,14 +4973,7 @@
           '</div>' +
 
           // Compact Support Row at bottom
-          '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">' +
-            '<button type="button" class="ae-btn ae-btn-outline" data-ae-open-help="1" id="ae-set-help-btn">' +
-              ICONS.help + '<span>' + AE.esc(AE.t('Help', 'مدد')) + '</span>' +
-            '</button>' +
-            '<button type="button" class="ae-btn ae-btn-outline" id="ae-set-flag-btn">' +
-              ICONS.flag + '<span>' + AE.esc(AE.t('Report Issue', 'غلطی بتائیں')) + '</span>' +
-            '</button>' +
-          '</div>' +
+          setSupportRowHtml +
         '</div>' +
       '</section>';
 
@@ -5012,6 +5055,8 @@
     var speeds = [0.75, 1.0, 1.25, 1.5];
     var offsetPrayers = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
     var hasPin = Boolean(AE.state.mamulat && AE.state.mamulat.privatePin);
+    var F = global.AEFeatures || null;
+    var showAdvOffline = !F || F.isVisible('offline_manager');
 
     container.innerHTML =
       '<section class="ae-settings-grid">' +
@@ -5250,16 +5295,18 @@
           '</div>' +
 
           // Offline Downloads Row
-          '<button type="button" class="ae-setting-row" id="ae-adv-offline-row" style="width:100%;text-align:start;">' +
-            '<div class="ae-list-item-main">' +
-              '<div class="ae-list-item-title">' + AE.esc(AE.t('Offline Downloads', 'آف لائن مواد')) + '</div>' +
-              '<div class="ae-list-item-sub">' + AE.esc(AE.t("Qur'an, Mushaf, Tafsir, Duas & Masaail", 'قرآن، مصحف، تفسیر، دعائیں اور مسائل')) + '</div>' +
-            '</div>' +
-            '<div style="display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;">' +
-              '<span class="ae-badge ae-badge-emerald">' + AE.esc(AE.t('Ready', 'تیار')) + '</span>' +
-              '<span class="ae-muted" style="display:inline-flex;">' + ICONS.chevron + '</span>' +
-            '</div>' +
-          '</button>' +
+          (showAdvOffline
+            ? '<button type="button" class="ae-setting-row" id="ae-adv-offline-row" style="width:100%;text-align:start;">' +
+                '<div class="ae-list-item-main">' +
+                  '<div class="ae-list-item-title">' + AE.esc(F ? F.getTitle('offline_manager', 'Offline Downloads', 'آف لائن مواد') : AE.t('Offline Downloads', 'آف لائن مواد')) + '</div>' +
+                  '<div class="ae-list-item-sub">' + AE.esc(AE.t("Qur'an, Mushaf, Tafsir, Duas & Masaail", 'قرآن، مصحف، تفسیر، دعائیں اور مسائل')) + '</div>' +
+                '</div>' +
+                '<div style="display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;">' +
+                  '<span class="ae-badge ae-badge-emerald">' + AE.esc(AE.t('Ready', 'تیار')) + '</span>' +
+                  '<span class="ae-muted" style="display:inline-flex;">' + ICONS.chevron + '</span>' +
+                '</div>' +
+              '</button>'
+            : '') +
 
           // Backup & Restore
           '<div class="ae-setting-row" style="flex-direction:column;align-items:stretch;">' +
@@ -5885,15 +5932,19 @@
       };
     }
 
+    var F = global.AEFeatures || null;
     var packUrls = buildPackUrls();
     var packs = [
-      { id: 'core',    icon: 'mushaf',  en: 'Core App & Mushaf',            ur: 'بنیادی ایپ اور مصحف',       total: packUrls.core.length },
-      { id: 'surahs',  icon: 'quran',   en: 'All 114 Surahs',               ur: 'مکمل 114 سورتیں',           total: packUrls.surahs.length },
-      { id: 'tafsirs', icon: 'tafsir',  en: "Ma'ariful Qur'an & Ibn Kathir", ur: 'معارف القرآن اور ابنِ کثیر', total: packUrls.tafsirs.length },
-      { id: 'topics',  icon: 'wazaif',  en: 'Wazaif & Duas',                 ur: 'وظائف اور دعائیں',          total: packUrls.topics.length },
-      { id: 'audio',   icon: 'duas',    en: 'Dua & Zikr Audio',              ur: 'دعا اور ذکر آڈیو',          total: packUrls.audio.length },
-      { id: 'qaida',   icon: 'qaida',   en: 'Noorani Qaidah & Search',       ur: 'نورانی قاعدہ اور تلاش',     total: packUrls.qaida.length }
+      { id: 'core',    fid: 'offline_pack_core',    icon: 'mushaf',  en: 'Core App & Mushaf',            ur: 'بنیادی ایپ اور مصحف',       total: packUrls.core.length },
+      { id: 'surahs',  fid: 'offline_pack_surahs',  icon: 'quran',   en: 'All 114 Surahs',               ur: 'مکمل 114 سورتیں',           total: packUrls.surahs.length },
+      { id: 'tafsirs', fid: 'offline_pack_tafsirs', icon: 'tafsir',  en: "Ma'ariful Qur'an & Ibn Kathir", ur: 'معارف القرآن اور ابنِ کثیر', total: packUrls.tafsirs.length },
+      { id: 'topics',  fid: 'offline_pack_topics',  icon: 'wazaif',  en: 'Wazaif & Duas',                 ur: 'وظائف اور دعائیں',          total: packUrls.topics.length },
+      { id: 'audio',   fid: 'offline_pack_audio',   icon: 'duas',    en: 'Dua & Zikr Audio',              ur: 'دعا اور ذکر آڈیو',          total: packUrls.audio.length },
+      { id: 'qaida',   fid: 'offline_pack_qaida',   icon: 'qaida',   en: 'Noorani Qaidah & Search',       ur: 'نورانی قاعدہ اور تلاش',     total: packUrls.qaida.length }
     ];
+    if (F) {
+      packs = F.applyList(packs, 'fid');
+    }
 
     container.innerHTML =
       '<section>' +
@@ -5911,7 +5962,7 @@
               '<div class="ae-list-item-title">' + AE.esc(AE.t('Storage', 'اسٹوریج')) + '</div>' +
               '<div class="ae-list-item-sub" id="ae-storage-est">' + AE.esc(isApk ? AE.t('All content is saved on your device.', 'تمام مواد آپ کی ڈیوائس پر محفوظ ہے۔') : AE.t('Checking storage...', 'اسٹوریج چیک ہو رہا ہے...')) + '</div>' +
             '</div>' +
-            '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-offline-download-all"' + (isApk ? ' disabled' : '') + '>' +
+            '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-offline-download-all"' + (isApk || !packs.length ? ' disabled' : '') + '>' +
               AE.esc(isApk ? AE.t('Saved', 'محفوظ') : AE.t('Download All', 'سب ڈاؤن لوڈ کریں')) +
             '</button>' +
           '</div>' +
@@ -5924,22 +5975,25 @@
           '</div>' +
         '</div>' +
 
-        '<div class="ae-card">' +
-          packs.map(function (p) {
-            return (
-              '<div class="ae-setting-row">' +
-                '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-                  '<span style="color:var(--accent);display:inline-flex;flex:0 0 auto;">' + (ICONS[p.icon] || '') + '</span>' +
-                  '<div class="ae-list-item-main">' +
-                    '<div class="ae-list-item-title">' + AE.esc(AE.t(p.en, p.ur)) + '</div>' +
-                    '<div class="ae-list-item-sub" id="ae-pack-sub-' + p.id + '">' + AE.esc(isApk ? AE.t('Saved on device', 'ڈیوائس پر محفوظ') : AE.t('Checking...', 'چیک ہو رہا ہے...')) + '</div>' +
-                  '</div>' +
-                '</div>' +
-                '<span class="ae-badge ae-badge-emerald" id="ae-pack-badge-' + p.id + '">' + AE.esc(AE.t('Saved', 'محفوظ')) + '</span>' +
-              '</div>'
-            );
-          }).join('') +
-        '</div>' +
+        (packs.length
+          ? '<div class="ae-card">' +
+              packs.map(function (p) {
+                var packTitle = F ? F.getTitle(p.fid, p.en, p.ur) : AE.t(p.en, p.ur);
+                return (
+                  '<div class="ae-setting-row">' +
+                    '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+                      '<span style="color:var(--accent);display:inline-flex;flex:0 0 auto;">' + (ICONS[p.icon] || '') + '</span>' +
+                      '<div class="ae-list-item-main">' +
+                        '<div class="ae-list-item-title">' + AE.esc(packTitle) + '</div>' +
+                        '<div class="ae-list-item-sub" id="ae-pack-sub-' + p.id + '">' + AE.esc(isApk ? AE.t('Saved on device', 'ڈیوائس پر محفوظ') : AE.t('Checking...', 'چیک ہو رہا ہے...')) + '</div>' +
+                      '</div>' +
+                    '</div>' +
+                    '<span class="ae-badge ae-badge-emerald" id="ae-pack-badge-' + p.id + '">' + AE.esc(AE.t('Saved', 'محفوظ')) + '</span>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>'
+          : '') +
       '</section>';
 
     function formatBytes(bytes) {
@@ -6056,14 +6110,16 @@
         var progFill = document.getElementById('ae-offline-prog-fill');
         if (progWrap) progWrap.hidden = false;
 
-        var allUrls = []
-          .concat(packUrls.core)
-          .concat(packUrls.surahs)
-          .concat(packUrls.tafsirs)
-          .concat(packUrls.topics)
-          .concat(packUrls.audio)
-          .concat(packUrls.qaida);
+        var allUrls = [];
+        for (var ai = 0; ai < packs.length; ai++) {
+          allUrls = allUrls.concat(packUrls[packs[ai].id] || []);
+        }
         var total = allUrls.length;
+        if (!total) {
+          downloading = false;
+          dlBtn.disabled = false;
+          return;
+        }
         var done = 0;
         var cachedOk = 0;
         var quotaHit = false;
@@ -6360,7 +6416,7 @@
           '<div class="ae-profile-account-head">' +
             '<div class="ae-selfie-avatar-frame' + (!isFemale && hasSelfie ? ' is-verified' : '') + '" id="ae-prof-avatar-frame">' + avatarInnerHtml + '</div>' +
             '<div class="ae-profile-identity">' +
-              '<div class="ae-profile-name">' + AE.esc(authUser.displayName || profInputVal || authUser.email) + '</div>' +
+              '<h1 class="ae-profile-name" style="margin:0;">' + AE.esc(authUser.displayName || profInputVal || authUser.email) + '</h1>' +
               '<div class="ae-profile-email"><bdi dir="ltr">' + AE.esc(authUser.email || '') + '</bdi></div>' +
               '<div class="ae-profile-badges">' + genderBadgeHtml + selfieStatusBadge + roleBadgesHtml + '</div>' +
             '</div>' +
@@ -7068,6 +7124,9 @@
 
     var isDark = AE.state.theme === 'dark-luxury';
     var jamiaFullLogo = isDark ? 'icons/jamia_logo_full_white.png' : 'icons/jamia_logo_full_dark.png';
+    var F = global.AEFeatures || null;
+    var showInfoHelp = !F || F.isVisible('help_center');
+    var showInfoFlag = !F || F.isVisible('issue_reporter');
 
     container.innerHTML =
       '<section>' +
@@ -7102,8 +7161,8 @@
         '</div>' +
 
         '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-          '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-ae-open-help="1" id="ae-info-help">' + ICONS.help + '<span>' + AE.esc(AE.t('Help', 'مدد')) + '</span></button>' +
-          '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-info-flag">' + ICONS.flag + '<span>' + AE.esc(AE.t('Report Issue', 'غلطی بتائیں')) + '</span></button>' +
+          (showInfoHelp ? '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-ae-open-help="1" id="ae-info-help">' + ICONS.help + '<span>' + AE.esc(F ? F.getTitle('help_center', 'Help', 'مدد') : AE.t('Help', 'مدد')) + '</span></button>' : '') +
+          (showInfoFlag ? '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-info-flag">' + ICONS.flag + '<span>' + AE.esc(F ? F.getTitle('issue_reporter', 'Report Issue', 'غلطی بتائیں') : AE.t('Report Issue', 'غلطی بتائیں')) + '</span></button>' : '') +
           '<a class="ae-btn ae-btn-outline ae-btn-sm" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none;">' + ICONS.lock + '<span>' + AE.esc(AE.t('Privacy Policy', 'پرائیویسی پالیسی')) + '</span></a>' +
         '</div>' +
       '</section>';

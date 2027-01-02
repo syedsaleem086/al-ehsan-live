@@ -11,7 +11,9 @@ import {
   FEATURE_CATALOG,
   getFrontendFeaturesConfig,
   getFrontendFeaturesHistory,
-  serializeHistoryForAdmin
+  getFrontendFeaturesTemplates,
+  serializeHistoryForAdmin,
+  serializeTemplatesForAdmin
 } from '../../_lib/features.js';
 import {
   handleSuperAdminFeaturesAction,
@@ -63,15 +65,17 @@ export async function onRequestGet(context) {
   }
 
   try {
-    const [featureConfig, rawHistory] = await Promise.all([
+    const [featureConfig, rawHistory, customTemplates] = await Promise.all([
       getFrontendFeaturesConfig(db, { includeMeta: true }),
-      getFrontendFeaturesHistory(db)
+      getFrontendFeaturesHistory(db),
+      getFrontendFeaturesTemplates(db)
     ]);
     return jsonResponse(
       {
         ok: true,
         featureConfig,
         history: serializeHistoryForAdmin(rawHistory),
+        templates: serializeTemplatesForAdmin(customTemplates),
         catalog: FEATURE_CATALOG
       },
       200,

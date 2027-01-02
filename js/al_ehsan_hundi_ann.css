@@ -39,7 +39,8 @@
   position: relative;
   overflow: hidden;
   border-radius: var(--radius-lg, 18px);
-  background: var(--hero-grad);
+  background-color: var(--accent-emerald, #0c4a38);
+  background-image: var(--hero-grad);
   color: #fffdf6;
   border: 1px solid rgba(229, 184, 99, 0.34);
   box-shadow: var(--shadow-md);

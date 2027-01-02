@@ -8,6 +8,19 @@
   var AE = global.AE;
   if (!AE || typeof AE.registerView !== 'function') return;
 
+  function fmVis(id) { var F = global.AEFeatures; return !F || typeof F.isVisible !== 'function' || F.isVisible(id); }
+  function fmTitle(id, en, ur) { var F = global.AEFeatures; return F && typeof F.getTitle === 'function' ? F.getTitle(id, en, ur) : AE.t(en, ur); }
+  function fmOrder(list, idKey) { var F = global.AEFeatures; return F && typeof F.applyList === 'function' ? F.applyList(list, idKey || 'fid') : list; }
+
+  var BAY_TAB_FID = {
+    home: 'bayanaat_home',
+    videos: 'bayanaat_videos',
+    shorts: 'bayanaat_shorts',
+    live: 'bayanaat_live',
+    playlists: 'bayanaat_playlists',
+    library: 'bayanaat_library'
+  };
+
   var CHANNEL_ID = 'UCth8_gG-1vSyWVfE1WmKX2Q';
   var VALID_YT_ID = /^[A-Za-z0-9_-]{11}$/;
   var LOCAL_VIDEO_ART = 'art/bayanaat_banner.jpg';
@@ -21,14 +34,21 @@
   var PAGE_SIZE = 24;
 
   var TOPIC_FILTERS = [
-    { id: 'all',     en: 'All',             ur: 'تمام',          re: null },
-    { id: 'juma',    en: 'Juma Bayanat',    ur: 'جمعہ بیانات',    re: /\b(juma|jumuah|jummah|khitaab|friday)\b/i },
-    { id: 'ramzan',  en: "Ramzan & I'tikaf",ur: 'رمضان و اعتکاف',re: /\b(ramzan|ramadhan|ramadan|itikaf|i'tikaf|taraweeh|shab-e-qadr|laylatul|roza)\b/i },
-    { id: 'tasawwuf',en: 'Tasawwuf & Islah',ur: 'تصوف و اصلاح',  re: /\b(tasawwuf|islah|sulook|naqshband|qalb|dil|nafs|muhabbat|taqwa|shajrah|murid|peer|shaykh|sheikh|zulfiqar)\b/i },
-    { id: 'dua',     en: 'Dua & Zikr',      ur: 'دعا و ذکر',     re: /\b(dua|zikr|dhikr|tahajjud|khatm|khwaj|istighfar|durood|salawat|wazifa|muraqaba)\b/i },
-    { id: 'safar',   en: 'Safar Series',    ur: 'سفر کے بیانات', re: /\b(safar|malaysia|maharashtra|mau|bhiwandi|mumbai|hyderabad|deoband|uk|london|dubai)\b/i },
-    { id: 'english', en: 'English',         ur: 'انگریزی',       re: /\b(english|spirituality|heart|patience|forgiveness|relationship with allah|self-reflection)\b/i }
+    { fid: '',                   id: 'all',      en: 'All',              ur: 'تمام',           re: null },
+    { fid: 'bay_topic_juma',     id: 'juma',     en: 'Juma Bayanat',     ur: 'جمعہ بیانات',     re: /\b(juma|jumuah|jummah|khitaab|friday)\b/i },
+    { fid: 'bay_topic_ramzan',   id: 'ramzan',   en: "Ramzan & I'tikaf", ur: 'رمضان و اعتکاف', re: /\b(ramzan|ramadhan|ramadan|itikaf|i'tikaf|taraweeh|shab-e-qadr|laylatul|roza)\b/i },
+    { fid: 'bay_topic_tasawwuf', id: 'tasawwuf', en: 'Tasawwuf & Islah', ur: 'تصوف و اصلاح',   re: /\b(tasawwuf|islah|sulook|naqshband|qalb|dil|nafs|muhabbat|taqwa|shajrah|murid|peer|shaykh|sheikh|zulfiqar)\b/i },
+    { fid: 'bay_topic_dua',      id: 'dua',      en: 'Dua & Zikr',       ur: 'دعا و ذکر',      re: /\b(dua|zikr|dhikr|tahajjud|khatm|khwaj|istighfar|durood|salawat|wazifa|muraqaba)\b/i },
+    { fid: 'bay_topic_safar',    id: 'safar',    en: 'Safar Series',     ur: 'سفر کے بیانات',  re: /\b(safar|malaysia|maharashtra|mau|bhiwandi|mumbai|hyderabad|deoband|uk|london|dubai)\b/i },
+    { fid: 'bay_topic_english',  id: 'english',  en: 'English',          ur: 'انگریزی',        re: /\b(english|spirituality|heart|patience|forgiveness|relationship with allah|self-reflection)\b/i }
   ];
+
+  var BAY_LIB_FID = {
+    history: 'bay_lib_history',
+    watchLater: 'bay_lib_watchlater',
+    liked: 'bay_lib_liked',
+    queue: 'bay_lib_queue'
+  };
 
   // Crisp self-contained inline SVGs
   var BAY_ICONS = {
@@ -1136,7 +1156,7 @@
     for (var i = 0; i < TOPIC_FILTERS.length; i++) {
       if (TOPIC_FILTERS[i].id === topicId) { tf = TOPIC_FILTERS[i]; break; }
     }
-    if (!tf || !tf.re) return list;
+    if (!tf || !tf.re || (tf.fid && !fmVis(tf.fid))) return list;
     return list.filter(function (it) { return tf.re.test(it.t); });
   }
 
@@ -1369,6 +1389,7 @@
   }
 
   function wireCarousels(root) {
+    if (!root) return;
     var wraps = root.querySelectorAll('.ae-bay-carousel-wrap');
     for (var i = 0; i < wraps.length; i++) {
       (function (wrap) {
@@ -1621,7 +1642,7 @@
     var bs = getBayState();
     var urCls = AE.isUr() ? ' ae-ur' : '';
 
-    var inPlaylistDetail = (runtime.tab === 'playlists' && runtime.activePlaylistId && playlistsById[runtime.activePlaylistId] && !runtime.searchQuery.trim());
+    var inPlaylistDetail = (runtime.tab === 'playlists' && fmVis('bayanaat_playlists') && runtime.activePlaylistId && playlistsById[runtime.activePlaylistId] && !runtime.searchQuery.trim());
 
     AE.setTopbar({
       title: inPlaylistDetail ? playlistsById[runtime.activePlaylistId].t : AE.t('Bayanaat', 'بیانات'),
@@ -1719,14 +1740,20 @@
         '</div>' +
       '</section>';
 
-    var tabsDef = [
-      { id: 'home',      en: 'Home',      ur: 'ہوم',        cnt: '' },
-      { id: 'videos',    en: 'Videos',    ur: 'ویڈیوز',     cnt: videosList.length },
-      { id: 'shorts',    en: 'Shorts',    ur: 'مختصر کلپس', cnt: shortsList.length },
-      { id: 'live',      en: 'Live',      ur: 'لائیو',      cnt: streamsList.length },
-      { id: 'playlists', en: 'Series',    ur: 'سلسلے',      cnt: cat.playlists.length },
-      { id: 'library',   en: 'Library',   ur: 'محفوظ',      cnt: (bs.watchLater.length + bs.history.length) || '' }
-    ];
+    var tabsDef = fmOrder([
+      { fid: 'bayanaat_home',      id: 'home',      en: 'Home',      ur: 'ہوم',        cnt: '' },
+      { fid: 'bayanaat_videos',    id: 'videos',    en: 'Videos',    ur: 'ویڈیوز',     cnt: videosList.length },
+      { fid: 'bayanaat_shorts',    id: 'shorts',    en: 'Shorts',    ur: 'مختصر کلپس', cnt: shortsList.length },
+      { fid: 'bayanaat_live',      id: 'live',      en: 'Live',      ur: 'لائیو',      cnt: streamsList.length },
+      { fid: 'bayanaat_playlists', id: 'playlists', en: 'Series',    ur: 'سلسلے',      cnt: cat.playlists.length },
+      { fid: 'bayanaat_library',   id: 'library',   en: 'Library',   ur: 'محفوظ',      cnt: (bs.watchLater.length + bs.history.length) || '' }
+    ], 'fid');
+
+    var hasVisibleTabs = tabsDef.length > 0;
+    if (hasVisibleTabs && !tabsDef.some(function (tb) { return tb.id === runtime.tab; })) {
+      runtime.tab = tabsDef[0].id;
+      if (runtime.tab !== 'playlists') runtime.activePlaylistId = null;
+    }
 
     var navHtml =
       '<div class="ae-bay-nav-wrap">' +
@@ -1737,7 +1764,7 @@
                 var act = runtime.tab === tb.id && !runtime.searchQuery;
                 return (
                   '<button type="button" class="ae-bay-tab' + (act ? ' is-active' : '') + urCls + '" data-bay-tab="' + tb.id + '" role="tab" aria-selected="' + (act ? 'true' : 'false') + '">' +
-                    '<span>' + AE.esc(AE.t(tb.en, tb.ur)) + '</span>' +
+                    '<span>' + AE.esc(fmTitle(tb.fid, tb.en, tb.ur)) + '</span>' +
                     (tb.cnt ? '<span class="ae-bay-tab-count">' + AE.esc(String(tb.cnt)) + '</span>' : '') +
                   '</button>'
                 );
@@ -1757,6 +1784,8 @@
     var bodyHtml = '';
     if (runtime.searchQuery.trim()) {
       bodyHtml = renderSearchResultsHtml(runtime.searchQuery.trim());
+    } else if (!hasVisibleTabs) {
+      bodyHtml = '<div class="ae-bay-empty">' + ico('library', 40) + '<div>' + AE.esc(AE.t('No Bayanaat sections are currently visible.', 'اس وقت بیانات کا کوئی حصہ ظاہر نہیں ہے۔')) + '</div></div>';
     } else if (runtime.tab === 'home') {
       bodyHtml = renderHomeTabHtml(cat, videosList, streamsList, shortsList, bs);
     } else if (runtime.tab === 'videos') {
@@ -1786,132 +1815,164 @@
     wireChannelEvents(root);
 
     // Ensure active tab is scrolled cleanly into view on narrow mobile screens
-    var actTab = root.querySelector('.ae-bay-tab.is-active');
+    var actTab = root ? root.querySelector('.ae-bay-tab.is-active') : null;
     if (actTab && typeof actTab.scrollIntoView === 'function') {
       try { actTab.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (_) {}
     }
   });
 
   function renderHomeTabHtml(cat, videosList, streamsList, shortsList, bs) {
+    var shelves = fmOrder([
+      {
+        fid: 'bay_home_continue',
+        render: function () {
+          var inProg = [];
+          for (var h = 0; h < bs.history.length && inProg.length < 10; h++) {
+            var hid = bs.history[h];
+            var pr = bs.progress[hid];
+            var hit = itemsById[hid];
+            if (hit && pr && !pr.done && pr.t > 5) inProg.push(hit);
+          }
+          if (!inProg.length) return '';
+          return (
+            '<section class="ae-bay-shelf" data-bay-shelf="bay_home_continue">' +
+              '<div class="ae-bay-shelf-head">' +
+                '<h3 class="ae-bay-shelf-title">' + ico('history', 20) + AE.esc(fmTitle('bay_home_continue', 'Continue Watching', 'دیکھنا جاری رکھیں')) + '</h3>' +
+                (fmVis('bayanaat_library') ? '<button type="button" class="ae-bay-shelf-more" data-bay-tab="library">' + AE.esc(AE.t('Recent', 'حالیہ')) + '</button>' : '') +
+              '</div>' +
+              wrapShelfCarousel(inProg.map(function (it) { return renderVideoCardHtml(it); }).join(''), false) +
+            '</section>'
+          );
+        }
+      },
+      {
+        fid: 'bay_home_featured',
+        render: function () {
+          var feat = videosList[0] || streamsList[0] || cat.items[0];
+          if (!feat) return '';
+          var featDur = formatDuration(feat.d);
+          var featTitleSa = scriptAttrs(feat.t, 'ae-bay-featured-title');
+          var featMetaText = [feat.p, featDur].filter(Boolean).join(' · ');
+          var featMetaSa = scriptAttrs(featMetaText, 'ae-bay-featured-meta');
+          return (
+            '<section class="ae-bay-featured" data-bay-shelf="bay_home_featured" data-bay-play="' + AE.esc(feat.id) + '" role="button" tabindex="0">' +
+              '<div class="ae-bay-thumb is-local-art is-featured-art">' +
+                '<img src="' + AE.esc(thumbUrl(feat.id, 'hq')) + '" alt="' + AE.esc(feat.t) + '" decoding="async">' +
+                (featDur ? '<span class="ae-bay-dur">' + AE.esc(featDur) + '</span>' : '') +
+                '<div class="ae-bay-card-hover-play">' + ico('play_circle', 50) + '</div>' +
+              '</div>' +
+              '<div class="ae-bay-featured-info">' +
+                '<div class="ae-bay-featured-kicker">' + ico('sparkle', 15) + AE.esc(fmTitle('bay_home_featured', 'Latest Bayan', 'تازہ ترین بیان')) + '</div>' +
+                '<h2 class="' + featTitleSa.cls + '"' + featTitleSa.attrs + '>' + AE.esc(feat.t) + '</h2>' +
+                '<div class="' + featMetaSa.cls + '"' + featMetaSa.attrs + '>' + AE.esc(featMetaText) + '</div>' +
+                '<div class="ae-bay-featured-cta">' +
+                  '<button type="button" class="ae-btn ae-btn-emerald" style="min-height:36px;padding:0 16px;" data-bay-play="' + AE.esc(feat.id) + '">' + ico('play', 17) + '<span>' + AE.esc(AE.t('Watch Now', 'ابھی دیکھیں')) + '</span></button>' +
+                  '<button type="button" class="ae-bay-pill-btn" data-bay-more="' + AE.esc(feat.id) + '">' + ico('queue_add', 17) + '<span>' + AE.esc(AE.t('Save', 'محفوظ کریں')) + '</span></button>' +
+                '</div>' +
+              '</div>' +
+            '</section>'
+          );
+        }
+      },
+      {
+        fid: 'bay_home_latest',
+        render: function () {
+          var startIdx = fmVis('bay_home_featured') ? 1 : 0;
+          var latestSlice = videosList.slice(startIdx, startIdx + 12);
+          if (!latestSlice.length) return '';
+          return (
+            '<section class="ae-bay-shelf" data-bay-shelf="bay_home_latest">' +
+              '<div class="ae-bay-shelf-head">' +
+                '<h3 class="ae-bay-shelf-title">' + ico('clock', 20) + AE.esc(fmTitle('bay_home_latest', 'Latest Bayanaat', 'تازہ ترین بیانات')) + '</h3>' +
+                (fmVis('bayanaat_videos') ? '<button type="button" class="ae-bay-shelf-more" data-bay-tab="videos">' + AE.esc(AE.t('View all', 'سب دیکھیں')) + '</button>' : '') +
+              '</div>' +
+              wrapShelfCarousel(latestSlice.map(function (it) { return renderVideoCardHtml(it); }).join(''), false) +
+            '</section>'
+          );
+        }
+      },
+      {
+        fid: 'bay_home_shorts',
+        render: function () {
+          if (!shortsList.length) return '';
+          return (
+            '<section class="ae-bay-shelf" data-bay-shelf="bay_home_shorts">' +
+              '<div class="ae-bay-shelf-head">' +
+                '<h3 class="ae-bay-shelf-title">' + ico('bolt', 20) + AE.esc(fmTitle('bay_home_shorts', 'Shorts', 'مختصر کلپس')) + '</h3>' +
+                (fmVis('bayanaat_shorts') ? '<button type="button" class="ae-bay-shelf-more" data-bay-tab="shorts">' + AE.esc(AE.t('View all', 'سب دیکھیں')) + '</button>' : '') +
+              '</div>' +
+              wrapShelfCarousel(shortsList.slice(0, 12).map(renderShortCardHtml).join(''), true) +
+            '</section>'
+          );
+        }
+      },
+      {
+        fid: 'bay_home_live',
+        render: function () {
+          if (!streamsList.length) return '';
+          return (
+            '<section class="ae-bay-shelf" data-bay-shelf="bay_home_live">' +
+              '<div class="ae-bay-shelf-head">' +
+                '<h3 class="ae-bay-shelf-title">' + ico('live', 20) + AE.esc(fmTitle('bay_home_live', 'Live Majalis', 'لائیو مجالس')) + '</h3>' +
+                (fmVis('bayanaat_live') ? '<button type="button" class="ae-bay-shelf-more" data-bay-tab="live">' + AE.esc(AE.t('View all', 'سب دیکھیں')) + '</button>' : '') +
+              '</div>' +
+              wrapShelfCarousel(streamsList.slice(0, 12).map(function (it) { return renderVideoCardHtml(it); }).join(''), false) +
+            '</section>'
+          );
+        }
+      },
+      {
+        fid: 'bay_home_popular',
+        render: function () {
+          var popular = applySort(videosList.concat(streamsList), 'popular').slice(0, 12);
+          if (!popular.length) return '';
+          return (
+            '<section class="ae-bay-shelf" data-bay-shelf="bay_home_popular">' +
+              '<div class="ae-bay-shelf-head">' +
+                '<h3 class="ae-bay-shelf-title">' + ico('trending', 20) + AE.esc(fmTitle('bay_home_popular', 'Popular Bayanaat', 'مقبول بیانات')) + '</h3>' +
+                (fmVis('bayanaat_videos') ? '<button type="button" class="ae-bay-shelf-more" data-bay-go-pop="1">' + AE.esc(AE.t('Explore', 'مزید دیکھیں')) + '</button>' : '') +
+              '</div>' +
+              wrapShelfCarousel(popular.map(function (it) { return renderVideoCardHtml(it); }).join(''), false) +
+            '</section>'
+          );
+        }
+      },
+      {
+        fid: 'bay_home_series',
+        render: function () {
+          if (!cat.playlists.length) return '';
+          return (
+            '<section class="ae-bay-shelf" data-bay-shelf="bay_home_series">' +
+              '<div class="ae-bay-shelf-head">' +
+                '<h3 class="ae-bay-shelf-title">' + ico('playlist', 20) + AE.esc(fmTitle('bay_home_series', 'Featured Series', 'منتخب سلسلے')) + '</h3>' +
+                (fmVis('bayanaat_playlists') ? '<button type="button" class="ae-bay-shelf-more" data-bay-tab="playlists">' + AE.esc(AE.t('All ' + cat.playlists.length, 'تمام ' + cat.playlists.length)) + '</button>' : '') +
+              '</div>' +
+              wrapShelfCarousel(cat.playlists.slice(0, 10).map(renderPlaylistCardHtml).join(''), false) +
+            '</section>'
+          );
+        }
+      }
+    ], 'fid');
+
+    if (!shelves.length) {
+      return '<div class="ae-bay-empty">' + ico('library', 40) + '<div>' + AE.esc(AE.t('No Home shelves are currently visible.', 'اس وقت ہوم اسکرین کی کوئی پٹی ظاہر نہیں ہے۔')) + '</div></div>';
+    }
+
     var parts = [];
-
-    // 1. Continue Watching
-    var inProg = [];
-    for (var h = 0; h < bs.history.length && inProg.length < 10; h++) {
-      var hid = bs.history[h];
-      var pr = bs.progress[hid];
-      var hit = itemsById[hid];
-      if (hit && pr && !pr.done && pr.t > 5) inProg.push(hit);
+    for (var s = 0; s < shelves.length; s++) {
+      var html = shelves[s].render();
+      if (html) parts.push(html);
     }
-    if (inProg.length) {
-      parts.push(
-        '<section class="ae-bay-shelf">' +
-          '<div class="ae-bay-shelf-head">' +
-            '<h3 class="ae-bay-shelf-title">' + ico('history', 20) + AE.esc(AE.t('Continue Watching', 'دیکھنا جاری رکھیں')) + '</h3>' +
-            '<button type="button" class="ae-bay-shelf-more" data-bay-tab="library">' + AE.esc(AE.t('Recent', 'حالیہ')) + '</button>' +
-          '</div>' +
-          wrapShelfCarousel(inProg.map(function (it) { return renderVideoCardHtml(it); }).join(''), false) +
-        '</section>'
-      );
-    }
-
-    // 2. Compact Channel Trailer / Latest Bayan (lets Latest Bayanaat shelf peek above fold!)
-    var feat = videosList[0] || streamsList[0] || cat.items[0];
-    if (feat) {
-      var featDur = formatDuration(feat.d);
-      var featTitleSa = scriptAttrs(feat.t, 'ae-bay-featured-title');
-      var featMetaText = [feat.p, featDur].filter(Boolean).join(' · ');
-      var featMetaSa = scriptAttrs(featMetaText, 'ae-bay-featured-meta');
-      parts.push(
-        '<section class="ae-bay-featured" data-bay-play="' + AE.esc(feat.id) + '" role="button" tabindex="0">' +
-          '<div class="ae-bay-thumb is-local-art is-featured-art">' +
-            '<img src="' + AE.esc(thumbUrl(feat.id, 'hq')) + '" alt="' + AE.esc(feat.t) + '" decoding="async">' +
-            (featDur ? '<span class="ae-bay-dur">' + AE.esc(featDur) + '</span>' : '') +
-            '<div class="ae-bay-card-hover-play">' + ico('play_circle', 50) + '</div>' +
-          '</div>' +
-          '<div class="ae-bay-featured-info">' +
-            '<div class="ae-bay-featured-kicker">' + ico('sparkle', 15) + AE.esc(AE.t('Latest Bayan', 'تازہ ترین بیان')) + '</div>' +
-            '<h2 class="' + featTitleSa.cls + '"' + featTitleSa.attrs + '>' + AE.esc(feat.t) + '</h2>' +
-            '<div class="' + featMetaSa.cls + '"' + featMetaSa.attrs + '>' + AE.esc(featMetaText) + '</div>' +
-            '<div class="ae-bay-featured-cta">' +
-              '<button type="button" class="ae-btn ae-btn-emerald" style="min-height:36px;padding:0 16px;" data-bay-play="' + AE.esc(feat.id) + '">' + ico('play', 17) + '<span>' + AE.esc(AE.t('Watch Now', 'ابھی دیکھیں')) + '</span></button>' +
-              '<button type="button" class="ae-bay-pill-btn" data-bay-more="' + AE.esc(feat.id) + '">' + ico('queue_add', 17) + '<span>' + AE.esc(AE.t('Save', 'محفوظ کریں')) + '</span></button>' +
-            '</div>' +
-          '</div>' +
-        '</section>'
-      );
-    }
-
-    // 3. Latest Bayanaat Shelf
-    if (videosList.length > 1) {
-      parts.push(
-        '<section class="ae-bay-shelf">' +
-          '<div class="ae-bay-shelf-head">' +
-            '<h3 class="ae-bay-shelf-title">' + ico('clock', 20) + AE.esc(AE.t('Latest Bayanaat', 'تازہ ترین بیانات')) + '</h3>' +
-            '<button type="button" class="ae-bay-shelf-more" data-bay-tab="videos">' + AE.esc(AE.t('View all', 'سب دیکھیں')) + '</button>' +
-          '</div>' +
-          wrapShelfCarousel(videosList.slice(1, 13).map(function (it) { return renderVideoCardHtml(it); }).join(''), false) +
-        '</section>'
-      );
-    }
-
-    // 4. Shorts 9:16 Vertical Shelf
-    if (shortsList.length) {
-      parts.push(
-        '<section class="ae-bay-shelf">' +
-          '<div class="ae-bay-shelf-head">' +
-            '<h3 class="ae-bay-shelf-title">' + ico('bolt', 20) + AE.esc(AE.t('Shorts', 'مختصر کلپس')) + '</h3>' +
-            '<button type="button" class="ae-bay-shelf-more" data-bay-tab="shorts">' + AE.esc(AE.t('View all', 'سب دیکھیں')) + '</button>' +
-          '</div>' +
-          wrapShelfCarousel(shortsList.slice(0, 12).map(renderShortCardHtml).join(''), true) +
-        '</section>'
-      );
-    }
-
-    // 5. Live Majalis Shelf
-    if (streamsList.length) {
-      parts.push(
-        '<section class="ae-bay-shelf">' +
-          '<div class="ae-bay-shelf-head">' +
-            '<h3 class="ae-bay-shelf-title">' + ico('live', 20) + AE.esc(AE.t('Live Majalis', 'لائیو مجالس')) + '</h3>' +
-            '<button type="button" class="ae-bay-shelf-more" data-bay-tab="live">' + AE.esc(AE.t('View all', 'سب دیکھیں')) + '</button>' +
-          '</div>' +
-          wrapShelfCarousel(streamsList.slice(0, 12).map(function (it) { return renderVideoCardHtml(it); }).join(''), false) +
-        '</section>'
-      );
-    }
-
-    // 6. Popular Bayanaat Shelf
-    var popular = applySort(videosList.concat(streamsList), 'popular').slice(0, 12);
-    if (popular.length) {
-      parts.push(
-        '<section class="ae-bay-shelf">' +
-          '<div class="ae-bay-shelf-head">' +
-            '<h3 class="ae-bay-shelf-title">' + ico('trending', 20) + AE.esc(AE.t('Popular Bayanaat', 'مقبول بیانات')) + '</h3>' +
-            '<button type="button" class="ae-bay-shelf-more" data-bay-go-pop="1">' + AE.esc(AE.t('Explore', 'مزید دیکھیں')) + '</button>' +
-          '</div>' +
-          wrapShelfCarousel(popular.map(function (it) { return renderVideoCardHtml(it); }).join(''), false) +
-        '</section>'
-      );
-    }
-
-    // 7. Featured Series Shelf
-    if (cat.playlists.length) {
-      parts.push(
-        '<section class="ae-bay-shelf">' +
-          '<div class="ae-bay-shelf-head">' +
-            '<h3 class="ae-bay-shelf-title">' + ico('playlist', 20) + AE.esc(AE.t('Featured Series', 'منتخب سلسلے')) + '</h3>' +
-            '<button type="button" class="ae-bay-shelf-more" data-bay-tab="playlists">' + AE.esc(AE.t('All ' + cat.playlists.length, 'تمام ' + cat.playlists.length)) + '</button>' +
-          '</div>' +
-          wrapShelfCarousel(cat.playlists.slice(0, 10).map(renderPlaylistCardHtml).join(''), false) +
-        '</section>'
-      );
-    }
-
     return parts.join('');
   }
 
   function renderFeedGridTabHtml(sourceList) {
+    var topicChoices = fmOrder(TOPIC_FILTERS.slice(1), 'fid');
+    var visibleTopics = topicChoices.length ? [TOPIC_FILTERS[0]].concat(topicChoices) : [];
+    if (runtime.topic !== 'all' && !topicChoices.some(function (tf) { return tf.id === runtime.topic; })) {
+      runtime.topic = 'all';
+    }
+
     var filtered = applyTopic(sourceList, runtime.topic);
     var sorted = applySort(filtered, runtime.sort);
     var limit = runtime.pageCount * PAGE_SIZE;
@@ -1924,10 +1985,13 @@
           var lbl = sk === 'latest' ? AE.t('Latest', 'تازہ ترین') : (sk === 'popular' ? AE.t('Popular', 'مقبول ترین') : AE.t('Oldest', 'قدیم ترین'));
           return '<button type="button" class="ae-bay-chip' + (runtime.sort === sk ? ' is-active' : '') + '" data-bay-sort="' + sk + '">' + AE.esc(lbl) + '</button>';
         }).join('') +
-        '<span class="ae-bay-chips-sep" aria-hidden="true"></span>' +
-        TOPIC_FILTERS.map(function (tf) {
-          return '<button type="button" class="ae-bay-chip' + (runtime.topic === tf.id ? ' is-active' : '') + '" data-bay-topic="' + tf.id + '">' + AE.esc(AE.t(tf.en, tf.ur)) + '</button>';
-        }).join('') +
+        (visibleTopics.length
+          ? '<span class="ae-bay-chips-sep" aria-hidden="true"></span>' +
+            visibleTopics.map(function (tf) {
+              var lbl = tf.fid ? fmTitle(tf.fid, tf.en, tf.ur) : AE.t(tf.en, tf.ur);
+              return '<button type="button" class="ae-bay-chip' + (runtime.topic === tf.id ? ' is-active' : '') + '" data-bay-topic="' + tf.id + '">' + AE.esc(lbl) + '</button>';
+            }).join('')
+          : '') +
       '</div>';
 
     if (!slice.length) {
@@ -2019,12 +2083,22 @@
   }
 
   function renderLibraryTabHtml(bs) {
-    var subTabs = [
-      { id: 'history',    en: 'Recent',    ur: 'حالیہ',      cnt: bs.history.length },
-      { id: 'watchLater', en: 'Saved',     ur: 'محفوظ',      cnt: bs.watchLater.length },
-      { id: 'liked',      en: 'Favorites', ur: 'پسندیدہ',    cnt: bs.liked.length },
-      { id: 'queue',      en: 'Play Next', ur: 'اگلی فہرست', cnt: bs.queue.length }
-    ];
+    var subTabs = fmOrder([
+      { fid: 'bay_lib_history',    id: 'history',    en: 'Recent',    ur: 'حالیہ',      cnt: bs.history.length },
+      { fid: 'bay_lib_watchlater', id: 'watchLater', en: 'Saved',     ur: 'محفوظ',      cnt: bs.watchLater.length },
+      { fid: 'bay_lib_liked',      id: 'liked',      en: 'Favorites', ur: 'پسندیدہ',    cnt: bs.liked.length },
+      { fid: 'bay_lib_queue',      id: 'queue',      en: 'Play Next', ur: 'اگلی فہرست', cnt: bs.queue.length }
+    ], 'fid');
+
+    if (!subTabs.length) {
+      return '<div class="ae-bay-empty">' + ico('library', 40) +
+        '<div>' + AE.esc(AE.t('No library lists are currently visible.', 'اس وقت محفوظ فہرست کا کوئی حصہ ظاہر نہیں ہے۔')) + '</div>' +
+      '</div>';
+    }
+
+    if (!subTabs.some(function (st) { return st.id === runtime.libTab; })) {
+      runtime.libTab = subTabs[0].id;
+    }
 
     var ids = bs[runtime.libTab] || [];
     var items = ids.map(function (id) { return itemsById[id]; }).filter(Boolean);
@@ -2033,7 +2107,7 @@
       '<div class="ae-bay-chips" style="margin-bottom:12px;">' +
         subTabs.map(function (st) {
           return '<button type="button" class="ae-bay-chip' + (runtime.libTab === st.id ? ' is-active' : '') + '" data-bay-lib="' + st.id + '">' +
-            AE.esc(AE.t(st.en, st.ur) + (st.cnt ? ' (' + st.cnt + ')' : '')) +
+            AE.esc(fmTitle(st.fid, st.en, st.ur) + (st.cnt ? ' (' + st.cnt + ')' : '')) +
           '</button>';
         }).join('') +
         (items.length ? '<button type="button" class="ae-bay-chip" id="ae-bay-lib-clear" style="margin-inline-start:auto;">' + AE.esc(AE.t('Clear List', 'فہرست صاف کریں')) + '</button>' : '') +
@@ -2201,7 +2275,9 @@
 
       var tabBtn = ev.target.closest('[data-bay-tab]');
       if (tabBtn) {
-        runtime.tab = tabBtn.getAttribute('data-bay-tab');
+        var nextTab = tabBtn.getAttribute('data-bay-tab');
+        if (BAY_TAB_FID[nextTab] && !fmVis(BAY_TAB_FID[nextTab])) return;
+        runtime.tab = nextTab;
         runtime.searchQuery = '';
         runtime.searchOpen = false;
         runtime.pageCount = 1;
@@ -2212,6 +2288,7 @@
 
       var popBtn = ev.target.closest('[data-bay-go-pop]');
       if (popBtn) {
+        if (!fmVis('bayanaat_videos')) return;
         runtime.tab = 'videos';
         runtime.sort = 'popular';
         runtime.topic = 'all';
@@ -2232,7 +2309,12 @@
 
       var topicBtn = ev.target.closest('[data-bay-topic]');
       if (topicBtn) {
-        runtime.topic = topicBtn.getAttribute('data-bay-topic');
+        var nextTopic = topicBtn.getAttribute('data-bay-topic') || 'all';
+        var tDef = null;
+        for (var ti = 0; ti < TOPIC_FILTERS.length; ti++) {
+          if (TOPIC_FILTERS[ti].id === nextTopic) { tDef = TOPIC_FILTERS[ti]; break; }
+        }
+        runtime.topic = (tDef && tDef.fid && !fmVis(tDef.fid)) ? 'all' : nextTopic;
         runtime.pageCount = 1;
         AE.rerender(true);
         return;
@@ -2240,12 +2322,15 @@
 
       var libBtn = ev.target.closest('[data-bay-lib]');
       if (libBtn) {
-        runtime.libTab = libBtn.getAttribute('data-bay-lib');
+        var nextLib = libBtn.getAttribute('data-bay-lib');
+        if (BAY_LIB_FID[nextLib] && !fmVis(BAY_LIB_FID[nextLib])) return;
+        runtime.libTab = nextLib;
         AE.rerender(true);
         return;
       }
 
       if (ev.target.closest('#ae-bay-lib-clear')) {
+        if (BAY_LIB_FID[runtime.libTab] && !fmVis(BAY_LIB_FID[runtime.libTab])) return;
         var bs = getBayState();
         bs[runtime.libTab] = [];
         saveBayState();
@@ -2279,6 +2364,7 @@
 
       var openPl = ev.target.closest('[data-bay-open-pl]');
       if (openPl) {
+        if (!fmVis('bayanaat_playlists')) return;
         runtime.tab = 'playlists';
         runtime.activePlaylistId = openPl.getAttribute('data-bay-open-pl');
         runtime.searchQuery = '';
@@ -2309,6 +2395,20 @@
     var v = getItemsByKind('v');
     var l = getItemsByKind('l');
     var s = getItemsByKind('s');
+    var visTabs = fmOrder([
+      { fid: 'bayanaat_home',      id: 'home' },
+      { fid: 'bayanaat_videos',    id: 'videos' },
+      { fid: 'bayanaat_shorts',    id: 'shorts' },
+      { fid: 'bayanaat_live',      id: 'live' },
+      { fid: 'bayanaat_playlists', id: 'playlists' },
+      { fid: 'bayanaat_library',   id: 'library' }
+    ], 'fid');
+    if (!visTabs.length) {
+      return '<div class="ae-bay-empty">' + ico('library', 40) + '<div>' + AE.esc(AE.t('No Bayanaat sections are currently visible.', 'اس وقت بیانات کا کوئی حصہ ظاہر نہیں ہے۔')) + '</div></div>';
+    }
+    if (!visTabs.some(function (t) { return t.id === runtime.tab; })) {
+      runtime.tab = visTabs[0].id;
+    }
     if (runtime.tab === 'home') return renderHomeTabHtml(cat, v, l, s, bs);
     if (runtime.tab === 'videos') return renderFeedGridTabHtml(v);
     if (runtime.tab === 'live') return renderFeedGridTabHtml(l);

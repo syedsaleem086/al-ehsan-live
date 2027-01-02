@@ -10,6 +10,10 @@
   var AE = global.AE;
   if (!AE || typeof AE.registerView !== 'function') return;
 
+  function fmVis(id) { var F = global.AEFeatures; return !F || typeof F.isVisible !== 'function' || F.isVisible(id); }
+  function fmTitle(id, en, ur) { var F = global.AEFeatures; return F && typeof F.getTitle === 'function' ? F.getTitle(id, en, ur) : AE.t(en, ur); }
+  function fmOrder(list, idKey) { var F = global.AEFeatures; return F && typeof F.applyList === 'function' ? F.applyList(list, idKey || 'fid') : list; }
+
   var SEVEN_DAYS_MS = (typeof global.AE_ANNOUNCEMENTS_TTL_MS === 'number' && global.AE_ANNOUNCEMENTS_TTL_MS > 0)
     ? global.AE_ANNOUNCEMENTS_TTL_MS
     : (7 * 24 * 60 * 60 * 1000);
@@ -17,9 +21,9 @@
   var MODAL_LOCK_ID = 'hundi-modal';
 
   var CURRENCIES = [
-    { code: 'INR', sym: '₹', en: 'INR ₹', ur: 'INR ₹' },
-    { code: 'USD', sym: '$', en: 'USD $', ur: 'USD $' },
-    { code: 'SAR', sym: '﷼', en: 'SAR ﷼', ur: 'SAR ﷼' }
+    { fid: 'hundi_cur_inr', code: 'INR', sym: '₹', en: 'INR ₹', ur: 'INR ₹' },
+    { fid: 'hundi_cur_usd', code: 'USD', sym: '$', en: 'USD $', ur: 'USD $' },
+    { fid: 'hundi_cur_sar', code: 'SAR', sym: '﷼', en: 'SAR ﷼', ur: 'SAR ﷼' }
   ];
 
   var CURRENCY_MAP = {};
@@ -28,11 +32,11 @@
   }
 
   var FUNDS = [
-    { id: 'sadaqa',  en: 'Sadaqa',  ur: 'صدقہ' },
-    { id: 'ahdiya',  en: 'Ahdiya',  ur: 'اہدیہ' },
-    { id: 'zakaat',  en: 'Zakaat',  ur: 'زکوٰۃ' },
-    { id: 'khankah', en: 'Khankah', ur: 'خانقاہ' },
-    { id: 'madrasa', en: 'Madrasa', ur: 'مدرسہ' }
+    { fid: 'hundi_fund_sadaqa',  id: 'sadaqa',  en: 'Sadaqa',  ur: 'صدقہ' },
+    { fid: 'hundi_fund_ahdiya',  id: 'ahdiya',  en: 'Ahdiya',  ur: 'اہدیہ' },
+    { fid: 'hundi_fund_zakaat',  id: 'zakaat',  en: 'Zakaat',  ur: 'زکوٰۃ' },
+    { fid: 'hundi_fund_khankah', id: 'khankah', en: 'Khankah', ur: 'خانقاہ' },
+    { fid: 'hundi_fund_madrasa', id: 'madrasa', en: 'Madrasa', ur: 'مدرسہ' }
   ];
 
   var FUND_MAP = {};
@@ -42,17 +46,23 @@
   // Backward-compatible alias for legacy 'atiya' records/receipts
   FUND_MAP.atiya = FUND_MAP.ahdiya;
 
+  var PAYMENT_CHANNELS = [
+    { fid: 'pay_channel_upi',  id: 'upi',  icon: 'qr',   en: 'UPI / Instant Pay', ur: 'یو پی آئی' },
+    { fid: 'pay_channel_card', id: 'card', icon: 'card', en: 'Online Card',       ur: 'آن لائن کارڈ' },
+    { fid: 'pay_channel_bank', id: 'bank', icon: 'bank', en: 'Bank / PayID',      ur: 'بینک / پے آئی ڈی' }
+  ];
+
   // Exact 9 Sadaqa Occasion / Reason Chips from the Digital Hundi Sketch
   var SADAQA_REASONS = [
-    { id: 'daily',         icon: 'sun',       en: 'Daily Sadaqa',                ur: 'روزانہ صدقہ' },
-    { id: 'grateful',      icon: 'sparkle',   en: 'Feeling Grateful / Niyamat',  ur: 'شکرگزاری / نعمت پر' },
-    { id: 'happy',         icon: 'smile',     en: 'Happy',                       ur: 'خوشی کے موقع پر' },
-    { id: 'good_news',     icon: 'megaphone', en: 'Good News',                   ur: 'خوشخبری پر' },
-    { id: 'before_ibadah', icon: 'mosque',    en: 'Before Doing Ibadah',         ur: 'عبادت سے پہلے' },
-    { id: 'travelling',    icon: 'compass',   en: 'Travelling (Before Safar)',   ur: 'سفر سے پہلے' },
-    { id: 'sickness',      icon: 'heart',     en: 'During Sickness',             ur: 'بیماری و شفا کے لیے' },
-    { id: 'sad',           icon: 'cloud',     en: 'Sad / Sad News',              ur: 'غم / افسوسناک خبر پر' },
-    { id: 'feeling_low',   icon: 'shield',    en: 'Feeling Low / Depressed',     ur: 'دل اداس / پریشانی میں' }
+    { fid: 'hundi_occ_daily',         id: 'daily',         icon: 'sun',       en: 'Daily Sadaqa',                ur: 'روزانہ صدقہ' },
+    { fid: 'hundi_occ_grateful',      id: 'grateful',      icon: 'sparkle',   en: 'Feeling Grateful / Niyamat',  ur: 'شکرگزاری / نعمت پر' },
+    { fid: 'hundi_occ_happy',         id: 'happy',         icon: 'smile',     en: 'Happy',                       ur: 'خوشی کے موقع پر' },
+    { fid: 'hundi_occ_good_news',     id: 'good_news',     icon: 'megaphone', en: 'Good News',                   ur: 'خوشخبری پر' },
+    { fid: 'hundi_occ_before_ibadah', id: 'before_ibadah', icon: 'mosque',    en: 'Before Doing Ibadah',         ur: 'عبادت سے پہلے' },
+    { fid: 'hundi_occ_travelling',    id: 'travelling',    icon: 'compass',   en: 'Travelling (Before Safar)',   ur: 'سفر سے پہلے' },
+    { fid: 'hundi_occ_sickness',      id: 'sickness',      icon: 'heart',     en: 'During Sickness',             ur: 'بیماری و شفا کے لیے' },
+    { fid: 'hundi_occ_sad',           id: 'sad',           icon: 'cloud',     en: 'Sad / Sad News',              ur: 'غم / افسوسناک خبر پر' },
+    { fid: 'hundi_occ_feeling_low',   id: 'feeling_low',   icon: 'shield',    en: 'Feeling Low / Depressed',     ur: 'دل اداس / پریشانی میں' }
   ];
 
   var REASON_MAP = {};
@@ -60,11 +70,31 @@
     REASON_MAP[SADAQA_REASONS[ri].id] = SADAQA_REASONS[ri];
   }
 
+  function getVisibleCurrencies() {
+    if (!fmVis('hundi_currencies')) return [];
+    return fmOrder(CURRENCIES, 'fid');
+  }
+
+  function getVisibleFunds() {
+    if (!fmVis('hundi_funds')) return [];
+    return fmOrder(FUNDS, 'fid');
+  }
+
+  function getVisiblePaymentChannels() {
+    if (!fmVis('hundi_payment_channels')) return [];
+    return fmOrder(PAYMENT_CHANNELS, 'fid');
+  }
+
+  function getVisibleReasons() {
+    if (!fmVis('hundi_occasions')) return [];
+    return fmOrder(SADAQA_REASONS, 'fid');
+  }
+
   var ANN_CATEGORIES = [
-    { id: 'all',             en: 'All',               ur: 'تمام' },
-    { id: 'majlis',          en: 'Majlis & Events',   ur: 'مجالس و پروگرام' },
-    { id: 'khankah_madrasa', en: 'Khankah & Madrasa', ur: 'خانقاہ و مدرسہ' },
-    { id: 'safar',           en: 'Safar & Notice',    ur: 'سفر و اطلاع' }
+    { fid: '',                          id: 'all',             en: 'All',               ur: 'تمام' },
+    { fid: 'announcements_cat_majlis',  id: 'majlis',          en: 'Majlis & Events',   ur: 'مجالس و پروگرام' },
+    { fid: 'announcements_cat_khankah', id: 'khankah_madrasa', en: 'Khankah & Madrasa', ur: 'خانقاہ و مدرسہ' },
+    { fid: 'announcements_cat_safar',   id: 'safar',           en: 'Safar & Notice',    ur: 'سفر و اطلاع' }
   ];
 
   var ICONS = {
@@ -367,18 +397,18 @@
 
   function getFundLabel(fundId) {
     var f = FUND_MAP[fundId] || FUND_MAP.sadaqa;
-    return AE.t(f.en, f.ur);
+    return fmTitle(f.fid, f.en, f.ur);
   }
 
   function getReasonLabel(reasonId) {
     var r = REASON_MAP[reasonId] || REASON_MAP.daily;
-    return AE.t(r.en, r.ur);
+    return fmTitle(r.fid, r.en, r.ur);
   }
 
   function getChannelLabel(channelId) {
-    if (channelId === 'card') return AE.t('Online Card', 'آن لائن کارڈ');
-    if (channelId === 'bank') return AE.t('Bank Transfer / PayID', 'بینک ٹرانسفر / پے آئی ڈی');
-    return AE.t('UPI / Instant Pay', 'یو پی آئی / فوری ادائیگی');
+    if (channelId === 'card') return fmTitle('pay_channel_card', 'Online Card', 'آن لائن کارڈ');
+    if (channelId === 'bank') return fmTitle('pay_channel_bank', 'Bank Transfer / PayID', 'بینک ٹرانسفر / پے آئی ڈی');
+    return fmTitle('pay_channel_upi', 'UPI / Instant Pay', 'یو پی آئی / فوری ادائیگی');
   }
 
   function uid(prefix) {
@@ -953,7 +983,8 @@
     if (addBtn) {
       addBtn.addEventListener('click', function () {
         var h = ensureHundiState();
-        h.selectedReason = 'daily';
+        var visR = getVisibleReasons();
+        h.selectedReason = (visR.length && !visR.some(function (r) { return r.id === 'daily'; })) ? visR[0].id : 'daily';
         h.reminder.demoPreview = false;
         saveState();
         AE.navigate('hundi', { focusInput: true });
@@ -1426,15 +1457,35 @@
   }
 
   function openRGPaymentModal(opts) {
+    opts = opts || {};
     var cfg = getPaymentConfig();
     var h = ensureHundiState();
     var sourceType = opts.sourceType === 'announcement' ? 'announcement' : 'hundi';
+    var visibleCurrencies = getVisibleCurrencies();
+    var modalCurrencies = visibleCurrencies.length ? visibleCurrencies : [CURRENCY_MAP.INR];
     var currency = CURRENCY_MAP[opts.currency] ? opts.currency : h.currency;
+    if (visibleCurrencies.length) {
+      if (!visibleCurrencies.some(function (c) { return c.code === currency; })) {
+        currency = visibleCurrencies[0].code;
+      }
+    } else {
+      var curMeta = CURRENCY_MAP[currency];
+      if (!curMeta || !fmVis(curMeta.fid)) currency = 'INR';
+    }
     var initAmount = Math.round((Number(opts.amount) || 0) * 100) / 100;
     if (initAmount <= 0 && sourceType === 'hundi') {
       initAmount = computeHundiStats(currency).pendingBalance;
     }
+    var visibleFunds = getVisibleFunds();
     var initFund = FUND_MAP[opts.fundCategory] ? opts.fundCategory : (sourceType === 'hundi' ? 'sadaqa' : 'khankah');
+    if (visibleFunds.length) {
+      if (!visibleFunds.some(function (f) { return f.id === initFund; })) {
+        initFund = visibleFunds[0].id;
+      }
+    } else {
+      var fundMeta = FUND_MAP[initFund];
+      if (!fundMeta || !fmVis(fundMeta.fid)) initFund = 'sadaqa';
+    }
     var sourceTitleEn = opts.sourceTitleEn || (sourceType === 'hundi'
       ? 'Digital Hundi Transfer to Rahmat Group'
       : 'Rahmat Group Khankah / Madrasa Contribution');
@@ -1442,7 +1493,9 @@
       ? 'ڈیجیٹل ہنڈی سے رحمت گروپ کو منتقلی'
       : 'رحمت گروپ خانقاہ / مدرسہ تعاون');
 
-    var activeChannel = 'upi';
+    var visibleChannels = getVisiblePaymentChannels();
+    var hasPaymentChannels = visibleChannels.length > 0;
+    var activeChannel = hasPaymentChannels ? visibleChannels[0].id : '';
     var bankUniqueRef = 'RG-REF-' + Math.random().toString(36).slice(2, 8).toUpperCase();
 
     function renderBreakdownBadges(amt, fundCat) {
@@ -1532,16 +1585,45 @@
       );
     }
 
-    var fundSelectHtml = sourceType === 'announcement'
+    var fundSelectHtml = (sourceType === 'announcement' && fmVis('hundi_funds') && visibleFunds.length > 0)
       ? '<div>' +
-          '<label class="ae-ha-field-label' + urCls() + '" for="ae-pay-fund">' + AE.esc(AE.t('Fund Category', 'فنڈ کی نوعیت')) + '</label>' +
+          '<label class="ae-ha-field-label' + urCls() + '" for="ae-pay-fund">' + AE.esc(fmTitle('hundi_funds', 'Fund Category', 'فنڈ کی نوعیت')) + '</label>' +
           '<select id="ae-pay-fund" class="ae-ha-select" data-pay-fund="1">' +
-            FUNDS.map(function (f) {
-              return '<option value="' + f.id + '"' + (f.id === initFund ? ' selected' : '') + '>' + AE.esc(AE.t(f.en, f.ur)) + '</option>';
+            visibleFunds.map(function (f) {
+              return '<option value="' + f.id + '"' + (f.id === initFund ? ' selected' : '') + '>' + AE.esc(fmTitle(f.fid, f.en, f.ur)) + '</option>';
             }).join('') +
           '</select>' +
         '</div>'
       : '';
+
+    var channelsSectionHtml = hasPaymentChannels
+      ? '<div>' +
+          '<div class="ae-ha-field-label' + urCls() + '">' + AE.esc(fmTitle('hundi_payment_channels', 'Payment Method', 'ادائیگی کا طریقہ')) + '</div>' +
+          '<div class="ae-pay-channel-tabs" role="tablist">' +
+            visibleChannels.map(function (ch) {
+              var isAct = ch.id === activeChannel;
+              return (
+                '<button type="button" class="ae-pay-channel-tab' + (isAct ? ' is-active' : '') + urCls() + '" data-pay-channel="' + ch.id + '" role="tab" aria-selected="' + (isAct ? 'true' : 'false') + '">' +
+                  ico(ch.icon, 18) + '<span>' + AE.esc(fmTitle(ch.fid, ch.en, ch.ur)) + '</span>' +
+                '</button>'
+              );
+            }).join('') +
+          '</div>' +
+        '</div>' +
+        '<div class="ae-pay-channel-panel" data-pay-channel-panel="1">' +
+          renderChannelPanel(activeChannel, initAmount) +
+        '</div>'
+      : '<div class="ae-pay-channel-panel" data-pay-paused="1" role="status" style="text-align:center;padding:18px 14px;">' +
+          '<div style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:999px;background:var(--surface-alt);color:var(--accent);margin:0 auto 6px;">' +
+            ico('clock', 20) +
+          '</div>' +
+          '<div style="font-weight:700;font-size:0.9rem;line-height:1.5;" class="' + urCls().trim() + '">' +
+            AE.esc(AE.t(
+              'Online payment channels are currently paused. Please contact the Khankah.',
+              'آن لائن ادائیگی کے ذرائع اس وقت عارضی طور پر بند ہیں۔ براہِ کرم خانقاہ سے رابطہ فرمائیں۔'
+            )) +
+          '</div>' +
+        '</div>';
 
     var bodyHtml =
       '<div class="ae-pay-summary-box">' +
@@ -1550,7 +1632,7 @@
             '<div style="font-size:0.72rem;letter-spacing:0.06em;text-transform:uppercase;color:#f3d796;font-weight:700;">' + AE.esc(AE.t(cfg.orgNameEn, cfg.orgNameUr)) + '</div>' +
             '<div style="font-size:1rem;font-weight:800;line-height:1.35;" class="' + urCls().trim() + '">' + AE.esc(AE.t(sourceTitleEn, sourceTitleUr)) + '</div>' +
           '</div>' +
-          '<span class="ae-ha-pill" style="background:rgba(255,253,246,0.18);color:#fffdf6;border-color:rgba(255,253,246,0.34);">' + AE.esc(currency) + '</span>' +
+          '<span class="ae-ha-pill" data-pay-cur-badge="1" style="background:rgba(255,253,246,0.18);color:#fffdf6;border-color:rgba(255,253,246,0.34);">' + AE.esc(currency) + '</span>' +
         '</div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:6px;" data-pay-breakdown="1">' +
           renderBreakdownBadges(initAmount, initFund) +
@@ -1569,34 +1651,17 @@
         '</div>' +
         (fundSelectHtml || (
           '<div>' +
-            '<label class="ae-ha-field-label' + urCls() + '" for="ae-pay-cur">' + AE.esc(AE.t('Currency', 'کرنسی')) + '</label>' +
+            '<label class="ae-ha-field-label' + urCls() + '" for="ae-pay-cur">' + AE.esc(fmTitle('hundi_currencies', 'Currency', 'کرنسی')) + '</label>' +
             '<select id="ae-pay-cur" class="ae-ha-select" data-pay-currency="1">' +
-              CURRENCIES.map(function (c) {
-                return '<option value="' + c.code + '"' + (c.code === currency ? ' selected' : '') + '>' + AE.esc(c.en) + '</option>';
+              modalCurrencies.map(function (c) {
+                return '<option value="' + c.code + '"' + (c.code === currency ? ' selected' : '') + '>' + AE.esc(fmTitle(c.fid, c.en, c.ur)) + '</option>';
               }).join('') +
             '</select>' +
           '</div>'
         )) +
       '</div>' +
 
-      '<div>' +
-        '<div class="ae-ha-field-label' + urCls() + '">' + AE.esc(AE.t('Payment Method', 'ادائیگی کا طریقہ')) + '</div>' +
-        '<div class="ae-pay-channel-tabs" role="tablist">' +
-          '<button type="button" class="ae-pay-channel-tab is-active' + urCls() + '" data-pay-channel="upi" role="tab" aria-selected="true">' +
-            ico('qr', 18) + '<span>' + AE.esc(AE.t('UPI / Instant Pay', 'یو پی آئی')) + '</span>' +
-          '</button>' +
-          '<button type="button" class="ae-pay-channel-tab' + urCls() + '" data-pay-channel="card" role="tab" aria-selected="false">' +
-            ico('card', 18) + '<span>' + AE.esc(AE.t('Online Card', 'آن لائن کارڈ')) + '</span>' +
-          '</button>' +
-          '<button type="button" class="ae-pay-channel-tab' + urCls() + '" data-pay-channel="bank" role="tab" aria-selected="false">' +
-            ico('bank', 18) + '<span>' + AE.esc(AE.t('Bank / PayID', 'بینک / پے آئی ڈی')) + '</span>' +
-          '</button>' +
-        '</div>' +
-      '</div>' +
-
-      '<div class="ae-pay-channel-panel" data-pay-channel-panel="1">' +
-        renderChannelPanel(activeChannel, initAmount) +
-      '</div>' +
+      channelsSectionHtml +
 
       '<div class="ae-pay-form-grid">' +
         '<div>' +
@@ -1605,13 +1670,13 @@
         '</div>' +
         '<div>' +
           '<label class="ae-ha-field-label' + urCls() + '" for="ae-pay-email">' + AE.esc(AE.t('Email for Digital Receipt', 'ڈیجیٹل رسید کے لیے ای میل')) + '</label>' +
-          '<input id="ae-pay-email" type="email" class="ae-ha-input" data-pay-email="1" value="' + AE.esc(h.donor.email || '') + '" placeholder="name@example.com" maxlength="140">' +
+          '<input id="ae-pay-email" type="email" class="ae-ha-input" data-pay-email="1" value="' + AE.esc(h.donor.email || (global.AEAuth && typeof global.AEAuth.getUser === 'function' && global.AEAuth.getUser() && global.AEAuth.getUser().email) || '') + '" placeholder="name@example.com" maxlength="140">' +
         '</div>' +
       '</div>';
 
     var footHtml =
       '<button type="button" class="ae-ha-btn' + urCls() + '" data-modal-close="1">' + AE.esc(AE.t('Cancel', 'منسوخ')) + '</button>' +
-      '<button type="button" class="ae-ha-btn ae-ha-btn-primary' + urCls() + '" data-pay-submit="1">' +
+      '<button type="button" class="ae-ha-btn ae-ha-btn-primary' + urCls() + '" data-pay-submit="1"' + (hasPaymentChannels ? '' : ' disabled aria-disabled="true"') + '>' +
         ico('verified', 17) +
         '<span>' + AE.esc(AE.t('Confirm & Pay', 'ادائیگی کی تصدیق کریں')) + '</span>' +
       '</button>';
@@ -1631,6 +1696,7 @@
         var panelEl = overlay.querySelector('[data-pay-channel-panel]');
         var submitBtn = overlay.querySelector('[data-pay-submit]');
         var symEl = overlay.querySelector('.ae-hundi-amount-sym');
+        var curBadgeEl = overlay.querySelector('[data-pay-cur-badge]');
 
         function currentAmount() {
           return Math.round((parseFloat(amtInput && amtInput.value) || 0) * 100) / 100;
@@ -1641,8 +1707,9 @@
         function refreshDynamic() {
           var amt = currentAmount();
           if (breakdownEl) breakdownEl.innerHTML = renderBreakdownBadges(amt, currentFund());
-          if (panelEl) panelEl.innerHTML = renderChannelPanel(activeChannel, amt);
+          if (panelEl && hasPaymentChannels) panelEl.innerHTML = renderChannelPanel(activeChannel, amt);
           if (symEl) symEl.textContent = (CURRENCY_MAP[currency] || CURRENCY_MAP.INR).sym;
+          if (curBadgeEl) curBadgeEl.textContent = currency;
         }
 
         if (amtInput) amtInput.addEventListener('input', refreshDynamic);
@@ -1660,8 +1727,10 @@
 
         overlay.addEventListener('click', function (ev) {
           var chBtn = ev.target.closest('[data-pay-channel]');
-          if (chBtn) {
-            activeChannel = chBtn.getAttribute('data-pay-channel') || 'upi';
+          if (chBtn && hasPaymentChannels) {
+            var nextCh = chBtn.getAttribute('data-pay-channel') || '';
+            if (!visibleChannels.some(function (c) { return c.id === nextCh; })) return;
+            activeChannel = nextCh;
             var allTabs = overlay.querySelectorAll('[data-pay-channel]');
             for (var i = 0; i < allTabs.length; i++) {
               var act = allTabs[i] === chBtn;
@@ -1679,6 +1748,13 @@
 
         if (submitBtn) {
           submitBtn.addEventListener('click', function () {
+            if (!hasPaymentChannels || !activeChannel) {
+              AE.toast(AE.t(
+                'Online payment channels are currently paused. Please contact the Khankah.',
+                'آن لائن ادائیگی کے ذرائع اس وقت عارضی طور پر بند ہیں۔ براہِ کرم خانقاہ سے رابطہ فرمائیں۔'
+              ));
+              return;
+            }
             var amt = currentAmount();
             if (!isFinite(amt) || amt <= 0) {
               AE.toast(AE.t('Please enter a valid amount.', 'براہِ کرم درست رقم درج کریں۔'));
@@ -1909,7 +1985,8 @@
   }
 
   function emailReceiptAction(rcpt) {
-    var targetEmail = rcpt.donorEmail || (ensureHundiState().donor.email) || '';
+    var authEmail = (global.AEAuth && typeof global.AEAuth.getUser === 'function' && global.AEAuth.getUser() && global.AEAuth.getUser().email) || '';
+    var targetEmail = rcpt.donorEmail || (ensureHundiState().donor.email) || authEmail || '';
     var isVerified = rcpt && rcpt.verified === true;
     var subject = (isVerified ? 'Official Digital Receipt ' : 'Contribution Submission ') + rcpt.receiptId + ' - Rahmat Group';
     var chStr = String(rcpt.channel || 'upi').toUpperCase();
@@ -2382,6 +2459,14 @@
       if (!readSet[activeAll[uiIdx].id]) unreadCount++;
     }
 
+    var catChoices = fmOrder(ANN_CATEGORIES.slice(1), 'fid');
+    var visibleAnnCats = [ANN_CATEGORIES[0]].concat(catChoices);
+    if (ui.annCategory !== 'all' && !catChoices.some(function (c) { return c.id === ui.annCategory; })) {
+      ui.annCategory = 'all';
+    }
+    var showContributeBar = fmVis('announcements_contribute_bar');
+    var showWhatsappShare = fmVis('announcements_whatsapp_share');
+
     var filtered = activeAll.filter(function (item) {
       if (ui.annCategory === 'all') return true;
       if (ui.annCategory === 'khankah_madrasa') {
@@ -2405,15 +2490,25 @@
           var title = AE.t(item.titleEn, item.titleUr);
           var body = AE.t(item.bodyEn, item.bodyUr);
           var payBarHtml = '';
-          if (item.paymentEnabled) {
+          if (item.paymentEnabled && showContributeBar) {
+            var annVisFunds = getVisibleFunds();
+            var annVisCurs = getVisibleCurrencies();
+            var annCurs = annVisCurs.length ? annVisCurs : [CURRENCY_MAP.INR];
             var defCur = item.defaultCurrency || ensureHundiState().currency;
+            if (!annCurs.some(function (c) { return c.code === defCur; })) {
+              defCur = annCurs[0].code;
+            }
+            var defFund = item.paymentFund || 'khankah';
+            if (annVisFunds.length && !annVisFunds.some(function (f) { return f.id === defFund; })) {
+              defFund = annVisFunds[0].id;
+            }
             var defAmt = (item.suggestedAmounts && item.suggestedAmounts[1]) || (item.suggestedAmounts && item.suggestedAmounts[0]) || 500;
             payBarHtml =
               '<div class="ae-ann-pay-bar" data-ann-pay-bar="' + AE.esc(item.id) + '">' +
                 '<div class="ae-ann-pay-head">' +
                   '<span class="ae-ann-pay-title' + urCls() + '">' +
                     ico('coins', 17) +
-                    '<span>' + AE.esc(AE.t('Contribute', 'تعاون کریں')) + '</span>' +
+                    '<span>' + AE.esc(fmTitle('announcements_contribute_bar', 'Contribute', 'تعاون کریں')) + '</span>' +
                   '</span>' +
                 '</div>' +
                 '<div class="ae-ann-pay-chips">' +
@@ -2423,13 +2518,15 @@
                 '</div>' +
                 '<div class="ae-ann-pay-inputs">' +
                   '<input type="number" inputmode="decimal" min="1" step="any" class="ae-ha-input ae-ha-nums" data-ann-custom-amt="1" value="' + defAmt + '" placeholder="' + AE.esc(AE.t('Amount', 'رقم')) + '" aria-label="' + AE.esc(AE.t('Contribution amount', 'تعاون کی رقم')) + '">' +
-                  '<select class="ae-ha-select" data-ann-fund="1" aria-label="' + AE.esc(AE.t('Fund category', 'فنڈ')) + '">' +
-                    FUNDS.map(function (f) {
-                      return '<option value="' + f.id + '"' + (f.id === item.paymentFund ? ' selected' : '') + '>' + AE.esc(AE.t(f.en, f.ur)) + '</option>';
-                    }).join('') +
-                  '</select>' +
-                  '<select class="ae-ha-select" data-ann-cur="1" aria-label="' + AE.esc(AE.t('Currency', 'کرنسی')) + '">' +
-                    CURRENCIES.map(function (c) {
+                  (fmVis('hundi_funds') && annVisFunds.length
+                    ? '<select class="ae-ha-select" data-ann-fund="1" aria-label="' + AE.esc(fmTitle('hundi_funds', 'Fund category', 'فنڈ')) + '">' +
+                        annVisFunds.map(function (f) {
+                          return '<option value="' + f.id + '"' + (f.id === defFund ? ' selected' : '') + '>' + AE.esc(fmTitle(f.fid, f.en, f.ur)) + '</option>';
+                        }).join('') +
+                      '</select>'
+                    : '') +
+                  '<select class="ae-ha-select" data-ann-cur="1" aria-label="' + AE.esc(fmTitle('hundi_currencies', 'Currency', 'کرنسی')) + '">' +
+                    annCurs.map(function (c) {
                       return '<option value="' + c.code + '"' + (c.code === defCur ? ' selected' : '') + '>' + AE.esc(c.code) + '</option>';
                     }).join('') +
                   '</select>' +
@@ -2468,9 +2565,11 @@
                         ico('check', 14) + '<span>' + AE.esc(AE.t('Mark Read', 'پڑھا گیا')) + '</span>' +
                       '</button>'
                     : '') +
-                  '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-soft' + urCls() + '" data-ann-wa-share="' + AE.esc(item.id) + '">' +
-                    ico('whatsapp', 15) + '<span>' + AE.esc(AE.t('Share on WhatsApp', 'واٹس ایپ شیئر')) + '</span>' +
-                  '</button>' +
+                  (showWhatsappShare
+                    ? '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-soft' + urCls() + '" data-ann-wa-share="' + AE.esc(item.id) + '">' +
+                        ico('whatsapp', 15) + '<span>' + AE.esc(fmTitle('announcements_whatsapp_share', 'Share on WhatsApp', 'واٹس ایپ شیئر')) + '</span>' +
+                      '</button>'
+                    : '') +
                 '</div>' +
               '</div>' +
             '</article>'
@@ -2509,9 +2608,10 @@
 
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
           '<div class="ae-chip-row" style="padding:0;margin:0;flex:1 1 0%;min-width:0;max-width:100%;">' +
-            ANN_CATEGORIES.map(function (cat) {
+            visibleAnnCats.map(function (cat) {
               var act = ui.annCategory === cat.id;
-              return '<button type="button" class="ae-chip' + (act ? ' active' : '') + urCls() + '" data-ann-cat="' + cat.id + '">' + AE.esc(AE.t(cat.en, cat.ur)) + '</button>';
+              var lbl = cat.fid ? fmTitle(cat.fid, cat.en, cat.ur) : AE.t(cat.en, cat.ur);
+              return '<button type="button" class="ae-chip' + (act ? ' active' : '') + urCls() + '" data-ann-cat="' + cat.id + '">' + AE.esc(lbl) + '</button>';
             }).join('') +
           '</div>' +
           (unreadCount > 0
@@ -2644,6 +2744,38 @@
     });
 
     var h = ensureHundiState();
+
+    // Auto-fallback active currency, fund, and occasion when hidden via Feature Control
+    var visibleCurrencies = getVisibleCurrencies();
+    if (visibleCurrencies.length) {
+      if (!visibleCurrencies.some(function (c) { return c.code === h.currency; })) {
+        h.currency = visibleCurrencies[0].code;
+      }
+    } else {
+      var curMetaH = CURRENCY_MAP[h.currency];
+      if (!curMetaH || !fmVis(curMetaH.fid)) h.currency = 'INR';
+    }
+
+    var visibleFunds = getVisibleFunds();
+    if (visibleFunds.length) {
+      if (!visibleFunds.some(function (f) { return f.id === h.selectedFund; })) {
+        h.selectedFund = visibleFunds[0].id;
+      }
+    } else {
+      var fundMetaH = FUND_MAP[h.selectedFund];
+      if (!fundMetaH || !fmVis(fundMetaH.fid)) h.selectedFund = 'sadaqa';
+    }
+
+    var visibleReasons = getVisibleReasons();
+    if (visibleReasons.length) {
+      if (!visibleReasons.some(function (r) { return r.id === h.selectedReason; })) {
+        h.selectedReason = visibleReasons[0].id;
+      }
+    } else {
+      var reasonMetaH = REASON_MAP[h.selectedReason];
+      if (!reasonMetaH || !fmVis(reasonMetaH.fid)) h.selectedReason = 'daily';
+    }
+
     var stats = computeHundiStats(h.currency);
     var isDropping = (Date.now() - ui.lastDropAnimAt) < 950;
     var inboxUnread = getInboxUnreadCount();
@@ -2733,6 +2865,208 @@
         '</div>';
 
     var isSendEmpty = (stats.pendingCount === 0 || stats.pendingBalance <= 0);
+    var showKpi = fmVis('hundi_kpi_summary');
+    var showJar = fmVis('hundi_jar');
+    var showReminder = fmVis('hundi_morning_reminder');
+    var visibleHistoryTabs = fmVis('hundi_history_tabs')
+      ? fmOrder([
+          { fid: 'hundi_tab_pending',   id: 'pending',   en: 'In Hundi', ur: 'ہنڈی میں',  cnt: h.entries.length },
+          { fid: 'hundi_tab_transfers', id: 'transfers', en: 'Sent',     ur: 'بھیجی گئی', cnt: h.transfers.length }
+        ], 'fid')
+      : [];
+    var showHistory = visibleHistoryTabs.length > 0;
+    if (showHistory && !visibleHistoryTabs.some(function (tb) { return tb.id === ui.hundiTab; })) {
+      ui.hundiTab = visibleHistoryTabs[0].id;
+    }
+
+    var kpiHtml = showKpi
+      ? '<section class="ae-hundi-kpi-grid" aria-label="' + AE.esc(fmTitle('hundi_kpi_summary', 'Digital Hundi Summary', 'ڈیجیٹل ہنڈی خلاصہ')) + '">' +
+          '<div class="ae-hundi-kpi is-highlight">' +
+            '<span class="ae-hundi-kpi-lbl' + urCls() + '">' + AE.esc(AE.t('Current Hundi Balance', 'ہنڈی میں موجود رقم')) + '</span>' +
+            '<span class="ae-hundi-kpi-val ae-ha-nums">' + AE.esc(fmtMoney(stats.pendingBalance, stats.currency)) + '</span>' +
+            '<span class="ae-hundi-kpi-sub' + urCls() + '">' + AE.esc(stats.pendingCount + ' ' + AE.t(stats.pendingCount === 1 ? 'pending entry' : 'pending entries', 'اندراجات')) + '</span>' +
+          '</div>' +
+          '<div class="ae-hundi-kpi">' +
+            '<span class="ae-hundi-kpi-lbl' + urCls() + '">' + AE.esc(AE.t('Added Today', 'آج کا صدقہ')) + '</span>' +
+            '<span class="ae-hundi-kpi-val ae-ha-nums">' + AE.esc(fmtMoney(stats.todayTotal, stats.currency)) + '</span>' +
+            '<span class="ae-hundi-kpi-sub' + urCls() + '">' + AE.esc(hasAddedSadaqaToday() ? AE.t('Logged today', 'آج درج ہو گیا') : AE.t('Not yet', 'ابھی نہیں')) + '</span>' +
+          '</div>' +
+          '<div class="ae-hundi-kpi">' +
+            '<span class="ae-hundi-kpi-lbl' + urCls() + '">' + AE.esc(AE.t('This Month Total', 'اس ماہ کا مجموعہ')) + '</span>' +
+            '<span class="ae-hundi-kpi-val ae-ha-nums">' + AE.esc(fmtMoney(stats.monthTotal, stats.currency)) + '</span>' +
+          '</div>' +
+          '<div class="ae-hundi-kpi">' +
+            '<span class="ae-hundi-kpi-lbl' + urCls() + '">' + AE.esc(AE.t('Transferred to RG', 'رحمت گروپ کو منتقل')) + '</span>' +
+            '<span class="ae-hundi-kpi-val ae-ha-nums">' + AE.esc(fmtMoney(stats.transferredTotal, stats.currency)) + '</span>' +
+            '<span class="ae-hundi-kpi-sub' + urCls() + '">' + AE.esc(h.transfers.length + ' ' + AE.t(h.transfers.length === 1 ? 'receipt' : 'receipts', 'رسیدیں')) + '</span>' +
+          '</div>' +
+        '</section>'
+      : '';
+
+    var jarCardHtml = showJar
+      ? '<div class="ae-hundi-jar-card" aria-label="' + AE.esc(fmTitle('hundi_jar', 'Digital Hundi Jar', 'ڈیجیٹل ہنڈی مرتبان')) + '">' +
+          renderHundiJarSVG(stats, isDropping) +
+          '<div class="ae-hundi-jar-balance">' +
+            '<span class="ae-hundi-jar-balance-lbl' + urCls() + '">' + AE.esc(AE.t('Ready to Send', 'بھیجنے کے لیے تیار')) + '</span>' +
+            '<span class="ae-hundi-jar-balance-val ae-ha-nums" role="status" aria-live="polite" aria-atomic="true">' + AE.esc(fmtMoney(stats.pendingBalance, stats.currency)) + '</span>' +
+          '</div>' +
+          (breakdownChips ? '<div class="ae-hundi-jar-breakdown">' + breakdownChips + '</div>' : '') +
+          otherCurNote +
+          '<button type="button" class="ae-ha-btn ae-ha-btn-primary ae-ha-btn-block' + (isSendEmpty ? ' is-empty-muted' : '') + urCls() + '" data-hundi-transfer-btn="1"' + (isSendEmpty ? ' disabled aria-disabled="true"' : ' aria-disabled="false"') + '>' +
+            ico('send', 17) +
+            '<span>' + AE.esc(AE.t('Send to Rahmat Group', 'رحمت گروپ کو بھیجیں')) + '</span>' +
+          '</button>' +
+          (isSendEmpty
+            ? '<div class="ae-hundi-send-hint' + urCls() + '">' + AE.esc(AE.t('Add Sadaqa to your Digital Hundi to enable transfer to Rahmat Group.', 'رحمت گروپ کو بھیجنے کے لیے پہلے ہنڈی میں صدقہ شامل کریں۔')) + '</div>'
+            : '') +
+          '<div class="ae-hundi-hadith-strip">' +
+            '<div class="ae-ar ae-hundi-hadith-ar" lang="ar" dir="rtl">اَلصَّدَقَةُ تُطْفِئُ الْخَطِيْئَةَ كَمَا يُطْفِئُ الْمَآءُ النَّارَ</div>' +
+            '<div class="ae-hundi-hadith-tr' + urCls() + '">' + AE.esc(AE.t('Charity extinguishes sin just as water extinguishes fire. (Tirmidhi)', 'صدقہ گناہ کو اس طرح بجھا دیتا ہے جیسے پانی آگ کو بجھا دیتا ہے۔ (ترمذی)')) + '</div>' +
+          '</div>' +
+        '</div>'
+      : '';
+
+    var currenciesBlockHtml = visibleCurrencies.length
+      ? '<div>' +
+          '<div class="ae-ha-field-label' + urCls() + '"><span>' + AE.esc(fmTitle('hundi_currencies', 'Currency', 'کرنسی منتخب کریں')) + '</span></div>' +
+          '<div class="ae-hundi-currency-row">' +
+            visibleCurrencies.map(function (c) {
+              return '<button type="button" class="ae-hundi-cur-btn' + (h.currency === c.code ? ' is-active' : '') + '" data-hundi-cur="' + c.code + '">' + AE.esc(fmTitle(c.fid, c.en, c.ur)) + '</button>';
+            }).join('') +
+          '</div>' +
+        '</div>'
+      : '';
+
+    var fundBlockHtml = (fmVis('hundi_funds') && visibleFunds.length)
+      ? '<div>' +
+          '<div class="ae-ha-field-label' + urCls() + '"><span>' + AE.esc(fmTitle('hundi_funds', 'Fund', 'فنڈ')) + '</span></div>' +
+          '<div class="ae-hundi-fund-row">' +
+            visibleFunds.map(function (f) {
+              var isFundActive = h.selectedFund === f.id;
+              return '<button type="button" class="ae-hundi-fund-pill' + (isFundActive ? ' is-active' : '') + urCls() + '" data-hundi-fund="' + f.id + '" aria-pressed="' + (isFundActive ? 'true' : 'false') + '">' + AE.esc(fmTitle(f.fid, f.en, f.ur)) + '</button>';
+            }).join('') +
+          '</div>' +
+        '</div>'
+      : '';
+
+    var occasionsBlockHtml = visibleReasons.length
+      ? '<div>' +
+          '<div class="ae-ha-field-label' + urCls() + '"><span>' + AE.esc(fmTitle('hundi_occasions', 'Occasion', 'موقع')) + '</span></div>' +
+          '<div class="ae-hundi-reason-grid">' +
+            visibleReasons.map(function (r) {
+              var act = h.selectedReason === r.id;
+              return (
+                '<button type="button" class="ae-hundi-reason-chip' + (act ? ' is-active' : '') + urCls() + '" data-hundi-reason="' + r.id + '">' +
+                  '<span class="ae-hundi-reason-ico">' + ico(r.icon, 15) + '</span>' +
+                  '<span>' + AE.esc(fmTitle(r.fid, r.en, r.ur)) + '</span>' +
+                '</button>'
+              );
+            }).join('') +
+          '</div>' +
+        '</div>'
+      : '';
+
+    var calcOptBlocks = fmOrder([
+      { fid: 'hundi_currencies', html: currenciesBlockHtml },
+      { fid: 'hundi_occasions',  html: occasionsBlockHtml }
+    ], 'fid');
+    var calcTopHtml = '';
+    if (calcOptBlocks.length === 2) {
+      calcTopHtml = calcOptBlocks[0].html + fundBlockHtml + calcOptBlocks[1].html;
+    } else if (calcOptBlocks.length === 1) {
+      calcTopHtml = calcOptBlocks[0].fid === 'hundi_currencies'
+        ? (calcOptBlocks[0].html + fundBlockHtml)
+        : (fundBlockHtml + calcOptBlocks[0].html);
+    } else {
+      calcTopHtml = fundBlockHtml;
+    }
+
+    var workbenchHtml =
+      '<section class="ae-hundi-workbench"' + (showJar ? '' : ' style="grid-template-columns:1fr;"') + '>' +
+        jarCardHtml +
+        '<div class="ae-hundi-calc-card">' +
+          calcTopHtml +
+          '<div>' +
+            '<label class="ae-ha-field-label' + urCls() + '" for="ae-hundi-amt-input"><span>' + AE.esc(AE.t('Amount', 'رقم')) + '</span></label>' +
+            '<div class="ae-hundi-amount-box">' +
+              '<span class="ae-hundi-amount-sym">' + AE.esc((CURRENCY_MAP[h.currency] || CURRENCY_MAP.INR).sym) + '</span>' +
+              '<input id="ae-hundi-amt-input" type="number" inputmode="decimal" min="1" step="any" class="ae-hundi-amount-input" data-hundi-amt="1" placeholder="0">' +
+            '</div>' +
+            '<div class="ae-hundi-quick-row" style="margin-top:8px;">' +
+              [10, 20, 50, 100, 500].map(function (n) {
+                return '<button type="button" class="ae-hundi-quick-chip" data-hundi-add="' + n + '">+' + n + '</button>';
+              }).join('') +
+              '<button type="button" class="ae-hundi-quick-chip is-clear' + urCls() + '" data-hundi-clear="1">' + AE.esc(AE.t('Clear', 'صاف')) + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div>' +
+            '<label class="ae-ha-field-label' + urCls() + '" for="ae-hundi-note-input"><span>' + AE.esc(AE.t('Note (Optional)', 'نوٹ (اختیاری)')) + '</span></label>' +
+            '<input id="ae-hundi-note-input" type="text" class="ae-ha-input' + urCls() + '" data-hundi-note="1" maxlength="160" placeholder="' + AE.esc(AE.t('e.g., Shukrana for good health, Isal-e-Sawab for parents', 'مثلاً: صحت پر شکرانہ، والدین کے ایصالِ ثواب کے لیے')) + '">' +
+          '</div>' +
+          '<button type="button" class="ae-ha-btn ae-ha-btn-gold ae-ha-btn-block' + urCls() + '" style="min-height:48px;font-size:0.96rem;" data-hundi-drop="1">' +
+            ico('coins', 19) +
+            '<span>' + AE.esc(AE.t('Add to Hundi', 'ہنڈی میں شامل کریں')) + '</span>' +
+          '</button>' +
+        '</div>' +
+      '</section>';
+
+    var reminderHtml = showReminder
+      ? '<section class="ae-hundi-reminder-card">' +
+          '<div class="ae-hundi-reminder-head">' +
+            '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+              '<div class="ae-hundi-morning-ico">' + ico('sun', 20) + '</div>' +
+              '<div style="min-width:0;">' +
+                '<div style="font-size:0.96rem;font-weight:800;" class="' + urCls().trim() + '">' + AE.esc(fmTitle('hundi_morning_reminder', 'Morning Sadaqa Reminder', 'صبح کے صدقے کی یاددہانی')) + '</div>' +
+                '<div class="ae-ar" lang="ar" dir="rtl" style="font-size:1.08rem;color:var(--accent);line-height:1.7;">اَللّٰهُمَّ أَعْطِ مُنْفِقًا خَلَفًا</div>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="ae-ha-switch" role="switch" aria-checked="' + (h.reminder.enabled ? 'true' : 'false') + '" data-rem-toggle="1" aria-label="' + AE.esc(AE.t('Toggle morning Sadaqa reminder', 'صبح کی یاددہانی آن یا آف کریں')) + '">' +
+              '<span class="ae-ha-switch-thumb"></span>' +
+            '</button>' +
+          '</div>' +
+          '<div class="ae-hundi-reminder-controls">' +
+            '<label style="display:inline-flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;">' +
+              '<span class="' + urCls().trim() + '">' + AE.esc(AE.t('Reminder Time:', 'یاددہانی کا وقت:')) + '</span>' +
+              '<input type="time" class="ae-ha-input" style="width:auto;min-height:36px;padding:4px 10px;" data-rem-time="1" value="' + AE.esc(h.reminder.time || '07:30') + '">' +
+            '</label>' +
+            (notifPerm !== 'unsupported'
+              ? '<button type="button" class="ae-ha-btn ae-ha-btn-sm' + (notifPerm === 'granted' ? ' ae-ha-btn-soft' : '') + urCls() + '" data-rem-perm="1">' +
+                  ico('bell', 15) + '<span>' + AE.esc(notifBtnText) + '</span>' +
+                '</button>'
+              : '') +
+          '</div>' +
+        '</section>'
+      : '';
+
+    var historyHtml = showHistory
+      ? '<section aria-label="' + AE.esc(fmTitle('hundi_history_tabs', 'In Hundi & Sent History', 'اندراجات اور بھیجی گئی تاریخ')) + '">' +
+          '<div class="ae-seg" role="tablist">' +
+            visibleHistoryTabs.map(function (tb) {
+              var act = ui.hundiTab === tb.id;
+              return (
+                '<button type="button" class="ae-seg-btn' + (act ? ' active' : '') + urCls() + '" data-hundi-tab="' + tb.id + '" role="tab" aria-selected="' + (act ? 'true' : 'false') + '">' +
+                  AE.esc(fmTitle(tb.fid, tb.en, tb.ur) + ' (' + tb.cnt + ')') +
+                '</button>'
+              );
+            }).join('') +
+          '</div>' +
+          '<div class="ae-hundi-ledger-list">' +
+            (ui.hundiTab === 'transfers' ? transfersHtml : pendingHtml) +
+          '</div>' +
+        '</section>'
+      : '';
+
+    var hundiOrderedBlocks = fmOrder([
+      { fid: 'hundi_kpi_summary',      html: kpiHtml },
+      { fid: 'hundi_jar',              html: workbenchHtml },
+      { fid: 'hundi_morning_reminder', html: reminderHtml },
+      { fid: 'hundi_history_tabs',     html: historyHtml }
+    ], 'fid');
+    if (!showJar) {
+      var insertIdx = (hundiOrderedBlocks.length && hundiOrderedBlocks[0].fid === 'hundi_kpi_summary') ? 1 : 0;
+      hundiOrderedBlocks.splice(insertIdx, 0, { fid: 'hundi_calc_only', html: workbenchHtml });
+    }
+
     main.innerHTML =
       '<div class="ae-ha-wrap">' +
         /* Hero Header */
@@ -2755,155 +3089,7 @@
           '</div>' +
         '</section>' +
 
-        /* Live 4-Card KPI Summary Strip */
-        '<section class="ae-hundi-kpi-grid" aria-label="' + AE.esc(AE.t('Digital Hundi Summary', 'ڈیجیٹل ہنڈی خلاصہ')) + '">' +
-          '<div class="ae-hundi-kpi is-highlight">' +
-            '<span class="ae-hundi-kpi-lbl' + urCls() + '">' + AE.esc(AE.t('Current Hundi Balance', 'ہنڈی میں موجود رقم')) + '</span>' +
-            '<span class="ae-hundi-kpi-val ae-ha-nums">' + AE.esc(fmtMoney(stats.pendingBalance, stats.currency)) + '</span>' +
-            '<span class="ae-hundi-kpi-sub' + urCls() + '">' + AE.esc(stats.pendingCount + ' ' + AE.t(stats.pendingCount === 1 ? 'pending entry' : 'pending entries', 'اندراجات')) + '</span>' +
-          '</div>' +
-          '<div class="ae-hundi-kpi">' +
-            '<span class="ae-hundi-kpi-lbl' + urCls() + '">' + AE.esc(AE.t('Added Today', 'آج کا صدقہ')) + '</span>' +
-            '<span class="ae-hundi-kpi-val ae-ha-nums">' + AE.esc(fmtMoney(stats.todayTotal, stats.currency)) + '</span>' +
-            '<span class="ae-hundi-kpi-sub' + urCls() + '">' + AE.esc(hasAddedSadaqaToday() ? AE.t('Logged today', 'آج درج ہو گیا') : AE.t('Not yet', 'ابھی نہیں')) + '</span>' +
-          '</div>' +
-          '<div class="ae-hundi-kpi">' +
-            '<span class="ae-hundi-kpi-lbl' + urCls() + '">' + AE.esc(AE.t('This Month Total', 'اس ماہ کا مجموعہ')) + '</span>' +
-            '<span class="ae-hundi-kpi-val ae-ha-nums">' + AE.esc(fmtMoney(stats.monthTotal, stats.currency)) + '</span>' +
-          '</div>' +
-          '<div class="ae-hundi-kpi">' +
-            '<span class="ae-hundi-kpi-lbl' + urCls() + '">' + AE.esc(AE.t('Transferred to RG', 'رحمت گروپ کو منتقل')) + '</span>' +
-            '<span class="ae-hundi-kpi-val ae-ha-nums">' + AE.esc(fmtMoney(stats.transferredTotal, stats.currency)) + '</span>' +
-            '<span class="ae-hundi-kpi-sub' + urCls() + '">' + AE.esc(h.transfers.length + ' ' + AE.t(h.transfers.length === 1 ? 'receipt' : 'receipts', 'رسیدیں')) + '</span>' +
-          '</div>' +
-        '</section>' +
-
-        /* Split Workbench: Left = Interactive Glass/Brass SVG Jar, Right = Calculator Studio */
-        '<section class="ae-hundi-workbench">' +
-          '<div class="ae-hundi-jar-card">' +
-            renderHundiJarSVG(stats, isDropping) +
-            '<div class="ae-hundi-jar-balance">' +
-              '<span class="ae-hundi-jar-balance-lbl' + urCls() + '">' + AE.esc(AE.t('Ready to Send', 'بھیجنے کے لیے تیار')) + '</span>' +
-              '<span class="ae-hundi-jar-balance-val ae-ha-nums" role="status" aria-live="polite" aria-atomic="true">' + AE.esc(fmtMoney(stats.pendingBalance, stats.currency)) + '</span>' +
-            '</div>' +
-            (breakdownChips ? '<div class="ae-hundi-jar-breakdown">' + breakdownChips + '</div>' : '') +
-            otherCurNote +
-            '<button type="button" class="ae-ha-btn ae-ha-btn-primary ae-ha-btn-block' + (isSendEmpty ? ' is-empty-muted' : '') + urCls() + '" data-hundi-transfer-btn="1"' + (isSendEmpty ? ' disabled aria-disabled="true"' : ' aria-disabled="false"') + '>' +
-              ico('send', 17) +
-              '<span>' + AE.esc(AE.t('Send to Rahmat Group', 'رحمت گروپ کو بھیجیں')) + '</span>' +
-            '</button>' +
-            (isSendEmpty
-              ? '<div class="ae-hundi-send-hint' + urCls() + '">' + AE.esc(AE.t('Add Sadaqa to your Digital Hundi to enable transfer to Rahmat Group.', 'رحمت گروپ کو بھیجنے کے لیے پہلے ہنڈی میں صدقہ شامل کریں۔')) + '</div>'
-              : '') +
-            '<div class="ae-hundi-hadith-strip">' +
-              '<div class="ae-ar ae-hundi-hadith-ar" lang="ar" dir="rtl">اَلصَّدَقَةُ تُطْفِئُ الْخَطِيْئَةَ كَمَا يُطْفِئُ الْمَآءُ النَّارَ</div>' +
-              '<div class="ae-hundi-hadith-tr' + urCls() + '">' + AE.esc(AE.t('Charity extinguishes sin just as water extinguishes fire. (Tirmidhi)', 'صدقہ گناہ کو اس طرح بجھا دیتا ہے جیسے پانی آگ کو بجھا دیتا ہے۔ (ترمذی)')) + '</div>' +
-            '</div>' +
-          '</div>' +
-
-          /* Right: Calculator-Style Daily Sadaqa Entry */
-          '<div class="ae-hundi-calc-card">' +
-            '<div>' +
-              '<div class="ae-ha-field-label' + urCls() + '"><span>' + AE.esc(AE.t('Currency', 'کرنسی منتخب کریں')) + '</span></div>' +
-              '<div class="ae-hundi-currency-row">' +
-                CURRENCIES.map(function (c) {
-                  return '<button type="button" class="ae-hundi-cur-btn' + (h.currency === c.code ? ' is-active' : '') + '" data-hundi-cur="' + c.code + '">' + AE.esc(c.en) + '</button>';
-                }).join('') +
-              '</div>' +
-            '</div>' +
-
-            '<div>' +
-              '<div class="ae-ha-field-label' + urCls() + '"><span>' + AE.esc(AE.t('Fund', 'فنڈ')) + '</span></div>' +
-              '<div class="ae-hundi-fund-row">' +
-                FUNDS.map(function (f) {
-                  var isFundActive = h.selectedFund === f.id;
-                  return '<button type="button" class="ae-hundi-fund-pill' + (isFundActive ? ' is-active' : '') + urCls() + '" data-hundi-fund="' + f.id + '" aria-pressed="' + (isFundActive ? 'true' : 'false') + '">' + AE.esc(AE.t(f.en, f.ur)) + '</button>';
-                }).join('') +
-              '</div>' +
-            '</div>' +
-
-            '<div>' +
-              '<div class="ae-ha-field-label' + urCls() + '"><span>' + AE.esc(AE.t('Occasion', 'موقع')) + '</span></div>' +
-              '<div class="ae-hundi-reason-grid">' +
-                SADAQA_REASONS.map(function (r) {
-                  var act = h.selectedReason === r.id;
-                  return (
-                    '<button type="button" class="ae-hundi-reason-chip' + (act ? ' is-active' : '') + urCls() + '" data-hundi-reason="' + r.id + '">' +
-                      '<span class="ae-hundi-reason-ico">' + ico(r.icon, 15) + '</span>' +
-                      '<span>' + AE.esc(AE.t(r.en, r.ur)) + '</span>' +
-                    '</button>'
-                  );
-                }).join('') +
-              '</div>' +
-            '</div>' +
-
-            '<div>' +
-              '<label class="ae-ha-field-label' + urCls() + '" for="ae-hundi-amt-input"><span>' + AE.esc(AE.t('Amount', 'رقم')) + '</span></label>' +
-              '<div class="ae-hundi-amount-box">' +
-                '<span class="ae-hundi-amount-sym">' + AE.esc((CURRENCY_MAP[h.currency] || CURRENCY_MAP.INR).sym) + '</span>' +
-                '<input id="ae-hundi-amt-input" type="number" inputmode="decimal" min="1" step="any" class="ae-hundi-amount-input" data-hundi-amt="1" placeholder="0">' +
-              '</div>' +
-              '<div class="ae-hundi-quick-row" style="margin-top:8px;">' +
-                [10, 20, 50, 100, 500].map(function (n) {
-                  return '<button type="button" class="ae-hundi-quick-chip" data-hundi-add="' + n + '">+' + n + '</button>';
-                }).join('') +
-                '<button type="button" class="ae-hundi-quick-chip is-clear' + urCls() + '" data-hundi-clear="1">' + AE.esc(AE.t('Clear', 'صاف')) + '</button>' +
-              '</div>' +
-            '</div>' +
-
-            '<div>' +
-              '<label class="ae-ha-field-label' + urCls() + '" for="ae-hundi-note-input"><span>' + AE.esc(AE.t('Note (Optional)', 'نوٹ (اختیاری)')) + '</span></label>' +
-              '<input id="ae-hundi-note-input" type="text" class="ae-ha-input' + urCls() + '" data-hundi-note="1" maxlength="160" placeholder="' + AE.esc(AE.t('e.g., Shukrana for good health, Isal-e-Sawab for parents', 'مثلاً: صحت پر شکرانہ، والدین کے ایصالِ ثواب کے لیے')) + '">' +
-            '</div>' +
-
-            '<button type="button" class="ae-ha-btn ae-ha-btn-gold ae-ha-btn-block' + urCls() + '" style="min-height:48px;font-size:0.96rem;" data-hundi-drop="1">' +
-              ico('coins', 19) +
-              '<span>' + AE.esc(AE.t('Add to Hundi', 'ہنڈی میں شامل کریں')) + '</span>' +
-            '</button>' +
-          '</div>' +
-        '</section>' +
-
-        /* Built-in Morning Sadaqa Reminder Card */
-        '<section class="ae-hundi-reminder-card">' +
-          '<div class="ae-hundi-reminder-head">' +
-            '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-              '<div class="ae-hundi-morning-ico">' + ico('sun', 20) + '</div>' +
-              '<div style="min-width:0;">' +
-                '<div style="font-size:0.96rem;font-weight:800;" class="' + urCls().trim() + '">' + AE.esc(AE.t('Morning Sadaqa Reminder', 'صبح کے صدقے کی یاددہانی')) + '</div>' +
-                '<div class="ae-ar" lang="ar" dir="rtl" style="font-size:1.08rem;color:var(--accent);line-height:1.7;">اَللّٰهُمَّ أَعْطِ مُنْفِقًا خَلَفًا</div>' +
-              '</div>' +
-            '</div>' +
-            '<button type="button" class="ae-ha-switch" role="switch" aria-checked="' + (h.reminder.enabled ? 'true' : 'false') + '" data-rem-toggle="1" aria-label="' + AE.esc(AE.t('Toggle morning Sadaqa reminder', 'صبح کی یاددہانی آن یا آف کریں')) + '">' +
-              '<span class="ae-ha-switch-thumb"></span>' +
-            '</button>' +
-          '</div>' +
-          '<div class="ae-hundi-reminder-controls">' +
-            '<label style="display:inline-flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;">' +
-              '<span class="' + urCls().trim() + '">' + AE.esc(AE.t('Reminder Time:', 'یاددہانی کا وقت:')) + '</span>' +
-              '<input type="time" class="ae-ha-input" style="width:auto;min-height:36px;padding:4px 10px;" data-rem-time="1" value="' + AE.esc(h.reminder.time || '07:30') + '">' +
-            '</label>' +
-            (notifPerm !== 'unsupported'
-              ? '<button type="button" class="ae-ha-btn ae-ha-btn-sm' + (notifPerm === 'granted' ? ' ae-ha-btn-soft' : '') + urCls() + '" data-rem-perm="1">' +
-                  ico('bell', 15) + '<span>' + AE.esc(notifBtnText) + '</span>' +
-                '</button>'
-              : '') +
-          '</div>' +
-        '</section>' +
-
-        /* Daily Hundi Entries Ledger & Transferred History Tabs */
-        '<section>' +
-          '<div class="ae-seg" role="tablist">' +
-            '<button type="button" class="ae-seg-btn' + (ui.hundiTab === 'pending' ? ' active' : '') + urCls() + '" data-hundi-tab="pending">' +
-              AE.esc(AE.t('In Hundi (' + h.entries.length + ')', 'ہنڈی میں (' + h.entries.length + ')')) +
-            '</button>' +
-            '<button type="button" class="ae-seg-btn' + (ui.hundiTab === 'transfers' ? ' active' : '') + urCls() + '" data-hundi-tab="transfers">' +
-              AE.esc(AE.t('Sent (' + h.transfers.length + ')', 'بھیجی گئی (' + h.transfers.length + ')')) +
-            '</button>' +
-          '</div>' +
-          '<div class="ae-hundi-ledger-list">' +
-            (ui.hundiTab === 'transfers' ? transfersHtml : pendingHtml) +
-          '</div>' +
-        '</section>' +
+        hundiOrderedBlocks.map(function (b) { return b.html; }).join('') +
 
         renderMashaikhLedgerHTML() +
       '</div>';
@@ -2920,7 +3106,7 @@
     }
 
     root.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter' && (ev.target === amtInput || ev.target === noteInput)) {
+      if (ev.key === 'Enter' && ((amtInput && ev.target === amtInput) || (noteInput && ev.target === noteInput))) {
         ev.preventDefault();
         var db = root.querySelector('[data-hundi-drop]');
         if (db) db.click();
@@ -2935,16 +3121,22 @@
       }
       var curBtn = ev.target.closest('[data-hundi-cur]');
       if (curBtn) {
-        h.currency = curBtn.getAttribute('data-hundi-cur');
+        var nextCur = curBtn.getAttribute('data-hundi-cur');
+        var curDef = CURRENCY_MAP[nextCur];
+        if (!curDef || !fmVis('hundi_currencies') || !fmVis(curDef.fid)) return;
+        h.currency = nextCur;
         saveState();
         AE.rerender(true);
         return;
       }
       var fundBtn = ev.target.closest('[data-hundi-fund]');
       if (fundBtn) {
-        h.selectedFund = fundBtn.getAttribute('data-hundi-fund');
+        var nextFund = fundBtn.getAttribute('data-hundi-fund');
+        var fundDef = FUND_MAP[nextFund];
+        if (!fundDef || !fmVis('hundi_funds') || !fmVis(fundDef.fid)) return;
+        h.selectedFund = nextFund;
         saveState();
-        var allF = main.querySelectorAll('[data-hundi-fund]');
+        var allF = root.querySelectorAll('[data-hundi-fund]');
         for (var f = 0; f < allF.length; f++) {
           var selF = allF[f] === fundBtn;
           allF[f].classList.toggle('is-active', selF);
@@ -2954,9 +3146,12 @@
       }
       var reasonBtn = ev.target.closest('[data-hundi-reason]');
       if (reasonBtn) {
-        h.selectedReason = reasonBtn.getAttribute('data-hundi-reason');
+        var nextReason = reasonBtn.getAttribute('data-hundi-reason');
+        var reasonDef = REASON_MAP[nextReason];
+        if (!reasonDef || !fmVis('hundi_occasions') || !fmVis(reasonDef.fid)) return;
+        h.selectedReason = nextReason;
         saveState();
-        var allR = main.querySelectorAll('[data-hundi-reason]');
+        var allR = root.querySelectorAll('[data-hundi-reason]');
         for (var r = 0; r < allR.length; r++) allR[r].classList.toggle('is-active', allR[r] === reasonBtn);
         return;
       }
@@ -3038,7 +3233,10 @@
       }
       var tabBtn = ev.target.closest('[data-hundi-tab]');
       if (tabBtn) {
-        ui.hundiTab = tabBtn.getAttribute('data-hundi-tab') || 'pending';
+        var nextTab = tabBtn.getAttribute('data-hundi-tab') || 'pending';
+        var tabFid = nextTab === 'transfers' ? 'hundi_tab_transfers' : 'hundi_tab_pending';
+        if (!fmVis('hundi_history_tabs') || !fmVis(tabFid)) return;
+        ui.hundiTab = nextTab;
         AE.rerender(true);
         return;
       }
@@ -3149,12 +3347,16 @@
 
     var ib = ensureInboxState();
     var unread = getInboxUnreadCount();
-    var filters = [
-      { id: 'all',          en: 'All',                     ur: 'تمام' },
-      { id: 'hundi',        en: 'Digital Hundi',           ur: 'ڈیجیٹل ہنڈی' },
-      { id: 'announcement', en: 'Announcements / Khankah', ur: 'اعلانات / خانقاہ' },
-      { id: 'unread',       en: 'Unread',                  ur: 'غیر خواندہ' }
-    ];
+    var filterChoices = fmOrder([
+      { fid: 'inbox_filter_hundi',         id: 'hundi',        en: 'Digital Hundi',           ur: 'ڈیجیٹل ہنڈی' },
+      { fid: 'inbox_filter_announcements', id: 'announcement', en: 'Announcements / Khankah', ur: 'اعلانات / خانقاہ' },
+      { fid: 'inbox_filter_unread',        id: 'unread',       en: 'Unread',                  ur: 'غیر خواندہ' }
+    ], 'fid');
+    var filters = [{ fid: '', id: 'all', en: 'All', ur: 'تمام' }].concat(filterChoices);
+    if (ui.inboxFilter !== 'all' && !filterChoices.some(function (fl) { return fl.id === ui.inboxFilter; })) {
+      ui.inboxFilter = 'all';
+    }
+    var showMarkAllRead = fmVis('inbox_mark_all_read');
 
     var list = ib.messages.filter(function (m) {
       if (ui.inboxFilter === 'hundi') return m.sourceType === 'hundi';
@@ -3221,12 +3423,13 @@
           '<div class="ae-chip-row" style="padding:0;margin:0;flex:1 1 0%;min-width:0;max-width:100%;">' +
             filters.map(function (fl) {
               var act = ui.inboxFilter === fl.id;
-              return '<button type="button" class="ae-chip' + (act ? ' active' : '') + urCls() + '" data-inbox-filter="' + fl.id + '">' + AE.esc(AE.t(fl.en, fl.ur)) + '</button>';
+              var lbl = fl.fid ? fmTitle(fl.fid, fl.en, fl.ur) : AE.t(fl.en, fl.ur);
+              return '<button type="button" class="ae-chip' + (act ? ' active' : '') + urCls() + '" data-inbox-filter="' + fl.id + '">' + AE.esc(lbl) + '</button>';
             }).join('') +
           '</div>' +
-          (unread > 0
+          (unread > 0 && showMarkAllRead
             ? '<button type="button" class="ae-ha-btn ae-ha-btn-sm ae-ha-btn-soft' + urCls() + '" data-inbox-read-all="1">' +
-                ico('check', 14) + '<span>' + AE.esc(AE.t('Mark All Read (' + unread + ')', 'سب پڑھا ہوا نشان زد کریں (' + unread + ')')) + '</span>' +
+                ico('check', 14) + '<span>' + AE.esc(fmTitle('inbox_mark_all_read', 'Mark All Read', 'سب پڑھا ہوا نشان زد کریں').replace(/\s+Button$/i, '') + ' (' + unread + ')') + '</span>' +
               '</button>'
             : '') +
         '</div>' +

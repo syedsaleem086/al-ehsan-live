@@ -8,6 +8,39 @@
 (function (global) {
   'use strict';
 
+  function wsFm() { return global.AEFeatures || null; }
+  function wsVis(id) { var F = wsFm(); return !F || F.isVisible(id); }
+  function wsTitle(id, en, ur) { var F = wsFm(); return F ? F.getTitle(id, en, ur) : (isUr() ? (ur || en) : (en || ur)); }
+  function wsOrder(list, idKey) { var F = wsFm(); return F ? F.applyList(list, idKey || 'fid') : list; }
+
+  function wsVisibleTemplates() {
+    if (!wsVis('studio_templates')) return [];
+    return wsOrder(WAZIFA_TEMPLATES, 'fid');
+  }
+
+  function wsTemplatesBtnLabel(count) {
+    return wsTitle('studio_templates', 'Templates', 'تیار وظائف') + ' (' + count + ')';
+  }
+
+  function wsVisibleTabs() {
+    var defs = [
+      { fid: 'studio_tab_manager', key: 'manager', icon: 'bookmarks', en: 'My Wazaif', ur: 'میرے وظائف' },
+      { fid: 'studio_tab_builder', key: 'builder', icon: 'edit_note', en: 'Create / Edit', ur: 'بنائیں / ترمیم' }
+    ];
+    return wsOrder(defs, 'fid');
+  }
+
+  function wsResolveTab() {
+    var visTabs = wsVisibleTabs();
+    if (!visTabs.length) return 'none';
+    if (studioView.tab === 'read') {
+      return wsVis('studio_tab_manager') ? 'read' : visTabs[0].key;
+    }
+    if (studioView.tab === 'manager' && wsVis('studio_tab_manager')) return 'manager';
+    if (studioView.tab === 'builder' && wsVis('studio_tab_builder')) return 'builder';
+    return visTabs[0].key;
+  }
+
   var STUDIO_KEY = 'ae_wazifa_studio_v1';
   var DRAFT_KEY = 'ae_wazifa_draft_v1';
   var CHECKPOINT_KEY = 'ae_wazifa_checkpoints_v1';
@@ -408,6 +441,7 @@
   var WAZIFA_TEMPLATES = Object.freeze([
     {
       id: 'alam_nashrah_79',
+      fid: 'st_tpl_alam_nashrah',
       featured: true,
       icon: 'alam_nashrah',
       tone: 'gold',
@@ -431,6 +465,7 @@
     },
     {
       id: 'morning_shield',
+      fid: 'st_tpl_morning_shield',
       icon: 'shield',
       tone: 'gold',
       badge: 'Protection',
@@ -452,6 +487,7 @@
     },
     {
       id: 'shifa_healing',
+      fid: 'st_tpl_shifa',
       icon: 'shifa',
       tone: 'emerald',
       badge: 'Shifa',
@@ -474,6 +510,7 @@
     },
     {
       id: 'rizq_barakah',
+      fid: 'st_tpl_rizq',
       icon: 'rizq',
       tone: 'amber',
       badge: 'Rizq',
@@ -492,6 +529,7 @@
     },
     {
       id: 'anxiety_sakina',
+      fid: 'st_tpl_anxiety',
       icon: 'sakina',
       tone: 'teal',
       badge: 'Sakina',
@@ -511,6 +549,7 @@
     },
     {
       id: 'before_sleep',
+      fid: 'st_tpl_sleep',
       icon: 'sleep',
       tone: 'indigo',
       badge: 'Sleep',
@@ -532,6 +571,7 @@
     },
     {
       id: 'after_fajr_5min',
+      fid: 'st_tpl_fajr5',
       icon: 'fajr',
       tone: 'dawn',
       badge: 'Fajr',
@@ -549,6 +589,7 @@
     },
     {
       id: 'five_verses_protection_shield',
+      fid: 'st_tpl_five_verses',
       icon: 'shield5',
       tone: 'emerald',
       badge: 'Fajr & Maghrib Shield',
@@ -2773,6 +2814,10 @@
   }
 
   function playWazifa(litanyOrSlug, optsInput) {
+    if (!wsVis('studio_theater')) {
+      toast(t('Recitation Theater is currently unavailable.', 'تلاوت تھیٹر اس وقت دستیاب نہیں ہے۔'));
+      return null;
+    }
     var opts = (optsInput && typeof optsInput === 'object') ? optsInput : {};
     var litany = (typeof litanyOrSlug === 'string') ? getLitanyBySlug(litanyOrSlug) : litanyOrSlug;
     if (!litany || typeof litany !== 'object' || !Array.isArray(litany.verses) || !litany.verses.length) {
@@ -3309,7 +3354,7 @@
   }
 
   function openTheater() {
-    if (!isBrowser()) return;
+    if (!isBrowser() || !wsVis('studio_theater')) return;
     var modal = ensureTheaterDOM();
     if (!modal) return;
     var wasOpen = runtime.theaterOpen;
@@ -3779,7 +3824,7 @@
     if (!isBrowser()) return;
     var mini = document.getElementById('ae-wz-minibar');
     if (!mini) return;
-    var show = Boolean(runtime.active && runtime.minimized && !runtime.theaterOpen && runtime.plan);
+    var show = Boolean(wsVis('studio_theater') && runtime.active && runtime.minimized && !runtime.theaterOpen && runtime.plan);
     mini.classList.toggle('open', show);
     if (document.body) document.body.classList.toggle('aewz-has-minibar', show);
     if (!show) return;
@@ -4215,7 +4260,11 @@
     for (var i = 0; i < WAZIFA_TEMPLATES.length; i++) {
       if (WAZIFA_TEMPLATES[i].id === tplId) { tpl = WAZIFA_TEMPLATES[i]; break; }
     }
-    if (!tpl) return Promise.resolve(false);
+    if (!tpl || !wsVis('studio_templates') || (tpl.fid && !wsVis(tpl.fid))) return Promise.resolve(false);
+    if (!wsVis('studio_tab_builder')) {
+      toast(t('Wazifa Builder is currently unavailable.', 'وظیفہ ساز اس وقت دستیاب نہیں ہے۔'));
+      return Promise.resolve(false);
+    }
     var myTok = ++draftLoadToken;
     var append = Boolean(opts && opts.append);
     var builtItems = [];
@@ -4272,9 +4321,10 @@
       setStudioTab('builder');
       persistDraftSnapshot();
       renderStudio();
+      var dispTitle = wsTitle(tpl.fid, tpl.title, tpl.title_ur);
       toast(t(
-        'Loaded "' + tpl.title + '" (' + draft.items.length + ' steps)',
-        '"' + (tpl.title_ur || tpl.title) + '" لوڈ ہو گیا (' + draft.items.length + ' مراحل)'
+        'Loaded "' + dispTitle + '" (' + draft.items.length + ' steps)',
+        '"' + dispTitle + '" لوڈ ہو گیا (' + draft.items.length + ' مراحل)'
       ));
       return true;
     });
@@ -4359,7 +4409,7 @@
       '"' + (obj.title_ur || title) + '" (' + normalizedVerses.length + ' مراحل) محفوظ ہو گیا'
     ));
 
-    if (mode === 'play') {
+    if (mode === 'play' && wsVis('studio_theater')) {
       playWazifa(obj, { resumeFromCheckpoint: false });
     }
     return obj;
@@ -4473,9 +4523,12 @@
   /* ==========================================================================
      STUDIO INLINE RENDERING (HERO + MANAGER + BUILDER + READ MODE)
      ========================================================================== */
-  function renderHeroHtml(ur) {
-    var isBuilder = studioView.tab === 'builder';
-    var isRead = studioView.tab === 'read';
+  function renderHeroHtml(ur, activeTab) {
+    var tabNow = activeTab || studioView.tab;
+    var visTabs = wsVisibleTabs();
+    var visTpls = wsVisibleTemplates();
+    var isBuilder = tabNow === 'builder';
+    var isRead = tabNow === 'read';
     var heading = isBuilder
       ? (draft.editSlug ? t('Edit Wazifa', 'وظیفہ ترمیم کریں') : t('Wazifa Builder', 'وظیفہ ساز'))
       : (isRead ? t('Read Wazifa', 'وظیفہ تلاوت') : t('Wazifa Studio', 'وظیفہ اسٹوڈیو'));
@@ -4483,6 +4536,25 @@
       'Build and listen to your personal Wazaif',
       'اپنے ذاتی وظائف بنائیں اور سنیں'
     );
+    var tplPillHtml = visTpls.length
+      ? '<button type="button" class="aewz-tpl-pill" data-aewz-act="open-templates">' +
+          mIcon('auto_awesome') + '<span>' + esc(wsTemplatesBtnLabel(visTpls.length)) + '</span>' +
+        '</button>'
+      : '';
+    var tabsHtml = visTabs.length
+      ? '<div class="aewz-tabs" role="tablist" aria-label="' + esc(t('Wazifa Studio tabs', 'وظیفہ اسٹوڈیو')) + '"' +
+          (visTabs.length !== 2 ? ' style="grid-template-columns:repeat(' + visTabs.length + ',minmax(0,1fr));"' : '') + '>' +
+          visTabs.map(function (tb) {
+            var isMgr = tb.key === 'manager';
+            var isAct = isMgr ? (tabNow === 'manager' || tabNow === 'read') : isBuilder;
+            return '<button type="button" class="aewz-tab' + (isAct ? ' active' : '') + '" role="tab" aria-selected="' + isAct + '" data-aewz-tab="' + tb.key + '">' +
+              mIcon(tb.icon) +
+              '<span>' + esc(wsTitle(tb.fid, tb.en, tb.ur)) + '</span>' +
+              (isMgr ? '<span class="aewz-count-pill">' + store.litanies.length + '</span>' : '') +
+            '</button>';
+          }).join('') +
+        '</div>'
+      : '';
     return (
       '<header class="aewz-hero">' +
         '<div class="aewz-hero-ornament" aria-hidden="true">' + HERO_SHAMSA_SVG + '</div>' +
@@ -4491,32 +4563,47 @@
             '<h3 class="aewz-hero-title' + (ur ? ' ae-ur' : '') + '">' + esc(heading) + '</h3>' +
             '<div class="aewz-hero-sub' + (ur ? ' ae-ur' : '') + '">' + esc(sub) + '</div>' +
           '</div>' +
-          '<button type="button" class="aewz-tpl-pill" data-aewz-act="open-templates">' +
-            mIcon('auto_awesome') + '<span>' + esc(t('Templates (8)', 'تیار وظائف (8)')) + '</span>' +
-          '</button>' +
+          tplPillHtml +
         '</div>' +
-        '<div class="aewz-tabs" role="tablist" aria-label="' + esc(t('Wazifa Studio tabs', 'وظیفہ اسٹوڈیو')) + '">' +
-          '<button type="button" class="aewz-tab' + (studioView.tab === 'manager' || studioView.tab === 'read' ? ' active' : '') + '" role="tab" aria-selected="' + (studioView.tab !== 'builder') + '" data-aewz-tab="manager">' +
-            mIcon('bookmarks') +
-            '<span>' + esc(t('My Wazaif', 'میرے وظائف')) + '</span>' +
-            '<span class="aewz-count-pill">' + store.litanies.length + '</span>' +
-          '</button>' +
-          '<button type="button" class="aewz-tab' + (isBuilder ? ' active' : '') + '" role="tab" aria-selected="' + isBuilder + '" data-aewz-tab="builder">' +
-            mIcon('edit_note') +
-            '<span>' + esc(t('Create / Edit', 'بنائیں / ترمیم')) + '</span>' +
-          '</button>' +
-        '</div>' +
+        tabsHtml +
       '</header>'
     );
   }
 
+  function renderStudioUnavailableHtml(ur) {
+    return (
+      '<section class="aewz-manager">' +
+        '<div class="aewz-empty">' +
+          '<div class="aewz-empty-medallion" aria-hidden="true">' + TPL_MEDALLION_SVGS.shield + '</div>' +
+          '<h4 class="aewz-empty-title' + (ur ? ' ae-ur' : '') + '">' + esc(t('Wazifa Studio Unavailable', 'وظیفہ اسٹوڈیو دستیاب نہیں')) + '</h4>' +
+          '<p class="aewz-empty-desc' + (ur ? ' ae-ur' : '') + '">' + esc(t('No Wazifa Studio tabs are active right now. Please check back later.', 'اس وقت وظیفہ اسٹوڈیو کا کوئی ٹیب فعال نہیں ہے۔ براہ کرم بعد میں دوبارہ دیکھیں۔')) + '</p>' +
+        '</div>' +
+      '</section>'
+    );
+  }
+
   function renderManagerHtml(ur) {
+    var showBuilder = wsVis('studio_tab_builder');
+    var showTheater = wsVis('studio_theater');
+    var visTpls = wsVisibleTemplates();
+    var firstTpl = visTpls.length ? visTpls[0] : null;
+    var firstTplTitle = firstTpl ? wsTitle(firstTpl.fid, firstTpl.title, firstTpl.title_ur) : '';
     var doneTodayCnt = 0;
     var totalRecs = 0;
     for (var i = 0; i < store.litanies.length; i++) {
       var tr = getTrackingStats(store.litanies[i].slug);
       if (tr.doneToday) doneTodayCnt++;
       totalRecs += tr.totalCompletions;
+    }
+
+    var emptyCtasHtml = '';
+    if (firstTpl && showBuilder) {
+      emptyCtasHtml += '<button type="button" class="aewz-btn-pri" data-aewz-tpl="' + esc(firstTpl.id) + '">' + mIcon('auto_awesome') + '<span>' + esc(t('Start with ' + firstTplTitle, firstTplTitle + ' لوڈ کریں')) + '</span></button>';
+    } else if (showBuilder) {
+      emptyCtasHtml += '<button type="button" class="aewz-btn-pri" data-aewz-act="new-wazifa">' + mIcon('add_circle') + '<span>' + esc(t('Create Wazifa', 'نیا وظیفہ')) + '</span></button>';
+    }
+    if (visTpls.length) {
+      emptyCtasHtml += '<button type="button" class="aewz-btn-sec" data-aewz-act="open-templates">' + esc(t('Browse ' + visTpls.length + ' Template' + (visTpls.length === 1 ? '' : 's'), 'تمام ' + visTpls.length + ' تیار وظائف دیکھیں')) + '</button>';
     }
 
     var cardsHtml = store.litanies.length
@@ -4547,20 +4634,22 @@
               '<span class="aewz-meta-pill">' + esc(ur ? ('مکمل: ' + tr.totalCompletions + 'x') : ('Done ' + tr.totalCompletions + 'x')) + '</span>' +
               '<span class="aewz-meta-pill">' + esc(ur ? ('تسلسل: ' + tr.streak + ' دن') : (tr.streak + 'd streak')) + '</span>' +
             '</div>' +
-            '<div class="aewz-play-row' + (cp ? ' has-resume' : '') + '">' +
-              '<button type="button" class="aewz-play-btn" data-aewz-play="' + esc(l.slug) + '">' +
-                mIcon('play_arrow') + '<span>' + esc(t('Play Wazifa', 'وظیفہ چلائیں')) + '</span>' +
-              '</button>' +
-              (cp ? '<button type="button" class="aewz-resume-pill" data-aewz-resume="' + esc(l.slug) + '">' +
-                mIcon('play_circle') +
-                '<span>' + esc(ur ? ('جاری: مرحلہ ' + cp.step + ' · چکر ' + cp.cycle + '/' + cp.totalCycles) : ('Resume Step ' + cp.step + ' · Cycle ' + cp.cycle + '/' + cp.totalCycles)) + '</span>' +
-              '</button>' : '') +
-            '</div>' +
-            '<div class="aewz-tier-1">' +
+            (showTheater
+              ? '<div class="aewz-play-row' + (cp ? ' has-resume' : '') + '">' +
+                  '<button type="button" class="aewz-play-btn" data-aewz-play="' + esc(l.slug) + '">' +
+                    mIcon('play_arrow') + '<span>' + esc(t('Play Wazifa', 'وظیفہ چلائیں')) + '</span>' +
+                  '</button>' +
+                  (cp ? '<button type="button" class="aewz-resume-pill" data-aewz-resume="' + esc(l.slug) + '">' +
+                    mIcon('play_circle') +
+                    '<span>' + esc(ur ? ('جاری: مرحلہ ' + cp.step + ' · چکر ' + cp.cycle + '/' + cp.totalCycles) : ('Resume Step ' + cp.step + ' · Cycle ' + cp.cycle + '/' + cp.totalCycles)) + '</span>' +
+                  '</button>' : '') +
+                '</div>'
+              : '') +
+            '<div class="aewz-tier-1"' + (!showBuilder ? ' style="grid-template-columns:repeat(auto-fit,minmax(108px,1fr));"' : '') + '>' +
               '<button type="button" class="aewz-tier-btn" data-aewz-read="' + esc(l.slug) + '">' + mIcon('menu_book') + '<span>' + esc(t('Read', 'پڑھیں')) + '</span></button>' +
               '<button type="button" class="aewz-tier-btn' + (tr.doneToday ? ' is-done' : '') + '" data-aewz-done="' + esc(l.slug) + '">' + mIcon('check_circle') + '<span>' + esc(tr.doneToday ? t('Done Today', 'آج مکمل') : t('Mark Done', 'مکمل نشان')) + '</span></button>' +
               '<button type="button" class="aewz-tier-btn" data-aewz-pdf="' + esc(l.slug) + '">' + mIcon('picture_as_pdf') + '<span>' + esc(t('Print / PDF', 'پرنٹ / PDF')) + '</span></button>' +
-              '<button type="button" class="aewz-tier-btn" data-aewz-edit="' + esc(l.slug) + '">' + mIcon('edit') + '<span>' + esc(t('Edit', 'ترمیم')) + '</span></button>' +
+              (showBuilder ? '<button type="button" class="aewz-tier-btn" data-aewz-edit="' + esc(l.slug) + '">' + mIcon('edit') + '<span>' + esc(t('Edit', 'ترمیم')) + '</span></button>' : '') +
             '</div>' +
             '<div class="aewz-tier-2" role="toolbar" aria-label="' + esc(t('More actions', 'مزید اختیارات')) + '">' +
               '<button type="button" class="aewz-util-btn" data-aewz-share="' + esc(l.slug) + '">' + mIcon('share') + '<span>' + esc(t('Share', 'شیئر')) + '</span></button>' +
@@ -4574,23 +4663,26 @@
       : '<div class="aewz-empty">' +
           '<div class="aewz-empty-medallion" aria-hidden="true">' + TPL_MEDALLION_SVGS.alam_nashrah + '</div>' +
           '<h4 class="aewz-empty-title' + (ur ? ' ae-ur' : '') + '">' + esc(t('No Custom Wazaif Saved Yet', 'ابھی کوئی ذاتی وظیفہ محفوظ نہیں')) + '</h4>' +
-          '<p class="aewz-empty-desc' + (ur ? ' ae-ur' : '') + '">' + esc(t('Build a custom Wazifa or start from a template.', 'اپنا ذاتی وظیفہ بنائیں یا کسی تیار وظیفے سے شروع کریں۔')) + '</p>' +
-          '<div class="aewz-empty-ctas">' +
-            '<button type="button" class="aewz-btn-pri" data-aewz-tpl="alam_nashrah_79">' + mIcon('auto_awesome') + '<span>' + esc(t('Start with Alam Nashrah 79x', 'الم نشرح ۷۹ مرتبہ لوڈ کریں')) + '</span></button>' +
-            '<button type="button" class="aewz-btn-sec" data-aewz-act="open-templates">' + esc(t('Browse 8 Templates', 'تمام 8 تیار وظائف دیکھیں')) + '</button>' +
-          '</div>' +
+          '<p class="aewz-empty-desc' + (ur ? ' ae-ur' : '') + '">' + esc(
+            showBuilder && visTpls.length
+              ? t('Build a custom Wazifa or start from a template.', 'اپنا ذاتی وظیفہ بنائیں یا کسی تیار وظیفے سے شروع کریں۔')
+              : (showBuilder
+                  ? t('Build a custom Wazifa or import a backup file.', 'اپنا ذاتی وظیفہ بنائیں یا بیک اپ فائل درآمد کریں۔')
+                  : t('Import a saved Wazifa backup file to begin.', 'شروع کرنے کے لیے محفوظ شدہ وظیفہ فائل درآمد کریں۔'))
+          ) + '</p>' +
+          (emptyCtasHtml ? '<div class="aewz-empty-ctas">' + emptyCtasHtml + '</div>' : '') +
         '</div>';
 
     return (
       '<section class="aewz-manager">' +
         '<div class="aewz-kpi-row">' +
-          '<div class="aewz-kpi-card"><div class="aewz-kpi-val">' + store.litanies.length + '</div><div class="aewz-kpi-lbl">' + esc(t('My Wazaif', 'میرے وظائف')) + '</div></div>' +
+          '<div class="aewz-kpi-card"><div class="aewz-kpi-val">' + store.litanies.length + '</div><div class="aewz-kpi-lbl">' + esc(wsTitle('studio_tab_manager', 'My Wazaif', 'میرے وظائف')) + '</div></div>' +
           '<div class="aewz-kpi-card"><div class="aewz-kpi-val">' + doneTodayCnt + '/' + store.litanies.length + '</div><div class="aewz-kpi-lbl">' + esc(t('Done Today', 'آج مکمل')) + '</div></div>' +
           '<div class="aewz-kpi-card"><div class="aewz-kpi-val">' + totalRecs + 'x</div><div class="aewz-kpi-lbl">' + esc(t('Total Recited', 'کل تلاوت')) + '</div></div>' +
         '</div>' +
         '<div class="aewz-action-row">' +
-          '<button type="button" class="aewz-btn-pri" data-aewz-act="new-wazifa">' + mIcon('add_circle') + '<span>' + esc(t('Create Wazifa', 'نیا وظیفہ')) + '</span></button>' +
-          '<button type="button" class="aewz-btn-sec" data-aewz-act="open-templates">' + mIcon('auto_awesome') + '<span>' + esc(t('Templates (8)', 'تیار وظائف (8)')) + '</span></button>' +
+          (showBuilder ? '<button type="button" class="aewz-btn-pri" data-aewz-act="new-wazifa">' + mIcon('add_circle') + '<span>' + esc(t('Create Wazifa', 'نیا وظیفہ')) + '</span></button>' : '') +
+          (visTpls.length ? '<button type="button" class="aewz-btn-sec" data-aewz-act="open-templates">' + mIcon('auto_awesome') + '<span>' + esc(wsTemplatesBtnLabel(visTpls.length)) + '</span></button>' : '') +
           '<button type="button" class="aewz-btn-sec" data-aewz-act="import-json">' + mIcon('file_upload') + '<span>' + esc(t('Import', 'درآمد')) + '</span></button>' +
         '</div>' +
         '<div class="aewz-card-list">' + cardsHtml + '</div>' +
@@ -4604,6 +4696,7 @@
       studioView.tab = 'manager';
       return renderManagerHtml(ur);
     }
+    var showTheater = wsVis('studio_theater');
     var rec = global.AERecitation;
     var tr = getTrackingStats(lit.slug);
     var stats = computeQueueStats(lit.verses);
@@ -4662,10 +4755,11 @@
           })
         : (cleanNote ? '<div class="aewz-read-note">' + esc(cleanNote) + '</div>' : '');
 
-      var playHereBtnHtml =
-        '<button type="button" class="aewz-util-btn aewz-read-play-here" data-aewz-play-step="' + esc(lit.slug) + ':' + idx + '" aria-label="' + esc(t('Play from step ' + (idx + 1), 'مرحلہ ' + (idx + 1) + ' سے چلائیں')) + '">' +
-          mIcon('play_arrow') + '<span>' + esc(t('Play Here', 'یہاں سے چلائیں')) + '</span>' +
-        '</button>';
+      var playHereBtnHtml = showTheater
+        ? '<button type="button" class="aewz-util-btn aewz-read-play-here" data-aewz-play-step="' + esc(lit.slug) + ':' + idx + '" aria-label="' + esc(t('Play from step ' + (idx + 1), 'مرحلہ ' + (idx + 1) + ' سے چلائیں')) + '">' +
+            mIcon('play_arrow') + '<span>' + esc(t('Play Here', 'یہاں سے چلائیں')) + '</span>' +
+          '</button>'
+        : '';
 
       var dockHtml = rec && typeof rec.renderCounterDockHTML === 'function'
         ? rec.renderCounterDockHTML({
@@ -4747,8 +4841,8 @@
           '</div>' +
           progressHtml +
           '<div class="aewz-read-bar">' +
-            '<button type="button" class="aewz-play-btn" data-aewz-play="' + esc(lit.slug) + '">' + mIcon('play_arrow') + '<span>' + esc(t('Play Wazifa', 'وظیفہ چلائیں')) + '</span></button>' +
-            (cp ? '<button type="button" class="aewz-resume-pill" data-aewz-resume="' + esc(lit.slug) + '">' + mIcon('play_circle') + '<span>' + esc(t('Resume Step ' + cp.step + ' · Cycle ' + cp.cycle + '/' + cp.totalCycles, 'جاری: مرحلہ ' + cp.step + ' · چکر ' + cp.cycle + '/' + cp.totalCycles)) + '</span></button>' : '') +
+            (showTheater ? '<button type="button" class="aewz-play-btn" data-aewz-play="' + esc(lit.slug) + '">' + mIcon('play_arrow') + '<span>' + esc(t('Play Wazifa', 'وظیفہ چلائیں')) + '</span></button>' : '') +
+            (showTheater && cp ? '<button type="button" class="aewz-resume-pill" data-aewz-resume="' + esc(lit.slug) + '">' + mIcon('play_circle') + '<span>' + esc(t('Resume Step ' + cp.step + ' · Cycle ' + cp.cycle + '/' + cp.totalCycles, 'جاری: مرحلہ ' + cp.step + ' · چکر ' + cp.cycle + '/' + cp.totalCycles)) + '</span></button>' : '') +
             '<button type="button" class="aewz-tier-btn' + (tr.doneToday ? ' is-done' : '') + '" data-aewz-done="' + esc(lit.slug) + '">' + mIcon('check_circle') + '<span>' + esc(tr.doneToday ? t('Done Today', 'آج مکمل') : t('Mark Done', 'مکمل نشان')) + '</span></button>' +
             '<button type="button" class="aewz-tier-btn" data-aewz-pdf="' + esc(lit.slug) + '">' + mIcon('picture_as_pdf') + '<span>' + esc(t('PDF', 'پی ڈی ایف')) + '</span></button>' +
           '</div>' +
@@ -4825,6 +4919,10 @@
   }
 
   function renderBuilderHtml(ur) {
+    var showTheater = wsVis('studio_theater');
+    var visTpls = wsVisibleTemplates();
+    var firstTpl = visTpls.length ? visTpls[0] : null;
+    var firstTplTitle = firstTpl ? wsTitle(firstTpl.fid, firstTpl.title, firstTpl.title_ur) : '';
     var qStats = computeQueueStats(draft.items);
     var hasExtra = Boolean(draft.title_ur.trim() || draft.intro.trim() || (draft.schedule && draft.schedule !== 'anytime'));
 
@@ -4866,11 +4964,17 @@
       : '<div class="aewz-empty">' +
           '<div class="aewz-empty-medallion" aria-hidden="true">' + TPL_MEDALLION_SVGS.alam_nashrah + '</div>' +
           '<h4 class="aewz-empty-title' + (ur ? ' ae-ur' : '') + '">' + esc(t('Build your Wazifa step by step', 'مرحلہ وار اپنا وظیفہ ترتیب دیں')) + '</h4>' +
-          '<p class="aewz-empty-desc' + (ur ? ' ae-ur' : '') + '">' + esc(t('Tap + below to add Tasmiyah, Durood, complete Surahs, Ayah ranges, or Zikr, or start from Alam Nashrah 79x.', 'نیچے + پر ٹیپ کر کے تسمیہ، درود، سورتیں یا اذکار شامل کریں، یا الم نشرح ۷۹ مرتبہ سے شروع کریں۔')) + '</p>' +
-          '<div class="aewz-empty-ctas">' +
-            '<button type="button" class="aewz-btn-pri" data-aewz-tpl="alam_nashrah_79">' + mIcon('auto_awesome') + '<span>' + esc(t('Start with Alam Nashrah 79x', 'الم نشرح ۷۹ مرتبہ لوڈ کریں')) + '</span></button>' +
-            '<button type="button" class="aewz-btn-sec" data-aewz-act="open-templates">' + esc(t('All 8 Templates', 'تمام 8 تیار وظائف')) + '</button>' +
-          '</div>' +
+          '<p class="aewz-empty-desc' + (ur ? ' ae-ur' : '') + '">' + esc(
+            firstTpl
+              ? t('Tap + below to add Tasmiyah, Durood, complete Surahs, Ayah ranges, or Zikr, or start from a ready template.', 'نیچے + پر ٹیپ کر کے تسمیہ، درود، سورتیں یا اذکار شامل کریں، یا کسی تیار وظیفے سے شروع کریں۔')
+              : t('Tap + below to add Tasmiyah, Durood, complete Surahs, Ayah ranges, or Zikr.', 'نیچے + پر ٹیپ کر کے تسمیہ، درود، سورتیں، آیات یا اذکار شامل کریں۔')
+          ) + '</p>' +
+          (firstTpl
+            ? '<div class="aewz-empty-ctas">' +
+                '<button type="button" class="aewz-btn-pri" data-aewz-tpl="' + esc(firstTpl.id) + '">' + mIcon('auto_awesome') + '<span>' + esc(t('Start with ' + firstTplTitle, firstTplTitle + ' لوڈ کریں')) + '</span></button>' +
+                '<button type="button" class="aewz-btn-sec" data-aewz-act="open-templates">' + esc(t('All ' + visTpls.length + ' Template' + (visTpls.length === 1 ? '' : 's'), 'تمام ' + visTpls.length + ' تیار وظائف')) + '</button>' +
+              '</div>'
+            : '') +
         '</div>';
 
     var zone2 = '<section class="aewz-stage">' +
@@ -4902,8 +5006,8 @@
         '<span class="aewz-foot-summary" id="aewz-foot-summary">' + esc(formatLiveSummary(qStats, ur)) + '</span>' +
       '</div>' +
       '<div class="aewz-foot-actions">' +
-        '<button type="button" class="aewz-btn-sec" data-aewz-save="only">' + mIcon('save') + '<span>' + esc(t('Save', 'محفوظ')) + '</span></button>' +
-        '<button type="button" class="aewz-btn-pri" data-aewz-save="play">' + mIcon('play_arrow') + '<span>' + esc(t('Save & Play', 'محفوظ اور چلائیں')) + '</span></button>' +
+        '<button type="button" class="' + (showTheater ? 'aewz-btn-sec' : 'aewz-btn-pri') + '" data-aewz-save="only">' + mIcon('save') + '<span>' + esc(t('Save', 'محفوظ')) + '</span></button>' +
+        (showTheater ? '<button type="button" class="aewz-btn-pri" data-aewz-save="play">' + mIcon('play_arrow') + '<span>' + esc(t('Save & Play', 'محفوظ اور چلائیں')) + '</span></button>' : '') +
       '</div>' +
     '</footer>';
 
@@ -4926,18 +5030,27 @@
       try { studioView.recToolbarCleanup(); } catch (_) {}
       studioView.recToolbarCleanup = null;
     }
+    var resolvedTab = wsResolveTab();
+    if (resolvedTab !== 'none' && resolvedTab !== studioView.tab) {
+      studioView.tab = resolvedTab;
+      if (resolvedTab === 'builder' && !draft.editSlug && !draft.items.length && !draft.title) {
+        resetDraft(null);
+      }
+    }
     var ur = isUr();
-    var bodyHtml = studioView.tab === 'builder'
-      ? renderBuilderHtml(ur)
-      : (studioView.tab === 'read' ? renderReadModeHtml(ur) : renderManagerHtml(ur));
+    var bodyHtml = resolvedTab === 'none'
+      ? renderStudioUnavailableHtml(ur)
+      : (resolvedTab === 'builder'
+          ? renderBuilderHtml(ur)
+          : (resolvedTab === 'read' ? renderReadModeHtml(ur) : renderManagerHtml(ur)));
 
     host.innerHTML =
       '<div class="aewz-studio' + (ur ? ' is-ur' : '') + '" dir="' + (ur ? 'rtl' : 'ltr') + '">' +
-        renderHeroHtml(ur) +
+        renderHeroHtml(ur, resolvedTab) +
         bodyHtml +
       '</div>';
 
-    if (studioView.tab === 'read' && global.AERecitation && typeof global.AERecitation.bindToolbarControls === 'function') {
+    if (resolvedTab === 'read' && global.AERecitation && typeof global.AERecitation.bindToolbarControls === 'function') {
       var readEl = host.querySelector('.aewz-read-view') || host;
       studioView.recToolbarCleanup = global.AERecitation.bindToolbarControls(readEl);
     }
@@ -4977,6 +5090,7 @@
   }
 
   function openStepSheet(mode, opts) {
+    if (mode === 'templates' && wsVisibleTemplates().length === 0) return;
     syncDraftHeaderInputs();
     var o = opts || {};
     var editIdx = -1;
@@ -5750,15 +5864,17 @@
         '<button type="button" class="aewz-btn-sec" data-aewz-close-sheet="1">' + esc(t('Cancel', 'منسوخ')) + '</button>' +
         '<button type="button" class="aewz-btn-pri" data-aewz-commit-edit="1">' + mIcon('check') + '<span>' + esc(t('Save Step', 'تبدیلی محفوظ کریں')) + '</span></button>';
     } else if (mode === 'templates') {
-      title = t('Ready Wazaif (8)', 'تیار وظائف (8)');
+      var visTpls = wsVisibleTemplates();
+      title = wsTitle('studio_templates', 'Ready Wazaif', 'تیار وظائف') + ' (' + visTpls.length + ')';
       var confTpl = sheetState.confirmTemplateId
-        ? WAZIFA_TEMPLATES.filter(function (x) { return x.id === sheetState.confirmTemplateId; })[0]
+        ? visTpls.filter(function (x) { return x.id === sheetState.confirmTemplateId; })[0]
         : null;
+      var confTplTitle = confTpl ? wsTitle(confTpl.fid, confTpl.title, confTpl.title_ur) : '';
       var confirmBanner = confTpl ? (
         '<div class="aewz-tpl-confirm">' +
           '<div class="aewz-tpl-confirm-txt">' + esc(t(
-            'Your draft already has ' + draft.items.length + ' step' + (draft.items.length === 1 ? '' : 's') + '. Replace with "' + confTpl.title + '" or append?',
-            'آپ کے مسودے میں پہلے سے ' + draft.items.length + ' مراحل موجود ہیں۔ کیا "' + (confTpl.title_ur || confTpl.title) + '" سے تبدیل کریں یا آگے شامل کریں؟'
+            'Your draft already has ' + draft.items.length + ' step' + (draft.items.length === 1 ? '' : 's') + '. Replace with "' + confTplTitle + '" or append?',
+            'آپ کے مسودے میں پہلے سے ' + draft.items.length + ' مراحل موجود ہیں۔ کیا "' + confTplTitle + '" سے تبدیل کریں یا آگے شامل کریں؟'
           )) + '</div>' +
           '<div class="aewz-tpl-confirm-btns">' +
             '<button type="button" class="aewz-btn-pri" data-aewz-tpl-confirm="replace:' + esc(confTpl.id) + '">' + esc(t('Replace', 'تبدیل کریں')) + '</button>' +
@@ -5768,18 +5884,19 @@
         '</div>'
       ) : '';
 
-      bodyHtml = confirmBanner + '<div class="aewz-tpl-list">' + WAZIFA_TEMPLATES.map(function (tpl) {
+      bodyHtml = confirmBanner + '<div class="aewz-tpl-list">' + visTpls.map(function (tpl) {
         var svg = TPL_MEDALLION_SVGS[tpl.icon] || TPL_MEDALLION_SVGS.shield;
         var totalCycles = tpl.steps.reduce(function (acc, s) {
           var p = s.type === 'preset' ? findDuaPreset(s.id) : null;
           return acc + (s.rep || (p && p.repeat) || 1);
         }, 0);
         var metaText = (ur && tpl.summary_ur) ? tpl.summary_ur : (tpl.summary || (tpl.steps.length + ' ' + t('Steps', 'مراحل') + ' · ' + totalCycles + ' ' + t('Cycles', 'چکر')));
+        var tplTitle = wsTitle(tpl.fid, tpl.title, tpl.title_ur);
         return '<button type="button" class="aewz-tpl-row' + (tpl.featured ? ' is-featured' : '') + '" data-aewz-tpl="' + esc(tpl.id) + '">' +
           '<span class="aewz-tpl-orb tone-' + esc(tpl.tone || 'gold') + '">' + svg + '</span>' +
           '<span class="aewz-tpl-copy">' +
             '<span class="aewz-tpl-badge">' + esc(ur ? tpl.badge_ur : tpl.badge) + '</span>' +
-            '<span class="aewz-tpl-title">' + esc(ur && tpl.title_ur ? tpl.title_ur : tpl.title) + '</span>' +
+            '<span class="aewz-tpl-title">' + esc(tplTitle) + '</span>' +
             '<span class="aewz-tpl-meta">' + esc(metaText) + '</span>' +
           '</span>' +
           mIcon(ur ? 'chevron_left' : 'chevron_right', 'aewz-tpl-go') +
@@ -5893,6 +6010,25 @@
       }
     });
 
+    // Live-sync Studio controls, templates, and theater when AEFeatures changes
+    global.addEventListener('ae-features-changed', function () {
+      if (sheetState.open && sheetState.mode === 'templates') {
+        if (wsVisibleTemplates().length === 0) {
+          closeStepSheet();
+        } else {
+          renderStepSheet();
+        }
+      }
+      if (!wsVis('studio_theater')) {
+        if (runtime.active || runtime.theaterOpen || runtime.minimized) {
+          stopPlayback();
+        } else {
+          renderMiniBar();
+        }
+      }
+      renderStudio();
+    });
+
     // Escape key closes sheet, theater jump bar/drawer, or minimizes theater; Tab traps focus in open overlays
     document.addEventListener('keydown', function (e) {
       var hostSheet = document.getElementById('ae-sheet-overlay');
@@ -5985,6 +6121,8 @@
       // Studio tabs
       var tab = btn.getAttribute('data-aewz-tab');
       if (tab) {
+        if (tab === 'builder' && !wsVis('studio_tab_builder')) return;
+        if (tab === 'manager' && !wsVis('studio_tab_manager')) return;
         if (studioView.tab === 'builder') syncDraftHeaderInputs();
         setStudioTab(tab);
         if (tab === 'builder' && !draft.editSlug && !draft.items.length && !draft.title) {
@@ -5996,12 +6134,14 @@
 
       var act = btn.getAttribute('data-aewz-act');
       if (act === 'new-wazifa') {
+        if (!wsVis('studio_tab_builder')) return;
         resetDraft(null, { skipSavedDraft: false });
         setStudioTab('builder');
         renderStudio();
         return;
       }
       if (act === 'open-templates') {
+        if (wsVisibleTemplates().length === 0) return;
         openStepSheet('templates');
         return;
       }
@@ -6190,6 +6330,7 @@
 
       var editSlug = btn.getAttribute('data-aewz-edit');
       if (editSlug) {
+        if (!wsVis('studio_tab_builder')) return;
         openBuilder(editSlug);
         return;
       }
@@ -6335,6 +6476,7 @@
       // Template click (with Replace/Append guard when draft has steps)
       var tplId = btn.getAttribute('data-aewz-tpl');
       if (tplId) {
+        if (wsVisibleTemplates().length === 0) return;
         if (draft.items.length > 0 && sheetState.open && sheetState.mode === 'templates') {
           sheetState.confirmTemplateId = tplId;
           renderStepSheet();
@@ -6806,6 +6948,7 @@
   function handleTabBack(fromPopState) {
     if (!studioView.container || !studioView.container.isConnected) return false;
     if (studioView.tab === 'read' || studioView.tab === 'builder') {
+      if (!wsVis('studio_tab_manager')) return false;
       if (fromPopState && !studioView.subTabHistPushed) return false;
       if (studioView.tab === 'builder') syncDraftHeaderInputs();
       setStudioTab('manager', { skipHistory: Boolean(fromPopState) });
@@ -6832,7 +6975,7 @@
     var isSameMount = studioView.container === containerEl;
     studioView.container = containerEl;
     if (!isSameMount) studioView.subTabHistPushed = false;
-    if (o.editSlug) {
+    if (o.editSlug && wsVis('studio_tab_builder')) {
       var ex = getLitanyBySlug(o.editSlug);
       resetDraft(ex);
       studioView.tab = 'builder';
@@ -6842,10 +6985,10 @@
       } else if (studioView.subTabHistPushed && global.AE && typeof global.AE.replaceHistoryStep === 'function') {
         global.AE.replaceHistoryStep('wz-builder');
       }
-    } else if (o.readSlug && getLitanyBySlug(o.readSlug)) {
+    } else if (o.readSlug && wsVis('studio_tab_manager') && getLitanyBySlug(o.readSlug)) {
       studioView.readSlug = o.readSlug;
       studioView.readCounts = getReadCountsMap(o.readSlug);
-      studioView.readDate = todayKey();
+      studioView.readDate = todayStr();
       studioView.tab = 'read';
       if (!studioView.subTabHistPushed && global.AE && typeof global.AE.pushHistoryStep === 'function') {
         studioView.subTabHistPushed = true;
@@ -6853,7 +6996,7 @@
       } else if (studioView.subTabHistPushed && global.AE && typeof global.AE.replaceHistoryStep === 'function') {
         global.AE.replaceHistoryStep('wz-read');
       }
-    } else if (o.tab === 'builder') {
+    } else if (o.tab === 'builder' && wsVis('studio_tab_builder')) {
       studioView.tab = 'builder';
       if (!draft.editSlug && !draft.items.length && !draft.title) {
         resetDraft(null);
@@ -6878,12 +7021,20 @@
 
   function openManager() {
     initOnce();
+    if (!wsVis('studio_tab_manager')) {
+      renderStudio();
+      return;
+    }
     setStudioTab('manager');
     renderStudio();
   }
 
   function openBuilder(editSlug) {
     initOnce();
+    if (!wsVis('studio_tab_builder')) {
+      renderStudio();
+      return;
+    }
     var ex = editSlug ? getLitanyBySlug(editSlug) : null;
     resetDraft(ex);
     setStudioTab('builder');

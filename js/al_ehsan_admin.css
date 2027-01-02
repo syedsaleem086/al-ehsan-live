@@ -614,6 +614,7 @@ html[dir="rtl"] .ae-acl-node.is-open > .ae-acl-group-head .ae-acl-toggle .ae-adm
 
 .ae-fm-heading {
   margin: 0;
+  padding-inline: 4px;
   font-size: 1.45rem;
   font-weight: 800;
   color: var(--text);
@@ -663,7 +664,7 @@ html[dir="rtl"] .ae-acl-node.is-open > .ae-acl-group-head .ae-acl-toggle .ae-adm
 }
 
 .ae-fm-tool-btn.is-active {
-  border-color: var(--accent);
+  border-color: rgba(112, 73, 4, 0.34);
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -703,6 +704,18 @@ html[dir="rtl"] .ae-acl-node.is-open > .ae-acl-group-head .ae-acl-toggle .ae-adm
 @media (min-width: 700px) {
   .ae-fm-guide-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1180px) {
+  .ae-fm-guide {
+    padding: 12px 16px;
+  }
+  .ae-fm-guide-head {
+    margin-bottom: 8px;
+  }
+  .ae-fm-guide-img {
+    aspect-ratio: 16 / 9;
   }
 }
 
@@ -770,6 +783,7 @@ html[dir="rtl"] .ae-acl-node.is-open > .ae-acl-group-head .ae-acl-toggle .ae-adm
   grid-template-columns: 1fr;
   gap: 18px;
   align-items: start;
+  padding-bottom: 96px;
 }
 
 @media (min-width: 1024px) {
@@ -817,10 +831,10 @@ html[dir="rtl"] .ae-acl-node.is-open > .ae-acl-group-head .ae-acl-toggle .ae-adm
 }
 
 .ae-fm-group-btn.is-active {
-  background: var(--card-grad, var(--surface));
-  border-color: var(--accent-emerald, var(--accent));
+  background: var(--emerald-soft, var(--accent-soft));
+  border-color: rgba(12, 74, 56, 0.34);
   color: var(--text);
-  box-shadow: 0 0 0 1px var(--accent-emerald, var(--accent)), var(--shadow-sm);
+  box-shadow: var(--shadow-sm);
 }
 
 .ae-fm-group-ico {
@@ -964,7 +978,49 @@ html[data-theme="dark-luxury"] .ae-fm-group-btn.is-active .ae-fm-group-ico {
 
 .ae-fm-filter-pill.is-active {
   background: var(--accent-soft);
-  border-color: var(--accent);
+  border-color: rgba(112, 73, 4, 0.34);
+  color: var(--accent);
+}
+
+/* Level-3 Deep Breadcrumb Bar */
+.ae-fm-deep-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--emerald-soft, var(--surface-alt));
+  border: 1px solid rgba(12, 74, 56, 0.25);
+}
+
+.ae-fm-deep-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 0px;
+  column-gap: 4px;
+  font-size: 0.86rem;
+  color: var(--text);
+  flex: 1 1 280px;
+}
+
+.ae-fm-crumb-parent {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.ae-fm-crumb-sep {
+  color: var(--text-muted);
+}
+
+.ae-fm-crumb-cur {
+  font-weight: 800;
+  color: var(--accent-emerald, var(--accent));
+}
+
+html[data-theme="dark-luxury"] .ae-fm-crumb-cur {
   color: var(--accent);
 }
 
@@ -1122,8 +1178,9 @@ html[data-theme="dark-luxury"] .ae-fm-group-btn.is-active .ae-fm-group-ico {
   gap: 4px;
   min-height: 44px;
   padding: 6px 10px;
+  flex: 0 0 auto;
   border-radius: 10px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border);
   background: var(--surface-alt);
   color: var(--accent-emerald, var(--accent));
   font-size: 0.78rem;
@@ -1349,6 +1406,7 @@ html[data-theme="dark-luxury"] .ae-fm-icon-tile {
   .ae-fm-card-body { flex: 1 1 160px; }
   .ae-fm-card-controls {
     width: 100%;
+    flex-wrap: wrap;
     justify-content: space-between;
     padding-top: 8px;
     border-top: 1px solid var(--border);
@@ -1426,9 +1484,14 @@ html[data-theme="dark-luxury"] .ae-fm-icon-tile {
 }
 
 .ae-fm-sim-pill.is-active {
-  background: var(--accent-emerald, var(--accent));
-  border-color: var(--accent-emerald, var(--accent));
-  color: var(--emerald-text, #fff);
+  background: var(--emerald-soft, var(--accent-soft));
+  border-color: rgba(12, 74, 56, 0.36);
+  color: var(--accent-emerald, var(--accent));
+}
+
+html[data-theme="dark-luxury"] .ae-fm-sim-pill.is-active {
+  color: var(--accent);
+  border-color: rgba(229, 184, 99, 0.42);
 }
 
 .ae-fm-phone-hint {
@@ -1776,8 +1839,64 @@ html[data-theme="dark-luxury"] .ae-fm-phone-brand {
   cursor: pointer;
 }
 
-.ae-fm-phone-menu-row:hover {
+.ae-fm-phone-menu-row:hover,
+.ae-fm-phone-deep-row:hover {
   border-color: var(--accent);
+}
+
+.ae-fm-phone-deep-row {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 9px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ae-fm-phone-deep-row.is-selected {
+  border-color: var(--accent-emerald, var(--accent));
+  box-shadow: 0 0 0 2px var(--emerald-soft, var(--accent-soft));
+}
+
+.ae-fm-phone-deep-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ae-fm-phone-deep-sub {
+  font-size: 0.71rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ae-fm-phone-menu-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.ae-fm-phone-widget.is-emerald .ae-fm-phone-menu-cue {
+  color: rgba(255, 255, 255, 0.94);
+}
+
+html[dir="rtl"] .ae-fm-phone-menu-cue .ae-adm-svg,
+html[dir="rtl"] .ae-fm-deep-bar .ae-adm-svg {
+  transform: scaleX(-1);
 }
 
 .ae-fm-phone-menu-name {
@@ -2141,6 +2260,164 @@ html[lang="ur"] .ae-admin-shell .ae-fm-card-sub,
 html[lang="ur"] .ae-admin-shell .ae-fm-status {
   white-space: normal;
   text-overflow: clip;
+}
+
+/* Clickable Multi-Level Breadcrumb Buttons & Saved Templates Sheet */
+.ae-fm-crumb-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 6px 8px;
+  min-height: 44px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.ae-fm-crumb-btn:hover,
+.ae-fm-crumb-btn:focus-visible {
+  color: var(--accent-emerald, var(--accent));
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.ae-fm-tpl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ae-fm-tpl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.ae-fm-tpl-card.is-builtin {
+  background: var(--surface-alt);
+}
+
+.ae-fm-tpl-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ae-fm-tpl-name {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.ae-fm-tpl-desc {
+  font-size: 0.80rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+  margin-top: 3px;
+}
+
+.ae-fm-tpl-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.ae-fm-tpl-chip {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ae-fm-tpl-date {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.ae-fm-tpl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.ae-fm-tpl-actions .ae-btn {
+  min-height: 44px;
+}
+
+.ae-fm-tpl-details {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.ae-fm-tpl-detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ae-fm-tpl-diff-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.76rem;
+}
+
+.ae-fm-tpl-diff-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.ae-fm-tpl-diff-path {
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.ae-fm-tpl-diff-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ae-fm-tpl-rename-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-strong);
+}
+
+html[lang="ur"] .ae-fm-tpl-name,
+html[lang="ur"] .ae-fm-tpl-desc,
+html[lang="ur"] .ae-fm-tpl-diff-path,
+html[lang="ur"] .ae-fm-crumb-btn {
+  font-weight: 400 !important;
+  line-height: 1.95 !important;
+  overflow: visible;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -14,6 +14,15 @@
   var AE = global.AE;
   if (!AE || typeof AE.registerView !== 'function') return;
 
+  function getF() {
+    return global.AEFeatures || null;
+  }
+  function isFeatVis(id) {
+    var F = getF();
+    if (!F || typeof F.isVisible !== 'function') return true;
+    return Boolean(F.isVisible(id));
+  }
+
   function isUr() {
     return typeof AE.isUr === 'function' ? AE.isUr() : false;
   }
@@ -84,13 +93,13 @@
   }
 
   var SULOOQ_CATS = [
-    { id: 'all',      en: 'All Topics',                ur: 'تمام موضوعات' },
-    { id: 'start',    en: 'Starting & Sabaq',          ur: 'آغاز اور سبق' },
-    { id: 'muraqaba', en: 'Muraqaba & Lataif',         ur: 'مراقبہ اور لطائف' },
-    { id: 'thoughts', en: 'Thoughts & Distractions',   ur: 'خیالات اور وساوس' },
-    { id: 'ashghaal', en: 'Pas-e-Anfas & Ashghaal',    ur: 'پاسِ انفاس اور اشغال' },
-    { id: 'routine',  en: 'Travel, Illness & Routine', ur: 'سفر، بیماری اور معمولات' },
-    { id: 'rabta',    en: 'Rabta & Family Reports',    ur: 'ربط اور گھریلو رپورٹ' }
+    { id: 'all',                              en: 'All Topics',                ur: 'تمام موضوعات' },
+    { id: 'start',    fid: 'sfaq_cat_start',    en: 'Starting & Sabaq',          ur: 'آغاز اور سبق' },
+    { id: 'muraqaba', fid: 'sfaq_cat_muraqaba', en: 'Muraqaba & Lataif',         ur: 'مراقبہ اور لطائف' },
+    { id: 'thoughts', fid: 'sfaq_cat_thoughts', en: 'Thoughts & Distractions',   ur: 'خیالات اور وساوس' },
+    { id: 'ashghaal', fid: 'sfaq_cat_ashghaal', en: 'Pas-e-Anfas & Ashghaal',    ur: 'پاسِ انفاس اور اشغال' },
+    { id: 'routine',  fid: 'sfaq_cat_routine',  en: 'Travel, Illness & Routine', ur: 'سفر، بیماری اور معمولات' },
+    { id: 'rabta',    fid: 'sfaq_cat_rabta',    en: 'Rabta & Family Reports',    ur: 'ربط اور گھریلو رپورٹ' }
   ];
 
   var SAALIK_FAQS = [
@@ -540,6 +549,14 @@
       var curSabaq = (AE.state.mamulat && AE.state.mamulat.muraqabaLatifa) || 'qalb';
       var savedQs = ensureQuestionsArray().filter(function (q) { return q.memberId === active.id; });
       var matches = findDeflectionMatches(selectedTopic, draftText);
+      var F = getF();
+      var showTopics = isFeatVis('sq_ask_topics');
+      var showWaSend = isFeatVis('sq_ask_wa_send');
+      var showSavedList = isFeatVis('sq_ask_saved_list');
+      var showOpenFaqs = isFeatVis('sulooq_faqs');
+      var waBtnLabel = (F && typeof F.getTitle === 'function')
+        ? F.getTitle('sq_ask_wa_send', 'Save & Share via WhatsApp (Rabta)', 'محفوظ کریں اور واٹس ایپ پر بھیجیں')
+        : t('Save & Share via WhatsApp (Rabta)', 'محفوظ کریں اور واٹس ایپ پر بھیجیں');
 
       root.innerHTML =
         '<div class="ae-sq-wrap">' +
@@ -568,19 +585,23 @@
           '</aside>' +
 
           '<section class="ae-sq-card">' +
-            '<div style="font-size:0.9rem;margin-bottom:4px;' + (isUr() ? 'font-weight:400;line-height:1.9;' : 'font-weight:700;') + '" class="' + urCls().trim() + '">' +
-              esc(t('1. Select Sulooq Topic', '1۔ سلوک کا موضوع منتخب کریں')) +
-            '</div>' +
-            '<div class="ae-sq-chips" role="group" aria-label="' + esc(t('Sulooq Topics', 'سلوک کے موضوعات')) + '">' +
-              ASK_TOPICS.map(function (tp) {
-                return '<button type="button" class="ae-sq-chip' + (tp.id === selectedTopic ? ' active' : '') + urCls() + '" data-sq-topic="' + tp.id + '" aria-pressed="' + (tp.id === selectedTopic ? 'true' : 'false') + '">' +
-                  esc(t(tp.en, tp.ur)) +
-                '</button>';
-              }).join('') +
-            '</div>' +
+            (showTopics
+              ? '<div style="font-size:0.9rem;margin-bottom:4px;' + (isUr() ? 'font-weight:400;line-height:1.9;' : 'font-weight:700;') + '" class="' + urCls().trim() + '">' +
+                  esc(t('1. Select Sulooq Topic', '1۔ سلوک کا موضوع منتخب کریں')) +
+                '</div>' +
+                '<div class="ae-sq-chips" role="group" aria-label="' + esc(t('Sulooq Topics', 'سلوک کے موضوعات')) + '">' +
+                  ASK_TOPICS.map(function (tp) {
+                    return '<button type="button" class="ae-sq-chip' + (tp.id === selectedTopic ? ' active' : '') + urCls() + '" data-sq-topic="' + tp.id + '" aria-pressed="' + (tp.id === selectedTopic ? 'true' : 'false') + '">' +
+                      esc(t(tp.en, tp.ur)) +
+                    '</button>';
+                  }).join('') +
+                '</div>'
+              : '') +
 
             '<label for="ae-sq-input" style="display:block;font-size:0.9rem;margin-bottom:6px;' + (isUr() ? 'font-weight:400;line-height:1.9;' : 'font-weight:700;') + '" class="' + urCls().trim() + '">' +
-              esc(t('2. Write Your Sulooq Question (Keep Brief & Clear)', '2۔ اپنا سلوک سے متعلق سوال مختصر اور واضح لکھیں')) +
+              esc(showTopics
+                ? t('2. Write Your Sulooq Question (Keep Brief & Clear)', '2۔ اپنا سلوک سے متعلق سوال مختصر اور واضح لکھیں')
+                : t('Write Your Sulooq Question (Keep Brief & Clear)', 'اپنا سلوک سے متعلق سوال مختصر اور واضح لکھیں')) +
             '</label>' +
             '<textarea id="ae-sq-input" class="ae-sq-textarea" maxlength="800" placeholder="' + esc(t(
               'Example: During Muraqaba on Latifah-e-Qalb, worldly thoughts keep interrupting. How should I handle this?',
@@ -597,19 +618,23 @@
             '</div>' +
 
             '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
-              '<button type="button" class="ae-sq-btn ae-sq-btn-primary' + urCls() + '" id="ae-sq-send-wa" style="flex:1 1 200px;">' +
-                esc(t('Save & Share via WhatsApp (Rabta)', 'محفوظ کریں اور واٹس ایپ پر بھیجیں')) +
-              '</button>' +
+              (showWaSend
+                ? '<button type="button" class="ae-sq-btn ae-sq-btn-primary' + urCls() + '" id="ae-sq-send-wa" style="flex:1 1 200px;">' +
+                    esc(waBtnLabel) +
+                  '</button>'
+                : '') +
               '<button type="button" class="ae-sq-btn ae-sq-btn-gold' + urCls() + '" id="ae-sq-copy">' +
                 esc(t('Save & Copy', 'محفوظ اور کاپی')) +
               '</button>' +
-              '<button type="button" class="ae-sq-btn' + urCls() + '" id="ae-sq-open-faqs">' +
-                esc(t('Browse All Saalik FAQs', 'تمام سالک سوالات دیکھیں')) +
-              '</button>' +
+              (showOpenFaqs
+                ? '<button type="button" class="ae-sq-btn' + urCls() + '" id="ae-sq-open-faqs">' +
+                    esc(t('Browse All Saalik FAQs', 'تمام سالک سوالات دیکھیں')) +
+                  '</button>'
+                : '') +
             '</div>' +
           '</section>' +
 
-          (savedQs.length
+          (showSavedList && savedQs.length
             ? '<section class="ae-sq-card">' +
                 '<div style="font-size:0.94rem;margin-bottom:8px;' + (isUr() ? 'font-weight:400;line-height:1.9;' : 'font-weight:700;') + '" class="' + urCls().trim() + '">' +
                   esc(t('My Saved Sulooq Questions (' + savedQs.length + ')', 'میرے محفوظ کردہ سلوک سوالات (' + savedQs.length + ')')) +
@@ -805,15 +830,41 @@
     var activeCat = (params && params.cat) || 'all';
     var searchQ = '';
 
-    function filterFaqList(query) {
+    function getVisibleCatState() {
+      var F = getF();
+      var allCat = SULOOQ_CATS[0];
+      var subCats = SULOOQ_CATS.slice(1);
+      if (F && typeof F.applyList === 'function') {
+        subCats = F.applyList(subCats, 'fid');
+      }
+      var visMap = Object.create(null);
+      for (var i = 0; i < subCats.length; i++) {
+        visMap[subCats[i].id] = true;
+      }
+      return {
+        F: F,
+        visMap: visMap,
+        chips: [allCat].concat(subCats)
+      };
+    }
+
+    function filterFaqList(query, visMap) {
       return SAALIK_FAQS.filter(function (f) {
+        if (visMap && !visMap[f.cat]) return false;
         if (activeCat !== 'all' && f.cat !== activeCat) return false;
         return matchesFaqSmart(f, query);
       });
     }
 
     function paint() {
-      var list = filterFaqList(searchQ);
+      var catState = getVisibleCatState();
+      var F = catState.F;
+      var visMap = catState.visMap;
+      if (activeCat !== 'all' && !visMap[activeCat]) {
+        activeCat = 'all';
+      }
+      var list = filterFaqList(searchQ, visMap);
+      var showGotoAsk = isFeatVis('sulooq_ask');
 
       root.innerHTML =
         '<div class="ae-sq-wrap">' +
@@ -833,9 +884,12 @@
           '</div>' +
 
           '<div class="ae-sq-chips ae-sq-faq-chips" role="group" aria-label="' + esc(t('FAQ Categories', 'سوالات کے زمروں کا انتخاب')) + '">' +
-            SULOOQ_CATS.map(function (c) {
+            catState.chips.map(function (c) {
+              var lbl = (c.fid && F && typeof F.getTitle === 'function')
+                ? F.getTitle(c.fid, c.en, c.ur)
+                : t(c.en, c.ur);
               return '<button type="button" class="ae-sq-chip' + (c.id === activeCat ? ' active' : '') + urCls() + '" data-sfaq-cat="' + c.id + '" aria-pressed="' + (c.id === activeCat ? 'true' : 'false') + '">' +
-                esc(t(c.en, c.ur)) +
+                esc(lbl) +
               '</button>';
             }).join('') +
           '</div>' +
@@ -846,14 +900,16 @@
 
           '<div id="ae-sfaq-list">' + buildFaqListHtml(list) + '</div>' +
 
-          '<section class="ae-sq-card" style="text-align:center;">' +
-            '<div style="font-size:0.95rem;margin-bottom:6px;' + (isUr() ? 'font-weight:400;line-height:1.9;' : 'font-weight:700;') + '" class="' + urCls().trim() + '">' +
-              esc(t('Still have a personal Sulooq doubt?', 'کیا آپ کا سلوک سے متعلق کوئی اور سوال ہے؟')) +
-            '</div>' +
-            '<button type="button" class="ae-sq-btn ae-sq-btn-primary' + urCls() + '" id="ae-sfaq-goto-ask">' +
-              esc(t('Ask a Question (Sulooq Only)', 'سلوک کا سوال پوچھیں')) +
-            '</button>' +
-          '</section>' +
+          (showGotoAsk
+            ? '<section class="ae-sq-card" style="text-align:center;">' +
+                '<div style="font-size:0.95rem;margin-bottom:6px;' + (isUr() ? 'font-weight:400;line-height:1.9;' : 'font-weight:700;') + '" class="' + urCls().trim() + '">' +
+                  esc(t('Still have a personal Sulooq doubt?', 'کیا آپ کا سلوک سے متعلق کوئی اور سوال ہے؟')) +
+                '</div>' +
+                '<button type="button" class="ae-sq-btn ae-sq-btn-primary' + urCls() + '" id="ae-sfaq-goto-ask">' +
+                  esc(t('Ask a Question (Sulooq Only)', 'سلوک کا سوال پوچھیں')) +
+                '</button>' +
+              '</section>'
+            : '') +
         '</div>';
 
       root.querySelectorAll('[data-sfaq-cat]').forEach(function (b) {
@@ -869,7 +925,7 @@
       if (sInp && listEl) {
         sInp.addEventListener('input', function () {
           searchQ = sInp.value;
-          var filtered = filterFaqList(searchQ);
+          var filtered = filterFaqList(searchQ, visMap);
           listEl.innerHTML = buildFaqListHtml(filtered);
           if (statusEl) {
             statusEl.textContent = filtered.length

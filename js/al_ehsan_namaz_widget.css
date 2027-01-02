@@ -34,6 +34,7 @@
 
 .aenw-card {
   /* Default: golden-glint */
+  --aenw-bg-solid: #faf3e4;
   --aenw-bg: linear-gradient(155deg, #fdfaf3 0%, #faf3e4 54%, #f5edd9 100%);
   --aenw-border: rgba(166, 120, 38, 0.34);
   --aenw-inner-frame: rgba(166, 120, 38, 0.20);
@@ -50,6 +51,7 @@
   --aenw-madhab-border: rgba(166, 120, 38, 0.30);
   --aenw-madhab-ink: #704904;
 
+  --aenw-cd-bg-solid: #ddc071;
   --aenw-cd-bg: linear-gradient(135deg, #e5c67d 0%, #d4ac58 100%);
   --aenw-cd-border: rgba(154, 112, 34, 0.42);
   --aenw-cd-ink: #1C2D26;
@@ -65,6 +67,7 @@
   --aenw-now-border: rgba(12, 74, 56, 0.54);
   --aenw-now-dot: #0C4A38;
 
+  --aenw-next-bg-solid: #0c4a38;
   --aenw-next-bg: linear-gradient(135deg, #105A45 0%, #0C4A38 56%, #08392B 100%);
   --aenw-next-border: rgba(184, 146, 68, 0.58);
   --aenw-next-ink: #F6DF9C;
@@ -82,7 +85,8 @@
   overflow: hidden;
   border-radius: 18px;
   padding: 13px 16px 14px;
-  background: var(--aenw-bg);
+  background-color: var(--aenw-bg-solid);
+  background-image: var(--aenw-bg);
   border: 1px solid var(--aenw-border);
   color: var(--aenw-ink);
   box-shadow: var(--aenw-shadow);
@@ -145,6 +149,7 @@
 /* --- Theme 2: Dark Luxury (Obsidian Teal + Burnished Gold) --- */
 html[data-theme="dark-luxury"] .aenw-card,
 .aenw-card[data-aenw-theme="dark-luxury"] {
+  --aenw-bg-solid: #0b191c;
   --aenw-bg: linear-gradient(150deg, #081416 0%, #0b191c 52%, #0d1d20 100%);
   --aenw-border: rgba(229, 184, 99, 0.36);
   --aenw-inner-frame: rgba(229, 184, 99, 0.14);
@@ -161,6 +166,7 @@ html[data-theme="dark-luxury"] .aenw-card,
   --aenw-madhab-border: rgba(229, 184, 99, 0.30);
   --aenw-madhab-ink: #E5B863;
 
+  --aenw-cd-bg-solid: #e2be6e;
   --aenw-cd-bg: linear-gradient(135deg, #ebd08c 0%, #d9ad54 100%);
   --aenw-cd-border: rgba(255, 242, 198, 0.46);
   --aenw-cd-ink: #081416;
@@ -176,6 +182,7 @@ html[data-theme="dark-luxury"] .aenw-card,
   --aenw-now-border: rgba(229, 184, 99, 0.56);
   --aenw-now-dot: #E5B863;
 
+  --aenw-next-bg-solid: #e4bc64;
   --aenw-next-bg: linear-gradient(135deg, #f0cc7a 0%, #e4bc64 52%, #d9a748 100%);
   --aenw-next-border: rgba(255, 242, 200, 0.65);
   --aenw-next-ink: #081416;
@@ -202,6 +209,7 @@ html[data-theme="dark-luxury"] .aenw-card .aenw-arabesque,
 /* --- Theme 3: Classic Light (Crisp Ivory + Deep Teal) --- */
 html[data-theme="classic-light"] .aenw-card,
 .aenw-card[data-aenw-theme="classic-light"] {
+  --aenw-bg-solid: #f6f7f1;
   --aenw-bg: linear-gradient(155deg, #fbfbf7 0%, #f6f7f1 54%, #f1f2ea 100%);
   --aenw-border: rgba(15, 82, 73, 0.22);
   --aenw-inner-frame: rgba(15, 82, 73, 0.12);
@@ -218,6 +226,7 @@ html[data-theme="classic-light"] .aenw-card,
   --aenw-madhab-border: rgba(15, 82, 73, 0.24);
   --aenw-madhab-ink: #0F5249;
 
+  --aenw-cd-bg-solid: #d2bc7c;
   --aenw-cd-bg: linear-gradient(135deg, #dcc88d 0%, #c8b06c 100%);
   --aenw-cd-border: rgba(130, 114, 62, 0.38);
   --aenw-cd-ink: #112B26;
@@ -233,6 +242,7 @@ html[data-theme="classic-light"] .aenw-card,
   --aenw-now-border: rgba(15, 82, 73, 0.52);
   --aenw-now-dot: #0F5249;
 
+  --aenw-next-bg-solid: #0f5249;
   --aenw-next-bg: linear-gradient(135deg, #14665B 0%, #0F5249 56%, #0B4039 100%);
   --aenw-next-border: rgba(15, 82, 73, 0.85);
   --aenw-next-ink: #FFFFFF;
@@ -285,7 +295,7 @@ html[data-theme="classic-light"] .aenw-card .aenw-arabesque,
   align-items: center;
   gap: 4px;
   min-width: 0;
-  min-height: 34px;
+  min-height: 44px;
   max-width: 100%;
   padding: 2px 4px 2px 0;
   background: transparent;
@@ -345,7 +355,7 @@ html[data-theme="classic-light"] .aenw-card .aenw-arabesque,
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  min-height: 34px;
+  min-height: 44px;
   padding: 2px 4px;
   background: transparent;
   border: none;
@@ -375,14 +385,15 @@ html[data-theme="classic-light"] .aenw-card .aenw-arabesque,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 26px;
-  padding: 3px 9px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid var(--aenw-madhab-border);
   background: var(--aenw-madhab-bg);
   color: var(--aenw-madhab-ink);
   font-family: inherit;
-  font-size: 0.69rem;
+  font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
@@ -418,12 +429,13 @@ html[data-theme="classic-light"] .aenw-card .aenw-arabesque,
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 34px;
+  min-height: 44px;
   padding: 5px 12px;
   padding-inline: 10px;
   border-radius: 999px;
   border: 1px solid var(--aenw-cd-border);
-  background: var(--aenw-cd-bg);
+  background-color: var(--aenw-cd-bg-solid);
+  background-image: var(--aenw-cd-bg);
   color: var(--aenw-cd-ink);
   box-shadow: var(--aenw-cd-shadow);
   font-family: inherit;
@@ -587,7 +599,8 @@ html[data-theme="classic-light"] .aenw-card .aenw-arabesque,
 
 /* Upcoming Next Prayer Hero Pill */
 .aenw-p-cell.is-next {
-  background: var(--aenw-next-bg);
+  background-color: var(--aenw-next-bg-solid);
+  background-image: var(--aenw-next-bg);
   border-color: var(--aenw-next-border);
   color: var(--aenw-next-ink);
   box-shadow: var(--aenw-next-shadow);
@@ -791,16 +804,17 @@ html[data-senior="on"] .aenw-qibla-btn {
   }
 
   .aenw-madhab-btn {
-    min-height: 26px;
-    padding: 2px 7px;
-    font-size: 0.66rem;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 3px 9px;
+    font-size: 0.70rem;
   }
 
   .aenw-cd-pill {
-    min-height: 36px;
+    min-height: 44px;
     padding: 4px 10px;
     padding-inline: 10px;
-    font-size: 0.68rem;
+    font-size: 0.70rem;
     gap: 4px;
     white-space: nowrap;
   }
@@ -828,12 +842,12 @@ html[data-senior="on"] .aenw-qibla-btn {
   }
 
   .aenw-p-name {
-    font-size: 0.67rem;
+    font-size: 0.70rem;
     font-weight: 600;
   }
 
   .aenw-p-time {
-    font-size: 0.68rem;
+    font-size: 0.70rem;
     font-weight: 800;
   }
 
@@ -900,14 +914,14 @@ html[data-senior="on"] .aenw-qibla-btn {
 
   .aenw-meta {
     gap: 3px;
-    font-size: 0.68rem;
+    font-size: 0.70rem;
   }
 
   .aenw-cd-pill {
-    min-height: 31px;
-    padding: 3.5px 10px;
+    min-height: 44px;
+    padding: 4px 10px;
     padding-inline: 10px;
-    font-size: 0.64rem;
+    font-size: 0.70rem;
     gap: 4px;
     white-space: nowrap;
   }
@@ -922,11 +936,11 @@ html[data-senior="on"] .aenw-qibla-btn {
   }
 
   .aenw-p-name {
-    font-size: 0.62rem;
+    font-size: 0.70rem;
   }
 
   .aenw-p-time {
-    font-size: 0.59rem;
+    font-size: 0.70rem;
     letter-spacing: -0.02em;
   }
 }
@@ -983,11 +997,11 @@ html[data-senior="on"] .aenw-qibla-btn {
   }
 
   .aenw-p-name {
-    font-size: 0.68rem;
+    font-size: 0.70rem;
   }
 
   .aenw-p-time {
-    font-size: 0.69rem;
+    font-size: 0.70rem;
     font-weight: 800;
   }
 }
