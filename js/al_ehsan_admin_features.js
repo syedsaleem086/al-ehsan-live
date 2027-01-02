@@ -1,8 +1,9 @@
 /*!
  * Al-Ehsan Super Admin - Frontend Feature Manager
- * Drag-and-drop sorting, bilingual title editing, show/hide, time scheduling,
- * live phone preview with time simulator, undo/redo, persisted version history,
- * and group-wise / sub-group / complete frontend restore defaults.
+ * Interactive drill-down live phone preview, drag-and-drop sorting, pre-filled
+ * bilingual title editing, show/hide, time scheduling, cross-group search,
+ * optimistic concurrency conflict recovery, undo/redo, persisted version history,
+ * and sub-group / group-wise / complete frontend restore defaults.
  * Exposes window.AEAdminFeatures
  */
 (function (global) {
@@ -10,19 +11,32 @@
 
   var GUIDE_COLLAPSED_KEY = 'ae_admin_fm_guide_collapsed_v1';
   var MAX_UNDO = 40;
+  var DRILLABLE_MODULES = {
+    quran: true,
+    mamulat: true,
+    zikr: true,
+    duas: true,
+    salat: true,
+    masaail: true
+  };
 
   var fmState = {
     loaded: false,
     loading: false,
     saving: false,
     error: '',
+    conflict: null, // { currentRevision, featureConfig, history }
     serverConfig: null,
     draftConfig: null,
     history: [],
     undoStack: [],
     redoStack: [],
+    localEditSeq: 0,
     activeGroup: 'sections',
     activeSubgroup: 'quran',
+    previewScreen: 'home', // home | module | section | menu
+    previewModuleId: '',
+    highlightedId: '',
     searchQuery: '',
     statusFilter: 'all',
     simMode: 'now', // now | morning | friday | night | custom
@@ -37,7 +51,9 @@
     if (global.localStorage && global.localStorage.getItem(GUIDE_COLLAPSED_KEY) === '1') {
       fmState.guideOpen = false;
     }
-  } catch (_) {}
+  } catch (_err) {
+    // Storage unavailable in private browsing
+  }
 
   function AE() { return global.AE; }
   function F() { return global.AEFeatures; }
@@ -61,9 +77,13 @@
     search: '<circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.3" y2="16.3"/>',
     arrow_upward: '<line x1="12" y1="19" x2="12" y2="5"/><polyline points="6 11 12 5 18 11"/>',
     arrow_downward: '<line x1="12" y1="5" x2="12" y2="19"/><polyline points="6 13 12 19 18 13"/>',
+    arrow_back: '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
+    chevron_right: '<polyline points="9 6 15 12 9 18"/>',
     schedule: '<circle cx="12" cy="12" r="9.5"/><polyline points="12 7 12 12 15.5 14"/>',
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
     smartphone: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><line x1="10.5" y1="18" x2="13.5" y2="18"/>',
+    home: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/>',
+    menu: '<line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>',
     grid_view: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/>',
     dashboard: '<rect x="3" y="3" width="8" height="10" rx="1.8"/><rect x="13" y="3" width="8" height="6" rx="1.8"/><rect x="13" y="11" width="8" height="10" rx="1.8"/><rect x="3" y="15" width="8" height="6" rx="1.8"/>',
     tune: '<line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="var(--surface,#fff)"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2" fill="var(--surface,#fff)"/>',
@@ -143,6 +163,17 @@
     }
   }
 
+  function hasSubfeatures(sectionId) {
+    return Boolean(sectionId && DRILLABLE_MODULES[sectionId]);
+  }
+
+  function getSubfeatureMetas(parentId) {
+    if (!F() || !parentId) return [];
+    return F().CATALOG.filter(function (c) {
+      return c.group === 'subfeatures' && c.parent === parentId;
+    });
+  }
+
   function countUnsavedChanges() {
     if (!fmState.serverConfig || !fmState.draftConfig || !F()) return 0;
     var count = 0;
@@ -157,8 +188,38 @@
     return count;
   }
 
+  function describeDraftChangesBrief() {
+    if (!fmState.serverConfig || !fmState.draftConfig || !F()) return '';
+    var sf = fmState.serverConfig.features || {};
+    var df = fmState.draftConfig.features || {};
+    var lang = isUr() ? 'ur' : 'en';
+    var notes = [];
+    var cat = F().CATALOG;
+    for (var i = 0; i < cat.length; i++) {
+      var meta = cat[i];
+      var b = sf[meta.id];
+      var a = df[meta.id];
+      if (!b || !a || JSON.stringify(b) === JSON.stringify(a)) continue;
+      var nm = F().getTitle(meta.id, meta.titleEn, meta.titleUr, { config: fmState.draftConfig, lang: lang });
+      if (b.visible !== a.visible) {
+        notes.push(a.visible ? T('Showed ' + nm, nm + ' ظاہر') : T('Hid ' + nm, nm + ' پوشیدہ'));
+      } else if (b.titleEn !== a.titleEn || b.titleUr !== a.titleUr || b.subEn !== a.subEn || b.subUr !== a.subUr) {
+        notes.push(T('Renamed ' + nm, nm + ' کا نام بدلا'));
+      } else if (JSON.stringify(b.schedule) !== JSON.stringify(a.schedule)) {
+        notes.push(T('Timed ' + nm, nm + ' کا وقت بدلا'));
+      } else if (b.order !== a.order) {
+        notes.push(T('Moved ' + nm, nm + ' کی ترتیب بدلی'));
+      } else {
+        notes.push(T('Updated ' + nm, nm + ' اپ ڈیٹ'));
+      }
+      if (notes.length >= 2) break;
+    }
+    return notes.join(', ');
+  }
+
   function pushUndo(labelEn, labelUr) {
     if (!fmState.draftConfig || !F()) return;
+    fmState.localEditSeq++;
     fmState.undoStack.push({
       labelEn: labelEn || 'Change',
       labelUr: labelUr || 'تبدیلی',
@@ -172,6 +233,7 @@
 
   function doUndo() {
     if (!fmState.undoStack.length || !F()) return;
+    fmState.localEditSeq++;
     var prev = fmState.undoStack.pop();
     fmState.redoStack.push({
       labelEn: prev.labelEn,
@@ -186,6 +248,7 @@
 
   function doRedo() {
     if (!fmState.redoStack.length || !F()) return;
+    fmState.localEditSeq++;
     var next = fmState.redoStack.pop();
     fmState.undoStack.push({
       labelEn: next.labelEn,
@@ -196,6 +259,91 @@
     fmState.liveAnnouncement = T('Redid: ' + next.labelEn, 'دوبارہ لاگو کیا گیا: ' + next.labelUr);
     if (AE() && AE().toast) AE().toast(fmState.liveAnnouncement);
     rerenderHost();
+  }
+
+  // ---- Bidirectional Navigation Between Left Panel & Live Phone Preview ----
+  function syncPreviewForLeftGroup(groupId, subId) {
+    if (groupId === 'subfeatures') {
+      var validSub = (subId && hasSubfeatures(subId)) ? subId : (fmState.activeSubgroup || 'quran');
+      fmState.previewScreen = 'module';
+      fmState.previewModuleId = validSub;
+    } else if (groupId === 'tools') {
+      fmState.previewScreen = 'menu';
+      fmState.previewModuleId = '';
+    } else {
+      fmState.previewScreen = 'home';
+      fmState.previewModuleId = '';
+    }
+  }
+
+  function enterModulePreview(sectionId, opts) {
+    ensureConfigs();
+    if (!sectionId || !F() || !F().BY_ID[sectionId]) return;
+    var meta = F().BY_ID[sectionId];
+    var lang = isUr() ? 'ur' : 'en';
+    var title = F().getTitle(sectionId, meta.titleEn, meta.titleUr, { config: fmState.draftConfig, lang: lang });
+    fmState.searchQuery = '';
+    fmState.statusFilter = 'all';
+    fmState.kbdGrabId = '';
+
+    if (hasSubfeatures(sectionId)) {
+      fmState.activeGroup = 'subfeatures';
+      fmState.activeSubgroup = sectionId;
+      fmState.previewScreen = 'module';
+      fmState.previewModuleId = sectionId;
+      fmState.highlightedId = '';
+      fmState.liveAnnouncement = T('Opened ' + title + ' inner options', title + ' کے اندرونی حصے کھل گئے');
+    } else {
+      fmState.activeGroup = 'sections';
+      fmState.previewScreen = 'section';
+      fmState.previewModuleId = sectionId;
+      fmState.highlightedId = sectionId;
+      fmState.liveAnnouncement = T('Selected ' + title, title + ' منتخب کیا گیا');
+    }
+    rerenderHost();
+    if (opts && opts.scrollCard && fmState.highlightedId) {
+      scrollCardIntoView(fmState.highlightedId);
+    }
+  }
+
+  function exitPhoneToHome(opts) {
+    fmState.previewScreen = 'home';
+    fmState.previewModuleId = '';
+    fmState.highlightedId = '';
+    fmState.kbdGrabId = '';
+    if (!(opts && opts.keepLeftGroup) && (fmState.activeGroup === 'subfeatures' || fmState.activeGroup === 'tools')) {
+      fmState.activeGroup = 'sections';
+      fmState.searchQuery = '';
+      fmState.statusFilter = 'all';
+    }
+    fmState.liveAnnouncement = T('Returned to Home screen preview', 'ہوم اسکرین پیش نظارہ پر واپس آ گئے');
+    rerenderHost();
+  }
+
+  function switchPhoneToMenu() {
+    fmState.previewScreen = 'menu';
+    fmState.previewModuleId = '';
+    fmState.highlightedId = '';
+    fmState.kbdGrabId = '';
+    fmState.activeGroup = 'tools';
+    fmState.searchQuery = '';
+    fmState.statusFilter = 'all';
+    fmState.liveAnnouncement = T('Opened App Menu preview', 'ایپ مینو پیش نظارہ کھل گیا');
+    rerenderHost();
+  }
+
+  function scrollCardIntoView(featureId) {
+    if (!fmState.hostEl || !featureId) return;
+    setTimeout(function () {
+      var card = fmState.hostEl && fmState.hostEl.querySelector('[data-fm-card="' + featureId + '"]');
+      if (card && typeof card.scrollIntoView === 'function') {
+        try {
+          card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } catch (_err) {
+          card.scrollIntoView();
+        }
+      }
+    }, 30);
   }
 
   function makeDateInTimezone(tz, targetDow, targetHour, targetMinute) {
@@ -210,8 +358,6 @@
       return d;
     }
     try {
-      // Get current wall-clock date in tz, then solve exact UTC ms for target wall clock in tz
-      var nowParts = F().evaluateSchedule ? null : null;
       var fmt = new Intl.DateTimeFormat('en-US', {
         timeZone: tz,
         year: 'numeric',
@@ -239,7 +385,6 @@
       }
       var cur = readParts(base);
       var dayShift = (targetDow !== null && targetDow !== undefined) ? ((targetDow - cur.dow + 7) % 7) : 0;
-      // Initial guess treating target wall time as UTC, then refine twice for timezone offset (handles DST & 30-min zones like IST)
       var guessMs = Date.UTC(cur.y, cur.mo - 1, cur.da + dayShift, targetHour, targetMinute, 0, 0);
       for (var iter = 0; iter < 2; iter++) {
         var actual = readParts(new Date(guessMs));
@@ -250,7 +395,7 @@
         guessMs += deltaMs;
       }
       return new Date(guessMs);
-    } catch (_) {
+    } catch (_err) {
       return base;
     }
   }
@@ -267,6 +412,30 @@
       if (!isNaN(c.getTime())) return c;
     }
     return now;
+  }
+
+  function rowMatchesSearchAndStatus(row, q, st, simDate) {
+    if (q) {
+      var hay = [
+        row.meta.titleEn, row.meta.titleUr, row.meta.subEn, row.meta.subUr,
+        row.entry.titleEn, row.entry.titleUr, row.entry.subEn, row.entry.subUr
+      ].join(' ').toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    if (st === 'visible') {
+      return row.entry.visible !== false && !(row.entry.schedule && row.entry.schedule.enabled);
+    }
+    if (st === 'scheduled') {
+      return row.entry.visible !== false && Boolean(row.entry.schedule && row.entry.schedule.enabled);
+    }
+    if (st === 'hidden') {
+      if (row.entry.visible === false) return true;
+      if (row.entry.schedule && row.entry.schedule.enabled) {
+        return !F().evaluateSchedule(row.entry.schedule, simDate).active;
+      }
+      return false;
+    }
+    return true;
   }
 
   function getItemsForCurrentView(opts) {
@@ -294,28 +463,47 @@
     var simDate = getSimulatedDate();
 
     return list.filter(function (row) {
-      if (q) {
-        var hay = [
-          row.meta.titleEn, row.meta.titleUr, row.meta.subEn, row.meta.subUr,
-          row.entry.titleEn, row.entry.titleUr, row.entry.subEn, row.entry.subUr
-        ].join(' ').toLowerCase();
-        if (hay.indexOf(q) === -1) return false;
-      }
-      if (st === 'visible') {
-        return row.entry.visible !== false && !(row.entry.schedule && row.entry.schedule.enabled);
-      }
-      if (st === 'scheduled') {
-        return row.entry.visible !== false && Boolean(row.entry.schedule && row.entry.schedule.enabled);
-      }
-      if (st === 'hidden') {
-        if (row.entry.visible === false) return true;
-        if (row.entry.schedule && row.entry.schedule.enabled) {
-          return !F().evaluateSchedule(row.entry.schedule, simDate).active;
-        }
-        return false;
-      }
-      return true;
+      return rowMatchesSearchAndStatus(row, q, st, simDate);
     });
+  }
+
+  function getCrossGroupSearchMatches() {
+    var q = fmState.searchQuery.trim().toLowerCase();
+    if (!q || !F()) return { rows: [], scopes: [] };
+    ensureConfigs();
+    var df = fmState.draftConfig.features;
+    var st = fmState.statusFilter;
+    var simDate = getSimulatedDate();
+    var rows = [];
+    var scopeMap = {};
+    var scopes = [];
+
+    for (var i = 0; i < F().CATALOG.length; i++) {
+      var meta = F().CATALOG[i];
+      var inCurrent = meta.group === fmState.activeGroup &&
+        (fmState.activeGroup !== 'subfeatures' || meta.parent === fmState.activeSubgroup);
+      if (inCurrent) continue;
+      var entry = df[meta.id] || F().defaultEntry(meta);
+      var row = { meta: meta, entry: entry };
+      if (!rowMatchesSearchAndStatus(row, q, st, simDate)) continue;
+      rows.push(row);
+
+      var key = meta.group === 'subfeatures' ? ('sub:' + meta.parent) : ('grp:' + meta.group);
+      if (!scopeMap[key]) {
+        var gm = getGroupMeta(meta.group);
+        var sm = meta.group === 'subfeatures' ? getSubgroupMeta(meta.parent) : null;
+        scopeMap[key] = {
+          group: meta.group,
+          parent: meta.parent || '',
+          labelEn: sm ? sm.labelEn : gm.labelEn,
+          labelUr: sm ? sm.labelUr : gm.labelUr,
+          count: 0
+        };
+        scopes.push(scopeMap[key]);
+      }
+      scopeMap[key].count++;
+    }
+    return { rows: rows, scopes: scopes };
   }
 
   function applyOrderedIds(orderedIds, labelEn, labelUr) {
@@ -382,19 +570,26 @@
   function loadFromServer(force) {
     if (fmState.loading) return Promise.resolve();
     if (fmState.loaded && !force) return Promise.resolve();
+    var startEditSeq = fmState.localEditSeq;
     fmState.loading = true;
     fmState.error = '';
-    rerenderHost();
 
     return apiCall('/api/admin/features', { method: 'GET' }).then(function (res) {
       fmState.loading = false;
       if (res && res.ok && res.data && res.data.featureConfig) {
-        fmState.serverConfig = F().normalizeConfig(res.data.featureConfig);
-        if (!fmState.loaded || countUnsavedChanges() === 0 || force) {
-          fmState.draftConfig = F().cloneConfig(fmState.serverConfig);
+        var latestServer = F().normalizeConfig(res.data.featureConfig);
+        var userEditedDuringFetch = !force && (
+          fmState.localEditSeq !== startEditSeq ||
+          fmState.undoStack.length > 0 ||
+          countUnsavedChanges() > 0
+        );
+        fmState.serverConfig = latestServer;
+        if (!userEditedDuringFetch) {
+          fmState.draftConfig = F().cloneConfig(latestServer);
           fmState.undoStack = [];
           fmState.redoStack = [];
         }
+        fmState.conflict = null;
         fmState.history = Array.isArray(res.data.history) ? res.data.history : [];
         fmState.loaded = true;
         F().setConfig(fmState.serverConfig, { reason: 'admin_load' });
@@ -405,15 +600,22 @@
     });
   }
 
-  function saveDraftToServer() {
+  function saveDraftToServer(opts) {
     if (fmState.saving || !fmState.draftConfig) return Promise.resolve(false);
+    var forceOverwrite = Boolean(opts && opts.forceOverwrite === true);
+    var baseRevision = fmState.serverConfig ? fmState.serverConfig.revision : undefined;
     fmState.saving = true;
     fmState.error = '';
+    fmState.conflict = null;
     rerenderHost();
 
     return apiCall('/api/admin/features', {
       method: 'PUT',
-      body: { featureConfig: fmState.draftConfig }
+      body: {
+        baseRevision: baseRevision,
+        forceOverwrite: forceOverwrite,
+        featureConfig: fmState.draftConfig
+      }
     }).then(function (res) {
       fmState.saving = false;
       if (res && res.ok && res.data && res.data.featureConfig) {
@@ -422,6 +624,7 @@
         fmState.history = Array.isArray(res.data.history) ? res.data.history : fmState.history;
         fmState.undoStack = [];
         fmState.redoStack = [];
+        fmState.conflict = null;
         F().setConfig(fmState.serverConfig, { reason: 'admin_save', forceNotify: true });
         if (AE() && AE().toast) {
           AE().toast(T('All feature changes saved and live now.', 'تمام تبدیلیاں محفوظ ہو گئیں اور اب لائیو ہیں۔'));
@@ -429,6 +632,20 @@
         rerenderHost();
         return true;
       }
+
+      if (res && res.status === 409 && res.data && res.data.error === 'version_conflict') {
+        fmState.conflict = {
+          currentRevision: res.data.currentRevision || (res.data.featureConfig && res.data.featureConfig.revision) || 0,
+          featureConfig: res.data.featureConfig ? F().normalizeConfig(res.data.featureConfig) : null,
+          history: Array.isArray(res.data.history) ? res.data.history : fmState.history
+        };
+        if (AE() && AE().toast) {
+          AE().toast(T('Another Super Admin saved newer changes. Choose to reload or save yours.', 'کسی اور سپر ایڈمن نے نئی تبدیلیاں محفوظ کی ہیں۔'));
+        }
+        rerenderHost();
+        return false;
+      }
+
       fmState.error = (res && res.data && res.data.message) || T('Could not save changes. Please try again.', 'تبدیلیاں محفوظ نہ ہو سکیں۔ براہِ کرم دوبارہ کوشش کریں۔');
       if (AE() && AE().toast) AE().toast(fmState.error);
       rerenderHost();
@@ -441,6 +658,7 @@
     var prevDraft = F().cloneConfig(fmState.draftConfig);
     fmState.saving = true;
     fmState.error = '';
+    fmState.conflict = null;
     rerenderHost();
 
     return apiCall('/api/admin/features', {
@@ -449,7 +667,7 @@
     }).then(function (res) {
       fmState.saving = false;
       if (res && res.ok && res.data && res.data.featureConfig) {
-        // Keep previous state in Undo stack so admin can reverse even a live restore in 1 click!
+        fmState.localEditSeq++;
         fmState.undoStack.push({
           labelEn: successEn,
           labelUr: successUr,
@@ -471,7 +689,6 @@
     });
   }
 
-  // ---- Helper: format savedAt timestamp simply ----
   function formatSimpleDate(raw) {
     if (!raw) return '';
     var d = new Date(String(raw).indexOf('T') !== -1 ? raw : (String(raw).replace(' ', 'T') + 'Z'));
@@ -483,7 +700,7 @@
         hour: 'numeric',
         minute: '2-digit'
       });
-    } catch (_) {
+    } catch (_err) {
       return d.toISOString().slice(0, 16).replace('T', ' ');
     }
   }
@@ -504,19 +721,8 @@
     return ss[0];
   }
 
-  function isCustomizedEntry(meta, entry) {
-    if (!meta || !entry) return false;
-    return Boolean(
-      entry.titleEn || entry.titleUr || entry.subEn || entry.subUr ||
-      entry.order !== meta.order ||
-      entry.visible === false ||
-      (entry.audience && entry.audience !== 'all') ||
-      (entry.schedule && entry.schedule.enabled)
-    );
-  }
-
   // =========================================================================
-  // RENDERING: MAIN WORKSPACE, VISUAL GUIDE, CARDS & LIVE PHONE PREVIEW
+  // RENDERING: VISUAL GUIDE, FEATURE CARDS & INTERACTIVE DRILL-DOWN PHONE
   // =========================================================================
 
   function renderVisualGuideHtml() {
@@ -534,10 +740,10 @@
       {
         num: '2',
         img: 'art/admin/guide_title_visibility.webp',
-        tEn: 'Edit Name or Hide',
-        tUr: 'نام بدلیں یا چھپائیں',
-        dEn: 'Flip the switch to show or hide instantly. Tap the pencil to change English or Urdu titles.',
-        dUr: 'فوری ظاہر یا پوشیدہ کرنے کے لیے سوئچ دبائیں، اور نام بدلنے کے لیے پنسل پر کلک کریں۔'
+        tEn: 'Tap Phone or Edit Cards',
+        tUr: 'فون پر کلک کریں یا کارڈ بدلیں',
+        dEn: 'Tap any section inside the Live Preview phone to open and manage its inner options.',
+        dUr: 'اندرونی حصے دیکھنے اور ترتیب بدلنے کے لیے لائیو فون میں کسی بھی حصے پر کلک کریں۔'
       },
       {
         num: '3',
@@ -555,10 +761,10 @@
           '<button type="button" class="ae-fm-tool-btn" id="ae-fm-guide-hide">' + mi('close', 'sm') + ' <span>' + esc(T('Hide Guide', 'رہنمائی چھپائیں')) + '</span></button>' +
         '</div>' +
         '<div class="ae-fm-guide-grid">' +
-          steps.map(function (s) {
+          steps.map(function (s, idx) {
             return (
               '<div class="ae-fm-guide-card">' +
-                '<img class="ae-fm-guide-img" src="' + s.img + '" alt="" width="320" height="213" loading="lazy">' +
+                '<img class="ae-fm-guide-img" src="' + s.img + '" alt="" width="320" height="213" decoding="async"' + (idx === 0 ? ' fetchpriority="high"' : '') + '>' +
                 '<div class="ae-fm-guide-step">' +
                   '<span class="ae-fm-guide-num">' + s.num + '</span>' +
                   '<div class="ae-fm-guide-copy">' +
@@ -574,7 +780,24 @@
     );
   }
 
-  function renderFeatureCardHtml(row, idx, total, canDrag) {
+  function renderConflictBannerHtml() {
+    if (!fmState.conflict) return '';
+    var urCls = isUr() ? ' ae-ur' : '';
+    return (
+      '<div class="ae-fm-conflict-banner" role="alert" id="ae-fm-conflict-banner">' +
+        '<div class="ae-fm-conflict-copy">' +
+          '<div class="ae-fm-conflict-title' + urCls + '">' + esc(T('Newer Changes Found From Another Admin', 'کسی اور سپر ایڈمن نے نئی تبدیلیاں محفوظ کی ہیں')) + '</div>' +
+          '<div class="ae-fm-conflict-desc' + urCls + '">' + esc(T('Someone else saved updates while you were editing. Reload their latest version so nothing is overwritten, or save your version anyway.', 'آپ کی ترمیم کے دوران کسی اور نے نئی تبدیلیاں محفوظ کیں۔ بہتر ہے تازہ ترین حالت لوڈ کریں تاکہ کسی کی تبدیلی ضائع نہ ہو، یا اپنی تبدیلیاں محفوظ کر لیں۔')) + '</div>' +
+        '</div>' +
+        '<div class="ae-fm-conflict-actions">' +
+          '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-fm-conflict-reload">' + mi('restart_alt', 'sm') + ' <span>' + esc(T('Load Latest Changes', 'تازہ حالت لوڈ کریں')) + '</span></button>' +
+          '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-fm-conflict-force">' + esc(T('Save My Changes Anyway', 'اپنی تبدیلیاں محفوظ کریں')) + '</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderFeatureCardHtml(row, idx, total, canDrag, extraOpts) {
     var meta = row.meta;
     var entry = row.entry;
     var urCls = isUr() ? ' ae-ur' : '';
@@ -587,9 +810,32 @@
     var isRenamed = Boolean(entry.titleEn || entry.titleUr || entry.subEn || entry.subUr);
     var statusCls = 'is-' + desc.tone;
     var grabbed = fmState.kbdGrabId === meta.id;
+    var highlighted = fmState.highlightedId === meta.id;
+    var isCrossResult = Boolean(extraOpts && extraOpts.crossGroup);
+
+    var areaTagHtml = '';
+    if (isCrossResult) {
+      var gm = getGroupMeta(meta.group);
+      var sm = meta.group === 'subfeatures' ? getSubgroupMeta(meta.parent) : null;
+      var areaLbl = sm ? T(sm.labelEn, sm.labelUr) : T(gm.labelEn, gm.labelUr);
+      areaTagHtml =
+        '<button type="button" class="ae-fm-area-jump' + urCls + '" data-fm-jump-group="' + esc(meta.group) + '" data-fm-jump-sub="' + esc(meta.parent || '') + '">' +
+          esc(areaLbl) + ' ' + mi('chevron_right', 'sm') +
+        '</button>';
+    }
+
+    var drillBtnHtml = '';
+    if (!isCrossResult && meta.group === 'sections' && hasSubfeatures(meta.id)) {
+      var subCnt = getSubfeatureMetas(meta.id).length;
+      drillBtnHtml =
+        '<button type="button" class="ae-fm-open-inner' + urCls + '" data-fm-open-inside="' + esc(meta.id) + '" aria-label="' + esc(T('Open inner options of ' + title, title + ' کے اندرونی حصے کھولیں')) + '">' +
+          '<span>' + esc(T('Options (' + subCnt + ')', 'اندرونی حصے (' + subCnt + ')')) + '</span>' +
+          mi('chevron_right', 'sm') +
+        '</button>';
+    }
 
     return (
-      '<div class="ae-fm-card' + (isHidden ? ' is-hidden-feat' : '') + (grabbed ? ' is-kbd-grabbed' : '') + '" data-fm-card="' + esc(meta.id) + '">' +
+      '<div class="ae-fm-card' + (isHidden ? ' is-hidden-feat' : '') + (grabbed ? ' is-kbd-grabbed' : '') + (highlighted ? ' is-highlighted' : '') + '" data-fm-card="' + esc(meta.id) + '" role="listitem">' +
         '<button type="button" class="ae-fm-grip" data-fm-grip="' + esc(meta.id) + '" ' +
           'aria-label="' + esc(T('Drag to reorder ' + title + '. Press Enter to move with arrow keys.', title + ' کی ترتیب بدلنے کے لیے کھینچیں')) + '" ' +
           'title="' + esc(T('Drag to reorder', 'کھینچ کر ترتیب بدلیں')) + '"' + (canDrag ? '' : ' disabled') + '>' +
@@ -601,6 +847,7 @@
           '<div class="ae-fm-card-title-row">' +
             '<span class="ae-fm-card-title' + urCls + '">' + esc(title) + '</span>' +
             (isRenamed ? '<span class="ae-fm-custom-dot">' + esc(T('Edited', 'ترمیم شدہ')) + '</span>' : '') +
+            areaTagHtml +
           '</div>' +
           '<div class="ae-fm-card-sub' + urCls + '">' + esc(sub) + '</div>' +
         '</div>' +
@@ -608,6 +855,7 @@
           esc(desc.pill) +
         '</span>' +
         '<div class="ae-fm-card-controls">' +
+          drillBtnHtml +
           '<div class="ae-fm-move-pair">' +
             '<button type="button" class="ae-fm-icon-act" data-fm-up="' + esc(meta.id) + '" aria-label="' + esc(T('Move ' + title + ' up', 'اوپر لے جائیں')) + '" title="' + esc(T('Move up', 'اوپر')) + '"' + (idx === 0 || !canDrag ? ' disabled' : '') + '>' + mi('arrow_upward', 'sm') + '</button>' +
             '<button type="button" class="ae-fm-icon-act" data-fm-down="' + esc(meta.id) + '" aria-label="' + esc(T('Move ' + title + ' down', 'نیچے لے جائیں')) + '" title="' + esc(T('Move down', 'نیچے')) + '"' + (idx >= total - 1 || !canDrag ? ' disabled' : '') + '>' + mi('arrow_downward', 'sm') + '</button>' +
@@ -623,15 +871,208 @@
     );
   }
 
+  function renderPhoneScreenContentHtml(simDate) {
+    var urCls = isUr() ? ' ae-ur' : '';
+    var lang = isUr() ? 'ur' : 'en';
+    var evalOpts = { config: fmState.draftConfig, now: simDate, ignoreAudience: true };
+    var cat = F().CATALOG;
+
+    // 1. MODULE INNER OPTIONS SCREEN (e.g., inside Naqshbandi Ma'mulat, Zikr, Quran, Salat, Duas, Masaail)
+    if (fmState.previewScreen === 'module' && hasSubfeatures(fmState.previewModuleId)) {
+      var modId = fmState.previewModuleId;
+      var modMeta = F().BY_ID[modId];
+      var modEntry = fmState.draftConfig.features[modId] || F().defaultEntry(modMeta);
+      var modTitle = F().getTitle(modId, modMeta.titleEn, modMeta.titleUr, { config: fmState.draftConfig, lang: lang });
+      var parentVisibleNow = F().isVisible(modId, evalOpts);
+      var subMetas = getSubfeatureMetas(modId);
+      var visibleSubs = F().applyList(subMetas, 'id', Object.assign({}, evalOpts, { skipParent: true }));
+
+      var parentNoticeHtml = '';
+      if (!parentVisibleNow) {
+        var manuallyHidden = modEntry.visible === false;
+        parentNoticeHtml =
+          '<div class="ae-fm-phone-alert' + urCls + '">' +
+            '<span>' + esc(manuallyHidden
+              ? T('This section is hidden on Home right now.', 'یہ حصہ اس وقت ہوم اسکرین پر پوشیدہ ہے۔')
+              : T('Hidden at this preview time by schedule.', 'اس وقت کے جدول کے مطابق یہ حصہ پوشیدہ ہے۔')) +
+            '</span>' +
+            (manuallyHidden
+              ? '<button type="button" class="ae-fm-phone-mini-btn" data-fm-phone-unhide-parent="' + esc(modId) + '">' + esc(T('Show', 'ظاہر کریں')) + '</button>'
+              : '<button type="button" class="ae-fm-phone-mini-btn" data-fm-phone-edit-parent="' + esc(modId) + '">' + esc(T('Time', 'وقت')) + '</button>') +
+          '</div>';
+      }
+
+      var subGridHtml = visibleSubs.length
+        ? '<div class="ae-fm-phone-grid' + (parentVisibleNow ? '' : ' is-parent-dim') + '">' +
+            visibleSubs.map(function (s, idx) {
+              var st = F().getTitle(s.id, s.titleEn, s.titleUr, { config: fmState.draftConfig, lang: lang });
+              var ssub = F().getSubtitle(s.id, s.subEn, s.subUr, { config: fmState.draftConfig, lang: lang });
+              var spanFull = (visibleSubs.length % 2 === 1 && idx === visibleSubs.length - 1);
+              return (
+                '<button type="button" class="ae-fm-phone-tile is-inner' + (spanFull ? ' is-span-full' : '') + (fmState.highlightedId === s.id ? ' is-selected' : '') + '" data-fm-phone-inner="' + esc(s.id) + '" aria-label="' + esc(T('Edit ' + st, st + ' میں ترمیم کریں')) + '">' +
+                  '<span class="ae-fm-phone-tile-ico" aria-hidden="true">' + mi(s.icon, 'sm') + '</span>' +
+                  '<span class="ae-fm-phone-tile-text">' +
+                    '<span class="ae-fm-phone-tile-name' + urCls + '">' + esc(st) + '</span>' +
+                    (ssub ? '<span class="ae-fm-phone-tile-sub' + urCls + '">' + esc(ssub) + '</span>' : '') +
+                  '</span>' +
+                '</button>'
+              );
+            }).join('') +
+          '</div>'
+        : '<div class="ae-fm-phone-empty' + urCls + '">' +
+            '<div>' + esc(T('All options inside ' + modTitle + ' are hidden at this time.', modTitle + ' کے تمام اندرونی حصے اس وقت پوشیدہ ہیں۔')) + '</div>' +
+            '<button type="button" class="ae-fm-phone-mini-btn" data-fm-phone-restore-sub="' + esc(modId) + '">' + esc(T('Restore Defaults', 'اصل حالت بحال کریں')) + '</button>' +
+          '</div>';
+
+      return {
+        badgeText: T(visibleSubs.length + ' of ' + subMetas.length + ' shown', visibleSubs.length + ' از ' + subMetas.length + ' ظاہر'),
+        hintText: T('Tap any inner option on the phone to edit it, or drag cards on the left to sort.', 'اندرونی حصے میں ترمیم کے لیے فون پر کلک کریں، یا بائیں جانب کارڈ کھینچ کر ترتیب بدلیں۔'),
+        screenHtml:
+          '<div class="ae-fm-phone-subbar">' +
+            '<button type="button" class="ae-fm-phone-back" data-fm-phone-back="1" aria-label="' + esc(T('Back to Home preview', 'ہوم پیش نظارہ پر واپس جائیں')) + '">' +
+              mi('arrow_back', 'sm') + ' <span>' + esc(T('Back', 'واپس')) + '</span>' +
+            '</button>' +
+            '<span class="ae-fm-phone-subtitle' + urCls + '">' + esc(modTitle) + '</span>' +
+            '<button type="button" class="ae-fm-phone-edit-head" data-fm-phone-edit-parent="' + esc(modId) + '" aria-label="' + esc(T('Edit ' + modTitle + ' section', modTitle + ' میں ترمیم کریں')) + '">' +
+              mi('edit', 'sm') +
+            '</button>' +
+          '</div>' +
+          parentNoticeHtml +
+          subGridHtml
+      };
+    }
+
+    // 2. STANDALONE SECTION SCREEN (Bayanaat, Announcements, Digital Hundi)
+    if (fmState.previewScreen === 'section' && fmState.previewModuleId && F().BY_ID[fmState.previewModuleId]) {
+      var secId = fmState.previewModuleId;
+      var secMeta = F().BY_ID[secId];
+      var secEntry = fmState.draftConfig.features[secId] || F().defaultEntry(secMeta);
+      var secTitle = F().getTitle(secId, secMeta.titleEn, secMeta.titleUr, { config: fmState.draftConfig, lang: lang });
+      var secSub = F().getSubtitle(secId, secMeta.subEn, secMeta.subUr, { config: fmState.draftConfig, lang: lang });
+      var secDesc = F().describeSchedule(secEntry, lang, simDate);
+
+      return {
+        badgeText: secDesc.pill,
+        hintText: T('This section opens directly without inner tiles. Tap below to rename or schedule it.', 'اس حصے کے اندر ذیلی کارڈز نہیں ہیں۔ نام یا وقت بدلنے کے لیے نیچے کلک کریں۔'),
+        screenHtml:
+          '<div class="ae-fm-phone-subbar">' +
+            '<button type="button" class="ae-fm-phone-back" data-fm-phone-back="1" aria-label="' + esc(T('Back to Home preview', 'ہوم پیش نظارہ پر واپس جائیں')) + '">' +
+              mi('arrow_back', 'sm') + ' <span>' + esc(T('Back', 'واپس')) + '</span>' +
+            '</button>' +
+            '<span class="ae-fm-phone-subtitle' + urCls + '">' + esc(secTitle) + '</span>' +
+          '</div>' +
+          '<div class="ae-fm-phone-detail-card">' +
+            '<span class="ae-fm-phone-detail-ico" aria-hidden="true">' + mi(secMeta.icon, 'lg') + '</span>' +
+            '<div class="ae-fm-phone-detail-title' + urCls + '">' + esc(secTitle) + '</div>' +
+            (secSub ? '<div class="ae-fm-phone-detail-sub' + urCls + '">' + esc(secSub) + '</div>' : '') +
+            '<span class="ae-fm-status is-' + secDesc.tone + urCls + '">' + esc(secDesc.pill) + '</span>' +
+            '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm ae-btn-block" data-fm-phone-edit-parent="' + esc(secId) + '" style="margin-top:8px;">' +
+              mi('edit', 'sm') + ' <span>' + esc(T('Edit Section Settings', 'حصے کی ترتیبات بدلیں')) + '</span>' +
+            '</button>' +
+          '</div>'
+      };
+    }
+
+    // 3. APP MENU / DRAWER SCREEN (Menu & Tools live order)
+    if (fmState.previewScreen === 'menu') {
+      var toolMetas = cat.filter(function (c) { return c.group === 'tools'; });
+      var visibleTools = F().applyList(toolMetas, 'id', evalOpts);
+      var menuListHtml = visibleTools.length
+        ? '<div class="ae-fm-phone-menu-list">' +
+            visibleTools.map(function (tm) {
+              var tt = F().getTitle(tm.id, tm.titleEn, tm.titleUr, { config: fmState.draftConfig, lang: lang });
+              return (
+                '<button type="button" class="ae-fm-phone-menu-row' + (fmState.highlightedId === tm.id ? ' is-selected' : '') + '" data-fm-phone-menu-item="' + esc(tm.id) + '" aria-label="' + esc(T('Edit ' + tt, tt + ' میں ترمیم کریں')) + '">' +
+                  '<span class="ae-fm-phone-tile-ico" aria-hidden="true">' + mi(tm.icon, 'sm') + '</span>' +
+                  '<span class="ae-fm-phone-menu-name' + urCls + '">' + esc(tt) + '</span>' +
+                  mi('edit', 'sm') +
+                '</button>'
+              );
+            }).join('') +
+          '</div>'
+        : '<div class="ae-fm-phone-empty' + urCls + '">' + esc(T('All menu tools are hidden at this time.', 'اس وقت تمام مینو سہولیات پوشیدہ ہیں۔')) + '</div>';
+
+      return {
+        badgeText: T(visibleTools.length + ' of ' + toolMetas.length + ' shown', visibleTools.length + ' از ' + toolMetas.length + ' ظاہر'),
+        hintText: T('Tap any menu item on the phone to edit it, or drag cards on the left to sort.', 'ترمیم کے لیے مینو آئٹم پر کلک کریں، یا بائیں جانب کارڈ کھینچ کر ترتیب بدلیں۔'),
+        screenHtml:
+          '<div class="ae-fm-phone-subbar">' +
+            '<button type="button" class="ae-fm-phone-back" data-fm-phone-back="1" aria-label="' + esc(T('Back to Home preview', 'ہوم پیش نظارہ پر واپس جائیں')) + '">' +
+              mi('arrow_back', 'sm') + ' <span>' + esc(T('Home', 'ہوم')) + '</span>' +
+            '</button>' +
+            '<span class="ae-fm-phone-subtitle' + urCls + '">' + esc(T('App Menu & Tools', 'ایپ مینو اور سہولیات')) + '</span>' +
+          '</div>' +
+          menuListHtml
+      };
+    }
+
+    // 4. DEFAULT HOME SCREEN (Interactive Sections + All Visible Home Widgets)
+    var secMetas = cat.filter(function (c) { return c.group === 'sections'; });
+    var visibleSections = F().applyList(secMetas, 'id', evalOpts);
+    var widgetMetas = cat.filter(function (c) { return c.group === 'home_widgets'; });
+    var visibleWidgets = F().applyList(widgetMetas, 'id', evalOpts);
+    var topIds = { home_namaz_widget: true, home_hundi_banner: true, home_ayah_crest: true };
+    var topWidgets = visibleWidgets.filter(function (w) { return Boolean(topIds[w.id]); });
+    var bottomWidgets = visibleWidgets.filter(function (w) { return !topIds[w.id]; });
+
+    var showInbox = F().isVisible('inbox', evalOpts);
+    var showSearch = F().isVisible('search', evalOpts);
+    var showHelp = F().isVisible('help_center', evalOpts);
+
+    function renderPhoneWidgetBtn(w) {
+      var wt = F().getTitle(w.id, w.titleEn, w.titleUr, { config: fmState.draftConfig, lang: lang });
+      return (
+        '<button type="button" class="ae-fm-phone-widget' + (w.id === 'home_namaz_widget' ? ' is-emerald' : '') + (fmState.highlightedId === w.id ? ' is-selected' : '') + urCls + '" data-fm-phone-widget="' + esc(w.id) + '" aria-label="' + esc(T('Edit widget ' + wt, wt + ' میں ترمیم کریں')) + '">' +
+          mi(w.icon, 'sm') + ' <span class="ae-fm-phone-widget-lbl">' + esc(wt) + '</span>' +
+        '</button>'
+      );
+    }
+
+    var gridHtml = visibleSections.length
+      ? '<div class="ae-fm-phone-grid">' +
+          visibleSections.map(function (s, idx) {
+            var st = F().getTitle(s.id, s.titleEn, s.titleUr, { config: fmState.draftConfig, lang: lang });
+            var drillable = hasSubfeatures(s.id);
+            var subCnt = drillable ? getSubfeatureMetas(s.id).length : 0;
+            var spanFull = (visibleSections.length % 2 === 1 && idx === visibleSections.length - 1);
+            var ariaLbl = drillable
+              ? T('Open ' + st + ' inner options (' + subCnt + ')', st + ' کے اندرونی حصے کھولیں')
+              : T('Inspect ' + st + ' section', st + ' دیکھیں');
+            return (
+              '<button type="button" class="ae-fm-phone-tile' + (drillable ? ' is-drillable' : '') + (spanFull ? ' is-span-full' : '') + '" data-fm-phone-sec="' + esc(s.id) + '" aria-label="' + esc(ariaLbl) + '">' +
+                '<span class="ae-fm-phone-tile-ico" aria-hidden="true">' + mi(s.icon, 'sm') + '</span>' +
+                '<span class="ae-fm-phone-tile-name' + urCls + '">' + esc(st) + '</span>' +
+                (drillable ? '<span class="ae-fm-phone-drill-cue" aria-hidden="true">' + subCnt + ' ' + mi('chevron_right', 'sm') + '</span>' : '') +
+              '</button>'
+            );
+          }).join('') +
+        '</div>'
+      : '<div class="ae-fm-phone-empty' + urCls + '">' + esc(T('All main sections are hidden at this time.', 'اس وقت تمام مرکزی حصے پوشیدہ ہیں۔')) + '</div>';
+
+    return {
+      badgeText: T(visibleSections.length + ' of 9 shown', visibleSections.length + ' از 9 ظاہر'),
+      hintText: T('Tap any section on the phone to open, sort, and edit its inner options.', 'اندرونی حصے دیکھنے، ترتیب دینے اور ترمیم کے لیے فون میں کسی بھی حصے پر کلک کریں۔'),
+      screenHtml:
+        '<div class="ae-fm-phone-bar">' +
+          '<span class="ae-fm-phone-brand"><img src="icons/icon-192.png" alt="" width="18" height="18"> <span>' + esc(T('Al-Ehsan', 'الاحسان')) + '</span></span>' +
+          '<span class="ae-fm-phone-icons" aria-hidden="true">' +
+            (showInbox ? mi('mail', 'sm') : '') +
+            (showSearch ? mi('search', 'sm') : '') +
+            (showHelp ? mi('help', 'sm') : '') +
+          '</span>' +
+        '</div>' +
+        topWidgets.map(renderPhoneWidgetBtn).join('') +
+        gridHtml +
+        bottomWidgets.map(renderPhoneWidgetBtn).join('')
+    };
+  }
+
   function renderPhonePreviewHtml() {
     ensureConfigs();
     var urCls = isUr() ? ' ae-ur' : '';
-    var lang = isUr() ? 'ur' : 'en';
     var simDate = getSimulatedDate();
-    var evalOpts = { config: fmState.draftConfig, now: simDate, ignoreAudience: true };
-
-    // Count overall stats for draft
     var cat = F().CATALOG;
+
     var visCnt = 0;
     var schedCnt = 0;
     var hidCnt = 0;
@@ -642,22 +1083,6 @@
       else visCnt++;
     }
 
-    // Main sections visible in simulated time
-    var secMetas = cat.filter(function (c) { return c.group === 'sections'; });
-    var visibleSections = F().applyList(secMetas, 'id', evalOpts);
-
-    // Home widgets visible in simulated time
-    var widgetMetas = cat.filter(function (c) { return c.group === 'home_widgets'; });
-    var visibleWidgets = F().applyList(widgetMetas, 'id', evalOpts);
-    var topWidgets = visibleWidgets.filter(function (w) {
-      return w.id === 'home_namaz_widget' || w.id === 'home_hundi_banner' || w.id === 'home_ayah_crest';
-    });
-
-    var showInbox = F().isVisible('inbox', evalOpts);
-    var showSearch = F().isVisible('search', evalOpts);
-    var showHelp = F().isVisible('help_center', evalOpts);
-    var showProgress = F().isVisible('home_progress_strip', evalOpts);
-
     var simButtons = [
       { id: 'now', en: 'Now', ur: 'ابھی' },
       { id: 'morning', en: '7:00 AM', ur: 'صبح 7' },
@@ -665,17 +1090,23 @@
       { id: 'night', en: '9:30 PM', ur: 'رات 9:30' }
     ];
 
+    var phoneData = renderPhoneScreenContentHtml(simDate);
     var unsaved = countUnsavedChanges();
 
     return (
       '<aside class="ae-fm-preview-col" aria-label="' + esc(T('Live App Preview', 'لائیو ایپ پیش نظارہ')) + '">' +
         '<div class="ae-fm-preview-head">' +
           '<div class="ae-fm-preview-title' + urCls + '">' + mi('smartphone', 'sm') + ' <span>' + esc(T('Live Preview', 'لائیو پیش نظارہ')) + '</span></div>' +
-          '<span class="ae-badge ae-badge-emerald">' + esc(T(visibleSections.length + ' of 9 shown', visibleSections.length + ' از 9 ظاہر')) + '</span>' +
+          '<span class="ae-badge ae-badge-emerald" id="ae-fm-preview-badge">' + esc(phoneData.badgeText) + '</span>' +
+        '</div>' +
+
+        '<div class="ae-fm-preview-nav" role="group" aria-label="' + esc(T('Preview Screen', 'اسکرین پیش نظارہ')) + '">' +
+          '<button type="button" class="ae-fm-sim-pill' + (fmState.previewScreen === 'home' ? ' is-active' : '') + urCls + '" data-fm-phone-nav="home">' + mi('home', 'sm') + ' <span>' + esc(T('Home', 'ہوم')) + '</span></button>' +
+          '<button type="button" class="ae-fm-sim-pill' + (fmState.previewScreen === 'menu' ? ' is-active' : '') + urCls + '" data-fm-phone-nav="menu">' + mi('menu', 'sm') + ' <span>' + esc(T('Menu', 'مینو')) + '</span></button>' +
         '</div>' +
 
         '<div>' +
-          '<div class="ae-admin-field-hint' + urCls + '" style="margin-bottom:5px;">' + esc(T('Check how the Home screen looks at different times:', 'مختلف اوقات میں ہوم اسکرین کی جھلک دیکھیں:')) + '</div>' +
+          '<div class="ae-admin-field-hint' + urCls + '" style="margin-bottom:5px;">' + esc(T('Check how the app looks at different times:', 'مختلف اوقات میں ایپ کی جھلک دیکھیں:')) + '</div>' +
           '<div class="ae-fm-sim-pills" role="group" aria-label="' + esc(T('Preview Time', 'وقت کا پیش نظارہ')) + '">' +
             simButtons.map(function (sb) {
               return '<button type="button" class="ae-fm-sim-pill' + (fmState.simMode === sb.id ? ' is-active' : '') + urCls + '" data-fm-sim="' + sb.id + '">' + esc(T(sb.en, sb.ur)) + '</button>';
@@ -683,40 +1114,12 @@
           '</div>' +
         '</div>' +
 
-        '<div class="ae-fm-phone-frame" aria-hidden="true">' +
-          '<div class="ae-fm-phone-notch"></div>' +
-          '<div class="ae-fm-phone-screen">' +
-            '<div class="ae-fm-phone-bar">' +
-              '<span class="ae-fm-phone-brand"><img src="icons/icon-192.png" alt=""> <span>' + esc(T('Al-Ehsan', 'الاحسان')) + '</span></span>' +
-              '<span class="ae-fm-phone-icons">' +
-                (showInbox ? mi('mail', 'sm') : '') +
-                (showSearch ? mi('search', 'sm') : '') +
-                (showHelp ? mi('help', 'sm') : '') +
-              '</span>' +
-            '</div>' +
+        '<div class="ae-fm-phone-hint' + urCls + '">' + esc(phoneData.hintText) + '</div>' +
 
-            topWidgets.map(function (w) {
-              var wt = F().getTitle(w.id, w.titleEn, w.titleUr, { config: fmState.draftConfig, lang: lang });
-              return '<div class="ae-fm-phone-widget' + (w.id === 'home_namaz_widget' ? ' is-emerald' : '') + urCls + '">' + mi(w.icon, 'sm') + ' <span>' + esc(wt) + '</span></div>';
-            }).join('') +
-
-            (visibleSections.length
-              ? '<div class="ae-fm-phone-grid">' +
-                  visibleSections.map(function (s) {
-                    var st = F().getTitle(s.id, s.titleEn, s.titleUr, { config: fmState.draftConfig, lang: lang });
-                    return (
-                      '<div class="ae-fm-phone-tile">' +
-                        '<span class="ae-fm-phone-tile-ico">' + mi(s.icon, 'sm') + '</span>' +
-                        '<span class="ae-fm-phone-tile-name' + urCls + '">' + esc(st) + '</span>' +
-                      '</div>'
-                    );
-                  }).join('') +
-                '</div>'
-              : '<div class="ae-admin-empty" style="padding:16px 10px;font-size:0.78rem;">' + esc(T('All main sections are hidden at this time.', 'اس وقت تمام مرکزی حصے پوشیدہ ہیں۔')) + '</div>') +
-
-            (showProgress
-              ? '<div class="ae-fm-phone-widget' + urCls + '">' + mi('insights', 'sm') + ' <span>' + esc(F().getTitle('home_progress_strip', "Today's Progress", 'آج کی پیش رفت', { config: fmState.draftConfig, lang: lang })) + '</span></div>'
-              : '') +
+        '<div class="ae-fm-phone-frame" id="ae-fm-phone-frame" data-preview-screen="' + esc(fmState.previewScreen) + '">' +
+          '<div class="ae-fm-phone-notch" aria-hidden="true"></div>' +
+          '<div class="ae-fm-phone-screen" id="ae-fm-phone-screen">' +
+            phoneData.screenHtml +
           '</div>' +
         '</div>' +
 
@@ -740,8 +1143,11 @@
     ensureConfigs();
     var urCls = isUr() ? ' ae-ur' : '';
     var unsaved = countUnsavedChanges();
+    var briefChange = unsaved > 0 ? describeDraftChangesBrief() : '';
     var canDrag = !fmState.searchQuery.trim() && fmState.statusFilter === 'all';
     var items = getItemsForCurrentView({ ignoreFilters: false });
+    var cross = fmState.searchQuery.trim() ? getCrossGroupSearchMatches() : { rows: [], scopes: [] };
+    var showCrossInline = !items.length && cross.rows.length > 0;
     var curGroup = getGroupMeta(fmState.activeGroup);
     var curSub = fmState.activeGroup === 'subfeatures' ? getSubgroupMeta(fmState.activeSubgroup) : null;
 
@@ -785,9 +1191,28 @@
       { id: 'hidden', en: 'Hidden', ur: 'پوشیدہ' }
     ];
 
+    var crossHintHtml = '';
+    if (items.length > 0 && cross.scopes.length > 0) {
+      crossHintHtml =
+        '<div class="ae-fm-cross-strip">' +
+          '<span class="ae-admin-field-hint' + urCls + '">' + esc(T('Also found in:', 'دیگر حصوں میں بھی ملا:')) + '</span>' +
+          cross.scopes.map(function (sc) {
+            return '<button type="button" class="ae-fm-area-jump' + urCls + '" data-fm-jump-group="' + esc(sc.group) + '" data-fm-jump-sub="' + esc(sc.parent) + '">' + esc(T(sc.labelEn, sc.labelUr)) + ' (' + sc.count + ')</button>';
+          }).join('') +
+        '</div>';
+    }
+
     var listHtml = '';
-    if (fmState.loading && !fmState.loaded) {
-      listHtml = '<div class="ae-admin-panel"><div class="ae-admin-empty">' + esc(T('Loading app features...', 'ایپ سہولیات لوڈ ہو رہی ہیں...')) + '</div></div>';
+    if (showCrossInline) {
+      listHtml =
+        '<div class="ae-fm-cross-banner' + urCls + '">' +
+          esc(T('Showing ' + cross.rows.length + ' match' + (cross.rows.length > 1 ? 'es' : '') + ' found across all app areas:', 'پوری ایپ کے دیگر حصوں میں ' + cross.rows.length + ' نتائج ملے:')) +
+        '</div>' +
+        '<div class="ae-fm-list" id="ae-fm-sortable-list" role="list">' +
+          cross.rows.map(function (row, idx) {
+            return renderFeatureCardHtml(row, idx, cross.rows.length, false, { crossGroup: true });
+          }).join('') +
+        '</div>';
     } else if (!items.length) {
       listHtml = '<div class="ae-admin-empty">' + esc(T('No features match this filter.', 'اس فلٹر کے مطابق کوئی حصہ نہیں ملا۔')) + '</div>';
     } else {
@@ -796,17 +1221,27 @@
           items.map(function (row, idx) {
             return renderFeatureCardHtml(row, idx, items.length, canDrag);
           }).join('') +
-        '</div>';
+        '</div>' +
+        (cross.rows.length > 0
+          ? '<div class="ae-fm-cross-banner' + urCls + '" style="margin-top:8px;">' +
+              esc(T('Also matching in other areas (' + cross.rows.length + '):', 'دیگر حصوں میں ملتے جلتے نتائج (' + cross.rows.length + '):')) +
+            '</div>' +
+            '<div class="ae-fm-list" role="list">' +
+              cross.rows.map(function (row, idx) {
+                return renderFeatureCardHtml(row, idx, cross.rows.length, false, { crossGroup: true });
+              }).join('') +
+            '</div>'
+          : '');
     }
 
     return (
       '<div class="ae-fm-root">' +
         '<div class="ae-fm-sr-only" aria-live="polite" id="ae-fm-live-region">' + esc(fmState.liveAnnouncement) + '</div>' +
 
-        // Calm Top Bar with Undo, Redo, History, Restore Defaults, Guide
+        // Calm Top Bar with Semantic H1 + Undo / Redo / History / Restore Defaults / Guide
         '<section class="ae-fm-topbar">' +
           '<div class="ae-fm-heading-group">' +
-            '<h2 class="ae-fm-heading' + urCls + '">' + esc(T('Feature Manager', 'ایپ سہولیات کا انتظام')) + '</h2>' +
+            '<h1 class="ae-fm-heading' + urCls + '">' + esc(T('Feature Manager', 'ایپ سہولیات کا انتظام')) + '</h1>' +
             '<p class="ae-fm-sub' + urCls + '">' + esc(T('Reorder, rename, hide, or schedule every section of Al-Ehsan from one place.', 'الاحسان کے ہر حصے کی ترتیب، نام، ظہور اور اوقات ایک جگہ سے ترتیب دیں۔')) + '</p>' +
           '</div>' +
           '<div class="ae-fm-top-actions">' +
@@ -828,6 +1263,7 @@
           '</div>' +
         '</section>' +
 
+        renderConflictBannerHtml() +
         (fmState.error ? '<div class="ae-auth-alert is-danger" role="alert">' + esc(fmState.error) + '</div>' : '') +
         (allSectionsHidden ? '<div class="ae-auth-alert is-warn" role="status">' + esc(T('Heads up: all 9 Main Sections are currently hidden. Members will see an empty Home grid until at least one is enabled.', 'توجہ: اس وقت تمام 9 مرکزی حصے پوشیدہ ہیں۔ کم از کم ایک حصہ ظاہر رکھیں۔')) + '</div>' : '') +
 
@@ -841,7 +1277,7 @@
             '<div class="ae-fm-filter-bar">' +
               '<div class="ae-fm-search-wrap">' +
                 mi('search', 'sm') +
-                '<input type="search" id="ae-fm-search" class="ae-fm-search-input" value="' + esc(fmState.searchQuery) + '" placeholder="' + esc(T('Find a feature...', 'حصہ تلاش کریں...')) + '" aria-label="' + esc(T('Find a feature', 'حصہ تلاش کریں')) + '">' +
+                '<input type="search" id="ae-fm-search" class="ae-fm-search-input" value="' + esc(fmState.searchQuery) + '" placeholder="' + esc(T('Find any feature across the app...', 'کوئی بھی حصہ تلاش کریں...')) + '" aria-label="' + esc(T('Find any feature across the app', 'کوئی بھی حصہ تلاش کریں')) + '">' +
               '</div>' +
               '<div class="ae-fm-status-pills" role="group" aria-label="' + esc(T('Filter by status', 'حالت کے مطابق فلٹر')) + '">' +
                 statusFilters.map(function (sf) {
@@ -850,6 +1286,8 @@
                 }).join('') +
               '</div>' +
             '</div>' +
+
+            crossHintHtml +
 
             '<div class="ae-fm-group-bar">' +
               '<div class="ae-fm-group-hint' + urCls + '">' +
@@ -875,11 +1313,14 @@
           renderPhonePreviewHtml() +
         '</div>' +
 
-        // Floating Sticky Save Bar
+        // Floating Sticky Save Bar with plain-language summary
         '<div class="ae-fm-savebar" id="ae-fm-savebar"' + (unsaved > 0 ? '' : ' hidden') + ' role="region" aria-label="' + esc(T('Unsaved Changes', 'غیر محفوظ تبدیلیاں')) + '">' +
           '<div class="ae-fm-savebar-msg' + urCls + '">' +
             '<span class="ae-fm-savebar-dot" aria-hidden="true"></span>' +
-            '<span>' + esc(T(unsaved + ' unsaved change' + (unsaved > 1 ? 's' : ''), unsaved + ' غیر محفوظ تبدیلیاں')) + '</span>' +
+            '<span>' +
+              esc(T(unsaved + ' unsaved change' + (unsaved > 1 ? 's' : ''), unsaved + ' غیر محفوظ تبدیلیاں')) +
+              (briefChange ? (' · ' + esc(briefChange)) : '') +
+            '</span>' +
           '</div>' +
           '<div class="ae-fm-savebar-btns">' +
             '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-fm-discard"' + (fmState.saving ? ' disabled' : '') + '>' + esc(T('Discard', 'منسوخ کریں')) + '</button>' +
@@ -893,7 +1334,7 @@
   }
 
   // =========================================================================
-  // EDIT FEATURE & TIME SCHEDULE SHEET (SIMPLE, CLEAR, ZERO JARGON)
+  // EDIT FEATURE & TIME SCHEDULE SHEET (PRE-FILLED EDITABLE TEXT, ZERO JARGON)
   // =========================================================================
   function openFeatureEditorSheet(featureId, focusSchedule) {
     ensureConfigs();
@@ -914,25 +1355,31 @@
       }).join('');
       var dayNames = isUr() ? F().DAY_NAMES_UR : F().DAY_NAMES_EN;
 
+      // Pre-fill real editable values so Super Admin can tweak a word without retyping!
+      var valTitleEn = working.titleEn || meta.titleEn || '';
+      var valTitleUr = working.titleUr || meta.titleUr || '';
+      var valSubEn = working.subEn || meta.subEn || '';
+      var valSubUr = working.subUr || meta.subUr || '';
+
       return (
         '<div id="ae-fm-edit-root">' +
-          // 1. Display Name & Subtitle
+          // 1. Display Name & Subtitle (Pre-filled real editable text!)
           '<div class="ae-fm-sheet-sec">' +
             '<div class="ae-fm-sheet-sec-title' + urCls + '">' +
               '<span>' + esc(T('1. Name & Subtitle', '1. نام اور ذیلی عنوان')) + '</span>' +
-              '<button type="button" class="ae-fm-inline-restore" id="ae-fme-reset-text" style="padding:2px 6px;">' + esc(T('Use Default Name', 'اصل نام بحال کریں')) + '</button>' +
+              '<button type="button" class="ae-fm-inline-restore" id="ae-fme-reset-text" style="padding:4px 8px;">' + esc(T('Use Default Name', 'اصل نام بحال کریں')) + '</button>' +
             '</div>' +
             '<div class="ae-fm-form-grid2">' +
               '<div class="ae-form-field"><label class="ae-label" for="ae-fme-ten">' + esc(T('Title (English)', 'عنوان (انگریزی)')) + '</label>' +
-                '<input id="ae-fme-ten" class="ae-input" type="text" maxlength="80" value="' + esc(working.titleEn) + '" placeholder="' + esc(meta.titleEn) + '"></div>' +
+                '<input id="ae-fme-ten" class="ae-input ae-fm-text-inp" type="text" maxlength="80" value="' + esc(valTitleEn) + '"></div>' +
               '<div class="ae-form-field"><label class="ae-label" for="ae-fme-tur">' + esc(T('Title (Urdu)', 'عنوان (اردو)')) + '</label>' +
-                '<input id="ae-fme-tur" class="ae-input ae-ur" dir="rtl" type="text" maxlength="100" value="' + esc(working.titleUr) + '" placeholder="' + esc(meta.titleUr) + '"></div>' +
+                '<input id="ae-fme-tur" class="ae-input ae-fm-text-inp ae-ur" dir="rtl" type="text" maxlength="100" value="' + esc(valTitleUr) + '"></div>' +
               '<div class="ae-form-field"><label class="ae-label" for="ae-fme-sen">' + esc(T('Subtitle (English)', 'ذیلی عبارت (انگریزی)')) + '</label>' +
-                '<input id="ae-fme-sen" class="ae-input" type="text" maxlength="120" value="' + esc(working.subEn) + '" placeholder="' + esc(meta.subEn) + '"></div>' +
+                '<input id="ae-fme-sen" class="ae-input ae-fm-text-inp" type="text" maxlength="120" value="' + esc(valSubEn) + '"></div>' +
               '<div class="ae-form-field"><label class="ae-label" for="ae-fme-sur">' + esc(T('Subtitle (Urdu)', 'ذیلی عبارت (اردو)')) + '</label>' +
-                '<input id="ae-fme-sur" class="ae-input ae-ur" dir="rtl" type="text" maxlength="140" value="' + esc(working.subUr) + '" placeholder="' + esc(meta.subUr) + '"></div>' +
+                '<input id="ae-fme-sur" class="ae-input ae-fm-text-inp ae-ur" dir="rtl" type="text" maxlength="140" value="' + esc(valSubUr) + '"></div>' +
             '</div>' +
-            '<div class="ae-admin-field-hint' + urCls + '">' + esc(T('Leave blank to use the built-in default text.', 'خالی چھوڑنے پر ایپ کا اصل نام ظاہر ہوگا۔')) + '</div>' +
+            '<div class="ae-admin-field-hint' + urCls + '">' + esc(T('Edit any text directly above, or tap Use Default Name to restore the original wording.', 'اوپر موجود عبارت میں براہِ راست ترمیم کریں، یا اصل نام واپس لانے کے لیے بٹن دبائیں۔')) + '</div>' +
           '</div>' +
 
           // 2. Visibility & Who Can See It
@@ -1021,9 +1468,9 @@
             '<summary class="ae-fm-sheet-sec-title' + urCls + '" style="cursor:pointer;"><span>' + esc(T('Optional Message When Hidden', 'پوشیدہ ہونے پر اختیاری پیغام')) + '</span></summary>' +
             '<div class="ae-fm-form-grid2" style="margin-top:10px;">' +
               '<div class="ae-form-field"><label class="ae-label" for="ae-fme-nen">' + esc(T('Message (English)', 'پیغام (انگریزی)')) + '</label>' +
-                '<input id="ae-fme-nen" class="ae-input" type="text" maxlength="200" value="' + esc(working.noticeEn || '') + '" placeholder="' + esc(T('This section is not available right now.', '')) + '"></div>' +
+                '<input id="ae-fme-nen" class="ae-input ae-fm-text-inp" type="text" maxlength="200" value="' + esc(working.noticeEn || 'This section is not available right now.') + '"></div>' +
               '<div class="ae-form-field"><label class="ae-label" for="ae-fme-nur">' + esc(T('Message (Urdu)', 'پیغام (اردو)')) + '</label>' +
-                '<input id="ae-fme-nur" class="ae-input ae-ur" dir="rtl" type="text" maxlength="240" value="' + esc(working.noticeUr || '') + '" placeholder="یہ حصہ اس وقت دستیاب نہیں ہے۔"></div>' +
+                '<input id="ae-fme-nur" class="ae-input ae-fm-text-inp ae-ur" dir="rtl" type="text" maxlength="240" value="' + esc(working.noticeUr || 'یہ حصہ اس وقت دستیاب نہیں ہے۔') + '"></div>' +
             '</div>' +
           '</details>' +
 
@@ -1039,16 +1486,26 @@
     }
 
     AE().openSheet(sheetTitle, buildSheetBody(), function (body) {
+      var DEF_NOTICE_EN = 'This section is not available right now.';
+      var DEF_NOTICE_UR = 'یہ حصہ اس وقت دستیاب نہیں ہے۔';
+
+      function readOverride(id, defaultVal) {
+        var el = body.querySelector('#' + id);
+        var val = (el && el.value || '').trim();
+        if (!val || val === (defaultVal || '')) return '';
+        return val;
+      }
+
       function syncFromInputs() {
         var g = function (id) { return body.querySelector('#' + id); };
-        working.titleEn = (g('ae-fme-ten') && g('ae-fme-ten').value || '').trim();
-        working.titleUr = (g('ae-fme-tur') && g('ae-fme-tur').value || '').trim();
-        working.subEn = (g('ae-fme-sen') && g('ae-fme-sen').value || '').trim();
-        working.subUr = (g('ae-fme-sur') && g('ae-fme-sur').value || '').trim();
+        working.titleEn = readOverride('ae-fme-ten', meta.titleEn);
+        working.titleUr = readOverride('ae-fme-tur', meta.titleUr);
+        working.subEn = readOverride('ae-fme-sen', meta.subEn);
+        working.subUr = readOverride('ae-fme-sur', meta.subUr);
         working.visible = Boolean(g('ae-fme-vis') && g('ae-fme-vis').checked);
         working.audience = (g('ae-fme-aud') && g('ae-fme-aud').value) || 'all';
-        working.noticeEn = (g('ae-fme-nen') && g('ae-fme-nen').value || '').trim();
-        working.noticeUr = (g('ae-fme-nur') && g('ae-fme-nur').value || '').trim();
+        working.noticeEn = readOverride('ae-fme-nen', DEF_NOTICE_EN);
+        working.noticeUr = readOverride('ae-fme-nur', DEF_NOTICE_UR);
         var s = working.schedule || F().defaultSchedule(fmState.draftConfig.defaultTimezone);
         s.enabled = Boolean(g('ae-fme-sched-on') && g('ae-fme-sched-on').checked);
         s.mode = (g('ae-fme-mode') && g('ae-fme-mode').value) === 'hide_during' ? 'hide_during' : 'show_during';
@@ -1081,8 +1538,9 @@
         });
       }
 
-      body.addEventListener('input', refreshLiveSummary);
-      body.addEventListener('change', refreshLiveSummary);
+      var editRoot = body.querySelector('#ae-fm-edit-root') || body;
+      editRoot.addEventListener('input', refreshLiveSummary);
+      editRoot.addEventListener('change', refreshLiveSummary);
 
       body.querySelectorAll('[data-fme-day]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -1135,9 +1593,15 @@
       var resetTxt = body.querySelector('#ae-fme-reset-text');
       if (resetTxt) {
         resetTxt.addEventListener('click', function () {
-          ['ae-fme-ten', 'ae-fme-tur', 'ae-fme-sen', 'ae-fme-sur'].forEach(function (id) {
+          var defaults = {
+            'ae-fme-ten': meta.titleEn || '',
+            'ae-fme-tur': meta.titleUr || '',
+            'ae-fme-sen': meta.subEn || '',
+            'ae-fme-sur': meta.subUr || ''
+          };
+          Object.keys(defaults).forEach(function (id) {
             var el = body.querySelector('#' + id);
-            if (el) el.value = '';
+            if (el) el.value = defaults[id];
           });
           refreshLiveSummary();
         });
@@ -1186,7 +1650,7 @@
 
           var label = working.titleEn || meta.titleEn;
           pushUndo('Updated ' + label, label + ' میں ترمیم کی');
-          fmState.draftConfig.features[featureId] = working;
+          fmState.draftConfig.features[featureId] = JSON.parse(JSON.stringify(working));
           AE().closeSheet();
           rerenderHost();
         });
@@ -1377,7 +1841,6 @@
     if (!listEl) return;
 
     listEl.querySelectorAll('[data-fm-grip]').forEach(function (grip) {
-      // Keyboard reorder support (Enter/Space to grab/drop, ArrowUp/ArrowDown to move, Escape to cancel)
       grip.addEventListener('keydown', function (e) {
         var fid = grip.getAttribute('data-fm-grip');
         if (e.key === 'Enter' || e.key === ' ') {
@@ -1409,7 +1872,6 @@
         }
       });
 
-      // Pointer drag (Mouse + Touch + Pen) - window-level listeners stay rock-solid even with pointer-events:none on dragged card
       grip.addEventListener('pointerdown', function (e) {
         if (grip.disabled) return;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -1439,7 +1901,11 @@
           card.style.top = startRect.top + 'px';
           card.style.width = startRect.width + 'px';
           if (global.navigator && typeof global.navigator.vibrate === 'function') {
-            try { global.navigator.vibrate(10); } catch (_) {}
+            try {
+              global.navigator.vibrate(10);
+            } catch (_err) {
+              // Haptic feedback optional
+            }
           }
         }
 
@@ -1449,7 +1915,6 @@
           var dy = latestY - startY;
           card.style.transform = 'translate3d(0,' + dy + 'px,0) scale(1.012)';
 
-          // Auto-scroll near viewport edges
           if (latestY < 80) global.scrollBy(0, -10);
           else if (latestY > global.innerHeight - 80) global.scrollBy(0, 10);
 
@@ -1493,7 +1958,6 @@
           if (rafId) global.cancelAnimationFrame(rafId);
           if (!started) return;
 
-          // Flush final drop position before reading DOM order
           updatePosition();
 
           if (placeholder && placeholder.parentNode) {
@@ -1538,7 +2002,11 @@
     if (guideHide) {
       guideHide.addEventListener('click', function () {
         fmState.guideOpen = false;
-        try { global.localStorage.setItem(GUIDE_COLLAPSED_KEY, '1'); } catch (_) {}
+        try {
+          global.localStorage.setItem(GUIDE_COLLAPSED_KEY, '1');
+        } catch (_err) {
+          // Storage blocked in private browsing
+        }
         rerenderHost();
       });
     }
@@ -1547,7 +2015,11 @@
     if (guideToggle) {
       guideToggle.addEventListener('click', function () {
         fmState.guideOpen = !fmState.guideOpen;
-        try { global.localStorage.setItem(GUIDE_COLLAPSED_KEY, fmState.guideOpen ? '0' : '1'); } catch (_) {}
+        try {
+          global.localStorage.setItem(GUIDE_COLLAPSED_KEY, fmState.guideOpen ? '0' : '1');
+        } catch (_err) {
+          // Storage blocked in private browsing
+        }
         rerenderHost();
       });
     }
@@ -1563,6 +2035,32 @@
 
     var restoreBtn = root.querySelector('#ae-fm-restore-btn');
     if (restoreBtn) restoreBtn.addEventListener('click', openRestoreDefaultsSheet);
+
+    // Conflict resolution controls
+    var conflictReload = root.querySelector('#ae-fm-conflict-reload');
+    if (conflictReload) {
+      conflictReload.addEventListener('click', function () {
+        if (fmState.conflict && fmState.conflict.featureConfig) {
+          pushUndo('Before reloading latest version', 'تازہ حالت لوڈ کرنے سے پہلے');
+          fmState.serverConfig = F().cloneConfig(fmState.conflict.featureConfig);
+          fmState.draftConfig = F().cloneConfig(fmState.conflict.featureConfig);
+          fmState.history = Array.isArray(fmState.conflict.history) ? fmState.conflict.history : fmState.history;
+          fmState.conflict = null;
+          F().setConfig(fmState.serverConfig, { reason: 'admin_conflict_reload', forceNotify: true });
+          if (AE() && AE().toast) AE().toast(T('Loaded the latest changes from server.', 'سرور سے تازہ ترین تبدیلیاں لوڈ ہو گئیں۔'));
+          rerenderHost();
+        } else {
+          loadFromServer(true);
+        }
+      });
+    }
+
+    var conflictForce = root.querySelector('#ae-fm-conflict-force');
+    if (conflictForce) {
+      conflictForce.addEventListener('click', function () {
+        saveDraftToServer({ forceOverwrite: true });
+      });
+    }
 
     var quickRestoreScope = root.querySelector('#ae-fm-quick-restore-scope');
     if (quickRestoreScope) {
@@ -1587,19 +2085,46 @@
 
     root.querySelectorAll('[data-fm-group]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        fmState.activeGroup = btn.getAttribute('data-fm-group');
+        var nextGroup = btn.getAttribute('data-fm-group');
+        fmState.activeGroup = nextGroup;
         fmState.searchQuery = '';
         fmState.statusFilter = 'all';
         fmState.kbdGrabId = '';
+        fmState.highlightedId = '';
+        syncPreviewForLeftGroup(nextGroup, fmState.activeSubgroup);
         rerenderHost();
       });
     });
 
     root.querySelectorAll('[data-fm-sub]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        fmState.activeSubgroup = btn.getAttribute('data-fm-sub');
+        var nextSub = btn.getAttribute('data-fm-sub');
+        fmState.activeSubgroup = nextSub;
         fmState.kbdGrabId = '';
+        fmState.highlightedId = '';
+        fmState.previewScreen = 'module';
+        fmState.previewModuleId = nextSub;
         rerenderHost();
+      });
+    });
+
+    root.querySelectorAll('[data-fm-jump-group]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var gid = btn.getAttribute('data-fm-jump-group');
+        var sid = btn.getAttribute('data-fm-jump-sub');
+        fmState.activeGroup = gid;
+        if (gid === 'subfeatures' && sid) fmState.activeSubgroup = sid;
+        fmState.searchQuery = '';
+        fmState.statusFilter = 'all';
+        fmState.highlightedId = '';
+        syncPreviewForLeftGroup(gid, sid || fmState.activeSubgroup);
+        rerenderHost();
+      });
+    });
+
+    root.querySelectorAll('[data-fm-open-inside]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        enterModulePreview(btn.getAttribute('data-fm-open-inside'));
       });
     });
 
@@ -1638,6 +2163,89 @@
       btn.addEventListener('click', function () { openFeatureEditorSheet(btn.getAttribute('data-fm-sched'), true); });
     });
 
+    // ---- Interactive Live Phone Preview Bindings ----
+    root.querySelectorAll('[data-fm-phone-nav]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var dest = btn.getAttribute('data-fm-phone-nav');
+        if (dest === 'menu') switchPhoneToMenu();
+        else exitPhoneToHome();
+      });
+    });
+
+    root.querySelectorAll('[data-fm-phone-back]').forEach(function (btn) {
+      btn.addEventListener('click', function () { exitPhoneToHome(); });
+    });
+
+    root.querySelectorAll('[data-fm-phone-sec]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        enterModulePreview(btn.getAttribute('data-fm-phone-sec'), { scrollCard: true });
+      });
+    });
+
+    root.querySelectorAll('[data-fm-phone-inner]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var fid = btn.getAttribute('data-fm-phone-inner');
+        fmState.highlightedId = fid;
+        rerenderHost();
+        scrollCardIntoView(fid);
+        openFeatureEditorSheet(fid, false);
+      });
+    });
+
+    root.querySelectorAll('[data-fm-phone-widget]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var wid = btn.getAttribute('data-fm-phone-widget');
+        fmState.activeGroup = 'home_widgets';
+        fmState.searchQuery = '';
+        fmState.statusFilter = 'all';
+        fmState.highlightedId = wid;
+        rerenderHost();
+        scrollCardIntoView(wid);
+        openFeatureEditorSheet(wid, false);
+      });
+    });
+
+    root.querySelectorAll('[data-fm-phone-menu-item]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var tid = btn.getAttribute('data-fm-phone-menu-item');
+        fmState.activeGroup = 'tools';
+        fmState.searchQuery = '';
+        fmState.statusFilter = 'all';
+        fmState.highlightedId = tid;
+        rerenderHost();
+        scrollCardIntoView(tid);
+        openFeatureEditorSheet(tid, false);
+      });
+    });
+
+    root.querySelectorAll('[data-fm-phone-edit-parent]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openFeatureEditorSheet(btn.getAttribute('data-fm-phone-edit-parent'), false);
+      });
+    });
+
+    root.querySelectorAll('[data-fm-phone-unhide-parent]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pid = btn.getAttribute('data-fm-phone-unhide-parent');
+        var entry = fmState.draftConfig && fmState.draftConfig.features[pid];
+        if (entry && entry.visible === false) {
+          toggleVisibility(pid);
+        }
+      });
+    });
+
+    root.querySelectorAll('[data-fm-phone-restore-sub]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var subId = btn.getAttribute('data-fm-phone-restore-sub');
+        var sm = getSubgroupMeta(subId);
+        applyServerRestore(
+          { action: 'restore_defaults', scope: 'subgroup', parent: subId },
+          'Restored "' + sm.labelEn + '" defaults.',
+          '"' + sm.labelUr + '" اصل حالت پر بحال ہو گیا۔'
+        );
+      });
+    });
+
     root.querySelectorAll('[data-fm-sim]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         fmState.simMode = btn.getAttribute('data-fm-sim');
@@ -1646,16 +2254,17 @@
     });
 
     var saveBtn = root.querySelector('#ae-fm-save');
-    if (saveBtn) saveBtn.addEventListener('click', saveDraftToServer);
+    if (saveBtn) saveBtn.addEventListener('click', function () { saveDraftToServer(); });
 
     var previewSaveBtn = root.querySelector('#ae-fm-preview-save');
-    if (previewSaveBtn) previewSaveBtn.addEventListener('click', saveDraftToServer);
+    if (previewSaveBtn) previewSaveBtn.addEventListener('click', function () { saveDraftToServer(); });
 
     var discardBtn = root.querySelector('#ae-fm-discard');
     if (discardBtn) {
       discardBtn.addEventListener('click', function () {
         pushUndo('Discarded unsaved edits', 'غیر محفوظ تبدیلیاں منسوخ کیں');
         fmState.draftConfig = F().cloneConfig(fmState.serverConfig);
+        fmState.conflict = null;
         if (AE() && AE().toast) AE().toast(T('Unsaved changes discarded.', 'غیر محفوظ تبدیلیاں منسوخ کر دی گئیں۔'));
         rerenderHost();
       });
@@ -1682,7 +2291,9 @@
         try {
           nextInp.focus({ preventScroll: true });
           nextInp.setSelectionRange(prevCaret[0], prevCaret[1]);
-        } catch (_) {}
+        } catch (_err) {
+          // Focus restoration optional
+        }
       }
     }
   }
@@ -1699,16 +2310,29 @@
     }
   });
 
+  // Gentle browser-leave guard when unsaved changes exist in Feature Manager
+  global.addEventListener('beforeunload', function (e) {
+    if (fmState.hostEl && document.body.contains(fmState.hostEl) && countUnsavedChanges() > 0) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
   function resetState() {
     fmState.loaded = false;
     fmState.loading = false;
     fmState.saving = false;
     fmState.error = '';
+    fmState.conflict = null;
     fmState.serverConfig = null;
     fmState.draftConfig = null;
     fmState.history = [];
     fmState.undoStack = [];
     fmState.redoStack = [];
+    fmState.localEditSeq = 0;
+    fmState.previewScreen = 'home';
+    fmState.previewModuleId = '';
+    fmState.highlightedId = '';
     fmState.kbdGrabId = '';
   }
 
@@ -1724,16 +2348,21 @@
       return loadFromServer(true);
     },
     reset: resetState,
+    enterModule: enterModulePreview,
+    exitToHome: exitPhoneToHome,
     hasUnsavedChanges: function () { return countUnsavedChanges() > 0; },
     getState: function () {
       return {
         loaded: fmState.loaded,
         activeGroup: fmState.activeGroup,
         activeSubgroup: fmState.activeSubgroup,
+        previewScreen: fmState.previewScreen,
+        previewModuleId: fmState.previewModuleId,
         unsavedCount: countUnsavedChanges(),
         undoCount: fmState.undoStack.length,
         redoCount: fmState.redoStack.length,
-        historyCount: fmState.history.length
+        historyCount: fmState.history.length,
+        hasConflict: Boolean(fmState.conflict)
       };
     }
   };

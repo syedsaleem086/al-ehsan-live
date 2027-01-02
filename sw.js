@@ -12,8 +12,8 @@
 
 'use strict';
 
-const SW_VERSION = '4.5.0';
-const CORE_CACHE = 'al-ehsan-core-v17-20270102060229';
+const SW_VERSION = '4.5.1';
+const CORE_CACHE = 'al-ehsan-core-v18-20270102063358';
 const FONTS_CACHE = 'al-ehsan-fonts-v4';
 const DATA_CACHE = 'al-ehsan-data-v5';
 const AUDIO_CACHE = 'al-ehsan-audio-v3';

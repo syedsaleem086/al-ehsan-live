@@ -285,15 +285,22 @@
   <script>(function(){if(window.AE&&typeof window.AE.bootAuth==='function'){window.AE.bootAuth();}else if(window.AEAuth&&typeof window.AEAuth.init==='function'){window.AEAuth.init();}})();</script>
   <script>
     (function () {
+      var isAdminRoute = /[?&]route=admin(&|$)/i.test(String(location.search || ''));
+      if (isAdminRoute && !document.querySelector('link[href="js/al_ehsan_admin.css"]')) {
+        var admLink = document.createElement('link');
+        admLink.rel = 'stylesheet';
+        admLink.href = 'js/al_ehsan_admin.css';
+        document.head.appendChild(admLink);
+      }
       var AE_LAZY_STYLES = [
         './ae_recitation.css',
         'al_ehsan_search.css',
         'js/al_ehsan_help.css',
         'js/al_ehsan_wazifa_studio.css',
         'js/al_ehsan_bayanaat.css',
-        'js/al_ehsan_hundi_ann.css',
-        'js/al_ehsan_admin.css'
+        'js/al_ehsan_hundi_ann.css'
       ];
+      if (!isAdminRoute) AE_LAZY_STYLES.push('js/al_ehsan_admin.css');
       var AE_LAZY_SCRIPTS = [
         'data/quran_meta.js',
         'data/salah_astro_engine.js',

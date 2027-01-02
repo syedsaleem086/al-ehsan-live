@@ -2611,7 +2611,7 @@
         badgeHtml = '<span class="ae-bay-nav-badge" data-ae-inbox-badge="1"' + (inbCnt > 0 ? '' : ' hidden') + '>' + (inbCnt > 9 ? '9+' : inbCnt) + '</span>';
       }
       return (
-        '<button type="button" class="ae-rail-item' + (it.active ? ' is-active' : '') + urCls + '"' + actAttr + helpAttr + (it.active ? ' aria-current="page"' : '') + '>' +
+        '<button type="button" class="ae-rail-item' + (it.active ? ' is-active' : '') + urCls + '"' + actAttr + helpAttr + ' aria-label="' + AE.esc(AE.t(it.en, it.ur)) + '"' + (it.active ? ' aria-current="page"' : '') + '>' +
           '<span class="ae-rail-ico">' + (ICONS[it.icon] || '') + '</span>' +
           '<span class="ae-rail-lbl">' + AE.esc(AE.t(it.en, it.ur)) + '</span>' +
           badgeHtml +
@@ -3290,7 +3290,7 @@
         '<div class="ae-splash-salam-ar ae-ar" lang="ar" dir="rtl">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ</div>' +
         splashSubHtml +
         '<button type="button" class="ae-btn ae-btn-emerald ae-splash-enter' + urCls + '" id="ae-splash-enter-btn">' +
-          AE.esc(AE.t('Continue', 'جاری رکھیں')) +
+          AE.esc(AE.t('Open Al-Ehsan', 'الاحسان کھولیں')) +
         '</button>' +
         '<div class="ae-splash-bar" aria-hidden="true"><div class="ae-splash-bar-fill"></div></div>' +
       '</div>';

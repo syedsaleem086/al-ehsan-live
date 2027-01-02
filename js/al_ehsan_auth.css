@@ -1633,8 +1633,8 @@ html[dir="rtl"] .ae-govid-last4 {
   bottom: 2px;
   right: 2px;
   inset-inline-end: 2px;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 999px;
   background: var(--accent-emerald);
   color: var(--emerald-text);
@@ -1642,7 +1642,7 @@ html[dir="rtl"] .ae-govid-last4 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1;
 }
 

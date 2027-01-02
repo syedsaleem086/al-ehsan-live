@@ -313,7 +313,9 @@
           activeConfig = normalizeConfig(parsed);
         }
       }
-    } catch (_) {}
+    } catch (_err) {
+      // Storage may be restricted in private browsing; defaults remain active
+    }
   })();
 
   function saveCache(cfg) {
@@ -327,7 +329,9 @@
           features: cfg.features
         }));
       }
-    } catch (_) {}
+    } catch (_err) {
+      // Non-fatal when storage quota or private mode blocks persistence
+    }
   }
 
   function pad2(n) {
@@ -688,7 +692,9 @@
       global.dispatchEvent(new CustomEvent('ae-features-changed', {
         detail: { revision: activeConfig.revision, reason: reason || 'update' }
       }));
-    } catch (_) {}
+    } catch (_err) {
+      // CustomEvent unavailable in legacy contexts
+    }
   }
 
   function setConfig(raw, opts) {
@@ -711,7 +717,11 @@
 
     var apiBase = '';
     if (global.AEAuth && typeof global.AEAuth.getApiBase === 'function') {
-      try { apiBase = String(global.AEAuth.getApiBase() || '').replace(/\/+$/, ''); } catch (_) {}
+      try {
+        apiBase = String(global.AEAuth.getApiBase() || '').replace(/\/+$/, '');
+      } catch (_err) {
+        apiBase = '';
+      }
     }
     if (!apiBase && global.location && global.location.protocol === 'file:') {
       return Promise.resolve(activeConfig);
@@ -728,6 +738,8 @@
     })
       .then(function (resp) {
         if (!resp || !resp.ok) return null;
+        var ct = (resp.headers && typeof resp.headers.get === 'function' ? resp.headers.get('content-type') : '') || '';
+        if (ct.toLowerCase().indexOf('application/json') === -1) return null;
         return resp.json().catch(function () { return null; });
       })
       .then(function (data) {

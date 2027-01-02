@@ -27,6 +27,35 @@ import {
 
 const ALLOW_METHODS = 'GET, PUT, POST, DELETE, OPTIONS';
 const MAX_BODY_BYTES = 65536;
+const MEM_CACHE_TTL_MS = 5000;
+
+// DB-scoped in-process fast cache (instant invalidation on write) + async write lock
+const MEM_CACHE = new WeakMap();
+const WRITE_LOCKS = new WeakMap();
+
+export function invalidateFeaturesMemoryCache(db) {
+  if (db && typeof db === 'object') {
+    MEM_CACHE.delete(db);
+  }
+}
+
+async function withFeaturesWriteLock(db, taskFn) {
+  if (!db || typeof db !== 'object') return taskFn();
+  const prev = WRITE_LOCKS.get(db) || Promise.resolve();
+  let release;
+  const current = new Promise((resolve) => { release = resolve; });
+  const chained = prev.then(() => current);
+  WRITE_LOCKS.set(db, chained);
+  await prev;
+  try {
+    return await taskFn();
+  } finally {
+    release();
+    if (WRITE_LOCKS.get(db) === chained) {
+      WRITE_LOCKS.delete(db);
+    }
+  }
+}
 
 const GROUP_LABELS = {
   sections: ['Main Sections', 'مرکزی حصے'],
@@ -123,13 +152,47 @@ export async function onRequestGet(context) {
   }
 
   const db = getDb(env);
+  const cacheControl = 'public, max-age=30, s-maxage=180, stale-while-revalidate=300';
+  const inm = (req.headers.get('If-None-Match') || '').trim();
+
+  // Fast DB-scoped in-process cache (sub-ms response under high concurrent load; cleared on every write)
+  let memEntry = (!bypassEdgeCache && db && typeof db === 'object') ? MEM_CACHE.get(db) : null;
+  if (memEntry && memEntry.expiresAt > Date.now()) {
+    if (inm) {
+      const tags = inm.split(',').map((s) => s.trim());
+      if (tags.includes(memEntry.etag) || tags.includes(memEntry.etag.replace(/^W\//, '')) || tags.includes('*')) {
+        return new Response(null, {
+          status: 304,
+          headers: {
+            ETag: memEntry.etag,
+            'Cache-Control': cacheControl,
+            'X-Content-Type-Options': 'nosniff',
+            ...cors
+          }
+        });
+      }
+    }
+    return new Response(memEntry.payloadStr, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        ETag: memEntry.etag,
+        'Cache-Control': cacheControl,
+        'X-Content-Type-Options': 'nosniff',
+        ...cors
+      }
+    });
+  }
+
   const featureConfig = await getFrontendFeaturesConfig(db, { includeMeta: false });
   const payload = { ok: true, featureConfig };
   const payloadStr = JSON.stringify(payload);
   const etag = 'W/"' + (await sha256Hex(payloadStr)).slice(0, 16) + '"';
-  const cacheControl = 'public, max-age=30, s-maxage=180, stale-while-revalidate=300';
 
-  const inm = (req.headers.get('If-None-Match') || '').trim();
+  if (db && typeof db === 'object') {
+    MEM_CACHE.set(db, { payloadStr, etag, expiresAt: Date.now() + MEM_CACHE_TTL_MS });
+  }
+
   if (inm) {
     const tags = inm.split(',').map((s) => s.trim());
     if (tags.includes(etag) || tags.includes(etag.replace(/^W\//, '')) || tags.includes('*')) {
@@ -145,17 +208,16 @@ export async function onRequestGet(context) {
     }
   }
 
-  const response = jsonResponse(
-    payload,
-    200,
-    req,
-    env,
-    {
+  const response = new Response(payloadStr, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
       ETag: etag,
       'Cache-Control': cacheControl,
+      'X-Content-Type-Options': 'nosniff',
       ...cors
     }
-  );
+  });
 
   if (cache && cacheKey) {
     const putPromise = cache.put(cacheKey, response.clone()).catch(() => {});
@@ -219,74 +281,103 @@ export async function handleSuperAdminFeaturesPut(context) {
   }
 
   try {
-    const before = await getFrontendFeaturesConfig(db, { includeMeta: true });
-    const payload = parsed.data && parsed.data.featureConfig && typeof parsed.data.featureConfig === 'object'
-      ? parsed.data.featureConfig
-      : parsed.data;
+    return await withFeaturesWriteLock(db, async () => {
+      const before = await getFrontendFeaturesConfig(db, { includeMeta: true });
+      const payload = parsed.data && parsed.data.featureConfig && typeof parsed.data.featureConfig === 'object'
+        ? parsed.data.featureConfig
+        : parsed.data;
 
-    const validated = validateAndNormalizeFeaturesConfig(payload, {
-      strict: true,
-      existing: before,
-      bumpRevision: true
-    });
-    if (!validated.ok) {
+      const forceOverwrite = Boolean(parsed.data && parsed.data.forceOverwrite === true);
+      const rawBaseRev = parsed.data && parsed.data.baseRevision !== undefined
+        ? parsed.data.baseRevision
+        : (payload && payload.baseRevision !== undefined ? payload.baseRevision : undefined);
+
+      if (!forceOverwrite && rawBaseRev !== undefined && rawBaseRev !== null && rawBaseRev !== '') {
+        const baseRevNum = Number(rawBaseRev);
+        if (Number.isInteger(baseRevNum) && baseRevNum !== Number(before.revision)) {
+          const latestHistory = await getFrontendFeaturesHistory(db);
+          return jsonResponse(
+            {
+              ok: false,
+              error: 'version_conflict',
+              message: 'Another Super Admin saved newer changes while you were editing.',
+              currentRevision: before.revision,
+              featureConfig: before,
+              history: serializeHistoryForAdmin(latestHistory)
+            },
+            409,
+            req,
+            env,
+            { 'Cache-Control': 'no-store', ...cors }
+          );
+        }
+      }
+
+      const validated = validateAndNormalizeFeaturesConfig(payload, {
+        strict: true,
+        existing: before,
+        bumpRevision: true
+      });
+      if (!validated.ok) {
+        return jsonResponse(
+          { ok: false, error: validated.error, message: validated.message },
+          400,
+          req,
+          env,
+          cors
+        );
+      }
+
+      const actorId = (auth.user && auth.user.id) || 'super_admin';
+      const actorName = (auth.user && (auth.user.displayName || auth.user.email)) || 'Super Admin';
+      const saved = await saveFrontendFeaturesConfig(db, validated.value, actorId);
+      invalidateFeaturesMemoryCache(db);
+      await purgeFeaturesEdgeCache(req);
+
+      const diff = summarizeFeatureChanges(before, saved);
+      const summary = buildHumanChangeSummary(diff);
+      const historyList = await appendFrontendFeaturesHistory(db, {
+        id: `rev_${saved.revision}_${Date.now()}`,
+        revision: saved.revision,
+        action: 'save',
+        labelEn: summary.en,
+        labelUr: summary.ur,
+        actorName,
+        actorEmail: (auth.user && auth.user.email) || '',
+        savedAt: saved.updatedAt,
+        config: saved
+      });
+
+      await writeAuditLog(db, {
+        actorUserId: auth.user ? auth.user.id : null,
+        actorEmail: auth.user ? auth.user.email : '',
+        action: 'settings.frontend_features_update',
+        targetType: 'app_settings',
+        targetId: 'frontend_features',
+        details: {
+          revision: saved.revision,
+          summary: summary.en,
+          changes: diff
+        },
+        ipHash: await getClientIpHash(req, env)
+      });
+
       return jsonResponse(
-        { ok: false, error: validated.error, message: validated.message },
-        400,
+        {
+          ok: true,
+          featureConfig: saved,
+          history: serializeHistoryForAdmin(historyList),
+          catalogCount: FEATURE_CATALOG.length
+        },
+        200,
         req,
         env,
-        cors
+        {
+          'Cache-Control': 'no-store',
+          ...cors
+        }
       );
-    }
-
-    const actorId = (auth.user && auth.user.id) || 'super_admin';
-    const actorName = (auth.user && (auth.user.displayName || auth.user.email)) || 'Super Admin';
-    const saved = await saveFrontendFeaturesConfig(db, validated.value, actorId);
-    await purgeFeaturesEdgeCache(req);
-
-    const diff = summarizeFeatureChanges(before, saved);
-    const summary = buildHumanChangeSummary(diff);
-    const historyList = await appendFrontendFeaturesHistory(db, {
-      id: `rev_${saved.revision}_${Date.now()}`,
-      revision: saved.revision,
-      action: 'save',
-      labelEn: summary.en,
-      labelUr: summary.ur,
-      actorName,
-      actorEmail: (auth.user && auth.user.email) || '',
-      savedAt: saved.updatedAt,
-      config: saved
     });
-
-    await writeAuditLog(db, {
-      actorUserId: auth.user ? auth.user.id : null,
-      actorEmail: auth.user ? auth.user.email : '',
-      action: 'settings.frontend_features_update',
-      targetType: 'app_settings',
-      targetId: 'frontend_features',
-      details: {
-        revision: saved.revision,
-        summary: summary.en,
-        changes: diff
-      },
-      ipHash: await getClientIpHash(req, env)
-    });
-
-    return jsonResponse(
-      {
-        ok: true,
-        featureConfig: saved,
-        history: serializeHistoryForAdmin(historyList),
-        catalogCount: FEATURE_CATALOG.length
-      },
-      200,
-      req,
-      env,
-      {
-        'Cache-Control': 'no-store',
-        ...cors
-      }
-    );
   } catch {
     return jsonResponse({ ok: false, error: 'database_error' }, 500, req, env, cors);
   }
@@ -308,6 +399,7 @@ export async function handleSuperAdminFeaturesAction(context) {
   const action = String(body.action || '').trim().toLowerCase();
 
   try {
+    return await withFeaturesWriteLock(db, async () => {
     const before = await getFrontendFeaturesConfig(db, { includeMeta: true });
     const actorId = (auth.user && auth.user.id) || 'super_admin';
     const actorName = (auth.user && (auth.user.displayName || auth.user.email)) || 'Super Admin';
@@ -328,6 +420,7 @@ export async function handleSuperAdminFeaturesAction(context) {
       }
 
       const saved = await saveFrontendFeaturesConfig(db, built.config, actorId);
+      invalidateFeaturesMemoryCache(db);
       await purgeFeaturesEdgeCache(req);
 
       let labelEn = 'Restored complete app to default settings';
@@ -404,6 +497,7 @@ export async function handleSuperAdminFeaturesAction(context) {
         bumpRevision: true
       });
       const saved = await saveFrontendFeaturesConfig(db, validated.value, actorId);
+      invalidateFeaturesMemoryCache(db);
       await purgeFeaturesEdgeCache(req);
 
       const labelEn = `Restored version #${match.revision} (${match.labelEn || 'Previous version'})`;
@@ -450,6 +544,7 @@ export async function handleSuperAdminFeaturesAction(context) {
     }
 
     return jsonResponse({ ok: false, error: 'invalid_action', message: 'Unknown feature action.' }, 400, req, env, cors);
+    });
   } catch {
     return jsonResponse({ ok: false, error: 'database_error' }, 500, req, env, cors);
   }
@@ -464,54 +559,57 @@ export async function handleSuperAdminFeaturesReset(context) {
   const { auth, db } = guard;
 
   try {
-    const before = await getFrontendFeaturesConfig(db, { includeMeta: true });
-    const built = buildResetFeaturesConfig(before, { scope: 'all' });
-    const actorId = (auth.user && auth.user.id) || 'super_admin';
-    const actorName = (auth.user && (auth.user.displayName || auth.user.email)) || 'Super Admin';
-    const saved = await saveFrontendFeaturesConfig(db, built.config, actorId);
-    await purgeFeaturesEdgeCache(req);
+    return await withFeaturesWriteLock(db, async () => {
+      const before = await getFrontendFeaturesConfig(db, { includeMeta: true });
+      const built = buildResetFeaturesConfig(before, { scope: 'all' });
+      const actorId = (auth.user && auth.user.id) || 'super_admin';
+      const actorName = (auth.user && (auth.user.displayName || auth.user.email)) || 'Super Admin';
+      const saved = await saveFrontendFeaturesConfig(db, built.config, actorId);
+      invalidateFeaturesMemoryCache(db);
+      await purgeFeaturesEdgeCache(req);
 
-    const historyList = await appendFrontendFeaturesHistory(db, {
-      id: `rev_${saved.revision}_${Date.now()}`,
-      revision: saved.revision,
-      action: 'restore_all',
-      labelEn: 'Restored complete app to default settings',
-      labelUr: 'پوری ایپ کی ترتیبات اصل حالت پر بحال کی گئیں',
-      actorName,
-      actorEmail: (auth.user && auth.user.email) || '',
-      savedAt: saved.updatedAt,
-      config: saved
-    });
-
-    await writeAuditLog(db, {
-      actorUserId: auth.user ? auth.user.id : null,
-      actorEmail: auth.user ? auth.user.email : '',
-      action: 'settings.frontend_features_reset',
-      targetType: 'app_settings',
-      targetId: 'frontend_features',
-      details: {
+      const historyList = await appendFrontendFeaturesHistory(db, {
+        id: `rev_${saved.revision}_${Date.now()}`,
         revision: saved.revision,
-        scope: 'all',
-        resetAllToDefaults: true
-      },
-      ipHash: await getClientIpHash(req, env)
-    });
+        action: 'restore_all',
+        labelEn: 'Restored complete app to default settings',
+        labelUr: 'پوری ایپ کی ترتیبات اصل حالت پر بحال کی گئیں',
+        actorName,
+        actorEmail: (auth.user && auth.user.email) || '',
+        savedAt: saved.updatedAt,
+        config: saved
+      });
 
-    return jsonResponse(
-      {
-        ok: true,
-        featureConfig: saved,
-        history: serializeHistoryForAdmin(historyList),
-        catalogCount: FEATURE_CATALOG.length
-      },
-      200,
-      req,
-      env,
-      {
-        'Cache-Control': 'no-store',
-        ...cors
-      }
-    );
+      await writeAuditLog(db, {
+        actorUserId: auth.user ? auth.user.id : null,
+        actorEmail: auth.user ? auth.user.email : '',
+        action: 'settings.frontend_features_reset',
+        targetType: 'app_settings',
+        targetId: 'frontend_features',
+        details: {
+          revision: saved.revision,
+          scope: 'all',
+          resetAllToDefaults: true
+        },
+        ipHash: await getClientIpHash(req, env)
+      });
+
+      return jsonResponse(
+        {
+          ok: true,
+          featureConfig: saved,
+          history: serializeHistoryForAdmin(historyList),
+          catalogCount: FEATURE_CATALOG.length
+        },
+        200,
+        req,
+        env,
+        {
+          'Cache-Control': 'no-store',
+          ...cors
+        }
+      );
+    });
   } catch {
     return jsonResponse({ ok: false, error: 'database_error' }, 500, req, env, cors);
   }
