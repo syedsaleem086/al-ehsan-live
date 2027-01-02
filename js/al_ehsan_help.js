@@ -552,7 +552,7 @@
             kickerUr: 'مرحلہ 1 از 6 · خوش آمدید',
             title: 'Welcome to Al-Ehsan',
             titleUr: 'الاحسان میں خوش آمدید',
-            text: 'A calm, ad-free app for daily worship and study. Live prayer times, today\'s English and Bangalore Islamic dates, and all 9 sections sit cleanly on Home.',
+            text: 'A calm app for daily worship and study. Live prayer times, today\'s English and Bangalore Islamic dates, and your main sections sit cleanly on Home.',
             textUr: 'روزمرہ عبادت اور دینی مطالعہ کے لیے ایک پُرسکون، اشتہارات سے پاک ایپ۔ اوقاتِ نماز، آج کی انگریزی و بنگلور اسلامی تاریخ اور تمام 9 حصے ہوم اسکرین پر موجود ہیں۔',
             bullets: [
                 ['Clear IndoPak Hanafi script & Jameel Noori Nastaleeq Urdu', 'واضح انڈوپاک حنفی رسم الخط اور جمیل نوری نستعلیق اردو'],
@@ -630,7 +630,7 @@
             text: 'View Hanafi timings, Qibla compass, Masjid Near Me, Bangalore Islamic Calendar, In-Flight Namaz, and private Qaza-e-Umri, with full offline privacy.',
             textUr: 'حنفی اوقاتِ نماز، قبلہ کمپاس، قریبی مساجد، بنگلور اسلامی کیلنڈر، دورانِ پرواز نماز اور نجی قضائے عمری مکمل پرائیویسی کے ساتھ استعمال کریں۔',
             bullets: [
-                ['Zero ads, zero tracking; core study & worship tools work offline', 'کوئی اشتہار یا ٹریکنگ نہیں؛ بنیادی عبادت و مطالعہ آف لائن دستیاب'],
+                ['Core study and worship tools work offline once saved', 'بنیادی عبادت و مطالعہ کی سہولیات آف لائن بھی دستیاب ہیں'],
                 ['Settings › Advanced Settings: Wudu Reminder, PIN Lock, Backup & Mashaikh Access', 'ترتیبات ← مزید ترتیبات: وضو کی یاد دہانی، پن لاک، بیک اپ اور مشائخ رسائی'],
                 ['Built-in Report Issue button to share a marked screenshot anytime', 'کسی بھی غلطی کی اطلاع کے لیے اسکرین شاٹ کے ساتھ فوری رپورٹ سہولت']
             ],
@@ -1146,7 +1146,7 @@
                     </span>
                     <div class="aeh-support-copy">
                         <strong>${esc(t('Jamia Abi Hurairah Support', 'جامعہ ابی ہریرہ سپورٹ'))}</strong>
-                        <span>${esc(t('Free, ad-free & private', 'مفت، اشتہارات سے پاک اور محفوظ'))}</span>
+                        <span>${esc(t('Private & offline ready', 'محفوظ اور آف لائن دستیاب'))}</span>
                     </div>
                 </div>
                 <div class="aeh-support-btns">

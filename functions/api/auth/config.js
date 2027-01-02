@@ -1,4 +1,5 @@
 import { getDb, getOnboardingPolicy, isLocalDevBypassAllowed } from '../../_lib/auth.js';
+import { getFrontendFeaturesConfig } from '../../_lib/features.js';
 import { getCorsHeaders, isDisallowedOrigin, jsonResponse } from '../../_lib/http.js';
 
 const ALLOW_METHODS = 'GET, OPTIONS';
@@ -160,7 +161,10 @@ export async function onRequestGet(context) {
     }
   }
 
-  const onboardingPolicy = await getOnboardingPolicy(db);
+  const [onboardingPolicy, featureConfig] = await Promise.all([
+    getOnboardingPolicy(db),
+    getFrontendFeaturesConfig(db, { includeMeta: false })
+  ]);
 
   return jsonResponse({
     ok: true,
@@ -171,6 +175,7 @@ export async function onRequestGet(context) {
     devLoginEnabled,
     restrictGmailOnly,
     appRelease,
-    onboardingPolicy
+    onboardingPolicy,
+    featureConfig
   }, 200, req, env);
 }

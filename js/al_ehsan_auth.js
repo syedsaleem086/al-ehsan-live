@@ -1246,7 +1246,7 @@
           '<span class="ae-auth-alert-ico" aria-hidden="true">' + iconSvg('warning', 18) + '</span>' +
           '<div class="ae-auth-alert-body">' +
             esc(t(
-              'Google OAuth credentials are not configured yet on this server. Ask the administrator to complete Gmail sign-in setup.',
+              'Google sign-in is not set up yet on this site. Please ask the administrator to finish setup.',
               'اس سرور پر گوگل سائن ان کی ترتیب ابھی مکمل نہیں ہوئی۔ براہِ کرم منتظم سے رابطہ کریں۔'
             )) +
           '</div>' +
@@ -2933,6 +2933,12 @@
             onboardingPolicy = normalizeOnboardingPolicy(cfgPolicy);
             if (currentUser) writeCachedLease(currentUser, currentAclTree);
           }
+          var cfgFeat = (cfg && cfg.featureConfig && typeof cfg.featureConfig === 'object')
+            ? cfg.featureConfig
+            : ((res.data && res.data.featureConfig && typeof res.data.featureConfig === 'object') ? res.data.featureConfig : null);
+          if (cfgFeat && global.AEFeatures && typeof global.AEFeatures.setConfig === 'function') {
+            global.AEFeatures.setConfig(cfgFeat, { reason: 'auth_config' });
+          }
           var appRel = (cfg && cfg.appRelease && typeof cfg.appRelease === 'object')
             ? cfg.appRelease
             : ((res.data && res.data.appRelease && typeof res.data.appRelease === 'object') ? res.data.appRelease : null);
@@ -2982,7 +2988,7 @@
       loginGateState = {
         mode: 'login',
         alertKind: 'info',
-        alertEn: 'Sign-in API is unavailable in local file preview. Open the Cloudflare Pages URL or local dev server.',
+        alertEn: 'Sign-in is not available when opening a local file directly. Please open Al-Ehsan from its web address.',
         alertUr: 'مقامی فائل پیش نظارہ میں سائن ان API دستیاب نہیں۔ سائن ان کے لیے Cloudflare Pages یا لوکل ڈیو سرور کھولیں۔',
         suspendedReason: '',
         apiUnavailable: true
@@ -2998,6 +3004,9 @@
       if (res.ok && res.data && res.data.authenticated !== false && res.data.user) {
         if (res.data.onboardingPolicy && typeof res.data.onboardingPolicy === 'object') {
           onboardingPolicy = normalizeOnboardingPolicy(res.data.onboardingPolicy);
+        }
+        if (res.data.featureConfig && typeof res.data.featureConfig === 'object' && global.AEFeatures && typeof global.AEFeatures.setConfig === 'function') {
+          global.AEFeatures.setConfig(res.data.featureConfig, { reason: 'auth_me' });
         }
         var user = normalizeUser(res.data.user, res.data);
         var aclTree = Array.isArray(res.data.aclTree) ? res.data.aclTree : null;
@@ -3065,7 +3074,7 @@
         loginGateState = {
           mode: 'login',
           alertKind: 'info',
-          alertEn: 'Sign-in API is unavailable on this static preview. Open the Cloudflare Pages URL or local dev server.',
+          alertEn: 'Sign-in is not available on this preview page. Please open Al-Ehsan from its web address.',
           alertUr: 'اس جامد پیش نظارہ لنک پر سائن ان API دستیاب نہیں۔ سائن ان کے لیے Cloudflare Pages یا لوکل ڈیو سرور کھولیں۔',
           suspendedReason: '',
           apiUnavailable: true

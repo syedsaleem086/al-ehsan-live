@@ -1,5 +1,6 @@
 import { ACL_TREE } from '../../_lib/acl.js';
-import { resolveAuthContext } from '../../_lib/auth.js';
+import { getDb, resolveAuthContext } from '../../_lib/auth.js';
+import { getFrontendFeaturesConfig } from '../../_lib/features.js';
 import { getCorsHeaders, isDisallowedOrigin, jsonResponse } from '../../_lib/http.js';
 
 const ALLOW_METHODS = 'GET, OPTIONS';
@@ -51,11 +52,14 @@ export async function onRequestGet(context) {
     }, 401, req, env);
   }
 
+  const featureConfig = await getFrontendFeaturesConfig(getDb(env), { includeMeta: false });
+
   return jsonResponse({
     ok: true,
     authenticated: true,
     user: ctx.user,
     onboardingPolicy: ctx.onboardingPolicy,
+    featureConfig,
     aclTree: ctx.rbac.hasAdminAccess ? ACL_TREE : undefined
   }, 200, req, env);
 }

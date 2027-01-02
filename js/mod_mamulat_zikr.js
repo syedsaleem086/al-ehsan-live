@@ -3433,14 +3433,28 @@
     var circ = 2 * Math.PI * r;
     var dash = circ * (1 - pct / 100);
 
+    var Fm = global.AEFeatures || null;
     var tiles = [
-      { key: 'muraqaba', view: 'mamulat-muraqaba', icon: icon('muraqaba'), tEn: 'Muraqaba', tUr: 'مراقبہ', sEn: 'Silent Contemplation', sUr: 'خاموش حضوری و ذکرِ قلب' },
-      { key: 'tasbiyat', view: 'mamulat-tasbiyat', icon: icon('tasbiyat'), tEn: 'Tasbiyat', tUr: 'تسبیحات', sEn: 'Awrad & Khatmat', sUr: isMashaikh() ? 'اوراد اور ختمِ خواجگان' : 'اوراد اور ختماتِ شریفہ' },
-      { key: 'tilawat', view: 'mamulat-tilawat', icon: icon('tilawat'), tEn: 'Tilawat', tUr: 'تلاوتِ قرآن', sEn: "Daily Qur'an Portion", sUr: 'مسنون و معمول سورتیں' },
-      { key: 'wuquf', view: 'mamulat-wuquf', icon: icon('wuquf'), tEn: 'Wuquf-e-Qalbi', tUr: 'وقوفِ قلبی', sEn: 'Heart Awareness', sUr: 'ہر لمحہ دل کی بیداری' },
-      { key: 'rabt', view: 'mamulat-rabt', icon: icon('rabt'), tEn: 'Rabt-e-Shaikh', tUr: 'ربطِ شیخ', sEn: 'Silsilah & Shajrah', sUr: 'سلسلۂ عالیہ و شجرۂ طیبہ' },
-      { key: 'report', view: 'mamulat-report', icon: icon('report'), tEn: 'My Report', tUr: 'میری رپورٹ', sEn: 'Private Report & Log', sUr: 'میری رپورٹ اور روزنامچہ' }
+      { fid: 'mamulat_muraqaba', key: 'muraqaba', view: 'mamulat-muraqaba', icon: icon('muraqaba'), tEn: 'Muraqaba', tUr: 'مراقبہ', sEn: 'Silent Contemplation', sUr: 'خاموش حضوری و ذکرِ قلب' },
+      { fid: 'mamulat_tasbiyat', key: 'tasbiyat', view: 'mamulat-tasbiyat', icon: icon('tasbiyat'), tEn: 'Tasbiyat', tUr: 'تسبیحات', sEn: 'Awrad & Khatmat', sUr: isMashaikh() ? 'اوراد اور ختمِ خواجگان' : 'اوراد اور ختماتِ شریفہ' },
+      { fid: 'mamulat_tilawat', key: 'tilawat', view: 'mamulat-tilawat', icon: icon('tilawat'), tEn: 'Tilawat', tUr: 'تلاوتِ قرآن', sEn: "Daily Qur'an Portion", sUr: 'مسنون و معمول سورتیں' },
+      { fid: 'mamulat_wuquf', key: 'wuquf', view: 'mamulat-wuquf', icon: icon('wuquf'), tEn: 'Wuquf-e-Qalbi', tUr: 'وقوفِ قلبی', sEn: 'Heart Awareness', sUr: 'ہر لمحہ دل کی بیداری' },
+      { fid: 'mamulat_rabt', key: 'rabt', view: 'mamulat-rabt', icon: icon('rabt'), tEn: 'Rabt-e-Shaikh', tUr: 'ربطِ شیخ', sEn: 'Silsilah & Shajrah', sUr: 'سلسلۂ عالیہ و شجرۂ طیبہ' },
+      { fid: 'mamulat_report', key: 'report', view: 'mamulat-report', icon: icon('report'), tEn: 'My Report', tUr: 'میری رپورٹ', sEn: 'Private Report & Log', sUr: 'میری رپورٹ اور روزنامچہ' }
     ];
+    if (Fm) {
+      tiles = Fm.applyList(tiles, 'fid').map(function (t) {
+        return Object.assign({}, t, {
+          tEn: Fm.getTitle(t.fid, t.tEn, t.tUr, { lang: 'en' }),
+          tUr: Fm.getTitle(t.fid, t.tEn, t.tUr, { lang: 'ur' }),
+          sEn: Fm.getSubtitle(t.fid, t.sEn, t.sUr, { lang: 'en' }),
+          sUr: Fm.getSubtitle(t.fid, t.sEn, t.sUr, { lang: 'ur' })
+        });
+      });
+    }
+    var showMamulatCard = !Fm || Fm.isVisible('mamulat_card');
+    var showSulooqAsk = !Fm || Fm.isVisible('sulooq_ask');
+    var showSulooqFaqs = !Fm || Fm.isVisible('sulooq_faqs');
 
     var famBarHtml = (AE.Sulooq && typeof AE.Sulooq.renderMemberSwitcherBar === 'function')
       ? AE.Sulooq.renderMemberSwitcherBar()
@@ -3488,34 +3502,42 @@
           }).join('') +
         '</div>' +
 
-        '<button type="button" class="ae-mz-feature-tile" data-nav="mamulat-card"' + (isUr() ? ' dir="rtl"' : '') + '>' +
-          '<span class="ae-mz-tile-icon" aria-hidden="true">' + SVG.doc + '</span>' +
-          '<div class="ae-mz-feature-copy">' +
-            '<div class="ae-mz-feature-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(L("Ma'mulat Card (PDF)", 'معمولات کارڈ (PDF)')) + '</div>' +
-            '<div class="ae-mz-feature-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Wazaif, Khatmaat & Shajra Tayyiba', 'وظائف، ختمات اور شجرۂ طیبہ')) + '</div>' +
-          '</div>' +
-          '<span class="ae-mz-feature-badge">EN · UR</span>' +
-          '<span class="ae-mz-feature-chev" aria-hidden="true" style="color:var(--mz-muted);display:inline-flex;">' + SVG.chev + '</span>' +
-        '</button>' +
+        (showMamulatCard
+          ? '<button type="button" class="ae-mz-feature-tile" data-nav="mamulat-card"' + (isUr() ? ' dir="rtl"' : '') + '>' +
+              '<span class="ae-mz-tile-icon" aria-hidden="true">' + SVG.doc + '</span>' +
+              '<div class="ae-mz-feature-copy">' +
+                '<div class="ae-mz-feature-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(Fm ? Fm.getTitle('mamulat_card', "Ma'mulat Card (PDF)", 'معمولات کارڈ (PDF)') : L("Ma'mulat Card (PDF)", 'معمولات کارڈ (PDF)')) + '</div>' +
+                '<div class="ae-mz-feature-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(Fm ? Fm.getSubtitle('mamulat_card', 'Wazaif, Khatmaat & Shajra Tayyiba', 'وظائف، ختمات اور شجرۂ طیبہ') : L('Wazaif, Khatmaat & Shajra Tayyiba', 'وظائف، ختمات اور شجرۂ طیبہ')) + '</div>' +
+              '</div>' +
+              '<span class="ae-mz-feature-badge">EN · UR</span>' +
+              '<span class="ae-mz-feature-chev" aria-hidden="true" style="color:var(--mz-muted);display:inline-flex;">' + SVG.chev + '</span>' +
+            '</button>'
+          : '') +
 
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;">' +
-          '<button type="button" class="ae-mz-feature-tile" style="margin-bottom:0;border-color:var(--mz-emerald);" data-nav="sulooq-ask"' + (isUr() ? ' dir="rtl"' : '') + '>' +
-            '<span class="ae-mz-tile-icon" style="background:var(--emerald-soft);color:var(--mz-emerald);" aria-hidden="true">' + SVG.rabt + '</span>' +
-            '<div class="ae-mz-feature-copy">' +
-              '<div class="ae-mz-feature-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Ask a Question (Sulooq Only)', 'سوال پوچھیں (صرف سلوک)')) + '</div>' +
-              '<div class="ae-mz-feature-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Muraqaba, Sabaq & Sulooq doubts', 'مراقبہ، سبق اور سلوک کے سوالات')) + '</div>' +
-            '</div>' +
-            '<span class="ae-mz-feature-chev" aria-hidden="true" style="color:var(--mz-muted);display:inline-flex;">' + SVG.chev + '</span>' +
-          '</button>' +
-          '<button type="button" class="ae-mz-feature-tile" style="margin-bottom:0;" data-nav="sulooq-faqs"' + (isUr() ? ' dir="rtl"' : '') + '>' +
-            '<span class="ae-mz-tile-icon" aria-hidden="true">' + SVG.doc + '</span>' +
-            '<div class="ae-mz-feature-copy">' +
-              '<div class="ae-mz-feature-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Saalik FAQs', 'سالکین کے عام سوالات')) + '</div>' +
-              '<div class="ae-mz-feature-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(L('Standard Q&A Saaliks ask Hazrat DB', 'حضرت سے پوچھے جانے والے عام سوالات')) + '</div>' +
-            '</div>' +
-            '<span class="ae-mz-feature-chev" aria-hidden="true" style="color:var(--mz-muted);display:inline-flex;">' + SVG.chev + '</span>' +
-          '</button>' +
-        '</div>' +
+        ((showSulooqAsk || showSulooqFaqs)
+          ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;">' +
+              (showSulooqAsk
+                ? '<button type="button" class="ae-mz-feature-tile" style="margin-bottom:0;border-color:var(--mz-emerald);" data-nav="sulooq-ask"' + (isUr() ? ' dir="rtl"' : '') + '>' +
+                    '<span class="ae-mz-tile-icon" style="background:var(--emerald-soft);color:var(--mz-emerald);" aria-hidden="true">' + SVG.rabt + '</span>' +
+                    '<div class="ae-mz-feature-copy">' +
+                      '<div class="ae-mz-feature-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(Fm ? Fm.getTitle('sulooq_ask', 'Ask a Question (Sulooq Only)', 'سوال پوچھیں (صرف سلوک)') : L('Ask a Question (Sulooq Only)', 'سوال پوچھیں (صرف سلوک)')) + '</div>' +
+                      '<div class="ae-mz-feature-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(Fm ? Fm.getSubtitle('sulooq_ask', 'Muraqaba, Sabaq & Sulooq doubts', 'مراقبہ، سبق اور سلوک کے سوالات') : L('Muraqaba, Sabaq & Sulooq doubts', 'مراقبہ، سبق اور سلوک کے سوالات')) + '</div>' +
+                    '</div>' +
+                    '<span class="ae-mz-feature-chev" aria-hidden="true" style="color:var(--mz-muted);display:inline-flex;">' + SVG.chev + '</span>' +
+                  '</button>'
+                : '') +
+              (showSulooqFaqs
+                ? '<button type="button" class="ae-mz-feature-tile" style="margin-bottom:0;" data-nav="sulooq-faqs"' + (isUr() ? ' dir="rtl"' : '') + '>' +
+                    '<span class="ae-mz-tile-icon" aria-hidden="true">' + SVG.doc + '</span>' +
+                    '<div class="ae-mz-feature-copy">' +
+                      '<div class="ae-mz-feature-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(Fm ? Fm.getTitle('sulooq_faqs', 'Saalik FAQs', 'سالکین کے عام سوالات') : L('Saalik FAQs', 'سالکین کے عام سوالات')) + '</div>' +
+                      '<div class="ae-mz-feature-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(Fm ? Fm.getSubtitle('sulooq_faqs', 'Standard Q&A Saaliks ask Hazrat DB', 'حضرت سے پوچھے جانے والے عام سوالات') : L('Standard Q&A Saaliks ask Hazrat DB', 'حضرت سے پوچھے جانے والے عام سوالات')) + '</div>' +
+                    '</div>' +
+                    '<span class="ae-mz-feature-chev" aria-hidden="true" style="color:var(--mz-muted);display:inline-flex;">' + SVG.chev + '</span>' +
+                  '</button>'
+                : '') +
+            '</div>'
+          : '') +
 
         '<section class="ae-mz-card">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
@@ -7880,7 +7902,8 @@
   function renderZikrHub(root) {
     runCleanups();
     ensureState();
-    setBar('Zikr & Wazaif', 'ذکر و وظائف', 'zikr', { showSearch: true });
+    var Fz = global.AEFeatures || null;
+    setBar(Fz ? Fz.getTitle('zikr', 'Zikr & Wazaif', 'ذکر و وظائف', { lang: 'en' }) : 'Zikr & Wazaif', Fz ? Fz.getTitle('zikr', 'Zikr & Wazaif', 'ذکر و وظائف', { lang: 'ur' }) : 'ذکر و وظائف', 'zikr', { showSearch: true });
 
     var isMorning = new Date().getHours() < 12;
     var activePeriod = isMorning ? 'morning' : 'evening';
@@ -7890,13 +7913,23 @@
     var rightNowLabelUr = 'اس وقت · ' + (isMorning ? 'صبح کے اذکار' : 'شام کے اذکار') + ' (' + prog.done + '/' + prog.total + ' مکمل)';
 
     var tiles = [
-      { view: 'zikr-tasbeeh', icon: icon('tasbeeh'), tEn: 'Smart Tasbeeh', tUr: 'سمارٹ تسبیح', sEn: 'Digital Counter', sUr: 'ڈیجیٹل تسبیح کاؤنٹر' },
-      { view: 'zikr-adaab', icon: icon('adaab'), tEn: 'Adaab-e-Zikr', tUr: 'آدابِ ذکر', sEn: 'Etiquette & Virtues', sUr: 'ذکر کے آداب و فضائل' },
-      { view: 'zikr-morning', icon: icon('morning'), tEn: 'Morning Azkar', tUr: 'صبح کے اذکار', sEn: 'After Fajr', sUr: 'بعد از فجر' },
-      { view: 'zikr-evening', icon: icon('evening'), tEn: 'Evening Azkar', tUr: 'شام کے اذکار', sEn: 'Night Shield & Duas', sUr: 'شام و رات کا حصار' },
-      { view: 'zikr-quranic', icon: icon('wazaif'), tEn: 'Quranic Wazaif', tUr: 'قرآنی وظائف', sEn: 'Manzil · Shifa · 40', sUr: 'منزل · شفا · 40 ربّنا' },
-      { view: 'zikr-misc', icon: icon('misc'), tEn: 'Misc. Zikr', tUr: 'متفرق اذکار', sEn: 'Litanies · 99 Names', sUr: 'حزب البحر · 99 اسماء' }
+      { fid: 'zikr_tasbeeh', view: 'zikr-tasbeeh', icon: icon('tasbeeh'), tEn: 'Smart Tasbeeh', tUr: 'سمارٹ تسبیح', sEn: 'Digital Counter', sUr: 'ڈیجیٹل تسبیح کاؤنٹر' },
+      { fid: 'zikr_adaab', view: 'zikr-adaab', icon: icon('adaab'), tEn: 'Adaab-e-Zikr', tUr: 'آدابِ ذکر', sEn: 'Etiquette & Virtues', sUr: 'ذکر کے آداب و فضائل' },
+      { fid: 'zikr_morning', view: 'zikr-morning', icon: icon('morning'), tEn: 'Morning Azkar', tUr: 'صبح کے اذکار', sEn: 'After Fajr', sUr: 'بعد از فجر' },
+      { fid: 'zikr_evening', view: 'zikr-evening', icon: icon('evening'), tEn: 'Evening Azkar', tUr: 'شام کے اذکار', sEn: 'Night Shield & Duas', sUr: 'شام و رات کا حصار' },
+      { fid: 'zikr_quranic', view: 'zikr-quranic', icon: icon('wazaif'), tEn: 'Quranic Wazaif', tUr: 'قرآنی وظائف', sEn: 'Manzil · Shifa · 40', sUr: 'منزل · شفا · 40 ربّنا' },
+      { fid: 'zikr_misc', view: 'zikr-misc', icon: icon('misc'), tEn: 'Misc. Zikr', tUr: 'متفرق اذکار', sEn: 'Litanies · 99 Names', sUr: 'حزب البحر · 99 اسماء' }
     ];
+    if (Fz) {
+      tiles = Fz.applyList(tiles, 'fid').map(function (t) {
+        return Object.assign({}, t, {
+          tEn: Fz.getTitle(t.fid, t.tEn, t.tUr, { lang: 'en' }),
+          tUr: Fz.getTitle(t.fid, t.tEn, t.tUr, { lang: 'ur' }),
+          sEn: Fz.getSubtitle(t.fid, t.sEn, t.sUr, { lang: 'en' }),
+          sUr: Fz.getSubtitle(t.fid, t.sEn, t.sUr, { lang: 'ur' })
+        });
+      });
+    }
 
     root.innerHTML =
       '<div class="ae-mz-wrap">' +

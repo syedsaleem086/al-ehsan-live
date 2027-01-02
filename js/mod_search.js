@@ -1717,7 +1717,7 @@
               ? [{ q: 'Ayatul Kursi', lbl: 'آیت الکرسی' }, { q: 'صبر', lbl: 'صبر' }, { q: '2:255', lbl: '2:255' }, { q: 'رزق', lbl: 'رزق' }, { q: 'وضو', lbl: 'وضو' }, { q: 'Noorani Qaida', lbl: 'نورانی قاعدہ' }]
               : [{ q: 'Ayatul Kursi', lbl: 'Ayatul Kursi' }, { q: 'Patience', lbl: 'Patience' }, { q: '2:255', lbl: '2:255' }, { q: 'Rizq', lbl: 'Rizq' }, { q: 'Wudu', lbl: 'Wudu' }, { q: 'Noorani Qaida', lbl: 'Noorani Qaida' }];
             var offlineNotice = (typeof navigator !== 'undefined' && navigator.onLine === false && !global.AYAH_SEARCH_INDEX)
-              ? '<div class="ae-search-empty-sub" style="margin-top:6px;color:var(--warn,#8a4b00);">' + AE.esc(AE.t('Offline mode: Full Quran search index is not cached yet. Connect once or download offline packs in Settings.', 'آف لائن موڈ: مکمل قرآن سرچ انڈیکس ابھی محفوظ نہیں ہے۔ ایک بار انٹرنیٹ سے منسلک ہوں یا ترتیبات سے آف لائن پیک ڈاؤن لوڈ کریں۔')) + '</div>'
+              ? '<div class="ae-search-empty-sub" style="margin-top:6px;color:var(--warn,#8a4b00);">' + AE.esc(AE.t('Offline mode: Full Quran search is not saved yet. Connect once or download offline files in Settings.', 'آف لائن موڈ: مکمل قرآن تلاش ابھی محفوظ نہیں ہے۔ ایک بار انٹرنیٹ سے منسلک ہوں یا ترتیبات سے آف لائن مواد ڈاؤن لوڈ کریں۔')) + '</div>'
               : '';
             ayahResultsEl.innerHTML =
               '<div class="ae-search-empty">' +

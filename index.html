@@ -28,7 +28,7 @@
         var br = window.AndroidBridge;
         var ls = window.localStorage;
         if (!br || !ls || typeof br.saveNativeKv !== 'function' || typeof br.loadAllNativeKvJson !== 'function') return;
-        var MIRROR = { 'ae_state_v1': 1, 'ae_auth_cache_v1': 1, 'ae_recent_searches_v1': 1, 'ae_wazifa_studio_v1': 1, 'ae_wazifa_draft_v1': 1, 'ae_wazifa_checkpoints_v1': 1, 'ae_wazifa_settings_v1': 1, 'nq_state_v1': 1 };
+        var MIRROR = { 'ae_state_v1': 1, 'ae_auth_cache_v1': 1, 'ae_features_cache_v1': 1, 'ae_recent_searches_v1': 1, 'ae_wazifa_studio_v1': 1, 'ae_wazifa_draft_v1': 1, 'ae_wazifa_checkpoints_v1': 1, 'ae_wazifa_settings_v1': 1, 'nq_state_v1': 1 };
         var origSet = Storage.prototype.setItem;
         var origRem = Storage.prototype.removeItem;
         var origClr = Storage.prototype.clear;
@@ -208,6 +208,7 @@
     <link rel="stylesheet" href="js/al_ehsan_wazifa_studio.css">
     <link rel="stylesheet" href="js/al_ehsan_bayanaat.css">
     <link rel="stylesheet" href="js/al_ehsan_hundi_ann.css">
+    <link rel="stylesheet" href="js/al_ehsan_admin.css">
   </noscript>
 </head>
 <body>
@@ -279,6 +280,7 @@
 
   <script src="data/salah_geo_data.js" fetchpriority="high"></script>
   <script src="al_ehsan_app.js" fetchpriority="high"></script>
+  <script src="js/al_ehsan_features.js" fetchpriority="high"></script>
   <script src="js/al_ehsan_auth.js" fetchpriority="high"></script>
   <script>(function(){if(window.AE&&typeof window.AE.bootAuth==='function'){window.AE.bootAuth();}else if(window.AEAuth&&typeof window.AEAuth.init==='function'){window.AEAuth.init();}})();</script>
   <script>
@@ -289,7 +291,8 @@
         'js/al_ehsan_help.css',
         'js/al_ehsan_wazifa_studio.css',
         'js/al_ehsan_bayanaat.css',
-        'js/al_ehsan_hundi_ann.css'
+        'js/al_ehsan_hundi_ann.css',
+        'js/al_ehsan_admin.css'
       ];
       var AE_LAZY_SCRIPTS = [
         'data/quran_meta.js',
@@ -318,6 +321,7 @@
         'js/al_ehsan_wazifa_studio.js',
         'js/al_ehsan_help.js',
         'js/al_ehsan_reporter.js',
+        'js/al_ehsan_admin_features.js',
         'js/al_ehsan_admin.js',
         'data/roman_urdu_engine.js',
         'data/qaida_curriculum.js',

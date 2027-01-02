@@ -12,8 +12,8 @@
 
 'use strict';
 
-const SW_VERSION = '4.4.5';
-const CORE_CACHE = 'al-ehsan-core-v16-20270101141135';
+const SW_VERSION = '4.5.0';
+const CORE_CACHE = 'al-ehsan-core-v17-20270102060229';
 const FONTS_CACHE = 'al-ehsan-fonts-v4';
 const DATA_CACHE = 'al-ehsan-data-v5';
 const AUDIO_CACHE = 'al-ehsan-audio-v3';
@@ -66,9 +66,12 @@ const CORE_ASSETS = [
   './js/al_ehsan_help.js',
   './js/al_ehsan_help.css',
   './js/al_ehsan_auth.css',
+  './js/al_ehsan_admin.css',
+  './js/al_ehsan_features.js',
   './js/al_ehsan_selfie.js',
   './js/al_ehsan_govid.js',
   './js/al_ehsan_auth.js',
+  './js/al_ehsan_admin_features.js',
   './js/al_ehsan_admin.js',
   './js/al_ehsan_reporter.js',
   './data/search_worker.js',
@@ -138,6 +141,9 @@ const OPTIONAL_CORE_ASSETS = [
   './art/mamulat_card/ur_shajra.webp',
   './art/muraqaba_sanctuary_bg.webp',
   './art/muraqaba_dashboard_banner.webp',
+  './art/admin/guide_drag_sort.webp',
+  './art/admin/guide_title_visibility.webp',
+  './art/admin/guide_time_schedule.webp',
   './vendor/face-api/face-api.js',
   './vendor/face-api/models/tiny_face_detector_model-weights_manifest.json',
   './vendor/face-api/models/tiny_face_detector_model.bin',

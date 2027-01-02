@@ -1709,7 +1709,7 @@
                   '<span data-ae-notify-lbl="1">' + AE.esc(bs.notifyEnabled ? AE.t('Notifying', 'اطلاع فعال') : AE.t('Notify Me', 'اطلاع پائیں')) + '</span>' +
                   (unreadCnt > 0 ? '<span class="ae-bay-bell-badge" data-ae-bay-badge="1">' + (unreadCnt > 9 ? '9+' : unreadCnt) + '</span>' : '<span class="ae-bay-bell-badge" data-ae-bay-badge="1" hidden></span>') +
                 '</button>' +
-                '<a class="ae-bay-yt-sub-btn" href="https://www.youtube.com/@hmstalhaqasmi?sub_confirmation=1" target="_blank" rel="noopener noreferrer">' +
+                '<a class="ae-bay-yt-sub-btn" href="https://www.youtube.com/@hmstalhaqasmi" target="_blank" rel="noopener noreferrer">' +
                   ico('youtube', 18) +
                   '<span>' + AE.esc(AE.t('YouTube', 'یوٹیوب')) + '</span>' +
                 '</a>' +

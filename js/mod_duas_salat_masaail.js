@@ -2176,7 +2176,8 @@
     var ctx = resolveRenderArgs(arg1, arg2);
     var root = ctx.el;
     if (!root) return;
-    setTopbar(tr('Masnoon Duas', 'مسنون دعائیں'), { back: 'home', productKey: 'duas', product: 'duas', showSearch: true });
+    var Fd = global.AEFeatures || null;
+    setTopbar(Fd ? Fd.getTitle('duas', 'Masnoon Duas', 'مسنون دعائیں') : tr('Masnoon Duas', 'مسنون دعائیں'), { back: 'home', productKey: 'duas', product: 'duas', showSearch: true });
 
     var activeChip = '';
     var query = '';
@@ -2202,15 +2203,17 @@
     shellHtml += '<div id="dsm-dua-chips" class="dsm-chips dsm-chips-scroll" role="group" aria-label="' + esc(tr('Filter by need', 'ضرورت کے مطابق')) + '"></div>';
     shellHtml += '<div id="dsm-dua-results"></div>';
 
-    // Signature 6-Tile Sanctuary Grid (2x3 centered)
+    // Signature 6-Tile Grid (Feature-managed order, visibility, custom titles)
+    var visibleDuaCats = Fd ? Fd.applyList(DUA_CATEGORIES, function (c) { return 'duas_' + c.id; }) : DUA_CATEGORIES;
     shellHtml += '<div class="dsm-grid-6 dsm-tile-grid">';
-    DUA_CATEGORIES.forEach(function (c) {
+    visibleDuaCats.forEach(function (c) {
+      var fid = 'duas_' + c.id;
       var extraBadge = c.id === 'misc' && savedCount > 0 ? (counts[c.id] + ' · ★' + savedCount) : counts[c.id];
       shellHtml += '<button type="button" class="dsm-tile" data-dua-cat="' + c.id + '">';
       shellHtml += '<span class="dsm-tile-badge" data-dua-badge="' + c.id + '">' + esc(extraBadge) + '</span>';
       shellHtml += '<span class="dsm-tile-icon">' + aeIcon(c.aeKey, c.icon) + '</span>';
-      shellHtml += '<span class="dsm-tile-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(tr(c.en, c.ur)) + '</span>';
-      shellHtml += '<span class="dsm-tile-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(tr(c.subEn, c.subUr)) + '</span>';
+      shellHtml += '<span class="dsm-tile-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(Fd ? Fd.getTitle(fid, c.en, c.ur) : tr(c.en, c.ur)) + '</span>';
+      shellHtml += '<span class="dsm-tile-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(Fd ? Fd.getSubtitle(fid, c.subEn, c.subUr) : tr(c.subEn, c.subUr)) + '</span>';
       shellHtml += '</button>';
     });
     shellHtml += '</div>';
@@ -3516,7 +3519,8 @@
     var ctx = resolveRenderArgs(arg1, arg2);
     var root = ctx.el;
     if (!root) return;
-    setTopbar(tr('Salat', 'نماز و اوقات'), { back: 'home', product: 'salat', showSearch: true });
+    var Fs = global.AEFeatures || null;
+    setTopbar(Fs ? Fs.getTitle('salat', 'Salat', 'نماز و اوقات') : tr('Salat', 'نماز و اوقات'), { back: 'home', product: 'salat', showSearch: true });
 
     function draw() {
       var info = computeTodayLive();
@@ -3539,13 +3543,15 @@
       html += '<button type="button" class="dsm-btn dsm-btn-sm" id="dsm-salat-gear" style="background:rgba(255,255,255,0.12);border-color:rgba(240,207,125,0.42);color:#f6f3ea;border-radius:999px;padding:6px 12px;min-height:44px;white-space:nowrap;" aria-label="' + esc(tr('Salat Settings', 'اوقاتِ نماز کی ترتیبات')) + '">' + ICONS.gear + ' <span>' + esc(tr('City', 'شہر')) + '</span></button>';
       html += '</div></div>';
 
-      // Signature 6-Tile Sanctuary Grid
+      // Signature 6-Tile Grid (Feature-managed)
+      var visibleSalatTiles = Fs ? Fs.applyList(SALAT_TILES, function (t) { return t.view.replace('-', '_'); }) : SALAT_TILES;
       html += '<div class="dsm-grid-6 dsm-tile-grid">';
-      SALAT_TILES.forEach(function (t) {
+      visibleSalatTiles.forEach(function (t) {
+        var fid = t.view.replace('-', '_');
         html += '<button type="button" class="dsm-tile" data-salat-view="' + t.view + '">';
         html += '<span class="dsm-tile-icon">' + aeIcon(t.aeKey, t.icon) + '</span>';
-        html += '<span class="dsm-tile-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(tr(t.en, t.ur)) + '</span>';
-        html += '<span class="dsm-tile-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(tr(t.subEn, t.subUr)) + '</span>';
+        html += '<span class="dsm-tile-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(Fs ? Fs.getTitle(fid, t.en, t.ur) : tr(t.en, t.ur)) + '</span>';
+        html += '<span class="dsm-tile-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(Fs ? Fs.getSubtitle(fid, t.subEn, t.subUr) : tr(t.subEn, t.subUr)) + '</span>';
         html += '</button>';
       });
       html += '</div>';
@@ -6451,7 +6457,8 @@
     var ctx = resolveRenderArgs(arg1, arg2);
     var root = ctx.el;
     if (!root) return;
-    setTopbar(tr('Masaail', 'مسائلِ شریعت'), { back: 'home', productKey: 'masaail', product: 'masaail', showSearch: true, showLang: true });
+    var Fms = global.AEFeatures || null;
+    setTopbar(Fms ? Fms.getTitle('masaail', 'Masaail', 'مسائلِ شریعت') : tr('Masaail', 'مسائلِ شریعت'), { back: 'home', productKey: 'masaail', product: 'masaail', showSearch: true, showLang: true });
 
     var Rec = global.AERecitation || null;
     if (Rec && typeof Rec.applyToRoot === 'function') Rec.applyToRoot();
@@ -6487,14 +6494,16 @@
     }
     shellHtml += '<div id="dsm-ms-results"></div>';
 
-    // Signature 6-Tile Sanctuary Grid
+    // Signature 6-Tile Grid (Feature-managed)
+    var visibleMasaailCats = Fms ? Fms.applyList(MASAAIL_CATEGORIES, function (c) { return 'masaail_' + c.id; }) : MASAAIL_CATEGORIES;
     shellHtml += '<div class="dsm-grid-6 dsm-tile-grid">';
-    MASAAIL_CATEGORIES.forEach(function (c) {
+    visibleMasaailCats.forEach(function (c) {
+      var fid = 'masaail_' + c.id;
       shellHtml += '<button type="button" class="dsm-tile" data-ms-cat="' + c.id + '">';
       shellHtml += '<span class="dsm-tile-badge">' + counts[c.id] + '</span>';
       shellHtml += '<span class="dsm-tile-icon">' + aeIcon(c.aeKey, c.icon) + '</span>';
-      shellHtml += '<span class="dsm-tile-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(tr(c.en, c.ur)) + '</span>';
-      shellHtml += '<span class="dsm-tile-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(tr(c.subEn, c.subUr)) + '</span>';
+      shellHtml += '<span class="dsm-tile-title' + (isUr() ? ' ae-ur' : '') + '">' + esc(Fms ? Fms.getTitle(fid, c.en, c.ur) : tr(c.en, c.ur)) + '</span>';
+      shellHtml += '<span class="dsm-tile-sub' + (isUr() ? ' ae-ur' : '') + '">' + esc(Fms ? Fms.getSubtitle(fid, c.subEn, c.subUr) : tr(c.subEn, c.subUr)) + '</span>';
       shellHtml += '</button>';
     });
     shellHtml += '</div>';

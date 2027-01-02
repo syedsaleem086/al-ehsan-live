@@ -4501,8 +4501,9 @@
     applyArabicFontWeight(q.fontWeight);
     applyTajweedAttr(q.tajweed);
 
+    const Fq = global.AEFeatures || null;
     setTopbar({
-      title: L('Quran', 'قرآن'),
+      title: Fq ? Fq.getTitle('quran', 'Quran', 'قرآن') : L('Quran', 'قرآن'),
       productKey: 'quran',
       showSearch: true
     });
@@ -4514,14 +4515,26 @@
       : ('Surah ' + contName + ' · Ayah ' + q.lastAyah);
     const contPagePill = isUr() ? ('ص ' + q.lastPage) : ('p.' + q.lastPage);
 
-    const tiles = [
-      { view: 'quran-surahs', icon: 'surahs', en: '114 Surahs', ur: '۱۱۴ سورتیں', subEn: 'Search & browse', subUr: 'تلاش اور فہرست' },
-      { view: 'quran-paras', icon: 'paras', en: 'Paras & Juz', ur: 'پارے اور منازل', subEn: '30 Paras · 7 Manzils', subUr: '۳۰ پارے · ۷ منازل' },
-      { view: 'quran-mushaf', icon: 'mushaf', en: '15-Line Mushaf', ur: '۱۵ سطری مصحف', subEn: 'Classic 15-Line', subUr: 'روایتی ۱۵ سطری' },
-      { view: 'quran-bookmarks', icon: 'bookmarks', en: 'Bookmarks', ur: 'نشانیاں اور ختم', subEn: 'Saved, Notes & Khatm', subUr: 'محفوظ آیات اور ختم' },
-      { view: 'quran-tafsir', icon: 'tafsir', en: 'Tafsir & Hifz', ur: 'تفسیر اور حفظ', subEn: 'Tafsir & Memorization', subUr: 'تفسیر اور حفظ' },
-      { view: 'quran-qaida', icon: 'qaida', en: 'Noorani Qaidah', ur: 'نورانی قاعدہ', subEn: '29 Guided Lessons', subUr: '۲۹ رہنمائی اسباق' }
+    let tiles = [
+      { fid: 'quran_surahs', view: 'quran-surahs', icon: 'surahs', en: '114 Surahs', ur: '۱۱۴ سورتیں', subEn: 'Search & browse', subUr: 'تلاش اور فہرست' },
+      { fid: 'quran_paras', view: 'quran-paras', icon: 'paras', en: 'Paras & Juz', ur: 'پارے اور منازل', subEn: '30 Paras · 7 Manzils', subUr: '۳۰ پارے · ۷ منازل' },
+      { fid: 'quran_mushaf', view: 'quran-mushaf', icon: 'mushaf', en: '15-Line Mushaf', ur: '۱۵ سطری مصحف', subEn: 'Classic 15-Line', subUr: 'روایتی ۱۵ سطری' },
+      { fid: 'quran_bookmarks', view: 'quran-bookmarks', icon: 'bookmarks', en: 'Bookmarks', ur: 'نشانیاں اور ختم', subEn: 'Saved, Notes & Khatm', subUr: 'محفوظ آیات اور ختم' },
+      { fid: 'quran_tafsir', view: 'quran-tafsir', icon: 'tafsir', en: 'Tafsir & Hifz', ur: 'تفسیر اور حفظ', subEn: 'Tafsir & Memorization', subUr: 'تفسیر اور حفظ' },
+      { fid: 'quran_qaida', view: 'quran-qaida', icon: 'qaida', en: 'Noorani Qaidah', ur: 'نورانی قاعدہ', subEn: '29 Guided Lessons', subUr: '۲۹ رہنمائی اسباق' }
     ];
+    if (Fq) {
+      tiles = Fq.applyList(tiles, 'fid').filter(function (t) {
+        return t.fid !== 'quran_qaida' || Fq.isVisible('qaida');
+      }).map(function (t) {
+        return Object.assign({}, t, {
+          en: Fq.getTitle(t.fid, t.en, t.ur, { lang: 'en' }),
+          ur: Fq.getTitle(t.fid, t.en, t.ur, { lang: 'ur' }),
+          subEn: Fq.getSubtitle(t.fid, t.subEn, t.subUr, { lang: 'en' }),
+          subUr: Fq.getSubtitle(t.fid, t.subEn, t.subUr, { lang: 'ur' })
+        });
+      });
+    }
 
     container.innerHTML =
       '<div class="ae-q-wrap">' +
@@ -5698,7 +5711,7 @@
         container.innerHTML =
           '<div class="ae-q-wrap" style="padding:18px;">' +
             '<div class="aeq-card" style="text-align:center;padding:24px 16px;">' +
-              '<div style="font-weight:700;margin-bottom:8px;">' + esc(L('This Mushaf page is not cached offline yet.', 'یہ مصحف صفحہ ابھی آف لائن محفوظ نہیں ہے۔')) + '</div>' +
+              '<div style="font-weight:700;margin-bottom:8px;">' + esc(L('This Mushaf page is not saved offline yet.', 'یہ مصحف صفحہ ابھی آف لائن محفوظ نہیں ہے۔')) + '</div>' +
               '<div class="aeq-muted' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.86rem;margin-bottom:14px;">' + esc(L('Connect to the internet or download the Qur\'an pack in Offline Content.', 'انٹرنیٹ سے جڑیں یا آف لائن مواد میں قرآن پیک محفوظ کریں۔')) + '</div>' +
               '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">' +
                 '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-m15-retry-btn">' + esc(L('Retry', 'دوبارہ کوشش کریں')) + '</button>' +
@@ -5938,7 +5951,7 @@
         container.innerHTML =
           '<div class="ae-q-wrap" style="padding:18px;">' +
             '<div class="aeq-card" style="text-align:center;padding:24px 16px;">' +
-              '<div style="font-weight:700;margin-bottom:8px;">' + esc(L('This Mushaf page is not cached offline yet.', 'یہ مصحف صفحہ ابھی آف لائن محفوظ نہیں ہے۔')) + '</div>' +
+              '<div style="font-weight:700;margin-bottom:8px;">' + esc(L('This Mushaf page is not saved offline yet.', 'یہ مصحف صفحہ ابھی آف لائن محفوظ نہیں ہے۔')) + '</div>' +
               '<div class="aeq-muted' + (isUr() ? ' ae-ur' : '') + '" style="font-size:0.86rem;margin-bottom:14px;">' + esc(L('Connect to the internet or download the Qur\'an pack in Offline Content.', 'انٹرنیٹ سے جڑیں یا آف لائن مواد میں قرآن پیک محفوظ کریں۔')) + '</div>' +
               '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">' +
                 '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" id="ae-m15-retry-btn">' + esc(L('Retry', 'دوبارہ کوشش کریں')) + '</button>' +

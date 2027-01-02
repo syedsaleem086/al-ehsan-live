@@ -18,18 +18,18 @@
     khankahNameUr: 'خانقاہ دارالاحسان و مدرسہ ٹرسٹ',
     upiId: 'rahmatgroup@upi',
     upiPayeeName: 'Khankah Darul Ehsan',
-    upiConfigurableNoteEn: 'Configurable Official UPI ID',
-    upiConfigurableNoteUr: 'آفیشل یو پی آئی (قابلِ ترتیب)',
+    upiConfigurableNoteEn: 'Official UPI ID',
+    upiConfigurableNoteUr: 'آفیشل یو پی آئی',
     bankName: 'Khankah Darul Ehsan Welfare & Treasury',
     accountName: 'Khankah Darul Ehsan',
     accountNumber: 'RG-TRUST-0048-9210',
     ifscOrBsb: 'RGIF0001086 / PayID: donations@rahmatgroup.org',
-    bankConfigurableNoteEn: 'Configurable Official Bank / PayID Details',
-    bankConfigurableNoteUr: 'آفیشل بینک / پے آئی ڈی تفصیلات (قابلِ ترتیب)',
+    bankConfigurableNoteEn: 'Bank / PayID Details',
+    bankConfigurableNoteUr: 'بینک / پے آئی ڈی تفصیلات',
     receiptPrefix: 'AE',
     supportEmail: 'receipts@al-ehsan.org',
-    gatewayLabelEn: 'Stripe / Razorpay Instant Checkout Ready',
-    gatewayLabelUr: 'اسٹرائپ / ریزرپے فوری آن لائن ادائیگی'
+    gatewayLabelEn: 'Online Payment',
+    gatewayLabelUr: 'آن لائن ادائیگی'
   };
 
   // Verified local notices anchored via daysAgo (strictly 7-day auto-expiry).

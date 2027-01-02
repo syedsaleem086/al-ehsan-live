@@ -9,6 +9,7 @@ import {
   getOnboardingPolicy,
   requirePermission
 } from '../../_lib/auth.js';
+import { FEATURE_CATALOG, getFrontendFeaturesConfig } from '../../_lib/features.js';
 
 const ALLOW_METHODS = 'GET, OPTIONS';
 
@@ -95,10 +96,11 @@ export async function onRequestGet(context) {
       annAgg,
       rcptAgg,
       auditRes,
-      onboardingPolicy
+      onboardingPolicy,
+      featureConfig
     ] = await Promise.all([
       db.prepare(
-        "SELECT COUNT(*) AS total_users, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active_users, SUM(CASE WHEN status = 'suspended' THEN 1 ELSE 0 END) AS suspended_users, SUM(CASE WHEN avatar_verified = 1 THEN 1 ELSE 0 END) AS verified_selfies, SUM(CASE WHEN profile_completed = 1 THEN 1 ELSE 0 END) AS completed_profiles FROM users"
+        "SELECT COUNT(*) AS total_users, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active_users, SUM(CASE WHEN status = 'suspended' THEN 1 ELSE 0 END) AS suspended_users, SUM(CASE WHEN avatar_verified = 1 THEN 1 ELSE 0 END) AS verified_selfies, SUM(CASE WHEN profile_completed = 1 THEN 1 ELSE 0 END) AS completed_profiles, SUM(CASE WHEN gov_id_status = 'pending_review' THEN 1 ELSE 0 END) AS pending_gov_ids FROM users"
       ).first(),
       db.prepare('SELECT COUNT(*) AS cnt FROM roles').first(),
       db.prepare(
@@ -109,8 +111,19 @@ export async function onRequestGet(context) {
       canViewAudit
         ? db.prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 10').all().catch(() => ({ results: [] }))
         : Promise.resolve({ results: [] }),
-      getOnboardingPolicy(db)
+      getOnboardingPolicy(db),
+      getFrontendFeaturesConfig(db, { includeMeta: true })
     ]);
+
+    let hiddenFeaturesCount = 0;
+    let scheduledFeaturesCount = 0;
+    const fMap = (featureConfig && featureConfig.features) || {};
+    for (let i = 0; i < FEATURE_CATALOG.length; i++) {
+      const entry = fMap[FEATURE_CATALOG[i].id];
+      if (!entry) continue;
+      if (entry.visible === false) hiddenFeaturesCount++;
+      else if (entry.schedule && entry.schedule.enabled) scheduledFeaturesCount++;
+    }
 
     const stats = {
       totalUsers: Number(userAgg && userAgg.total_users) || 0,
@@ -118,11 +131,15 @@ export async function onRequestGet(context) {
       suspendedUsers: Number(userAgg && userAgg.suspended_users) || 0,
       verifiedSelfies: Number(userAgg && userAgg.verified_selfies) || 0,
       completedProfiles: Number(userAgg && userAgg.completed_profiles) || 0,
+      pendingGovIds: Number(userAgg && userAgg.pending_gov_ids) || 0,
       totalRoles: Number(rolesAgg && rolesAgg.cnt) || 0,
       adminUsersCount: Number(adminUsersAgg && adminUsersAgg.cnt) || 0,
       announcementsCount: Number(annAgg && annAgg.cnt) || 0,
       receiptsCount: Number(rcptAgg && rcptAgg.cnt) || 0,
-      verifiedReceiptsCount: Number(rcptAgg && rcptAgg.verified_cnt) || 0
+      verifiedReceiptsCount: Number(rcptAgg && rcptAgg.verified_cnt) || 0,
+      totalFeatures: FEATURE_CATALOG.length,
+      hiddenFeaturesCount,
+      scheduledFeaturesCount
     };
 
     const recentAudit = canViewAudit && auditRes && Array.isArray(auditRes.results)

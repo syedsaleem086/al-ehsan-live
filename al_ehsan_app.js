@@ -1704,7 +1704,7 @@
       return ['./js/ae_recitation_ui.js', 'js/al_ehsan_wazifa_studio.js'];
     }
     if (r === 'admin') {
-      return ['js/al_ehsan_admin.js'];
+      return ['js/al_ehsan_admin_features.js', 'js/al_ehsan_admin.js'];
     }
     return [];
   }
@@ -2443,11 +2443,22 @@
     }
 
     if (btnSearch) {
-      btnSearch.hidden = !AE.session.showSearch;
+      var featSearch = global.AEFeatures;
+      var searchAllowed = !featSearch || featSearch.isVisible('search');
+      btnSearch.hidden = !AE.session.showSearch || !searchAllowed;
+    }
+
+    var btnHelp = document.getElementById('ae-btn-help');
+    if (btnHelp) {
+      var featHelp = global.AEFeatures;
+      btnHelp.hidden = Boolean(featHelp && !featHelp.isVisible('help_center'));
     }
 
     if (btnInbox) {
-      btnInbox.setAttribute('aria-label', AE.t('Inbox', 'ان باکس'));
+      var featInbox = global.AEFeatures;
+      var inboxAllowed = !featInbox || featInbox.isVisible('inbox');
+      btnInbox.hidden = !inboxAllowed;
+      btnInbox.setAttribute('aria-label', featInbox ? featInbox.getTitle('inbox', 'Inbox', 'ان باکس') : AE.t('Inbox', 'ان باکس'));
       var inbCnt = (global.AEInbox && typeof global.AEInbox.getUnreadCount === 'function')
         ? global.AEInbox.getUnreadCount()
         : 0;
@@ -2491,6 +2502,8 @@
     var bayCntNow = (global.AEBayanaat && typeof global.AEBayanaat.getUnreadCount === 'function') ? global.AEBayanaat.getUnreadCount() : 0;
     var annCntNow = (global.AEAnnouncements && typeof global.AEAnnouncements.getUnreadCount === 'function') ? global.AEAnnouncements.getUnreadCount() : 0;
     var inbCntNow = (global.AEInbox && typeof global.AEInbox.getUnreadCount === 'function') ? global.AEInbox.getUnreadCount() : 0;
+    var F = global.AEFeatures || null;
+    var featSig = F ? F.getStateSignature() : '';
     var railKey = [
       curRoute,
       AE.state.lang,
@@ -2502,38 +2515,69 @@
       AE.isMashaikhAccess() ? 1 : 0,
       bayCntNow,
       annCntNow,
-      inbCntNow
+      inbCntNow,
+      featSig
     ].join('|');
     if (rail.dataset && rail.dataset.aeRailKey === railKey && rail.firstChild) return;
     if (rail.dataset) rail.dataset.aeRailKey = railKey;
 
-    var primaryLinks = [
-      { route: 'home',          icon: 'star8',         en: 'Home',          ur: 'ہوم',          active: curRoute === 'home' },
-      { route: 'quran',         icon: 'quran',         en: "Qur'an",        ur: 'قرآنِ کریم',   active: primaryKey === 'quran' },
-      { action: '__qaida__',    icon: 'qaida',         en: 'Noorani Qaida', ur: 'نورانی قاعدہ' },
-      { route: 'mamulat',       icon: 'mamulat',       en: mamulatTitleEn,  ur: mamulatTitleUr, active: primaryKey === 'mamulat', hide: Boolean(AE.state.hideMamulat) },
-      { route: 'zikr',          icon: 'zikr',          en: 'Zikr & Wazaif', ur: 'ذکر و وظائف',  active: primaryKey === 'zikr' },
-      { route: 'duas',          icon: 'duas',          en: 'Masnoon Duas',  ur: 'مسنون دعائیں', active: primaryKey === 'duas' },
-      { route: 'salat',         icon: 'salat',         en: 'Salat',         ur: 'نماز',         active: primaryKey === 'salat' },
-      { route: 'masaail',       icon: 'masaail',       en: 'Masaail',       ur: 'مسائل',        active: primaryKey === 'masaail' },
-      { route: 'bayanaat',      icon: 'bayanaat',      en: 'Bayanaat',      ur: 'بیانات',       active: primaryKey === 'bayanaat', bayBadge: true },
-      { route: 'announcements', icon: 'announcements', en: 'Announcements', ur: 'اعلانات',      active: curRoute === 'announcements', annBadge: true },
-      { route: 'hundi',         icon: 'hundi',         en: 'Digital Hundi', ur: 'ڈیجیٹل ہنڈی',  active: curRoute === 'hundi' },
-      { route: 'inbox',         icon: 'inbox',         en: 'Inbox & Receipts', ur: 'ان باکس و رسیدیں', active: curRoute === 'inbox', inboxBadge: true }
+    var homeLink = { route: 'home', icon: 'star8', en: 'Home', ur: 'ہوم', active: curRoute === 'home' };
+    var sectionLinks = [
+      { fid: 'quran',         route: 'quran',         icon: 'quran',         en: "Qur'an",        ur: 'قرآنِ کریم',   active: primaryKey === 'quran' },
+      { fid: 'mamulat',       route: 'mamulat',       icon: 'mamulat',       en: mamulatTitleEn,  ur: mamulatTitleUr, active: primaryKey === 'mamulat', hide: Boolean(AE.state.hideMamulat) },
+      { fid: 'zikr',          route: 'zikr',          icon: 'zikr',          en: 'Zikr & Wazaif', ur: 'ذکر و وظائف',  active: primaryKey === 'zikr' },
+      { fid: 'duas',          route: 'duas',          icon: 'duas',          en: 'Masnoon Duas',  ur: 'مسنون دعائیں', active: primaryKey === 'duas' },
+      { fid: 'salat',         route: 'salat',         icon: 'salat',         en: 'Salat',         ur: 'نماز',         active: primaryKey === 'salat' },
+      { fid: 'masaail',       route: 'masaail',       icon: 'masaail',       en: 'Masaail',       ur: 'مسائل',        active: primaryKey === 'masaail' },
+      { fid: 'bayanaat',      route: 'bayanaat',      icon: 'bayanaat',      en: 'Bayanaat',      ur: 'بیانات',       active: primaryKey === 'bayanaat', bayBadge: true },
+      { fid: 'announcements', route: 'announcements', icon: 'announcements', en: 'Announcements', ur: 'اعلانات',      active: curRoute === 'announcements', annBadge: true },
+      { fid: 'hundi',         route: 'hundi',         icon: 'hundi',         en: 'Digital Hundi', ur: 'ڈیجیٹل ہنڈی',  active: curRoute === 'hundi' }
     ].filter(function (it) { return !it.hide; });
+    if (F) {
+      sectionLinks = F.applyList(sectionLinks, 'fid').map(function (it) {
+        return Object.assign({}, it, {
+          en: F.getTitle(it.fid, it.en, it.ur, { lang: 'en' }),
+          ur: F.getTitle(it.fid, it.en, it.ur, { lang: 'ur' })
+        });
+      });
+    }
+    var extraPrimary = [
+      { fid: 'qaida', action: '__qaida__', icon: 'qaida', en: 'Noorani Qaida', ur: 'نورانی قاعدہ' },
+      { fid: 'inbox', route: 'inbox', icon: 'inbox', en: 'Inbox & Receipts', ur: 'ان باکس و رسیدیں', active: curRoute === 'inbox', inboxBadge: true }
+    ];
+    if (F) {
+      extraPrimary = F.applyList(extraPrimary, 'fid').map(function (it) {
+        return Object.assign({}, it, {
+          en: F.getTitle(it.fid, it.en, it.ur, { lang: 'en' }),
+          ur: F.getTitle(it.fid, it.en, it.ur, { lang: 'ur' })
+        });
+      });
+    }
+    var primaryLinks = [homeLink].concat(sectionLinks, extraPrimary);
 
     var utilLinks = [];
     if (hasAdmin) {
-      utilLinks.push({ route: 'admin', icon: 'admin', en: 'Admin & Roles', ur: 'ایڈمن اور رولز', active: curRoute === 'admin' });
+      utilLinks.push({ route: 'admin', icon: 'admin', en: 'Admin Center', ur: 'ایڈمن سینٹر', active: curRoute === 'admin' });
     }
-    utilLinks.push(
-      { route: 'search',          icon: 'search',   en: 'Search',        ur: 'تلاش',           active: curRoute === 'search' },
-      { route: 'profile',         icon: 'profile',  en: 'Profile',       ur: 'پروفائل',        active: curRoute === 'profile' },
-      { route: 'offline-manager', icon: 'offline',  en: 'Offline Files', ur: 'آف لائن مواد',   active: curRoute === 'offline-manager' },
-      { route: 'settings',        icon: 'settings', en: 'Settings',      ur: 'ترتیبات',        active: primaryKey === 'settings' },
-      { action: '__help__',       icon: 'help',     en: 'Help',          ur: 'مدد',            helpAttr: true },
-      { action: '__flag__',       icon: 'flag',     en: 'Report Issue',  ur: 'غلطی بتائیں' }
-    );
+    var rawTools = [
+      { fid: 'search',          route: 'search',          icon: 'search',   en: 'Search',        ur: 'تلاش',           active: curRoute === 'search' },
+      { fid: '',                route: 'profile',         icon: 'profile',  en: 'Profile',       ur: 'پروفائل',        active: curRoute === 'profile' },
+      { fid: 'offline_manager', route: 'offline-manager', icon: 'offline',  en: 'Offline Files', ur: 'آف لائن مواد',   active: curRoute === 'offline-manager' },
+      { fid: '',                route: 'settings',        icon: 'settings', en: 'Settings',      ur: 'ترتیبات',        active: primaryKey === 'settings' },
+      { fid: 'help_center',     action: '__help__',       icon: 'help',     en: 'Help',          ur: 'مدد',            helpAttr: true },
+      { fid: 'issue_reporter',  action: '__flag__',       icon: 'flag',     en: 'Report Issue',  ur: 'غلطی بتائیں' }
+    ];
+    for (var ui = 0; ui < rawTools.length; ui++) {
+      var rtItem = rawTools[ui];
+      if (F && rtItem.fid && !F.isVisible(rtItem.fid)) continue;
+      if (F && rtItem.fid) {
+        rtItem = Object.assign({}, rtItem, {
+          en: F.getTitle(rtItem.fid, rtItem.en, rtItem.ur, { lang: 'en' }),
+          ur: F.getTitle(rtItem.fid, rtItem.en, rtItem.ur, { lang: 'ur' })
+        });
+      }
+      utilLinks.push(rtItem);
+    }
 
     var themeBtns = [
       { id: 'golden-glint',  en: 'Gold',  ur: 'سنہری', dotBg: '#b8860b', dotRing: '#8a6206' },
@@ -2725,6 +2769,20 @@
     AE.closeBrandMenu();
     AE.closeDrawer();
     AE.closeSheet();
+
+    // Super Admin Feature Management route guard (hidden or outside scheduled time)
+    if (!o.skipFeatureGate && global.AEFeatures && typeof global.AEFeatures.isRouteAllowed === 'function') {
+      var featGate = global.AEFeatures.isRouteAllowed(target, p);
+      if (!featGate.allowed) {
+        AE.toast(AE.t(featGate.noticeEn, featGate.noticeUr));
+        if (!AE.navStack.length) {
+          target = 'home';
+          p = {};
+        } else {
+          return;
+        }
+      }
+    }
 
     // Wudu Gate enforcement before Qur'an
     if (
@@ -3195,6 +3253,9 @@
     if (document.documentElement && document.documentElement.classList.contains('ae-auth-locked')) {
       return false;
     }
+    if (!force && global.AEFeatures && !global.AEFeatures.isVisible('welcome_splash')) {
+      return false;
+    }
     var overlay = document.getElementById('ae-splash-overlay');
     if (!overlay) return false;
     try {
@@ -3368,26 +3429,57 @@
     var isSuperAdmin = Boolean(authApi && typeof authApi.isSuperAdmin === 'function' && authApi.isSuperAdmin());
     var urCls = AE.isUr() ? ' ae-ur' : '';
 
-    var rows = [
-      { id: 'bayanaat',        icon: 'bayanaat',      en: 'Bayanaat · Peer Talha Qasmi DB', ur: 'بیانات · پیر طلحہ قاسمی دامت برکاتہم' },
-      { id: 'announcements',   icon: 'announcements', en: 'Announcements',                  ur: 'اعلانات' },
-      { id: 'hundi',           icon: 'hundi',         en: 'Digital Hundi',                  ur: 'ڈیجیٹل ہنڈی' },
-      { id: 'inbox',           icon: 'inbox',         en: 'Inbox & Receipts',               ur: 'ان باکس اور رسیدیں' },
-      { id: 'sulooq-ask',      icon: 'help',          en: 'Ask a Question (Sulooq Only)',   ur: 'سوال پوچھیں (صرف سلوک)' },
-      { id: 'sulooq-faqs',     icon: 'info',          en: 'Saalik FAQs (Sulooq Guide)',     ur: 'سالکین کے عام سوالات' },
-      { id: '__qaida__',       icon: 'qaida',         en: 'Noorani Qaida (Hardoi)',         ur: 'مکمل نورانی قاعدہ (ہردوئی)' }
+    var F = global.AEFeatures || null;
+    var topRows = [
+      { fid: 'bayanaat',      id: 'bayanaat',      icon: 'bayanaat',      en: 'Bayanaat · Peer Talha Qasmi DB', ur: 'بیانات · پیر طلحہ قاسمی دامت برکاتہم' },
+      { fid: 'announcements', id: 'announcements', icon: 'announcements', en: 'Announcements',                  ur: 'اعلانات' },
+      { fid: 'hundi',         id: 'hundi',         icon: 'hundi',         en: 'Digital Hundi',                  ur: 'ڈیجیٹل ہنڈی' }
     ];
-    if (hasAdmin) {
-      rows.push({ id: 'admin', icon: 'admin', en: 'Admin & Role Management', ur: 'ایڈمن اور رول مینجمنٹ' });
+    if (F) {
+      topRows = F.applyList(topRows, 'fid').map(function (r) {
+        return Object.assign({}, r, {
+          en: F.getTitle(r.fid, r.en, r.ur, { lang: 'en' }),
+          ur: F.getTitle(r.fid, r.en, r.ur, { lang: 'ur' })
+        });
+      });
     }
-    rows.push(
-      { id: 'profile',         icon: 'profile',       en: 'Profile & Family Members',       ur: 'پروفائل اور خاندان کے افراد' },
-      { id: 'settings',        icon: 'settings',      en: 'Settings',                       ur: 'ترتیبات' },
-      { id: 'offline-manager', icon: 'offline',       en: 'Offline Files',                  ur: 'آف لائن مواد' },
-      { id: '__help__',        icon: 'help',          en: 'Help',                           ur: 'مدد', helpAttr: true },
-      { id: '__flag__',        icon: 'flag',          en: 'Report Issue',                   ur: 'غلطی بتائیں' },
-      { id: 'app-info',        icon: 'info',          en: 'About',                          ur: 'ایپ کے بارے میں' }
-    );
+    var toolRows = [
+      { fid: 'inbox',       id: 'inbox',       icon: 'inbox', en: 'Inbox & Receipts',             ur: 'ان باکس اور رسیدیں' },
+      { fid: 'sulooq_ask',  id: 'sulooq-ask',  icon: 'help',  en: 'Ask a Question (Sulooq Only)', ur: 'سوال پوچھیں (صرف سلوک)' },
+      { fid: 'sulooq_faqs', id: 'sulooq-faqs', icon: 'info',  en: 'Saalik FAQs (Sulooq Guide)',   ur: 'سالکین کے عام سوالات' },
+      { fid: 'qaida',       id: '__qaida__',   icon: 'qaida', en: 'Noorani Qaida (Hardoi)',       ur: 'مکمل نورانی قاعدہ (ہردوئی)' }
+    ];
+    if (F) {
+      toolRows = F.applyList(toolRows, 'fid').map(function (r) {
+        return Object.assign({}, r, {
+          en: F.getTitle(r.fid, r.en, r.ur, { lang: 'en' }),
+          ur: F.getTitle(r.fid, r.en, r.ur, { lang: 'ur' })
+        });
+      });
+    }
+    var rows = topRows.concat(toolRows);
+    if (hasAdmin) {
+      rows.push({ id: 'admin', icon: 'admin', en: 'Admin Center', ur: 'ایڈمن سینٹر' });
+    }
+    var tailRows = [
+      { fid: '',                id: 'profile',         icon: 'profile',  en: 'Profile & Family Members', ur: 'پروفائل اور خاندان کے افراد' },
+      { fid: '',                id: 'settings',        icon: 'settings', en: 'Settings',                 ur: 'ترتیبات' },
+      { fid: 'offline_manager', id: 'offline-manager', icon: 'offline',  en: 'Offline Files',            ur: 'آف لائن مواد' },
+      { fid: 'help_center',     id: '__help__',        icon: 'help',     en: 'Help',                     ur: 'مدد', helpAttr: true },
+      { fid: 'issue_reporter',  id: '__flag__',        icon: 'flag',     en: 'Report Issue',             ur: 'غلطی بتائیں' },
+      { fid: '',                id: 'app-info',        icon: 'info',     en: 'About',                    ur: 'ایپ کے بارے میں' }
+    ];
+    for (var ti = 0; ti < tailRows.length; ti++) {
+      var trItem = tailRows[ti];
+      if (F && trItem.fid && !F.isVisible(trItem.fid)) continue;
+      if (F && trItem.fid) {
+        trItem = Object.assign({}, trItem, {
+          en: F.getTitle(trItem.fid, trItem.en, trItem.ur, { lang: 'en' }),
+          ur: F.getTitle(trItem.fid, trItem.en, trItem.ur, { lang: 'ur' })
+        });
+      }
+      rows.push(trItem);
+    }
 
     var rowsHtml = rows.map(function (r) {
       var extraAttr = r.helpAttr ? ' data-ae-open-help="1"' : '';
@@ -3650,8 +3742,12 @@
         '<span class="ae-badge ' + (AE.state.seniorMode ? 'ae-badge-emerald' : 'ae-badge-gold') + '">' + (AE.state.seniorMode ? AE.t('ON', 'آن') : AE.t('OFF', 'آف')) + '</span>' +
         '<span>' + AE.esc(AE.t('Large Text', 'بڑی تحریر')) + '</span>' +
       '</button>' +
-      '<button type="button" class="ae-brand-menu-item" role="menuitem" data-bm="help">' + ICONS.help + '<span>' + AE.esc(AE.t('Help', 'مدد')) + '</span></button>' +
-      '<button type="button" class="ae-brand-menu-item" role="menuitem" data-bm="flag">' + ICONS.flag + '<span>' + AE.esc(AE.t('Report Issue', 'غلطی بتائیں')) + '</span></button>' +
+      ((!global.AEFeatures || global.AEFeatures.isVisible('help_center'))
+        ? '<button type="button" class="ae-brand-menu-item" role="menuitem" data-bm="help">' + ICONS.help + '<span>' + AE.esc(global.AEFeatures ? global.AEFeatures.getTitle('help_center', 'Help', 'مدد') : AE.t('Help', 'مدد')) + '</span></button>'
+        : '') +
+      ((!global.AEFeatures || global.AEFeatures.isVisible('issue_reporter'))
+        ? '<button type="button" class="ae-brand-menu-item" role="menuitem" data-bm="flag">' + ICONS.flag + '<span>' + AE.esc(global.AEFeatures ? global.AEFeatures.getTitle('issue_reporter', 'Report Issue', 'غلطی بتائیں') : AE.t('Report Issue', 'غلطی بتائیں')) + '</span></button>'
+        : '') +
       '<button type="button" class="ae-brand-menu-item" role="menuitem" data-bm="settings">' + ICONS.settings + '<span>' + AE.esc(AE.t('Settings', 'ترتیبات')) + '</span></button>' +
       '<div class="ae-drawer-divider"></div>' +
       '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;font-size:0.76rem;color:var(--text-muted);">' +
@@ -4167,9 +4263,22 @@
       }
     ].filter(function (t) { return !t.hide; });
 
+    var F = global.AEFeatures || null;
+    if (F) {
+      tiles = F.applyList(tiles, 'route').map(function (t) {
+        return Object.assign({}, t, {
+          en: F.getTitle(t.route, t.en, t.ur, { lang: 'en' }),
+          ur: F.getTitle(t.route, t.en, t.ur, { lang: 'ur' }),
+          subEn: F.getSubtitle(t.route, t.subEn, t.subUr, { lang: 'en' }),
+          subUr: F.getSubtitle(t.route, t.subEn, t.subUr, { lang: 'ur' })
+        });
+      });
+    }
+
     var urCls = AE.isUr() ? ' ae-ur' : '';
 
-    var seniorHero = AE.state.seniorMode
+    var showQuran = !F || F.isVisible('quran');
+    var seniorHero = (AE.state.seniorMode && showQuran && (!F || F.isVisible('home_resume_card')))
       ? '<button type="button" class="ae-btn ae-btn-emerald ae-btn-block" id="ae-senior-resume-btn" style="min-height:66px;margin-bottom:14px;font-size:1rem;">' +
           ICONS.play +
           '<span class="' + urCls.trim() + '">' + AE.esc(AE.t('CONTINUE READING · ' + resumeLabel, 'تلاوت جاری رکھیں · ' + resumeLabel)) + '</span>' +
@@ -4209,8 +4318,151 @@
 
     var nowDay = Math.floor(Date.now() / 86400000);
     var whisper = DAILY_WHISPERS[nowDay % DAILY_WHISPERS.length] || DAILY_WHISPERS[0];
-    var hundiBannerHtml = (global.AEHundi && typeof global.AEHundi.renderMorningBannerHTML === 'function')
+    var hundiBannerHtml = (global.AEHundi && typeof global.AEHundi.renderMorningBannerHTML === 'function' && (!F || (F.isVisible('home_hundi_banner') && F.isVisible('hundi'))))
       ? global.AEHundi.renderMorningBannerHTML()
+      : '';
+
+    var showNamaz = !F || F.isVisible('home_namaz_widget');
+    var showHundiBanner = !F || (F.isVisible('home_hundi_banner') && F.isVisible('hundi'));
+    var showAyahCrest = !F || F.isVisible('home_ayah_crest');
+    var showProgressStrip = !F || F.isVisible('home_progress_strip');
+    var showDailyWhisper = !F || F.isVisible('home_daily_whisper');
+    var showResumeCard = showQuran && (!F || F.isVisible('home_resume_card'));
+    var showQuickAccess = !F || F.isVisible('home_quick_access');
+    var showFooterHelp = (!F || (F.isVisible('home_footer_help') && F.isVisible('help_center')));
+
+    var crestTitleText = (F && F.getEntry('home_ayah_crest') && (AE.isUr() ? F.getEntry('home_ayah_crest').subUr : F.getEntry('home_ayah_crest').subEn))
+      || AE.t('"Indeed, Allah loves the good-doers."', '”بے شک اللہ احسان کرنے والوں سے محبت فرماتا ہے۔“');
+
+    var progPillsHtml = '';
+    if (showProgressStrip) {
+      var progParts = [];
+      if (!F || F.isVisible('mamulat')) {
+        progParts.push(
+          '<button type="button" class="ae-prog-pill" id="ae-prog-mamulat">' +
+            '<div class="ae-prog-top">' +
+              '<span class="ae-prog-label' + urCls + '">' + AE.esc(F ? F.getTitle('mamulat', "Ma'mulat", 'معمولات') : AE.t("Ma'mulat", 'معمولات')) + '</span>' +
+              '<span class="ae-prog-val">' + mamulatDone + '/6</span>' +
+            '</div>' +
+            '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + mamPct + '%;"></div></div>' +
+          '</button>'
+        );
+      }
+      if (!F || (F.isVisible('zikr') && F.isVisible('zikr_tasbeeh'))) {
+        progParts.push(
+          '<button type="button" class="ae-prog-pill" id="ae-prog-tasbeeh">' +
+            '<div class="ae-prog-top">' +
+              '<span class="ae-prog-label' + urCls + '">' + AE.esc(AE.t('Tasbeeh', 'تسبیح')) + '</span>' +
+              '<span class="ae-prog-val">' + tasbeehToday + '</span>' +
+            '</div>' +
+            '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + tasPct + '%;"></div></div>' +
+          '</button>'
+        );
+      }
+      progParts.push(
+        '<button type="button" class="ae-prog-pill" id="ae-prog-goal">' +
+          '<div class="ae-prog-top">' +
+            '<span class="ae-prog-label' + urCls + '">' + AE.esc(goalSt.isParaMode ? AE.t('Reading Goal', 'تلاوت ہدف') : AE.t('Ayah Goal', 'تلاوت ہدف')) + '</span>' +
+            '<span class="ae-prog-val">' + AE.esc(AE.t(goalSt.shortProgressEn, goalSt.shortProgressUr)) + '</span>' +
+          '</div>' +
+          '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + goalPct + '%;"></div></div>' +
+        '</button>'
+      );
+      progPillsHtml = '<div class="ae-sanctuary-progress" aria-label="' + AE.esc(F ? F.getTitle('home_progress_strip', "Today's Progress", 'آج کی پیش رفت') : AE.t("Today's Progress", 'آج کی پیش رفت')) + '">' + progParts.join('') + '</div>';
+    }
+
+    var mainBlocks = [];
+    if (showNamaz) {
+      mainBlocks.push({ fid: 'home_namaz_widget', html: '<div id="ae-home-namaz-slot" class="ae-home-namaz-slot"></div>' });
+    }
+    if (showHundiBanner) {
+      mainBlocks.push({ fid: 'home_hundi_banner', html: '<div id="ae-home-hundi-banner" class="ae-home-hundi-banner">' + hundiBannerHtml + '</div>' });
+    }
+    if (showAyahCrest) {
+      mainBlocks.push({
+        fid: 'home_ayah_crest',
+        html:
+          '<button type="button" id="ae-home-ayah-crest" class="ae-ayah-crest" title="' + AE.esc(AE.t('Open Surah Al-Baqarah 2:195 in Quran Reader', 'قرآن ریڈر میں سورۃ البقرۃ ۲:۱۹۵ کھولیں')) + '">' +
+            '<span class="ae-ayah-crest-ar" lang="ar" dir="rtl">اِنَّ اللّٰهَ یُحِبُّ الْمُحْسِنِیْنَ</span>' +
+            '<span class="ae-ayah-crest-meta' + urCls + '">' +
+              '<span class="ae-ayah-crest-tr' + urCls + '">' + AE.esc(crestTitleText) + '</span>' +
+              '<span class="ae-ayah-crest-sep" aria-hidden="true">·</span>' +
+              '<span class="ae-ayah-crest-ref' + urCls + '">' + AE.esc(AE.t('2:195', '۲:۱۹۵')) + '</span>' +
+            '</span>' +
+          '</button>'
+      });
+    }
+    if (F) {
+      mainBlocks = F.applyList(mainBlocks, 'fid');
+    }
+
+    var sideBlocks = [];
+    if (showDailyWhisper) {
+      var whisperKicker = (F && F.getEntry('home_daily_whisper') && (AE.isUr() ? F.getEntry('home_daily_whisper').titleUr : F.getEntry('home_daily_whisper').titleEn))
+        || AE.t(whisper.kickerEn, whisper.kickerUr);
+      sideBlocks.push({
+        fid: 'home_daily_whisper',
+        html:
+          '<article class="ae-daily-whisper" aria-label="' + AE.esc(AE.t('Daily Ayah', 'آج کی آیت و دعا')) + '">' +
+            '<div class="ae-daily-head">' +
+              '<span class="ae-daily-kicker' + urCls + '">' + AE.esc(whisperKicker) + '</span>' +
+            '</div>' +
+            '<div class="ae-daily-ar ae-ar" lang="ar" dir="rtl">' + AE.esc(whisper.ar) + '</div>' +
+            '<p class="ae-daily-tr' + urCls + '">' + AE.esc(AE.t(whisper.en, whisper.ur)) + '</p>' +
+            '<div class="ae-daily-actions">' +
+              (showQuran ? '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-daily-open-btn">' + AE.esc(AE.t('Open Surah', 'سورت کھولیں')) + '</button>' : '') +
+              '<button type="button" class="ae-btn ae-btn-ghost ae-btn-sm" id="ae-daily-copy-btn">' + ICONS.copy + '<span>' + AE.esc(AE.t('Copy', 'کاپی')) + '</span></button>' +
+            '</div>' +
+          '</article>'
+      });
+    }
+    if (showResumeCard) {
+      var customResumeTitle = F && F.getEntry('home_resume_card') && (AE.isUr() ? F.getEntry('home_resume_card').titleUr : F.getEntry('home_resume_card').titleEn);
+      sideBlocks.push({
+        fid: 'home_resume_card',
+        html:
+          '<button type="button" class="ae-context-resume ae-home-resume-btn' + urCls + '" id="ae-ctx-resume-btn">' +
+            ICONS.play +
+            '<span>' + AE.esc(customResumeTitle ? (customResumeTitle + ' · ' + resumeLabel) : AE.t(resumeVerbEn + resumeLabel, resumeVerbUr + resumeLabel)) + '</span>' +
+          '</button>'
+      });
+    }
+    if (showQuickAccess) {
+      var qaBtns = [
+        { fid: 'mamulat_muraqaba', id: 'ae-side-muraqaba', en: 'Muraqabah', ur: 'مراقبہ' },
+        { fid: 'hundi', id: 'ae-side-hundi', en: 'Digital Hundi', ur: 'ڈیجیٹل ہنڈی' },
+        { fid: 'mamulat_report', id: 'ae-side-report', en: 'My Report', ur: 'میری رپورٹ' },
+        { fid: 'inbox', id: 'ae-side-inbox', en: 'Inbox', ur: 'ان باکس' }
+      ].filter(function (b) { return !F || F.isVisible(b.fid); });
+      if (qaBtns.length) {
+        var qaHeading = F ? F.getTitle('home_quick_access', 'Quick Access', 'فوری رسائی') : AE.t('Quick Access', 'فوری رسائی');
+        sideBlocks.push({
+          fid: 'home_quick_access',
+          html:
+            '<div class="ae-card ae-side-quick-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;margin-bottom:0;">' +
+              '<div style="font-size:0.74rem;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:var(--text-muted);" class="' + urCls.trim() + '">' + AE.esc(qaHeading) + '</div>' +
+              '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">' +
+                qaBtns.map(function (b) {
+                  var lbl = F ? F.getTitle(b.fid, b.en, b.ur) : AE.t(b.en, b.ur);
+                  return '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="' + b.id + '" style="justify-content:center;">' + AE.esc(lbl) + '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>'
+        });
+      }
+    }
+    if (F) {
+      sideBlocks = F.applyList(sideBlocks, 'fid');
+    }
+
+    var footerHelpHtml = showFooterHelp
+      ? '<footer class="ae-footer-credo">' +
+          '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" class="ae-btn ae-btn-ghost ae-btn-sm" data-ae-open-help="1" id="ae-home-help-btn">' +
+              AE.esc(F ? F.getTitle('home_footer_help', 'Help', 'مدد') : AE.t('Help', 'مدد')) +
+            '</button>' +
+          '</div>' +
+        '</footer>'
       : '';
 
     container.innerHTML =
@@ -4221,82 +4473,15 @@
               ? '<span class="ae-ar" lang="ar" dir="rtl" style="font-size:1.45rem;font-weight:400;letter-spacing:0;line-height:1.45;">الْإِحْسَانُ</span>'
               : 'Al-Ehsan') +
           '</h1>' +
-          '<div id="ae-home-namaz-slot" class="ae-home-namaz-slot"></div>' +
-          '<div id="ae-home-hundi-banner" class="ae-home-hundi-banner">' + hundiBannerHtml + '</div>' +
-
-          '<button type="button" id="ae-home-ayah-crest" class="ae-ayah-crest" title="' + AE.esc(AE.t('Open Surah Al-Baqarah 2:195 in Quran Reader', 'قرآن ریڈر میں سورۃ البقرۃ ۲:۱۹۵ کھولیں')) + '">' +
-            '<span class="ae-ayah-crest-ar" lang="ar" dir="rtl">اِنَّ اللّٰهَ یُحِبُّ الْمُحْسِنِیْنَ</span>' +
-            '<span class="ae-ayah-crest-meta' + urCls + '">' +
-              '<span class="ae-ayah-crest-tr' + urCls + '">' + AE.esc(AE.t('"Indeed, Allah loves the good-doers."', '”بے شک اللہ احسان کرنے والوں سے محبت فرماتا ہے۔“')) + '</span>' +
-              '<span class="ae-ayah-crest-sep" aria-hidden="true">·</span>' +
-              '<span class="ae-ayah-crest-ref' + urCls + '">' + AE.esc(AE.t('2:195', '۲:۱۹۵')) + '</span>' +
-            '</span>' +
-          '</button>' +
-
+          mainBlocks.map(function (b) { return b.html; }).join('') +
           seniorHero +
           '<div id="ae-home-grid" class="ae-tile-grid">' + tilesHtml + '</div>' +
-
-          '<div class="ae-sanctuary-progress" aria-label="' + AE.esc(AE.t("Today's Progress", 'آج کی پیش رفت')) + '">' +
-            '<button type="button" class="ae-prog-pill" id="ae-prog-mamulat">' +
-              '<div class="ae-prog-top">' +
-                '<span class="ae-prog-label' + urCls + '">' + AE.esc(AE.t("Ma'mulat", 'معمولات')) + '</span>' +
-                '<span class="ae-prog-val">' + mamulatDone + '/6</span>' +
-              '</div>' +
-              '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + mamPct + '%;"></div></div>' +
-            '</button>' +
-            '<button type="button" class="ae-prog-pill" id="ae-prog-tasbeeh">' +
-              '<div class="ae-prog-top">' +
-                '<span class="ae-prog-label' + urCls + '">' + AE.esc(AE.t('Tasbeeh', 'تسبیح')) + '</span>' +
-                '<span class="ae-prog-val">' + tasbeehToday + '</span>' +
-              '</div>' +
-              '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + tasPct + '%;"></div></div>' +
-            '</button>' +
-            '<button type="button" class="ae-prog-pill" id="ae-prog-goal">' +
-              '<div class="ae-prog-top">' +
-                '<span class="ae-prog-label' + urCls + '">' + AE.esc(goalSt.isParaMode ? AE.t('Reading Goal', 'تلاوت ہدف') : AE.t('Ayah Goal', 'تلاوت ہدف')) + '</span>' +
-                '<span class="ae-prog-val">' + AE.esc(AE.t(goalSt.shortProgressEn, goalSt.shortProgressUr)) + '</span>' +
-              '</div>' +
-              '<div class="ae-progress-track"><div class="ae-progress-fill" style="width:' + goalPct + '%;"></div></div>' +
-            '</button>' +
-          '</div>' +
+          progPillsHtml +
         '</div>' +
-
-        '<div class="ae-home-side">' +
-          '<article class="ae-daily-whisper" aria-label="' + AE.esc(AE.t('Daily Ayah', 'آج کی آیت و دعا')) + '">' +
-            '<div class="ae-daily-head">' +
-              '<span class="ae-daily-kicker' + urCls + '">' + AE.esc(AE.t(whisper.kickerEn, whisper.kickerUr)) + '</span>' +
-            '</div>' +
-            '<div class="ae-daily-ar ae-ar" lang="ar" dir="rtl">' + AE.esc(whisper.ar) + '</div>' +
-            '<p class="ae-daily-tr' + urCls + '">' + AE.esc(AE.t(whisper.en, whisper.ur)) + '</p>' +
-            '<div class="ae-daily-actions">' +
-              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-daily-open-btn">' + AE.esc(AE.t('Open Surah', 'سورت کھولیں')) + '</button>' +
-              '<button type="button" class="ae-btn ae-btn-ghost ae-btn-sm" id="ae-daily-copy-btn">' + ICONS.copy + '<span>' + AE.esc(AE.t('Copy', 'کاپی')) + '</span></button>' +
-            '</div>' +
-          '</article>' +
-
-          '<button type="button" class="ae-context-resume ae-home-resume-btn' + urCls + '" id="ae-ctx-resume-btn">' +
-            ICONS.play +
-            '<span>' + AE.esc(AE.t(resumeVerbEn + resumeLabel, resumeVerbUr + resumeLabel)) + '</span>' +
-          '</button>' +
-
-          '<div class="ae-card ae-side-quick-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;margin-bottom:0;">' +
-            '<div style="font-size:0.74rem;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:var(--text-muted);" class="' + urCls.trim() + '">' + AE.esc(AE.t('Quick Access', 'فوری رسائی')) + '</div>' +
-            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">' +
-              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-side-muraqaba" style="justify-content:center;">' + AE.esc(AE.t('Muraqabah', 'مراقبہ')) + '</button>' +
-              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-side-hundi" style="justify-content:center;">' + AE.esc(AE.t('Digital Hundi', 'ڈیجیٹل ہنڈی')) + '</button>' +
-              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-side-report" style="justify-content:center;">' + AE.esc(AE.t('My Report', 'میری رپورٹ')) + '</button>' +
-              '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-side-inbox" style="justify-content:center;">' + AE.esc(AE.t('Inbox', 'ان باکس')) + '</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-
-        '<footer class="ae-footer-credo">' +
-          '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">' +
-            '<button type="button" class="ae-btn ae-btn-ghost ae-btn-sm" data-ae-open-help="1" id="ae-home-help-btn">' +
-              AE.esc(AE.t('Help', 'مدد')) +
-            '</button>' +
-          '</div>' +
-        '</footer>' +
+        (sideBlocks.length
+          ? '<div class="ae-home-side">' + sideBlocks.map(function (b) { return b.html; }).join('') + '</div>'
+          : '') +
+        footerHelpHtml +
       '</section>';
 
     var goResume = function () {
@@ -7118,7 +7303,7 @@
 
       // Ctrl+K / Cmd+K -> Universal Search
       if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key || '').toLowerCase() === 'k') {
-        if (!anyOpen) {
+        if (!anyOpen && (!global.AEFeatures || global.AEFeatures.isVisible('search'))) {
           e.preventDefault();
           AE.navigate('search');
           setTimeout(function () {
@@ -7135,6 +7320,7 @@
 
       // '/' -> Universal Search
       if (e.key === '/') {
+        if (global.AEFeatures && !global.AEFeatures.isVisible('search')) return;
         e.preventDefault();
         AE.navigate('search');
         setTimeout(function () {
@@ -7146,6 +7332,7 @@
 
       // '?' -> Help Center
       if (e.key === '?') {
+        if (global.AEFeatures && !global.AEFeatures.isVisible('help_center')) return;
         e.preventDefault();
         openHelpCenter();
         return;
@@ -7245,10 +7432,12 @@
     var isLocked = Boolean(document.documentElement && document.documentElement.classList.contains('ae-auth-locked'));
     if (isLocked) return;
     var namazSlot = document.getElementById('ae-home-namaz-slot');
-    if (namazSlot && !namazSlot.firstChild && !namazDeferredTimer && global.AENamazWidget && typeof global.AENamazWidget.mount === 'function' && global.MQSalahAstro) {
+    var namazAllowed = !global.AEFeatures || global.AEFeatures.isVisible('home_namaz_widget');
+    if (namazSlot && namazAllowed && !namazSlot.firstChild && !namazDeferredTimer && global.AENamazWidget && typeof global.AENamazWidget.mount === 'function' && global.MQSalahAstro) {
       namazDeferredTimer = setTimeout(function () {
         namazDeferredTimer = null;
         if (document.documentElement && document.documentElement.classList.contains('ae-auth-locked')) return;
+        if (global.AEFeatures && !global.AEFeatures.isVisible('home_namaz_widget')) return;
         var slot = document.getElementById('ae-home-namaz-slot');
         if (slot && !slot.firstChild && global.AENamazWidget && typeof global.AENamazWidget.mount === 'function') {
           try { global.AENamazWidget.mount(slot); } catch (_) {}
@@ -7256,7 +7445,8 @@
       }, 24);
     }
     var bannerWrap = document.getElementById('ae-home-hundi-banner');
-    if (bannerWrap && !bannerWrap.innerHTML && global.AEHundi && typeof global.AEHundi.renderMorningBannerHTML === 'function') {
+    var hundiBannerAllowed = !global.AEFeatures || (global.AEFeatures.isVisible('home_hundi_banner') && global.AEFeatures.isVisible('hundi'));
+    if (bannerWrap && hundiBannerAllowed && !bannerWrap.innerHTML && global.AEHundi && typeof global.AEHundi.renderMorningBannerHTML === 'function') {
       bannerWrap.innerHTML = global.AEHundi.renderMorningBannerHTML();
       if (typeof global.AEHundi.bindMorningBanner === 'function') global.AEHundi.bindMorningBanner(bannerWrap);
     }
@@ -7362,10 +7552,44 @@
     AE.applyQuranVisualVars();
     bindShellEvents();
     AE.updateTopbarDateTime();
+    var lastFeatureSig = global.AEFeatures ? global.AEFeatures.getStateSignature() : '';
+    function syncFeatureUiChange(skipAdminRerender) {
+      if (global.AEFeatures) {
+        lastFeatureSig = global.AEFeatures.getStateSignature();
+      }
+      var cur = AE.navStack.length ? AE.navStack[AE.navStack.length - 1] : { route: 'home', params: {} };
+      if (cur && cur.route && global.AEFeatures && !global.AEFeatures.isRouteAllowed(cur.route, cur.params).allowed) {
+        var gate = global.AEFeatures.isRouteAllowed(cur.route, cur.params);
+        AE.toast(AE.t(gate.noticeEn, gate.noticeUr));
+        AE.navigate('home', {}, { skipWuduGate: true });
+        return;
+      }
+      AE.renderDesktopRail();
+      if (!skipAdminRerender || (cur && cur.route !== 'admin')) {
+        if (cur && cur.route !== 'admin') {
+          AE.rerender(true);
+        } else {
+          AE.setTopbar({ title: AE.session.activeTitle });
+        }
+      }
+    }
+
+    global.addEventListener('ae-features-changed', function () {
+      if (document.documentElement && document.documentElement.classList.contains('ae-auth-locked')) return;
+      syncFeatureUiChange(true);
+    });
+
     if (!topbarClockTimer) {
       topbarClockTimer = setInterval(function () {
-        if (!document.hidden) AE.updateTopbarDateTime();
-      }, 60000);
+        if (document.hidden) return;
+        AE.updateTopbarDateTime();
+        if (global.AEFeatures) {
+          var nextSig = global.AEFeatures.getStateSignature();
+          if (nextSig !== lastFeatureSig) {
+            syncFeatureUiChange(true);
+          }
+        }
+      }, 30000);
     }
 
     var lockedNow = Boolean(document.documentElement && document.documentElement.classList.contains('ae-auth-locked'));

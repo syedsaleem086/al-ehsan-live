@@ -181,246 +181,176 @@
     },
     {
       id: 'AlEhsan::rbac',
-      title: 'System > Permissions (Roles)',
-      titleUr: 'سسٹم > اجازتیں (رولز)',
-      description: 'Configure hierarchical roles, user assignments, and security audit logs.',
-      descriptionUr: 'درجہ بند رولز، صارفین کی تفویض اور سیکیورٹی آڈٹ لاگز کا انتظام۔',
+      title: 'Roles & Team Access',
+      titleUr: 'عہدے اور ٹیم اختیارات',
+      description: 'Manage team roles, member access, and activity history.',
+      descriptionUr: 'ٹیم عہدے، اراکین کی رسائی اور سرگرمیوں کی تاریخ کا انتظام۔',
       children: [
         {
           id: 'AlEhsan::rbac_roles_view',
-          title: 'View Roles & Permissions',
-          titleUr: 'رولز و اجازتیں دیکھیں',
-          description: 'Inspect configured roles and their ACL resource trees.',
-          descriptionUr: 'موجودہ رولز اور ان کے ACL اختیارات دیکھیں۔',
+          title: 'View Roles & Access',
+          titleUr: 'عہدے اور اختیارات دیکھیں',
+          description: 'View configured roles and what each role can access.',
+          descriptionUr: 'موجودہ عہدے اور ان کے اختیارات دیکھیں۔',
           children: []
         },
         {
           id: 'AlEhsan::rbac_roles_manage',
           title: 'Create, Edit & Delete Roles',
-          titleUr: 'رولز بنائیں، ترمیم و حذف کریں',
-          description: 'Create custom roles, edit ACL trees, and delete non-system roles.',
-          descriptionUr: 'کسٹم رولز بنائیں، ACL ترمیم کریں اور غیر سسٹم رولز حذف کریں۔',
+          titleUr: 'عہدے بنائیں، ترمیم و حذف کریں',
+          description: 'Create custom roles, adjust permissions, and remove custom roles.',
+          descriptionUr: 'نئے عہدے بنائیں، اختیارات بدلیں اور غیر بنیادی عہدے حذف کریں۔',
           children: []
         },
         {
           id: 'AlEhsan::rbac_users_assign',
-          title: 'Assign Roles to Users',
-          titleUr: 'صارفین کو رولز تفویض کریں',
-          description: 'Assign or revoke roles for users below your authority level.',
-          descriptionUr: 'اپنے دائرہ اختیار میں صارفین کو رولز تفویض یا منسوخ کریں۔',
+          title: 'Assign Roles to Members',
+          titleUr: 'اراکین کو عہدے تفویض کریں',
+          description: 'Assign or remove roles for members under your level.',
+          descriptionUr: 'اپنے دائرہ اختیار میں اراکین کو عہدے تفویض یا منسوخ کریں۔',
           children: []
         },
         {
           id: 'AlEhsan::rbac_audit_view',
-          title: 'View Security Audit Logs',
-          titleUr: 'سیکیورٹی آڈٹ لاگز دیکھیں',
-          description: 'Review immutable authentication, profile, and RBAC audit logs.',
-          descriptionUr: 'لاگ ان، پروفائل اور رول تبدیلیوں کے آڈٹ لاگز دیکھیں۔',
+          title: 'View Activity History',
+          titleUr: 'سرگرمیوں کی تاریخ دیکھیں',
+          description: 'Review sign-in, profile, feature, and admin change history.',
+          descriptionUr: 'لاگ ان، پروفائل، سہولیات اور انتظامی تبدیلیوں کا ریکارڈ دیکھیں۔',
           children: []
         }
       ]
     },
     {
       id: 'AlEhsan::settings',
-      title: 'System Configuration',
-      titleUr: 'سسٹم ترتیبات',
-      description: 'Configure global Al-Ehsan platform settings and administrative options.',
-      descriptionUr: 'الاحسان پلیٹ فارم کی عمومی اور انتظامی ترتیبات۔',
+      title: 'App Settings',
+      titleUr: 'ایپ ترتیبات',
+      description: 'Manage app features, verification options, and app updates.',
+      descriptionUr: 'ایپ سہولیات، تصدیقی ترتیبات اور اپ ڈیٹس کا انتظام۔',
       children: []
     }
   ];
 
   var AUDIT_ACTIONS = [
-    { value: '',                        en: 'All Actions',             ur: 'تمام کارروائیاں' },
-    { value: 'auth.login',              en: 'auth.login (Sign In)',    ur: 'auth.login (لاگ ان)' },
-    { value: 'auth.logout',             en: 'auth.logout (Sign Out)',  ur: 'auth.logout (لاگ آؤٹ)' },
-    { value: 'profile.update',          en: 'profile.update',          ur: 'profile.update (پروفائل اپڈیٹ)' },
-    { value: 'profile.selfie_verified', en: 'profile.selfie_verified', ur: 'profile.selfie_verified (سیلفی تصدیق)' },
-    { value: 'profile.gov_id_uploaded', en: 'profile.gov_id_uploaded', ur: 'profile.gov_id_uploaded (سرکاری شناخت اپ لوڈ)' },
-    { value: 'gov_id.admin_viewed',     en: 'gov_id.admin_viewed',     ur: 'gov_id.admin_viewed (شناخت ایڈمن معائنہ)' },
-    { value: 'gov_id.verified',         en: 'gov_id.verified',         ur: 'gov_id.verified (شناخت تصدیق شدہ)' },
-    { value: 'gov_id.rejected',         en: 'gov_id.rejected',         ur: 'gov_id.rejected (شناخت مسترد)' },
-    { value: 'rbac.role_create',        en: 'rbac.role_create',        ur: 'rbac.role_create (نیا رول)' },
-    { value: 'rbac.role_update',        en: 'rbac.role_update',        ur: 'rbac.role_update (رول ترمیم)' },
-    { value: 'rbac.role_delete',        en: 'rbac.role_delete',        ur: 'rbac.role_delete (رول حذف)' },
-    { value: 'rbac.user_roles_update',  en: 'rbac.user_roles_update',  ur: 'rbac.user_roles_update (صارف رولز)' },
-    { value: 'user.suspend',            en: 'user.suspend',            ur: 'user.suspend (اکاؤنٹ معطلی)' },
-    { value: 'user.unsuspend',          en: 'user.unsuspend',          ur: 'user.unsuspend (اکاؤنٹ بحالی)' },
-    { value: 'user.admin_edit',         en: 'user.admin_edit',         ur: 'user.admin_edit (ایڈمن ترمیم)' },
-    { value: 'user.admin_delete',       en: 'user.admin_delete',       ur: 'user.admin_delete (صارف حذف)' },
-    { value: 'announcement.create',     en: 'announcement.create',     ur: 'announcement.create (اعلان اشاعت)' },
-    { value: 'settings.app_version_update', en: 'settings.app_version_update', ur: 'settings.app_version_update (ایپ اپ ڈیٹ پالیسی)' },
-    { value: 'settings.onboarding_policy_update', en: 'settings.onboarding_policy_update', ur: 'settings.onboarding_policy_update (سیلفی و شناختی کارڈ ترتیبات)' }
+    { value: '',                                  en: 'All Activity',                  ur: 'تمام سرگرمیاں' },
+    { value: 'settings.frontend_features_update', en: 'Updated App Features',          ur: 'ایپ سہولیات اپ ڈیٹ کیں' },
+    { value: 'settings.frontend_features_reset',  en: 'Restored Default Features',     ur: 'سہولیات اصل حالت پر بحال کیں' },
+    { value: 'settings.frontend_features_restore',en: 'Restored Previous Version',     ur: 'پچھلا ورژن بحال کیا' },
+    { value: 'auth.login',                        en: 'Member Signed In',              ur: 'رکن سائن ان ہوا' },
+    { value: 'auth.dev_login',                    en: 'Signed In (Local Preview)',     ur: 'سائن ان (مقامی پیش نظارہ)' },
+    { value: 'auth.logout',                       en: 'Member Signed Out',             ur: 'رکن سائن آؤٹ ہوا' },
+    { value: 'profile.update',                    en: 'Profile Updated',               ur: 'پروفائل اپ ڈیٹ' },
+    { value: 'profile.selfie_verified',           en: 'Live Selfie Verified',          ur: 'لائیو سیلفی تصدیق شدہ' },
+    { value: 'profile.gov_id_uploaded',           en: 'Government ID Uploaded',        ur: 'سرکاری شناختی کارڈ اپ لوڈ' },
+    { value: 'gov_id.admin_viewed',               en: 'Admin Viewed ID',               ur: 'ایڈمن نے شناختی کارڈ دیکھا' },
+    { value: 'gov_id.verified',                   en: 'Government ID Approved',        ur: 'شناختی کارڈ منظور' },
+    { value: 'gov_id.rejected',                   en: 'Government ID Rejected',        ur: 'شناختی کارڈ مسترد' },
+    { value: 'rbac.role_create',                  en: 'Created New Role',              ur: 'نیا عہدہ بنایا گیا' },
+    { value: 'rbac.role_update',                  en: 'Updated Role Access',           ur: 'عہدے کے اختیارات بدلے گئے' },
+    { value: 'rbac.role_delete',                  en: 'Deleted Custom Role',           ur: 'عہدہ حذف کیا گیا' },
+    { value: 'rbac.user_roles_update',            en: 'Changed Member Roles',          ur: 'رکن کے عہدے بدلے گئے' },
+    { value: 'user.suspend',                      en: 'Suspended Account',             ur: 'اکاؤنٹ معطل کیا گیا' },
+    { value: 'user.unsuspend',                    en: 'Restored Account',              ur: 'اکاؤنٹ بحال کیا گیا' },
+    { value: 'user.admin_edit',                   en: 'Admin Edited Member',           ur: 'ایڈمن نے پروفائل ترمیم کی' },
+    { value: 'user.admin_delete',                 en: 'Deleted Member Account',        ur: 'رکن کا اکاؤنٹ حذف کیا گیا' },
+    { value: 'announcement.create',               en: 'Published Announcement',        ur: 'اعلان شائع کیا گیا' },
+    { value: 'settings.app_version_update',       en: 'Updated App Release',           ur: 'ایپ اپ ڈیٹ پالیسی بدلی گئی' },
+    { value: 'settings.onboarding_policy_update', en: 'Updated Verification Options',  ur: 'تصدیقی ترتیبات بدلی گئیں' }
   ];
 
+  var AUDIT_ACTION_LABELS = {};
+  for (var aai = 0; aai < AUDIT_ACTIONS.length; aai++) {
+    if (AUDIT_ACTIONS[aai].value) {
+      AUDIT_ACTION_LABELS[AUDIT_ACTIONS[aai].value] = [AUDIT_ACTIONS[aai].en, AUDIT_ACTIONS[aai].ur];
+    }
+  }
+
   var ERROR_MESSAGES = {
-    forbidden: ['Access denied: insufficient permissions for this action.', 'رسائی مسترد: اس عمل کے لیے مطلوبہ اختیارات موجود نہیں ہیں۔'],
-    unauthorized: ['Your session expired. Please sign in again.', 'آپ کا سیشن ختم ہو گیا ہے۔ براہِ کرم دوبارہ لاگ ان کریں۔'],
-    csrf_invalid: ['Security verification failed. Please reload and try again.', 'سیکیورٹی تصدیق ناکام ہو گئی۔ براہِ کرم صفحہ تازہ کر کے دوبارہ کوشش کریں۔'],
-    database_unavailable: ['Admin database is temporarily unavailable.', 'ایڈمن ڈیٹابیس عارضی طور پر دستیاب نہیں ہے۔'],
-    db_not_configured: ['Admin database is not configured yet.', 'ایڈمن ڈیٹابیس ابھی ترتیب نہیں دیا گیا۔'],
-    database_error: ['A server database error occurred. Please try again.', 'سرور ڈیٹابیس میں خرابی پیش آئی۔ براہِ کرم دوبارہ کوشش کریں۔'],
-    last_super_admin: ['Cannot remove or delete the last active Super Admin.', 'آخری فعال سپر ایڈمن کو ہٹایا یا حذف نہیں کیا جا سکتا۔'],
-    last_super_admin_protected: ['Cannot remove, suspend, or delete the last active Super Admin.', 'آخری فعال سپر ایڈمن کو ہٹایا، معطل یا حذف نہیں کیا جا سکتا۔'],
-    cannot_delete_self: ['You cannot delete your own account from the admin panel.', 'آپ ایڈمن پینل سے اپنا اکاؤنٹ حذف نہیں کر سکتے۔'],
+    forbidden: ['You do not have permission for this action.', 'آپ کو اس عمل کی اجازت حاصل نہیں ہے۔'],
+    super_admin_required: ['Only a Super Admin can manage app features.', 'صرف سپر ایڈمن ہی ایپ سہولیات کا انتظام کر سکتا ہے۔'],
+    unauthorized: ['Your session has ended. Please sign in again.', 'آپ کا سیشن ختم ہو گیا ہے۔ براہِ کرم دوبارہ سائن ان کریں۔'],
+    csrf_invalid: ['Security check expired. Please refresh the page and try again.', 'سیکیورٹی تصدیق کی مدت ختم ہو گئی۔ صفحہ تازہ کر کے دوبارہ کوشش کریں۔'],
+    database_unavailable: ['Service is temporarily unavailable. Please try again in a moment.', 'سروس عارضی طور پر دستیاب نہیں ہے۔ کچھ دیر بعد دوبارہ کوشش کریں۔'],
+    db_not_configured: ['Admin service is not ready yet.', 'ایڈمن سروس ابھی تیار نہیں ہے۔'],
+    database_error: ['Something went wrong while saving. Please try again.', 'محفوظ کرتے وقت مسئلہ پیش آیا۔ براہِ کرم دوبارہ کوشش کریں۔'],
+    last_super_admin: ['You cannot remove the last active Super Admin.', 'آخری فعال سپر ایڈمن کو ہٹایا یا حذف نہیں کیا جا سکتا۔'],
+    last_super_admin_protected: ['You cannot remove or suspend the last active Super Admin.', 'آخری فعال سپر ایڈمن کو ہٹایا یا معطل نہیں کیا جا سکتا۔'],
+    cannot_delete_self: ['You cannot remove your own account here.', 'آپ یہاں سے اپنا اکاؤنٹ حذف نہیں کر سکتے۔'],
     use_profile_self_delete: ['Use your Profile screen to delete your own account.', 'اپنا اکاؤنٹ حذف کرنے کے لیے پروفائل اسکرین استعمال کریں۔'],
     cannot_suspend_self: ['You cannot suspend your own account.', 'آپ اپنا اکاؤنٹ معطل نہیں کر سکتے۔'],
-    cannot_manage_target_user: ['You cannot modify a user with higher or equal authority.', 'آپ اپنے برابر یا اعلیٰ اختیار والے صارف میں تبدیلی نہیں کر سکتے۔'],
-    cannot_edit_higher_or_equal_role: ['You cannot edit a role with higher or equal priority.', 'آپ اپنے برابر یا اعلیٰ ترجیح والے رول میں ترمیم نہیں کر سکتے۔'],
-    privilege_escalation: ['Privilege escalation blocked: you cannot grant permissions or roles above your authority.', 'اختیار کی حد سے تجاوز: آپ اپنے درجے سے اوپر رول یا اجازت نہیں دے سکتے۔'],
-    privilege_escalation_denied: ['Privilege escalation blocked: you cannot grant permissions or roles above your authority.', 'اختیار کی حد سے تجاوز: آپ اپنے درجے سے اوپر رول یا اجازت نہیں دے سکتے۔'],
-    system_role_protected: ['System roles cannot be deleted.', 'سسٹم رولز کو حذف نہیں کیا جا سکتا۔'],
-    role_slug_exists: ['A role with this slug already exists.', 'اس سلگ کے ساتھ رول پہلے سے موجود ہے۔'],
-    invalid_role_name: ['Role name must be between 2 and 60 characters.', 'رول کا نام 2 سے 60 حروف کے درمیان ہونا چاہیے۔'],
-    invalid_role_slug: ['Role slug must be 2 to 40 lowercase letters, digits, or underscores.', 'رول سلگ 2 سے 40 چھوٹے حروف، اعداد یا انڈراسکور پر مشتمل ہونا چاہیے۔'],
-    invalid_priority: ['Priority must be an integer between 20 and 999.', 'ترجیح 20 سے 999 کے درمیان ہونی چاہیے۔'],
-    invalid_permissions: ['One or more selected ACL permissions are invalid.', 'منتخب کردہ ACL اجازتوں میں سے ایک یا زیادہ درست نہیں ہیں۔'],
-    invalid_display_name: ['Display name must be between 2 and 80 characters.', 'نام 2 سے 80 حروف کے درمیان ہونا چاہیے۔'],
-    invalid_address_line1: ['Street address must be between 3 and 160 characters.', 'گلی کا پتہ 3 سے 160 حروف کے درمیان ہونا چاہیے۔'],
+    cannot_manage_target_user: ['You cannot change an account with higher or equal access.', 'آپ اپنے برابر یا اعلیٰ اختیار والے اکاؤنٹ میں تبدیلی نہیں کر سکتے۔'],
+    cannot_edit_higher_or_equal_role: ['You cannot edit a role at or above your access level.', 'آپ اپنے برابر یا اعلیٰ درجے کے عہدے میں ترمیم نہیں کر سکتے۔'],
+    privilege_escalation: ['You cannot grant access higher than your own role.', 'آپ اپنے درجے سے اوپر اختیار نہیں دے سکتے۔'],
+    privilege_escalation_denied: ['You cannot grant access higher than your own role.', 'آپ اپنے درجے سے اوپر اختیار نہیں دے سکتے۔'],
+    system_role_protected: ['Built-in roles cannot be deleted.', 'بنیادی عہدے حذف نہیں کیے جا سکتے۔'],
+    role_slug_exists: ['A role with this short code already exists.', 'اس نام کا عہدہ پہلے سے موجود ہے۔'],
+    invalid_role_name: ['Role name must be between 2 and 60 characters.', 'عہدے کا نام 2 سے 60 حروف کے درمیان ہونا چاہیے۔'],
+    invalid_role_slug: ['Short code must use lowercase letters, numbers, or underscores.', 'مختصر کوڈ میں صرف چھوٹے انگریزی حروف، اعداد یا انڈراسکور ہوں۔'],
+    invalid_priority: ['Access level must be between 20 and 999.', 'رسائی کا درجہ 20 سے 999 کے درمیان ہونا چاہیے۔'],
+    invalid_permissions: ['One or more selected permissions are not valid.', 'منتخب کردہ اجازتوں میں سے ایک یا زیادہ درست نہیں ہیں۔'],
+    invalid_display_name: ['Full name must be between 2 and 80 characters.', 'نام 2 سے 80 حروف کے درمیان ہونا چاہیے۔'],
+    invalid_address_line1: ['Street address must be between 3 and 160 characters.', 'پتہ 3 سے 160 حروف کے درمیان ہونا چاہیے۔'],
     invalid_city: ['City must be between 2 and 80 characters.', 'شہر کا نام 2 سے 80 حروف کے درمیان ہونا چاہیے۔'],
-    invalid_state: ['State / Province must be between 2 and 80 characters.', 'صوبہ یا ریاست کا نام 2 سے 80 حروف کے درمیان ہونا چاہیے۔'],
-    invalid_postal_code: ['Postal code must be 3 to 16 alphanumeric characters.', 'پوسٹل کوڈ 3 سے 16 حروف یا اعداد پر مشتمل ہونا چاہیے۔'],
-    invalid_country_code: ['Country code must be a valid 2-letter ISO code.', 'ملک کا کوڈ 2 حروف پر مشتمل درست کوڈ ہونا چاہیے۔'],
+    invalid_state: ['State or province must be between 2 and 80 characters.', 'صوبہ یا ریاست کا نام 2 سے 80 حروف کے درمیان ہونا چاہیے۔'],
+    invalid_postal_code: ['Postal code must be 3 to 16 letters or numbers.', 'پوسٹل کوڈ 3 سے 16 حروف یا اعداد پر مشتمل ہونا چاہیے۔'],
+    invalid_country_code: ['Please select a valid country.', 'براہِ کرم درست ملک منتخب کریں۔'],
     invalid_country_name: ['Country name must be between 2 and 80 characters.', 'ملک کا نام 2 سے 80 حروف کے درمیان ہونا چاہیے۔'],
     invalid_phone: ['Please enter a valid phone number (7 to 20 digits).', 'براہِ کرم درست فون نمبر درج کریں (7 سے 20 ہندسے)۔'],
     gov_id_not_uploaded: ['This member has not uploaded a Government ID yet.', 'اس رکن نے ابھی تک سرکاری شناختی کارڈ اپ لوڈ نہیں کیا۔'],
-    invalid_decision: ['Please select a valid verification decision.', 'براہِ کرم درست تصدیقی فیصلہ منتخب کریں۔'],
-    invalid_reason: ['Please enter a valid reason (up to 240 characters).', 'براہِ کرم درست وجہ درج کریں (زیادہ سے زیادہ 240 حروف)۔'],
-    invalid_version: ['Please enter valid semantic versions (e.g. 1.1.0).', 'براہِ کرم درست ورژن درج کریں (مثلاً 1.1.0)۔'],
-    invalid_semver: ['Please enter valid semantic versions (e.g. 1.1.0).', 'براہِ کرم درست ورژن درج کریں (مثلاً 1.1.0)۔'],
-    invalid_build: ['Build and version code numbers must be positive integers.', 'بلڈ اور ورژن کوڈ مثبت اعداد ہونے چاہئیں۔'],
-    invalid_download_url: ['Android download URL must be a valid HTTPS URL.', 'اینڈرائیڈ ڈاؤن لوڈ لنک درست https:// لنک ہونا چاہیے۔'],
-    invalid_android_download_url: ['Android download URL must be a valid HTTPS URL.', 'اینڈرائیڈ ڈاؤن لوڈ لنک درست https:// لنک ہونا چاہیے۔'],
-    invalid_setting: ['Invalid verification setting value provided.', 'تصدیقی ترتیب کی غلط قدر درج کی گئی ہے۔'],
+    invalid_decision: ['Please select Approve or Reject.', 'براہِ کرم منظوری یا مسترد کرنے کا انتخاب کریں۔'],
+    invalid_reason: ['Please enter a brief reason (up to 240 characters).', 'براہِ کرم مختصر وجہ درج کریں (زیادہ سے زیادہ 240 حروف)۔'],
+    invalid_version: ['Please enter a version number like 1.1.0.', 'براہِ کرم درست ورژن نمبر درج کریں (مثلاً 1.1.0)۔'],
+    invalid_semver: ['Please enter a version number like 1.1.0.', 'براہِ کرم درست ورژن نمبر درج کریں (مثلاً 1.1.0)۔'],
+    invalid_build: ['Version numbers must be 1 or higher.', 'ورژن نمبر 1 یا اس سے زیادہ ہونا چاہیے۔'],
+    invalid_download_url: ['Download link must be a secure https:// link.', 'ڈاؤن لوڈ لنک درست https:// لنک ہونا چاہیے۔'],
+    invalid_android_download_url: ['Download link must be a secure https:// link.', 'ڈاؤن لوڈ لنک درست https:// لنک ہونا چاہیے۔'],
+    invalid_setting: ['Invalid setting value.', 'ترتیب کی قدر درست نہیں ہے۔'],
     invalid_gender: ['Please select Male Saalik or Female Saalik.', 'براہِ کرم مرد سالک یا خاتون سالکہ منتخب کریں۔'],
     not_required_for_female_saalik: ['Live selfie and Government ID are not required for Female Saalik accounts.', 'خاتون سالکہ کے اکاؤنٹ کے لیے لائیو سیلفی اور سرکاری شناختی کارڈ درکار نہیں۔'],
-    selfie_disabled: ['Live selfie verification is currently disabled by the administrator.', 'لائیو سیلفی کی تصدیق فی الحال منتظم کی جانب سے غیر فعال ہے۔'],
-    gov_id_disabled: ['Government ID verification is currently disabled by the administrator.', 'سرکاری شناختی کارڈ کی تصدیق فی الحال منتظم کی جانب سے غیر فعال ہے۔']
+    selfie_disabled: ['Live selfie verification is currently turned off.', 'لائیو سیلفی کی تصدیق فی الحال بند ہے۔'],
+    gov_id_disabled: ['Government ID verification is currently turned off.', 'سرکاری شناختی کارڈ کی تصدیق فی الحال بند ہے۔']
   };
 
   // =========================================================================
-  // 2. INLINE SVG ICONS (ZERO EXTERNAL ICON DEPENDENCIES)
+  // 2. UNIFIED CRISP INLINE SVG ICONS (ZERO SUBSET FONT MISSING-GLYPH FALLBACKS)
   // =========================================================================
-  var SVG_ICONS = {
-    shield: '<path d="M12 2.5l7.5 3v6.2c0 4.6-3.2 8.4-7.5 9.8-4.3-1.4-7.5-5.2-7.5-9.8V5.5l7.5-3z"/><path d="M9.5 12.2l1.8 1.8 3.6-3.8"/>',
-    dashboard: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
-    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
-    roles: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9"/><path d="M17 6l3 3"/><path d="M14 9l2 2"/>',
-    audit: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>',
-    refresh: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
+  var ADMIN_SVGS = {
+    features: '<line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="var(--surface,#fff)"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2" fill="var(--surface,#fff)"/>',
+    shield: '<path d="M12 2.5l7.5 3v6.2c0 4.6-3.2 8.4-7.5 9.8-4.3-1.4-7.5-5.2-7.5-9.8V5.5l7.5-3z"/><polyline points="9.2 12.2 11.2 14.2 15.2 10"/>',
+    dashboard: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/>',
+    users: '<path d="M16 20v-1.8a3.8 3.8 0 0 0-3.8-3.8H6.8A3.8 3.8 0 0 0 3 18.2V20"/><circle cx="9.5" cy="7.5" r="3.5"/><path d="M21 20v-1.5a3.5 3.5 0 0 0-2.6-3.4"/><path d="M15.8 4.4a3.3 3.3 0 0 1 0 6.4"/>',
+    roles: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9"/><path d="M17 6l3 3"/><path d="M14.5 8.5l2 2"/>',
+    audit: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/>',
+    refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
     plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     check: '<polyline points="20 6 9 17 4 12"/>',
-    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
     trash: '<polyline points="3 6 5 6 21 6"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
-    ban: '<circle cx="12" cy="12" r="9.5"/><line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/>',
+    ban: '<circle cx="12" cy="12" r="9.5"/><line x1="5.5" y1="5.5" x2="18.5" y2="18.5"/>',
     chevron: '<polyline points="9 6 15 12 9 18"/>',
-    megaphone: '<path d="M3 11v2a1 1 0 0 0 1 1h2l4 4v-9l-4 1H4a1 1 0 0 0-1 1z"/><path d="M10 10l9-4v12l-9-4"/>',
+    megaphone: '<path d="M3 11v2a1 1 0 0 0 1 1h2l4.5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M10.5 9l8.5-4v14l-8.5-4"/>',
     ledger: '<rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/>',
     home: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>',
-    warn: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    warn: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13.5"/><circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none"/>',
     idcard: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6.5 16c.6-1.4 1.5-2 2.5-2s1.9.6 2.5 2"/><line x1="14" y1="10" x2="18.5" y2="10"/><line x1="14" y1="14" x2="18.5" y2="14"/>',
-    app_update: '<rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M12 7v7"/><path d="M9 11.5L12 14.5l3-3"/><line x1="10" y1="18" x2="14" y2="18"/>'
+    app_update: '<rect x="5.5" y="2.5" width="13" height="19" rx="2.5"/><path d="M12 7v7"/><polyline points="9 11.5 12 14.5 15 11.5"/><line x1="10" y1="18" x2="14" y2="18"/>'
   };
 
   function ico(name, size) {
     var s = size || 18;
-    if (name === 'app_update' && auth() && typeof auth().icon === 'function') {
-      return auth().icon('system_update', s);
-    }
-    var p = SVG_ICONS[name] || SVG_ICONS.shield;
-    return '<svg class="ae-admin-ico" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+    var p = ADMIN_SVGS[name] || ADMIN_SVGS.shield;
+    return '<svg class="ae-adm-svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
   }
 
   function authIcon(name, size, fallbackIco) {
-    var s = size || 18;
-    if (auth() && typeof auth().icon === 'function') {
-      return auth().icon(name, s);
+    if (name === 'hijab' || name === 'pagadi') {
+      if (auth() && typeof auth().icon === 'function') return auth().icon(name, size || 16);
     }
-    return ico(fallbackIco || name, s);
+    return ico(fallbackIco || name, size || 18);
   }
 
-  // =========================================================================
-  // 3. COMPLEMENTARY LAYOUT STYLES (HARMONIZED WITH js/al_ehsan_auth.css)
-  // =========================================================================
   function injectComplementaryStyles() {
-    if (document.getElementById('ae-admin-comp-css')) return;
-    var st = document.createElement('style');
-    st.id = 'ae-admin-comp-css';
-    st.textContent = [
-      '.ae-admin-shell{overflow-x:hidden;overflow-x:clip;}',
-      '.ae-admin-shell *{min-width:0;box-sizing:border-box;}',
-      '.ae-admin-shell .ae-badge,.ae-admin-role-opt .ae-badge{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:start;}',
-      '.ae-admin-shell input[type="checkbox"].ae-acl-cb,.ae-admin-role-opt input[type="checkbox"].ae-acl-cb{width:22px;height:22px;min-width:22px;min-height:22px;padding:0;margin:0;border-radius:6px;flex:0 0 22px;accent-color:var(--accent);cursor:pointer;}',
-      '.ae-admin-shell input[type="checkbox"].ae-acl-cb:disabled{cursor:not-allowed;}',
-      '.ae-admin-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:16px;border-radius:var(--radius-md,14px);background:var(--card-grad,var(--surface));border:1px solid var(--border);box-shadow:var(--shadow-card);}',
-      '.ae-admin-actor-info{display:flex;align-items:center;gap:12px;flex:1 1 240px;}',
-      '.ae-admin-actor-meta{display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere;}',
-      '.ae-admin-actor-name{font-weight:700;font-size:1.05rem;color:var(--text);line-height:1.3;}',
-      '.ae-admin-actor-email{font-size:0.86rem;color:var(--text-muted);overflow-wrap:anywhere;}',
-      '.ae-admin-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}',
-      '.ae-admin-quick-jumps{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}',
-      '.ae-admin-kpi-val.is-emerald{color:var(--success);}',
-      '.ae-admin-kpi-val.is-danger{color:var(--danger);}',
-      '.ae-admin-panel{padding:16px;border-radius:var(--radius-md,14px);background:var(--card-grad,var(--surface));border:1px solid var(--border);box-shadow:var(--shadow-card);}',
-      '.ae-admin-panel-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;}',
-      '.ae-admin-panel-title{margin:0;font-size:1.05rem;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;}',
-      '.ae-admin-toolbar .ae-input,.ae-admin-toolbar .ae-select{flex:1 1 170px;}',
-      '.ae-admin-avatar{width:54px;height:54px;border-radius:50%;flex:0 0 54px;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent);border:2px solid var(--border-strong);font-weight:800;font-size:1.05rem;}',
-      '.ae-admin-avatar.is-verified{border-color:var(--success);}',
-      '.ae-admin-avatar img{width:100%;height:100%;object-fit:cover;display:block;}',
-      '.ae-admin-users-list{display:flex;flex-direction:column;gap:12px;}',
-      '.ae-admin-user-card{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm);}',
-      '.ae-admin-user-top{display:flex;align-items:flex-start;gap:12px;}',
-      '.ae-admin-user-main{flex:1 1 auto;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere;}',
-      '.ae-admin-user-name-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}',
-      '.ae-admin-user-name{font-weight:700;font-size:1rem;color:var(--text);}',
-      '.ae-admin-user-meta{font-size:0.86rem;color:var(--text-muted);display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere;}',
-      '.ae-admin-user-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid var(--border);}',
-      '.ae-admin-user-actions .ae-btn{min-height:48px;flex:1 1 130px;}',
-      '@media (min-width:960px){.ae-admin-user-card{flex-direction:row;align-items:center;justify-content:space-between;}.ae-admin-user-top{flex:1 1 56%;}.ae-admin-user-actions{flex:0 1 40%;border-top:0;padding-top:0;justify-content:flex-end;}.ae-admin-user-actions .ae-btn{flex:0 1 auto;}}',
-      '.ae-admin-pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);}',
-      '.ae-role-card.is-editing{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);}',
-      '.ae-role-card-actions .ae-btn{min-height:48px;flex:1 1 110px;}',
-      '.ae-admin-role-editor{padding:18px;border-radius:16px;background:var(--surface);border:2px solid var(--accent);box-shadow:var(--shadow-md);margin-bottom:16px;}',
-      '.ae-admin-role-split{display:grid;grid-template-columns:1fr;gap:18px;}',
-      '@media (min-width:960px){.ae-admin-role-split{grid-template-columns:340px 1fr;align-items:start;}}',
-      '.ae-admin-field-hint{font-size:0.8rem;color:var(--text-muted);}',
-      '.ae-acl-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 12px;}',
-      '.ae-acl-toolbar .ae-btn{min-height:48px;}',
-      '.ae-acl-tree.is-all-access{opacity:0.88;}',
-      '.ae-acl-group-head{display:flex;align-items:center;gap:6px;}',
-      '.ae-acl-group-head .ae-acl-node-row{flex:1 1 auto;}',
-      '.ae-acl-toggle{width:48px;height:48px;flex:0 0 48px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-muted);display:inline-flex;align-items:center;justify-content:center;border-radius:10px;cursor:pointer;}',
-      '.ae-acl-toggle:hover{border-color:var(--accent);color:var(--accent);}',
-      '.ae-acl-node.is-open > .ae-acl-group-head .ae-acl-toggle svg{transform:rotate(90deg);}',
-      '.ae-acl-toggle svg{transition:transform .16s ease;}',
-      '.ae-acl-node-row.is-disabled{cursor:not-allowed;opacity:0.72;}',
-      '.ae-acl-node-copy{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;}',
-      '.ae-acl-node-title{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}',
-      '.ae-acl-node-desc{font-size:0.8rem;color:var(--text-muted);}',
-      '.ae-acl-children[hidden]{display:none;}',
-      '.ae-admin-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:0.78rem;background:var(--surface-alt);border:1px solid var(--border);color:var(--text);max-width:100%;overflow-wrap:anywhere;}',
-      '.ae-admin-empty{padding:28px 16px;text-align:center;color:var(--text-muted);border:1px dashed var(--border-strong);border-radius:14px;background:var(--surface-alt);}',
-      '.ae-admin-denied{max-width:520px;margin:24px auto;padding:28px 20px;text-align:center;border-radius:var(--radius-lg,18px);background:var(--card-grad,var(--surface));border:1px solid var(--border-strong);box-shadow:var(--shadow-md);}',
-      '.ae-admin-role-opt{display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--surface);margin-bottom:10px;min-height:54px;cursor:pointer;}',
-      '.ae-admin-role-opt.is-disabled{opacity:0.65;cursor:not-allowed;background:var(--surface-alt);}',
-      '.ae-admin-sheet-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;}',
-      '.ae-admin-sheet-actions .ae-btn{min-height:48px;flex:1 1 130px;}',
-      '.ae-govid-review-grid{display:grid;grid-template-columns:1fr;gap:14px;}',
-      '@media (min-width:560px){.ae-govid-review-grid{grid-template-columns:1.15fr 1fr;align-items:start;}}',
-      '.ae-govid-images-col{display:flex;flex-direction:column;gap:12px;}',
-      '.ae-govid-img-card{padding:12px;border-radius:14px;background:var(--surface-alt);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;}',
-      '.ae-govid-img-label{font-size:0.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.03em;}',
-      '.ae-govid-review-img{width:100%;max-height:360px;object-fit:contain;border-radius:10px;background:var(--surface);border:1px solid var(--border);display:block;}',
-      '.ae-govid-detail-list{display:flex;flex-direction:column;gap:8px;font-size:0.88rem;}',
-      '.ae-govid-detail-row{display:flex;flex-direction:column;gap:2px;padding-bottom:8px;border-bottom:1px solid var(--border);}',
-      '.ae-govid-detail-row:last-child{border-bottom:0;padding-bottom:0;}',
-      '.ae-govid-detail-lbl{font-size:0.76rem;font-weight:700;color:var(--text-muted);}',
-      '.ae-govid-detail-val{color:var(--text);font-weight:600;overflow-wrap:anywhere;}',
-      'html[lang="ur"] .ae-admin-actor-name,html[lang="ur"] .ae-admin-panel-title,html[lang="ur"] .ae-admin-user-name,html[lang="ur"] .ae-govid-img-label,html[lang="ur"] .ae-govid-detail-lbl,html[lang="ur"] .ae-govid-detail-val,html[lang="ur"] .ae-admin-denied,html[lang="ur"] .ae-admin-denied h2,html[lang="ur"] .ae-admin-denied p{font-weight:400 !important;text-transform:none !important;letter-spacing:0 !important;line-height:var(--urdu-lh,1.95) !important;overflow:visible;}'
-    ].join('\n');
-    (document.head || document.documentElement).appendChild(st);
+    // Styles live cleanly in js/al_ehsan_admin.css
   }
 
   // =========================================================================
@@ -938,21 +868,24 @@
 
   function getPermittedTabs() {
     var tabs = [];
+    if (isSuperAdmin() && hasPermission('AlEhsan::settings')) {
+      tabs.push({ id: 'features', icon: 'features', en: 'App Features', ur: 'ایپ سہولیات' });
+    }
     if (hasPermission('AlEhsan::dashboard')) {
-      tabs.push({ id: 'dashboard', icon: 'dashboard', en: 'Dashboard', ur: 'ڈیش بورڈ' });
+      tabs.push({ id: 'dashboard', icon: 'dashboard', en: 'Overview', ur: 'جائزہ' });
     }
     if (hasPermission('AlEhsan::users_view')) {
-      tabs.push({ id: 'users', icon: 'users', en: 'Users & Profiles', ur: 'صارفین و پروفائلز' });
+      tabs.push({ id: 'users', icon: 'users', en: 'Members', ur: 'اراکین' });
     }
     if (hasPermission('AlEhsan::rbac_roles_view') || hasPermission('AlEhsan::rbac_roles_manage')) {
-      tabs.push({ id: 'roles', icon: 'roles', en: 'Roles & ACL', ur: 'رولز اور اختیارات' });
+      tabs.push({ id: 'roles', icon: 'roles', en: 'Roles', ur: 'عہدے' });
     }
     if (hasPermission('AlEhsan::rbac_audit_view')) {
-      tabs.push({ id: 'audit', icon: 'audit', en: 'Audit Logs', ur: 'آڈٹ لاگز' });
+      tabs.push({ id: 'audit', icon: 'audit', en: 'Activity', ur: 'سرگرمیاں' });
     }
     if (hasPermission('AlEhsan::settings')) {
-      tabs.push({ id: 'verification', icon: 'shield', en: 'Verification', ur: 'تصدیق و ترتیبات' });
-      tabs.push({ id: 'app-update', icon: 'app_update', en: 'App Update', ur: 'ایپ اپ ڈیٹ' });
+      tabs.push({ id: 'verification', icon: 'shield', en: 'Verification', ur: 'تصدیق' });
+      tabs.push({ id: 'app-update', icon: 'app_update', en: 'App Updates', ur: 'ایپ اپ ڈیٹ' });
     }
     return tabs;
   }
@@ -1286,7 +1219,7 @@
   }
 
   // =========================================================================
-  // 8. TAB 1: DASHBOARD
+  // 8. TAB: OVERVIEW (CLEAN, ACTIONABLE, ZERO JARGON)
   // =========================================================================
   function renderActivePermissionsHtml() {
     var tree = getAclTree();
@@ -1298,37 +1231,26 @@
       if (superUser || hasPermission(leafIds[i])) granted.push(leafIds[i]);
     }
     var countBadge = superUser
-      ? AE.t('All Resources', 'تمام اختیارات')
-      : AE.t(granted.length + ' of ' + leafIds.length + ' Resources', granted.length + ' از ' + leafIds.length + ' اختیارات');
+      ? AE.t('Full Control', 'مکمل اختیار')
+      : AE.t(granted.length + ' of ' + leafIds.length + ' Areas', granted.length + ' از ' + leafIds.length + ' حصے');
 
     var chipsHtml = '';
     if (superUser) {
-      chipsHtml =
-        '<div class="ae-admin-badges" style="margin-bottom:8px;">' +
-          '<span class="ae-badge ae-badge-gold">' + ico('shield', 14) + ' ' + AE.esc(AE.t('All Resources (Super Admin Full Access)', 'تمام اختیارات (سپر ایڈمن مکمل رسائی)')) + '</span>' +
-        '</div>';
-    }
-    if (granted.length) {
-      chipsHtml += '<div class="ae-admin-badges">';
-      for (var j = 0; j < granted.length; j++) {
-        var gid = granted[j];
+      chipsHtml = '<div class="ae-admin-badges"><span class="ae-badge ae-badge-gold">' + ico('shield', 14) + ' ' + AE.esc(AE.t('Super Admin - Full access to all sections', 'سپر ایڈمن - تمام حصوں کا مکمل اختیار')) + '</span></div>';
+    } else if (granted.length) {
+      chipsHtml = '<div class="ae-admin-badges">' + granted.map(function (gid) {
         var node = lookup[gid];
         var lbl = node ? AE.t(node.title, node.titleUr || node.title) : gid;
-        chipsHtml +=
-          '<span class="ae-admin-chip">' +
-            '<span>' + AE.esc(lbl) + '</span>' +
-            '<bdi dir="ltr" class="ae-acl-node-code">(' + AE.esc(gid) + ')</bdi>' +
-          '</span>';
-      }
-      chipsHtml += '</div>';
+        return '<span class="ae-admin-chip">' + AE.esc(lbl) + '</span>';
+      }).join('') + '</div>';
     } else {
-      chipsHtml += '<div class="ae-muted">' + AE.esc(AE.t('No explicit admin resources granted.', 'کوئی مخصوص ایڈمن اختیار تفویض نہیں ہے۔')) + '</div>';
+      chipsHtml = '<div class="ae-muted">' + AE.esc(AE.t('No admin areas assigned.', 'کوئی ایڈمن اختیار تفویض نہیں ہے۔')) + '</div>';
     }
 
     return (
-      '<details class="ae-admin-panel" open style="margin-bottom:14px;">' +
-        '<summary style="cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-height:40px;font-weight:700;color:var(--text);">' +
-          '<span style="display:inline-flex;align-items:center;gap:8px;">' + ico('shield', 18) + '<span>' + AE.esc(AE.t('Your Active Permissions', 'آپ کے فعال اختیارات')) + '</span></span>' +
+      '<details class="ae-admin-panel" style="margin-bottom:14px;">' +
+        '<summary style="cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-height:36px;color:var(--text);">' +
+          '<span style="display:inline-flex;align-items:center;gap:8px;">' + ico('shield', 18) + '<span>' + AE.esc(AE.t('Your Access Level', 'آپ کے اختیارات')) + '</span></span>' +
           '<span class="ae-badge ' + (superUser ? 'ae-badge-gold' : 'ae-badge-emerald') + '">' + AE.esc(countBadge) + '</span>' +
         '</summary>' +
         '<div style="margin-top:12px;">' + chipsHtml + '</div>' +
@@ -1339,46 +1261,47 @@
   function renderDashboardTabHtml() {
     var d = state.dashboard;
     if (d.loading && !d.loaded) {
-      return '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading dashboard statistics...', 'ڈیش بورڈ کے اعداد و شمار لوڈ ہو رہے ہیں...')) + '</div>';
+      return '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading overview...', 'جائزہ لوڈ ہو رہا ہے...')) + '</div>';
     }
     var errHtml = d.error ? '<div class="ae-auth-alert is-danger" style="margin-bottom:12px;">' + AE.esc(d.error) + '</div>' : '';
     var s = d.stats || {};
+    var totalFeat = Number(s.totalFeatures) || (global.AEFeatures ? global.AEFeatures.CATALOG.length : 63);
+    var activeFeat = Math.max(0, totalFeat - (Number(s.hiddenFeaturesCount) || 0));
 
     var kpis = [
-      { val: s.totalUsers,        en: 'Total Users',        ur: 'کل صارفین',         cls: '' },
-      { val: s.verifiedSelfies,   en: 'Verified Selfies',   ur: 'تصدیق شدہ سیلفیز',   cls: 'is-emerald' },
-      { val: s.completedProfiles, en: 'Completed Profiles', ur: 'مکمل پروفائلز',      cls: 'is-emerald' },
-      { val: s.adminUsersCount,   en: 'Active Admins',      ur: 'فعال ایڈمنز',        cls: '' },
-      { val: s.totalRoles,        en: 'Roles Count',        ur: 'کل رولز',            cls: '' },
-      { val: s.suspendedUsers,    en: 'Suspended Users',    ur: 'معطل صارفین',        cls: Number(s.suspendedUsers) > 0 ? 'is-danger' : '' }
+      { val: s.totalUsers,    en: 'Total Members',    ur: 'کل اراکین',       cls: '',           jumpTab: hasPermission('AlEhsan::users_view') ? 'users' : '' },
+      { val: activeFeat + '/' + totalFeat, en: 'Features Active', ur: 'فعال سہولیات', cls: 'is-emerald', jumpTab: isSuperAdmin() ? 'features' : '' },
+      { val: s.pendingGovIds || 0, en: 'Pending ID Reviews', ur: 'زیرِ جائزہ شناختی کارڈ', cls: Number(s.pendingGovIds) > 0 ? 'is-gold' : 'is-emerald', jumpTab: hasPermission('AlEhsan::users_view') ? 'users' : '' },
+      { val: s.suspendedUsers || 0, en: 'Suspended Accounts', ur: 'معطل اکاؤنٹس', cls: Number(s.suspendedUsers) > 0 ? 'is-danger' : '', jumpTab: hasPermission('AlEhsan::users_view') ? 'users' : '' }
     ];
 
     var kpiHtml = '<div class="ae-admin-kpi-grid" style="margin-bottom:14px;">';
     for (var i = 0; i < kpis.length; i++) {
       var k = kpis[i];
       var disp = (k.val === undefined || k.val === null) ? '-' : String(k.val);
-      kpiHtml +=
-        '<div class="ae-admin-kpi-card">' +
-          '<div class="ae-admin-kpi-val ' + k.cls + '">' + AE.esc(disp) + '</div>' +
-          '<div class="ae-admin-kpi-label">' + AE.esc(AE.t(k.en, k.ur)) + '</div>' +
-        '</div>';
+      if (k.jumpTab) {
+        kpiHtml +=
+          '<button type="button" class="ae-admin-kpi-card is-clickable" data-admin-tab="' + AE.esc(k.jumpTab) + '">' +
+            '<div class="ae-admin-kpi-val ' + k.cls + '">' + AE.esc(disp) + '</div>' +
+            '<div class="ae-admin-kpi-label">' + AE.esc(AE.t(k.en, k.ur)) + '</div>' +
+          '</button>';
+      } else {
+        kpiHtml +=
+          '<div class="ae-admin-kpi-card">' +
+            '<div class="ae-admin-kpi-val ' + k.cls + '">' + AE.esc(disp) + '</div>' +
+            '<div class="ae-admin-kpi-label">' + AE.esc(AE.t(k.en, k.ur)) + '</div>' +
+          '</div>';
+      }
     }
     kpiHtml += '</div>';
 
     var extraStrip = '';
-    if (s.activeUsers !== undefined || s.announcementsCount !== undefined || s.receiptsCount !== undefined || d.onboardingPolicy) {
-      var extras = [];
-      if (s.activeUsers !== undefined) extras.push(AE.t('Active Users: ', 'فعال صارفین: ') + s.activeUsers);
-      if (s.announcementsCount !== undefined) extras.push(AE.t('Announcements: ', 'اعلانات: ') + s.announcementsCount);
-      if (s.receiptsCount !== undefined) extras.push(AE.t('Hundi Receipts: ', 'ہنڈی رسیدیں: ') + s.receiptsCount);
-      if (d.onboardingPolicy) {
-        extras.push(d.onboardingPolicy.requireSelfie
-          ? AE.t('Selfie: Enabled', 'سیلفی: فعال')
-          : AE.t('Selfie: Disabled', 'سیلفی: غیر فعال'));
-        extras.push(d.onboardingPolicy.requireGovId
-          ? AE.t('Gov ID: Enabled', 'شناختی کارڈ: فعال')
-          : AE.t('Gov ID: Disabled', 'شناختی کارڈ: غیر فعال'));
-      }
+    var extras = [];
+    if (s.scheduledFeaturesCount) extras.push(AE.t('Scheduled Features: ', 'مقررہ وقت والی سہولیات: ') + s.scheduledFeaturesCount);
+    if (s.hiddenFeaturesCount) extras.push(AE.t('Hidden Features: ', 'پوشیدہ سہولیات: ') + s.hiddenFeaturesCount);
+    if (s.announcementsCount !== undefined) extras.push(AE.t('Announcements: ', 'اعلانات: ') + s.announcementsCount);
+    if (s.receiptsCount !== undefined) extras.push(AE.t('Hundi Receipts: ', 'ہنڈی رسیدیں: ') + s.receiptsCount);
+    if (extras.length) {
       extraStrip =
         '<div class="ae-admin-badges" style="margin-bottom:14px;">' +
           extras.map(function (txt) { return '<span class="ae-admin-chip">' + AE.esc(txt) + '</span>'; }).join('') +
@@ -1387,25 +1310,25 @@
 
     var auditPreviewHtml = '';
     if (hasPermission('AlEhsan::rbac_audit_view')) {
-      var latest = d.recentAudit.slice(0, 8);
+      var latest = d.recentAudit.slice(0, 6);
       auditPreviewHtml =
         '<div class="ae-admin-panel">' +
           '<div class="ae-admin-panel-head">' +
-            '<h3 class="ae-admin-panel-title">' + ico('audit', 18) + '<span>' + AE.esc(AE.t('Latest Security Audit Events', 'تازہ ترین سیکیورٹی آڈٹ واقعات')) + '</span></h3>' +
-            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-admin-tab="audit" style="min-height:48px;">' +
-              AE.esc(AE.t('View All Audit Logs', 'تمام آڈٹ لاگز دیکھیں')) +
+            '<h3 class="ae-admin-panel-title">' + ico('audit', 18) + '<span>' + AE.esc(AE.t('Recent Activity', 'حالیہ سرگرمیاں')) + '</span></h3>' +
+            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-admin-tab="audit">' +
+              AE.esc(AE.t('View All Activity', 'تمام سرگرمیاں دیکھیں')) +
             '</button>' +
           '</div>' +
           (latest.length
             ? '<div class="ae-audit-list">' + latest.map(renderAuditRowHtml).join('') + '</div>'
-            : '<div class="ae-admin-empty">' + AE.esc(AE.t('No audit events recorded yet.', 'ابھی تک کوئی آڈٹ واقعہ درج نہیں ہوا۔')) + '</div>') +
+            : '<div class="ae-admin-empty">' + AE.esc(AE.t('No recent activity yet.', 'ابھی تک کوئی سرگرمی درج نہیں ہوئی۔')) + '</div>') +
         '</div>';
     }
 
     return (
       '<div class="ae-admin-panel-head" style="margin-bottom:10px;">' +
-        '<h3 class="ae-admin-panel-title">' + ico('dashboard', 18) + '<span>' + AE.esc(AE.t('Overview & Metrics', 'جائزہ اور اعداد و شمار')) + '</span></h3>' +
-        '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-admin-dash-refresh" style="min-height:48px;"' + (d.loading ? ' disabled' : '') + '>' +
+        '<h3 class="ae-admin-panel-title">' + ico('dashboard', 18) + '<span>' + AE.esc(AE.t('Overview', 'جائزہ')) + '</span></h3>' +
+        '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-admin-dash-refresh"' + (d.loading ? ' disabled' : '') + '>' +
           ico('refresh', 16) + '<span>' + AE.esc(d.loading ? AE.t('Refreshing...', 'تازہ ہو رہا ہے...') : AE.t('Refresh', 'تازہ کریں')) + '</span>' +
         '</button>' +
       '</div>' +
@@ -1461,12 +1384,10 @@
       : '<span class="ae-badge ae-badge-sunnah">' + AE.esc(AE.t('Active', 'فعال')) + '</span>';
     var selfieBadge = u.selfieVerified
       ? '<span class="ae-badge ae-badge-emerald">' + ico('check', 12) + ' ' + AE.esc(AE.t('Verified Selfie', 'سیلفی تصدیق شدہ')) + '</span>'
-      : (isFemale
-          ? ''
-          : '<span class="ae-badge" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t("Selfie Optional (I'tikaf)", 'سیلفی اختیاری (اعتکاف)')) + '</span>');
+      : '';
     var govIdBadge = (isFemale && !u.govIdUploaded)
       ? ''
-      : renderGovIdStatusBadgeHtml(u.govIdStatus);
+      : (u.govIdUploaded ? renderGovIdStatusBadgeHtml(u.govIdStatus) : '');
 
     var govTypeLabel = getGovIdTypeLabel(u.govIdType);
     var govMetaParts = [];
@@ -1492,34 +1413,33 @@
 
     var loginLine =
       '<div>' +
-        '<strong>' + AE.esc(AE.t('Last Login:', 'آخری لاگ ان:')) + '</strong> ' +
+        '<strong>' + AE.esc(AE.t('Last Sign-In:', 'آخری لاگ ان:')) + '</strong> ' +
         '<bdi dir="ltr">' + AE.esc(formatDateTime(u.lastLoginAt)) + '</bdi>' +
-        ' &middot; <span class="ae-acl-node-code">ID: <bdi dir="ltr">' + AE.esc(u.id) + '</bdi></span>' +
       '</div>';
 
     var suspReasonLine = (u.isSuspended && u.suspendedReason)
-      ? '<div style="color:var(--danger);font-weight:600;">' + AE.esc(AE.t('Suspension Reason:', 'معطلی کی وجہ:')) + ' ' + AE.esc(u.suspendedReason) + '</div>'
+      ? '<div style="color:var(--danger);">' + AE.esc(AE.t('Suspension Reason:', 'معطلی کی وجہ:')) + ' ' + AE.esc(u.suspendedReason) + '</div>'
       : '';
 
     var actions = [];
     if (hasPermission('AlEhsan::users_gov_id_view') && u.govIdUploaded) {
       actions.push(
         '<button type="button" class="ae-btn ae-btn-emerald ae-btn-sm" data-admin-review-govid="' + AE.esc(u.id) + '">' +
-          ico('idcard', 16) + '<span>' + AE.esc(AE.t('Review Gov ID', 'شناختی کارڈ جائزہ')) + '</span>' +
+          ico('idcard', 16) + '<span>' + AE.esc(AE.t('Review ID', 'شناختی کارڈ جائزہ')) + '</span>' +
         '</button>'
       );
     }
     if (hasPermission('AlEhsan::rbac_users_assign')) {
       actions.push(
         '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-admin-assign-roles="' + AE.esc(u.id) + '">' +
-          ico('roles', 16) + '<span>' + AE.esc(AE.t('Assign Roles', 'رولز تفویض')) + '</span>' +
+          ico('roles', 16) + '<span>' + AE.esc(AE.t('Roles', 'عہدے')) + '</span>' +
         '</button>'
       );
     }
     if (hasPermission('AlEhsan::users_edit')) {
       actions.push(
         '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-admin-edit-user="' + AE.esc(u.id) + '">' +
-          ico('edit', 16) + '<span>' + AE.esc(AE.t('Edit / Clear Selfie', 'ترمیم / سیلفی صاف')) + '</span>' +
+          ico('edit', 16) + '<span>' + AE.esc(AE.t('Edit Profile', 'ترمیم پروفائل')) + '</span>' +
         '</button>'
       );
     }
@@ -2437,8 +2357,7 @@
               '<div class="ae-acl-node-copy">' +
                 '<div class="ae-acl-node-title">' +
                   '<span class="ae-acl-node-label" style="flex:0 1 auto;">' + AE.esc(title) + '</span>' +
-                  '<bdi dir="ltr" class="ae-acl-node-code">' + AE.esc(n.id) + '</bdi>' +
-                  (!actorHasLeaf ? '<span class="ae-badge ae-badge-wajib">' + ico('lock', 12) + ' ' + AE.esc(AE.t('Requires higher permission', 'اعلیٰ اختیار درکار ہے')) + '</span>' : '') +
+                  (!actorHasLeaf ? '<span class="ae-badge ae-badge-wajib">' + ico('lock', 12) + ' ' + AE.esc(AE.t('Higher access needed', 'اعلیٰ اختیار درکار ہے')) + '</span>' : '') +
                 '</div>' +
                 (desc ? '<div class="ae-acl-node-desc">' + AE.esc(desc) + '</div>' : '') +
               '</div>' +
@@ -2510,63 +2429,66 @@
     var maxPrio = actorSuper ? 999 : Math.max(20, getActorPriority() - 1);
     var isSuperRoleEdit = (!isCreate && ed.slug === 'super_admin');
     var titleText = isCreate
-      ? AE.t('Create New Role', 'نیا رول بنائیں')
+      ? AE.t('Create New Role', 'نیا عہدہ بنائیں')
       : (readOnly
-          ? AE.t('View Role & ACL: ' + ed.name, 'رول اور اختیارات کا جائزہ: ' + (ed.nameUr || ed.name))
-          : AE.t('Edit Role & ACL: ' + ed.name, 'رول اور اختیارات میں ترمیم: ' + (ed.nameUr || ed.name)));
+          ? AE.t('View Role: ' + ed.name, 'عہدے کا جائزہ: ' + (ed.nameUr || ed.name))
+          : AE.t('Edit Role: ' + ed.name, 'عہدے میں ترمیم: ' + (ed.nameUr || ed.name)));
 
     return (
       '<section id="ae-admin-role-editor" class="ae-admin-role-editor" aria-label="' + AE.esc(titleText) + '">' +
         '<div class="ae-admin-panel-head">' +
           '<h3 class="ae-admin-panel-title">' + ico('roles', 18) + '<span>' + AE.esc(titleText) + '</span></h3>' +
-          '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-role-close-top" style="min-height:48px;">' +
-            AE.esc(AE.t('Close Editor', 'ایڈیٹر بند کریں')) +
+          '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-role-close-top">' +
+            AE.esc(AE.t('Close', 'بند کریں')) +
           '</button>' +
         '</div>' +
         (ed.error ? '<div class="ae-auth-alert is-danger" style="margin-bottom:12px;">' + AE.esc(ed.error) + '</div>' : '') +
         (readOnly
-          ? '<div class="ae-auth-alert is-warn" style="margin-bottom:12px;">' + AE.esc(AE.t('Read-only view: you do not have permission to modify this role.', 'صرف مطالعہ: آپ کو اس رول میں ترمیم کا اختیار حاصل نہیں ہے۔')) + '</div>'
+          ? '<div class="ae-auth-alert is-warn" style="margin-bottom:12px;">' + AE.esc(AE.t('View-only mode: you cannot edit this role.', 'صرف مطالعہ: آپ اس عہدے میں ترمیم نہیں کر سکتے۔')) + '</div>'
           : '') +
         '<div class="ae-admin-role-split">' +
           '<div style="display:flex;flex-direction:column;gap:12px;">' +
-            '<h4 style="margin:0;color:var(--accent);font-size:0.95rem;">' + AE.esc(AE.t('1. Role Information', '1. رول کی معلومات')) + '</h4>' +
+            '<h4 style="margin:0;color:var(--accent);font-size:0.95rem;">' + AE.esc(AE.t('1. Role Details', '1. عہدے کی تفصیل')) + '</h4>' +
             '<div class="ae-form-field">' +
-              '<label class="ae-form-label" for="ae-role-name">' + AE.esc(AE.t('Role Name (English)', 'رول کا نام (انگریزی)')) + ' *</label>' +
-              '<input type="text" id="ae-role-name" class="ae-input" value="' + AE.esc(ed.name) + '"' + (readOnly ? ' readonly' : '') + ' placeholder="' + AE.esc(AE.t('e.g. Community Moderator', 'مثلاً کمیونٹی ماڈریٹر')) + '">' +
+              '<label class="ae-form-label" for="ae-role-name">' + AE.esc(AE.t('Role Name (English)', 'عہدے کا نام (انگریزی)')) + ' *</label>' +
+              '<input type="text" id="ae-role-name" class="ae-input" value="' + AE.esc(ed.name) + '"' + (readOnly ? ' readonly' : '') + ' placeholder="' + AE.esc(AE.t('e.g. Community Helper', 'مثلاً کمیونٹی منتظم')) + '">' +
             '</div>' +
             '<div class="ae-form-field">' +
-              '<label class="ae-form-label" for="ae-role-name-ur">' + AE.esc(AE.t('Role Name (Urdu)', 'رول کا نام (اردو)')) + '</label>' +
+              '<label class="ae-form-label" for="ae-role-name-ur">' + AE.esc(AE.t('Role Name (Urdu)', 'عہدے کا نام (اردو)')) + '</label>' +
               '<input type="text" id="ae-role-name-ur" class="ae-input ae-ur" dir="rtl" lang="ur" value="' + AE.esc(ed.nameUr) + '"' + (readOnly ? ' readonly' : '') + ' placeholder="' + AE.esc(AE.t('Urdu display name', 'اردو نام درج کریں')) + '">' +
             '</div>' +
             '<div class="ae-form-field">' +
-              '<label class="ae-form-label" for="ae-role-slug">' + AE.esc(AE.t('Role Slug', 'رول سلگ')) + ' *</label>' +
-              '<input type="text" id="ae-role-slug" dir="ltr" class="ae-input" value="' + AE.esc(ed.slug) + '"' + ((!isCreate || readOnly) ? ' readonly' : '') + ' placeholder="community_moderator">' +
-              '<span class="ae-admin-field-hint">' + AE.esc(isCreate ? AE.t('Auto-generated from Role Name. Lowercase letters, digits, underscores.', 'نام سے خودکار بنتا ہے۔ چھوٹے حروف، اعداد اور انڈراسکور۔') : AE.t('Slug is permanent after creation.', 'بنانے کے بعد سلگ تبدیل نہیں ہو سکتا۔')) + '</span>' +
+              '<label class="ae-form-label" for="ae-role-desc">' + AE.esc(AE.t('What This Role Does', 'اس عہدے کی ذمہ داری')) + '</label>' +
+              '<textarea id="ae-role-desc" rows="3"' + (readOnly ? ' readonly' : '') + ' placeholder="' + AE.esc(AE.t('Short description of responsibilities...', 'ذمہ داریوں کا مختصر تعارف...')) + '">' + AE.esc(ed.description) + '</textarea>' +
             '</div>' +
-            '<div class="ae-form-field">' +
-              '<label class="ae-form-label" for="ae-role-desc">' + AE.esc(AE.t('Description', 'تفصیل')) + '</label>' +
-              '<textarea id="ae-role-desc" rows="3"' + (readOnly ? ' readonly' : '') + ' placeholder="' + AE.esc(AE.t('Describe this role responsibilities...', 'اس رول کی ذمہ داریاں بیان کریں...')) + '">' + AE.esc(ed.description) + '</textarea>' +
-            '</div>' +
-            '<div class="ae-form-field">' +
-              '<label class="ae-form-label" for="ae-role-priority">' + AE.esc(AE.t('Priority Hierarchy (20-' + maxPrio + ')', 'ترجیحی درجہ بندی (20-' + maxPrio + ')')) + '</label>' +
-              '<input type="number" id="ae-role-priority" dir="ltr" class="ae-input" min="20" max="' + maxPrio + '" value="' + AE.esc(String(ed.priority)) + '"' + (readOnly || isSuperRoleEdit ? ' readonly' : '') + '>' +
-              '<span class="ae-admin-field-hint">' + AE.esc(AE.t('Higher priority roles govern lower priority roles.', 'اعلیٰ ترجیح والے رولز کم ترجیح والے رولز پر فوقیت رکھتے ہیں۔')) + '</span>' +
-            '</div>' +
+            '<details class="ae-fm-sheet-sec" style="padding:10px 12px;">' +
+              '<summary class="ae-admin-field-hint" style="cursor:pointer;">' + AE.esc(AE.t('Advanced Role Options', 'اضافی ترتیبات')) + '</summary>' +
+              '<div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">' +
+                '<div class="ae-form-field">' +
+                  '<label class="ae-form-label" for="ae-role-slug">' + AE.esc(AE.t('Short Code', 'مختصر کوڈ')) + '</label>' +
+                  '<input type="text" id="ae-role-slug" dir="ltr" class="ae-input" value="' + AE.esc(ed.slug) + '"' + ((!isCreate || readOnly) ? ' readonly' : '') + ' placeholder="community_helper">' +
+                '</div>' +
+                '<div class="ae-form-field">' +
+                  '<label class="ae-form-label" for="ae-role-priority">' + AE.esc(AE.t('Access Level (20-' + maxPrio + ')', 'رسائی درجہ (20-' + maxPrio + ')')) + '</label>' +
+                  '<input type="number" id="ae-role-priority" dir="ltr" class="ae-input" min="20" max="' + maxPrio + '" value="' + AE.esc(String(ed.priority)) + '"' + (readOnly || isSuperRoleEdit ? ' readonly' : '') + '>' +
+                '</div>' +
+              '</div>' +
+            '</details>' +
           '</div>' +
           '<div>' +
-            '<h4 style="margin:0 0 12px;color:var(--accent);font-size:0.95rem;">' + AE.esc(AE.t('2. Role Resources (ACL Tree)', '2. رول کے اختیارات (ACL ٹری)')) + '</h4>' +
+            '<h4 style="margin:0 0 12px;color:var(--accent);font-size:0.95rem;">' + AE.esc(AE.t('2. Allowed Areas', '2. مجاز حصے')) + '</h4>' +
             '<div class="ae-form-field">' +
-              '<label class="ae-form-label" for="ae-role-resource-access">' + AE.esc(AE.t('Resource Access', 'وسائل تک رسائی')) + '</label>' +
+              '<label class="ae-form-label" for="ae-role-resource-access">' + AE.esc(AE.t('Access Type', 'رسائی کی نوعیت')) + '</label>' +
               '<select id="ae-role-resource-access" class="ae-select"' + (readOnly || isSuperRoleEdit ? ' disabled' : '') + '>' +
-                '<option value="custom"' + (ed.resourceAccess !== 'all' ? ' selected' : '') + '>' + AE.esc(AE.t('Custom (Select Specific Resources Below)', 'کسٹم (ذیل میں مخصوص اختیارات منتخب کریں)')) + '</option>' +
-                '<option value="all"' + (ed.resourceAccess === 'all' ? ' selected' : '') + (!actorSuper ? ' disabled' : '') + '>' + AE.esc(AE.t('All Resources (Super Admin Full Access)', 'تمام اختیارات (سپر ایڈمن مکمل رسائی)')) + '</option>' +
+                '<option value="custom"' + (ed.resourceAccess !== 'all' ? ' selected' : '') + '>' + AE.esc(AE.t('Choose Specific Areas Below', 'نیچے مخصوص حصے منتخب کریں')) + '</option>' +
+                '<option value="all"' + (ed.resourceAccess === 'all' ? ' selected' : '') + (!actorSuper ? ' disabled' : '') + '>' + AE.esc(AE.t('Full Access (Super Admin)', 'مکمل رسائی (سپر ایڈمن)')) + '</option>' +
               '</select>' +
             '</div>' +
             '<div class="ae-acl-toolbar">' +
               '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-acl-action="expand-all">' + AE.esc(AE.t('Expand All', 'سب کھولیں')) + '</button>' +
               '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-acl-action="collapse-all">' + AE.esc(AE.t('Collapse All', 'سب بند کریں')) + '</button>' +
               (!readOnly && !isSuperRoleEdit
-                ? '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-acl-action="select-permitted">' + AE.esc(AE.t('Select All Permitted', 'تمام مجاز منتخب کریں')) + '</button>' +
+                ? '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-acl-action="select-permitted">' + AE.esc(AE.t('Select All Allowed', 'تمام مجاز منتخب کریں')) + '</button>' +
                   '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-acl-action="clear-all">' + AE.esc(AE.t('Clear All', 'سب صاف کریں')) + '</button>'
                 : '') +
               '<span id="ae-acl-selected-count" class="ae-badge ae-badge-emerald" style="margin-inline-start:auto;">0</span>' +
@@ -2579,8 +2501,8 @@
         '<div class="ae-admin-sheet-actions" style="justify-content:flex-end;margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">' +
           '<button type="button" class="ae-btn ae-btn-outline" id="ae-role-cancel-btn" style="flex:0 1 auto;min-width:120px;">' + AE.esc(AE.t('Cancel', 'منسوخ')) + '</button>' +
           (!readOnly
-            ? '<button type="button" class="ae-btn ae-btn-primary" id="ae-role-save-btn" style="flex:0 1 auto;min-width:180px;"' + (ed.saving ? ' disabled' : '') + '>' +
-                ico('check', 16) + '<span>' + AE.esc(ed.saving ? AE.t('Saving Role...', 'محفوظ ہو رہا ہے...') : (isCreate ? AE.t('Create Role', 'رول بنائیں') : AE.t('Save Role Changes', 'رول محفوظ کریں'))) + '</span>' +
+            ? '<button type="button" class="ae-btn ae-btn-emerald" id="ae-role-save-btn" style="flex:0 1 auto;min-width:180px;"' + (ed.saving ? ' disabled' : '') + '>' +
+                ico('check', 16) + '<span>' + AE.esc(ed.saving ? AE.t('Saving...', 'محفوظ ہو رہا ہے...') : (isCreate ? AE.t('Create Role', 'عہدہ بنائیں') : AE.t('Save Role', 'عہدہ محفوظ کریں'))) + '</span>' +
               '</button>'
             : '') +
         '</div>' +
@@ -2594,9 +2516,9 @@
     var cardsHtml = '';
 
     if (rs.loading && !rs.items.length) {
-      cardsHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading roles and ACL definitions...', 'رولز اور اختیارات لوڈ ہو رہے ہیں...')) + '</div>';
+      cardsHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading roles...', 'عہدے لوڈ ہو رہے ہیں...')) + '</div>';
     } else if (!rs.items.length) {
-      cardsHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('No roles found.', 'کوئی رول نہیں ملا۔')) + '</div>';
+      cardsHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('No roles found.', 'کوئی عہدہ نہیں ملا۔')) + '</div>';
     } else {
       cardsHtml = '<div class="ae-role-grid">';
       for (var i = 0; i < rs.items.length; i++) {
@@ -2605,8 +2527,8 @@
         var editable = canManageRole(r);
         var canDel = editable && !r.isSystem;
         var accessBadge = r.resourceAccess === 'all'
-          ? '<span class="ae-badge ae-badge-gold">' + AE.esc(AE.t('All Resources', 'تمام اختیارات')) + '</span>'
-          : '<span class="ae-badge ae-badge-emerald">' + AE.esc(AE.t('Custom (' + r.permissions.length + ' permissions)', 'کسٹم (' + r.permissions.length + ' اختیارات)')) + '</span>';
+          ? '<span class="ae-badge ae-badge-gold">' + AE.esc(AE.t('Full Access', 'مکمل رسائی')) + '</span>'
+          : '<span class="ae-badge ae-badge-emerald">' + AE.esc(AE.t(r.permissions.length + ' Allowed Areas', r.permissions.length + ' مجاز حصے')) + '</span>';
 
         cardsHtml +=
           '<article class="ae-role-card' + (r.isSystem ? ' is-system' : '') + (isEditing ? ' is-editing' : '') + '">' +
@@ -2614,20 +2536,18 @@
               '<div>' +
                 '<h4 class="ae-role-card-title">' + AE.esc(r.name) + '</h4>' +
                 (r.nameUr ? '<div class="ae-ur" lang="ur" dir="rtl" style="font-size:0.95rem;color:var(--accent);">' + AE.esc(r.nameUr) + '</div>' : '') +
-                '<div class="ae-acl-node-code" style="margin-top:2px;"><bdi dir="ltr">' + AE.esc(r.slug) + '</bdi></div>' +
               '</div>' +
-              (r.isSystem ? '<span class="ae-badge ae-badge-wajib">' + ico('lock', 12) + ' ' + AE.esc(AE.t('System', 'سسٹم')) + '</span>' : '') +
+              (r.isSystem ? '<span class="ae-badge ae-badge-wajib">' + ico('lock', 12) + ' ' + AE.esc(AE.t('Built-in', 'بنیادی')) + '</span>' : '') +
             '</div>' +
             '<div class="ae-admin-badges">' +
               accessBadge +
-              '<span class="ae-badge" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t('Priority ' + r.priority, 'ترجیح ' + r.priority)) + '</span>' +
-              '<span class="ae-badge" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t(r.userCount + ' Users', r.userCount + ' صارفین')) + '</span>' +
+              '<span class="ae-badge" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t(r.userCount + (r.userCount === 1 ? ' Member' : ' Members'), r.userCount + ' اراکین')) + '</span>' +
             '</div>' +
             (r.description ? '<p class="ae-role-card-meta" style="margin:0;line-height:1.5;">' + AE.esc(r.description) + '</p>' : '') +
             '<div class="ae-role-card-actions">' +
               '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" data-admin-role-edit="' + AE.esc(r.id) + '">' +
                 ico(editable ? 'edit' : 'shield', 16) +
-                '<span>' + AE.esc(editable ? AE.t('Edit / ACL', 'ترمیم / اختیارات') : AE.t('View ACL', 'اختیارات دیکھیں')) + '</span>' +
+                '<span>' + AE.esc(editable ? AE.t('Edit Access', 'اختیارات ترمیم') : AE.t('View Access', 'اختیارات دیکھیں')) + '</span>' +
               '</button>' +
               (canDel
                 ? '<button type="button" class="ae-btn ae-btn-danger-outline ae-btn-sm" data-admin-role-delete="' + AE.esc(r.id) + '">' +
@@ -2644,16 +2564,16 @@
       '<div class="ae-admin-panel">' +
         '<div class="ae-admin-panel-head">' +
           '<div>' +
-            '<h3 class="ae-admin-panel-title">' + ico('roles', 18) + '<span>' + AE.esc(AE.t('User Roles & Permissions', 'صارف رولز اور اختیارات')) + '</span></h3>' +
-            '<div class="ae-muted" style="font-size:0.84rem;margin-top:2px;">' + AE.esc(AE.t('System > Permissions > User Roles (ACL Tree)', 'سسٹم > اجازتیں > صارف رولز (ACL ٹری)')) + '</div>' +
+            '<h3 class="ae-admin-panel-title">' + ico('roles', 18) + '<span>' + AE.esc(AE.t('Team Roles & Access', 'ٹیم عہدے اور اختیارات')) + '</span></h3>' +
+            '<div class="ae-muted" style="font-size:0.84rem;margin-top:2px;">' + AE.esc(AE.t('Decide which team members can view or manage each part of Admin Center.', 'طے کریں کہ کون سا رکن ایڈمن سینٹر کے کون سے حصے استعمال کر سکتا ہے۔')) + '</div>' +
           '</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
-            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-admin-roles-refresh" style="min-height:48px;"' + (rs.loading ? ' disabled' : '') + '>' +
+            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-admin-roles-refresh"' + (rs.loading ? ' disabled' : '') + '>' +
               ico('refresh', 16) + '<span>' + AE.esc(AE.t('Refresh', 'تازہ کریں')) + '</span>' +
             '</button>' +
             (canCreate
-              ? '<button type="button" class="ae-btn ae-btn-primary" id="ae-admin-new-role-btn">' +
-                  ico('plus', 18) + '<span>' + AE.esc(AE.t('Create New Role', 'نیا رول بنائیں')) + '</span>' +
+              ? '<button type="button" class="ae-btn ae-btn-emerald" id="ae-admin-new-role-btn">' +
+                  ico('plus', 18) + '<span>' + AE.esc(AE.t('New Role', 'نیا عہدہ')) + '</span>' +
                 '</button>'
               : '') +
           '</div>' +
@@ -3001,24 +2921,48 @@
     return 'ae-badge';
   }
 
+  function humanAuditAction(action) {
+    var key = String(action || '').trim();
+    if (AUDIT_ACTION_LABELS[key]) {
+      return AE.t(AUDIT_ACTION_LABELS[key][0], AUDIT_ACTION_LABELS[key][1]);
+    }
+    return key.replace(/[._]/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  }
+
   function renderAuditDetailsHtml(details) {
     if (!details) return '';
     if (typeof details === 'string') {
       return '<div class="ae-admin-badges" style="margin-top:4px;"><span class="ae-admin-chip">' + AE.esc(details) + '</span></div>';
     }
     if (typeof details !== 'object') return '';
+    if (typeof details.summary === 'string' && details.summary.trim()) {
+      return '<div class="ae-admin-badges" style="margin-top:4px;"><span class="ae-admin-chip">' + AE.esc(details.summary.trim()) + '</span></div>';
+    }
+    var KEY_LABELS = {
+      revision: AE.t('Version', 'ورژن'),
+      scope: AE.t('Area', 'حصہ'),
+      reason: AE.t('Reason', 'وجہ'),
+      decision: AE.t('Decision', 'فیصلہ'),
+      roleName: AE.t('Role', 'عہدہ'),
+      clearSelfie: AE.t('Cleared Selfie', 'سیلفی صاف کی گئی'),
+      requireSelfie: AE.t('Live Selfie', 'لائیو سیلفی'),
+      requireGovId: AE.t('Government ID', 'سرکاری شناختی کارڈ')
+    };
     var keys = Object.keys(details);
     if (!keys.length) return '';
     var chips = [];
     for (var i = 0; i < keys.length; i++) {
       var k = keys[i];
+      if (k === 'before' || k === 'after' || k === 'changes' || k === 'ipHash') continue;
       var v = details[k];
       if (v === undefined || v === null || v === '') continue;
-      var valStr = Array.isArray(v) ? v.join(', ') : (typeof v === 'object' ? JSON.stringify(v) : String(v));
-      if (valStr.length > 140) valStr = valStr.slice(0, 137) + '...';
+      var valStr = Array.isArray(v) ? v.join(', ') : (typeof v === 'boolean' ? (v ? AE.t('Yes', 'ہاں') : AE.t('No', 'نہیں')) : (typeof v === 'object' ? '' : String(v)));
+      if (!valStr) continue;
+      if (valStr.length > 120) valStr = valStr.slice(0, 117) + '...';
+      var friendlyKey = KEY_LABELS[k] || k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ');
       chips.push(
         '<span class="ae-admin-chip">' +
-          '<strong>' + AE.esc(k) + ':</strong> <bdi dir="ltr">' + AE.esc(valStr) + '</bdi>' +
+          '<strong>' + AE.esc(friendlyKey) + ':</strong> ' + AE.esc(valStr) +
         '</span>'
       );
     }
@@ -3026,24 +2970,15 @@
   }
 
   function renderAuditRowHtml(it) {
-    var targetParts = [];
-    if (it.targetType) targetParts.push(it.targetType);
-    if (it.targetLabel) targetParts.push(it.targetLabel);
-    else if (it.targetId) targetParts.push(it.targetId);
-    var targetStr = targetParts.join(': ');
-
     return (
       '<article class="ae-audit-row">' +
         '<div class="ae-audit-main">' +
           '<div class="ae-admin-badges">' +
-            '<span class="' + getAuditBadgeClass(it.action) + '"><bdi dir="ltr">' + AE.esc(it.action) + '</bdi></span>' +
+            '<span class="' + getAuditBadgeClass(it.action) + '">' + AE.esc(humanAuditAction(it.action)) + '</span>' +
             (it.actorEmail
               ? '<span class="ae-audit-action"><bdi dir="ltr">' + AE.esc(it.actorEmail) + '</bdi></span>'
               : (it.actorName ? '<span class="ae-audit-action">' + AE.esc(it.actorName) + '</span>' : '')) +
           '</div>' +
-          (targetStr
-            ? '<div class="ae-audit-detail"><strong>' + AE.esc(AE.t('Target:', 'ہدف:')) + '</strong> <bdi dir="ltr">' + AE.esc(targetStr) + '</bdi></div>'
-            : '') +
           renderAuditDetailsHtml(it.details) +
         '</div>' +
         '<div class="ae-audit-time"><bdi dir="ltr">' + AE.esc(formatDateTime(it.createdAt)) + '</bdi></div>' +
@@ -3067,9 +3002,9 @@
 
     var listHtml = '';
     if (au.loading && !au.items.length) {
-      listHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading security audit logs...', 'سیکیورٹی آڈٹ لاگز لوڈ ہو رہے ہیں...')) + '</div>';
+      listHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading recent activity...', 'حالیہ سرگرمیاں لوڈ ہو رہی ہیں...')) + '</div>';
     } else if (!au.items.length) {
-      listHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('No audit log events found for this filter.', 'اس فلٹر کے لیے کوئی آڈٹ لاگ نہیں ملا۔')) + '</div>';
+      listHtml = '<div class="ae-admin-empty">' + AE.esc(AE.t('No activity found for this filter.', 'اس فلٹر کے لیے کوئی سرگرمی نہیں ملی۔')) + '</div>';
     } else {
       listHtml = '<div class="ae-audit-list">' + au.items.map(renderAuditRowHtml).join('') + '</div>';
     }
@@ -3077,14 +3012,14 @@
     return (
       '<div class="ae-admin-panel">' +
         '<div class="ae-admin-panel-head">' +
-          '<h3 class="ae-admin-panel-title">' + ico('audit', 18) + '<span>' + AE.esc(AE.t('Security Audit Logs', 'سیکیورٹی آڈٹ لاگز')) + '</span></h3>' +
-          '<span class="ae-badge ae-badge-gold">' + AE.esc(AE.t(au.total + ' Events', au.total + ' واقعات')) + '</span>' +
+          '<h3 class="ae-admin-panel-title">' + ico('audit', 18) + '<span>' + AE.esc(AE.t('Activity History', 'سرگرمیوں کی تاریخ')) + '</span></h3>' +
+          '<span class="ae-badge ae-badge-gold">' + AE.esc(AE.t(au.total + ' Entries', au.total + ' اندراجات')) + '</span>' +
         '</div>' +
         '<div class="ae-admin-toolbar" style="margin-bottom:14px;">' +
-          '<select id="ae-admin-audit-action" class="ae-select" aria-label="' + AE.esc(AE.t('Filter by Action', 'کارروائی کے مطابق فلٹر')) + '">' +
+          '<select id="ae-admin-audit-action" class="ae-select" aria-label="' + AE.esc(AE.t('Filter activity', 'سرگرمی کے مطابق فلٹر')) + '">' +
             optionsHtml +
           '</select>' +
-          '<button type="button" id="ae-admin-audit-refresh" class="ae-btn ae-btn-outline" style="min-height:48px;"' + (au.loading ? ' disabled' : '') + '>' +
+          '<button type="button" id="ae-admin-audit-refresh" class="ae-btn ae-btn-outline"' + (au.loading ? ' disabled' : '') + '>' +
             ico('refresh', 16) + '<span>' + AE.esc(au.loading ? AE.t('Loading...', 'لوڈ ہو رہا ہے...') : AE.t('Refresh', 'تازہ کریں')) + '</span>' +
           '</button>' +
         '</div>' +
@@ -3095,10 +3030,10 @@
             AE.esc(AE.t('Showing ' + startIdx + '-' + endIdx + ' of ' + au.total, 'کل ' + au.total + ' میں سے ' + startIdx + '-' + endIdx)) +
           '</span>' +
           '<div style="display:flex;align-items:center;gap:8px;">' +
-            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-admin-audit-prev" style="min-height:48px;"' + (!hasPrev || au.loading ? ' disabled' : '') + '>' +
+            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-admin-audit-prev"' + (!hasPrev || au.loading ? ' disabled' : '') + '>' +
               AE.esc(AE.t('Prev', 'پچھلا')) +
             '</button>' +
-            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-admin-audit-next" style="min-height:48px;"' + (!hasNext || au.loading ? ' disabled' : '') + '>' +
+            '<button type="button" class="ae-btn ae-btn-outline ae-btn-sm" id="ae-admin-audit-next"' + (!hasNext || au.loading ? ' disabled' : '') + '>' +
               AE.esc(AE.t('Next', 'اگلا')) +
             '</button>' +
           '</div>' +
@@ -3108,17 +3043,14 @@
   }
 
   // =========================================================================
-  // 11A. TAB 5: VERIFICATION & ONBOARDING SETTINGS (AlEhsan::settings)
+  // 11A. TAB: VERIFICATION OPTIONS
   // =========================================================================
   function renderVerificationTabHtml() {
     if (!hasPermission('AlEhsan::settings')) {
       return (
         '<div class="ae-admin-panel">' +
           '<div class="ae-auth-alert is-danger">' +
-            AE.esc(AE.t(
-              'Access denied: AlEhsan::settings permission is required to manage Verification settings.',
-              'رسائی مسترد: تصدیقی ترتیبات کے انتظام کے لیے AlEhsan::settings اجازت درکار ہے۔'
-            )) +
+            AE.esc(AE.t('You do not have permission to change Verification settings.', 'آپ کو تصدیقی ترتیبات بدلنے کی اجازت حاصل نہیں ہے۔')) +
           '</div>' +
         '</div>'
       );
@@ -3126,7 +3058,7 @@
 
     var vs = state.verification;
     if (vs.loading && !vs.loaded && !vs.policy) {
-      return '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading Verification settings...', 'تصدیقی ترتیبات لوڈ ہو رہی ہیں...')) + '</div>';
+      return '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading verification options...', 'تصدیقی ترتیبات لوڈ ہو رہی ہیں...')) + '</div>';
     }
 
     var fallbackPolicy = (auth() && typeof auth().getOnboardingPolicy === 'function')
@@ -3137,22 +3069,22 @@
 
     var selfieChip = p.requireSelfie
       ? '<span class="ae-badge ae-badge-emerald' + urCls + '">' + ico('check', 13) + ' ' + AE.esc(AE.t('Live Selfie: Enabled', 'لائیو سیلفی: فعال')) + '</span>'
-      : '<span class="ae-badge' + urCls + '" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t('Live Selfie: Disabled', 'لائیو سیلفی: غیر فعال')) + '</span>';
+      : '<span class="ae-badge' + urCls + '" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t('Live Selfie: Off', 'لائیو سیلفی: بند')) + '</span>';
 
     var govIdChip = p.requireGovId
       ? '<span class="ae-badge ae-badge-emerald' + urCls + '">' + ico('check', 13) + ' ' + AE.esc(AE.t('Government ID: Enabled', 'سرکاری شناختی کارڈ: فعال')) + '</span>'
-      : '<span class="ae-badge' + urCls + '" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t('Government ID: Disabled', 'سرکاری شناختی کارڈ: غیر فعال')) + '</span>';
+      : '<span class="ae-badge' + urCls + '" style="background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--border);">' + AE.esc(AE.t('Government ID: Off', 'سرکاری شناختی کارڈ: بند')) + '</span>';
 
-    var superChip = '<span class="ae-badge ae-badge-gold' + urCls + '">' + ico('shield', 13) + ' ' + AE.esc(AE.t("Post-Login: Direct App Access | Female: Exempt | Male: Optional (I'tikaf)", 'لاگ ان کے بعد براہِ راست ایپ | خواتین: مستثنیٰ | مرد: اختیاری (اعتکاف)')) + '</span>';
+    var superChip = '<span class="ae-badge ae-badge-gold' + urCls + '">' + ico('shield', 13) + ' ' + AE.esc(AE.t("Direct App Access · Female: Exempt · Male: Optional (I'tikaf)", 'براہِ راست ایپ رسائی · خواتین: مستثنیٰ · مرد: اختیاری (اعتکاف)')) + '</span>';
 
     return (
       '<div class="ae-admin-panel">' +
         '<div class="ae-admin-panel-head">' +
           '<h3 class="ae-admin-panel-title' + urCls + '">' +
             ico('shield', 20) +
-            '<span>' + AE.esc(AE.t('Verification & Onboarding Settings', 'تصدیق اور آن بورڈنگ ترتیبات')) + '</span>' +
+            '<span>' + AE.esc(AE.t('Member Verification', 'اراکین کی تصدیق')) + '</span>' +
           '</h3>' +
-          '<button type="button" id="ae-admin-verif-refresh" class="ae-btn ae-btn-outline ae-btn-sm" style="min-height:48px;"' + (vs.loading || vs.saving ? ' disabled' : '') + '>' +
+          '<button type="button" id="ae-admin-verif-refresh" class="ae-btn ae-btn-outline ae-btn-sm"' + (vs.loading || vs.saving ? ' disabled' : '') + '>' +
             ico('refresh', 16) +
             '<span>' + AE.esc(vs.loading ? AE.t('Loading...', 'لوڈ ہو رہا ہے...') : AE.t('Refresh', 'تازہ کریں')) + '</span>' +
           '</button>' +
@@ -3162,52 +3094,32 @@
           selfieChip +
           govIdChip +
           superChip +
-          (p.updatedAt
-            ? '<span class="ae-admin-chip">' +
-                AE.esc(AE.t('Last Updated:', 'آخری اپڈیٹ:')) + ' ' +
-                '<bdi dir="ltr">' + AE.esc(formatDateTime(p.updatedAt)) + '</bdi>' +
-              '</span>'
-            : '') +
         '</div>' +
 
         (vs.error ? '<div class="ae-auth-alert is-danger' + urCls + '" role="alert" style="margin-bottom:12px;">' + AE.esc(vs.error) + '</div>' : '') +
         (vs.success ? '<div class="ae-auth-alert is-success' + urCls + '" role="status" style="margin-bottom:12px;">' + AE.esc(vs.success) + '</div>' : '') +
 
-        '<form id="ae-admin-verif-form" novalidate>' +
-          '<label class="ae-admin-role-opt" for="ae-verif-require-selfie">' +
-            '<input id="ae-verif-require-selfie" name="requireSelfie" type="checkbox" class="ae-acl-cb"' + (p.requireSelfie ? ' checked' : '') + '>' +
-            '<span class="ae-acl-node-copy">' +
-              '<span class="ae-acl-node-title' + urCls + '" style="font-weight:700;color:var(--text);">' +
-                AE.esc(AE.t('Enable Live Selfie Verification', 'لائیو سیلفی کی تصدیق فعال کریں')) +
-              '</span>' +
-              '<span class="ae-acl-node-desc' + urCls + '">' +
-                AE.esc(AE.t(
-                  "When enabled, Male Saalik can optionally complete a live front-camera selfie in Profile (required for I'tikaf registration). App entry after login is never blocked, and Live Selfie is never required or shown for Female Saalik.",
-                  'فعال ہونے پر مرد سالکین پروفائل میں اختیاری طور پر لائیو سیلفی مکمل کر سکتے ہیں (اعتکاف کی رجسٹریشن کے لیے درکار)۔ لاگ ان کے بعد ایپ میں داخلہ کبھی نہیں روکا جاتا اور خواتین سالکات کے لیے سیلفی درکار نہیں۔'
-                )) +
-              '</span>' +
+        '<form id="ae-admin-verif-form" novalidate style="display:flex;flex-direction:column;gap:12px;">' +
+          '<label class="ae-adm-switch-card" for="ae-verif-require-selfie">' +
+            '<span class="ae-adm-switch-copy">' +
+              '<span class="ae-adm-switch-title' + urCls + '">' + AE.esc(AE.t('Enable Live Selfie Verification', 'لائیو سیلفی کی تصدیق فعال کریں')) + '</span>' +
+              '<span class="ae-adm-switch-desc' + urCls + '">' + AE.esc(AE.t("Allows Male Saalik to optionally verify a live selfie in Profile for I'tikaf registration. Female Saalik are always exempt.", 'مرد سالکین کو اعتکاف رجسٹریشن کے لیے پروفائل میں اختیاری لائیو سیلفی کی سہولت دیتا ہے۔ خواتین سالکات ہمیشہ مستثنیٰ ہیں۔')) + '</span>' +
             '</span>' +
+            '<span class="ae-switch"><input id="ae-verif-require-selfie" name="requireSelfie" type="checkbox"' + (p.requireSelfie ? ' checked' : '') + '><span class="ae-switch-track"></span></span>' +
           '</label>' +
 
-          '<label class="ae-admin-role-opt" for="ae-verif-require-govid">' +
-            '<input id="ae-verif-require-govid" name="requireGovId" type="checkbox" class="ae-acl-cb"' + (p.requireGovId ? ' checked' : '') + '>' +
-            '<span class="ae-acl-node-copy">' +
-              '<span class="ae-acl-node-title' + urCls + '" style="font-weight:700;color:var(--text);">' +
-                AE.esc(AE.t('Enable Government ID Verification', 'سرکاری شناختی کارڈ کی تصدیق فعال کریں')) +
-              '</span>' +
-              '<span class="ae-acl-node-desc' + urCls + '">' +
-                AE.esc(AE.t(
-                  "When enabled, Male Saalik can optionally upload a clear Government ID in Profile (required for I'tikaf registration). App entry after login is never blocked, and Government ID is never required or shown for Female Saalik.",
-                  'فعال ہونے پر مرد سالکین پروفائل میں اختیاری طور پر واضح سرکاری شناختی کارڈ اپ لوڈ کر سکتے ہیں (اعتکاف کی رجسٹریشن کے لیے درکار)۔ لاگ ان کے بعد ایپ میں داخلہ کبھی نہیں روکا جاتا اور خواتین سالکات کے لیے شناختی کارڈ درکار نہیں۔'
-                )) +
-              '</span>' +
+          '<label class="ae-adm-switch-card" for="ae-verif-require-govid">' +
+            '<span class="ae-adm-switch-copy">' +
+              '<span class="ae-adm-switch-title' + urCls + '">' + AE.esc(AE.t('Enable Government ID Verification', 'سرکاری شناختی کارڈ کی تصدیق فعال کریں')) + '</span>' +
+              '<span class="ae-adm-switch-desc' + urCls + '">' + AE.esc(AE.t("Allows Male Saalik to optionally upload a Government ID in Profile for I'tikaf registration. Female Saalik are always exempt.", 'مرد سالکین کو اعتکاف رجسٹریشن کے لیے پروفائل میں سرکاری شناختی کارڈ اپ لوڈ کرنے کی سہولت دیتا ہے۔ خواتین سالکات ہمیشہ مستثنیٰ ہیں۔')) + '</span>' +
             '</span>' +
+            '<span class="ae-switch"><input id="ae-verif-require-govid" name="requireGovId" type="checkbox"' + (p.requireGovId ? ' checked' : '') + '><span class="ae-switch-track"></span></span>' +
           '</label>' +
 
-          '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;margin-top:16px;">' +
-            '<button type="submit" id="ae-admin-verif-save" class="ae-btn ae-btn-emerald' + urCls + '" style="min-height:52px;min-width:220px;"' + (vs.saving ? ' disabled' : '') + '>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;margin-top:4px;">' +
+            '<button type="submit" id="ae-admin-verif-save" class="ae-btn ae-btn-emerald' + urCls + '" style="min-height:48px;min-width:200px;"' + (vs.saving ? ' disabled' : '') + '>' +
               ico('check', 18) +
-              '<span>' + AE.esc(vs.saving ? AE.t('Saving...', 'محفوظ ہو رہا ہے...') : AE.t('Save Verification Settings', 'تصدیقی ترتیبات محفوظ کریں')) + '</span>' +
+              '<span>' + AE.esc(vs.saving ? AE.t('Saving...', 'محفوظ ہو رہا ہے...') : AE.t('Save Settings', 'ترتیبات محفوظ کریں')) + '</span>' +
             '</button>' +
           '</div>' +
         '</form>' +
@@ -3283,10 +3195,7 @@
       return (
         '<div class="ae-admin-panel">' +
           '<div class="ae-auth-alert is-danger">' +
-            AE.esc(AE.t(
-              'Access denied: AlEhsan::settings permission is required to manage App Update policy.',
-              'رسائی مسترد: ایپ اپ ڈیٹ پالیسی کے انتظام کے لیے AlEhsan::settings اجازت درکار ہے۔'
-            )) +
+            AE.esc(AE.t('You do not have permission to change App Update settings.', 'آپ کو ایپ اپ ڈیٹ کی ترتیبات بدلنے کی اجازت حاصل نہیں ہے۔')) +
           '</div>' +
         '</div>'
       );
@@ -3294,27 +3203,26 @@
 
     var au = state.appUpdate;
     if (au.loading && !au.loaded && !au.policy) {
-      return '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading App Update policy...', 'ایپ اپ ڈیٹ پالیسی لوڈ ہو رہی ہے...')) + '</div>';
+      return '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading app update settings...', 'ایپ اپ ڈیٹ ترتیبات لوڈ ہو رہی ہیں...')) + '</div>';
     }
 
     var p = au.policy || normAppUpdatePolicy(null);
     var curWebVer = (AE && AE.VERSION) || '1.1.0';
-    var curWebBuild = (AE && Number(AE.BUILD)) || 2;
     var urCls = AE.isUr() ? ' ae-ur' : '';
 
     var statusBadge = p.forceUpdate
-      ? '<span class="ae-badge ae-badge-fard">' + authIcon('warning', 14, 'warn') + ' ' + AE.esc(AE.t('Mandatory Force Update ON', 'لازمی اپ ڈیٹ فعال ہے')) + '</span>'
-      : '<span class="ae-badge ae-badge-emerald">' + authIcon('verified', 14, 'check') + ' ' + AE.esc(AE.t('Minimum Version Policy', 'کم از کم ورژن پالیسی')) + '</span>';
+      ? '<span class="ae-badge ae-badge-fard">' + ico('warn', 14) + ' ' + AE.esc(AE.t('Required Update Active', 'لازمی اپ ڈیٹ فعال ہے')) + '</span>'
+      : '<span class="ae-badge ae-badge-emerald">' + ico('check', 14) + ' ' + AE.esc(AE.t('Optional Update Mode', 'اختیاری اپ ڈیٹ')) + '</span>';
 
     return (
       '<div class="ae-admin-panel">' +
         '<div class="ae-admin-panel-head">' +
           '<h3 class="ae-admin-panel-title' + urCls + '">' +
-            authIcon('system_update', 20, 'app_update') +
-            '<span>' + AE.esc(AE.t('App Update & Mandatory Policy', 'ایپ اپ ڈیٹ اور لازمی پالیسی')) + '</span>' +
+            ico('app_update', 20) +
+            '<span>' + AE.esc(AE.t('App Updates', 'ایپ اپ ڈیٹس')) + '</span>' +
           '</h3>' +
-          '<button type="button" id="ae-admin-upd-refresh" class="ae-btn ae-btn-outline ae-btn-sm" style="min-height:48px;"' + (au.loading || au.saving ? ' disabled' : '') + '>' +
-            authIcon('refresh', 16, 'refresh') +
+          '<button type="button" id="ae-admin-upd-refresh" class="ae-btn ae-btn-outline ae-btn-sm"' + (au.loading || au.saving ? ' disabled' : '') + '>' +
+            ico('refresh', 16) +
             '<span>' + AE.esc(au.loading ? AE.t('Loading...', 'لوڈ ہو رہا ہے...') : AE.t('Refresh', 'تازہ کریں')) + '</span>' +
           '</button>' +
         '</div>' +
@@ -3322,116 +3230,69 @@
         '<div class="ae-admin-badges" style="margin-bottom:14px;">' +
           statusBadge +
           '<span class="ae-admin-chip">' +
-            AE.esc(AE.t('Current Bundle:', 'موجودہ ورژن:')) + ' ' +
-            '<bdi dir="ltr">v' + AE.esc(curWebVer) + ' (Build ' + AE.esc(String(curWebBuild)) + ')</bdi>' +
+            AE.esc(AE.t('Running Version:', 'موجودہ ورژن:')) + ' <bdi dir="ltr">v' + AE.esc(curWebVer) + '</bdi>' +
           '</span>' +
-          (p.updatedAt
-            ? '<span class="ae-admin-chip">' +
-                AE.esc(AE.t('Last Published:', 'آخری اشاعت:')) + ' ' +
-                '<bdi dir="ltr">' + AE.esc(formatDateTime(p.updatedAt)) + '</bdi>' +
-              '</span>'
-            : '') +
         '</div>' +
 
         (au.error ? '<div class="ae-auth-alert is-danger' + urCls + '" role="alert" style="margin-bottom:12px;">' + AE.esc(au.error) + '</div>' : '') +
         (au.success ? '<div class="ae-auth-alert is-success' + urCls + '" role="status" style="margin-bottom:12px;">' + AE.esc(au.success) + '</div>' : '') +
 
-        '<form id="ae-admin-upd-form" novalidate>' +
+        '<form id="ae-admin-upd-form" novalidate style="display:flex;flex-direction:column;gap:14px;">' +
           '<div class="ae-form-grid">' +
             '<div class="ae-form-field">' +
-              '<label class="ae-form-label' + urCls + '" for="ae-upd-latest-web-ver">' +
-                AE.esc(AE.t('Latest Web Version', 'تازہ ترین ویب ورژن')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
-              '</label>' +
+              '<label class="ae-form-label' + urCls + '" for="ae-upd-latest-web-ver">' + AE.esc(AE.t('Latest Web Version', 'تازہ ترین ویب ورژن')) + ' *</label>' +
               '<input id="ae-upd-latest-web-ver" name="latestWebVersion" type="text" dir="ltr" required maxlength="24" value="' + AE.esc(p.latestWebVersion) + '" placeholder="1.1.0">' +
             '</div>' +
-
             '<div class="ae-form-field">' +
-              '<label class="ae-form-label' + urCls + '" for="ae-upd-min-web-ver">' +
-                AE.esc(AE.t('Minimum Required Web Version', 'کم از کم لازمی ویب ورژن')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
-              '</label>' +
-              '<input id="ae-upd-min-web-ver" name="minWebVersion" type="text" dir="ltr" required maxlength="24" value="' + AE.esc(p.minWebVersion) + '" placeholder="1.0.0">' +
+              '<label class="ae-form-label' + urCls + '" for="ae-upd-min-web-ver">' + AE.esc(AE.t('Minimum Web Version', 'کم از کم ویب ورژن')) + ' *</label>' +
+              '<input id="ae-upd-min-web-ver" name="minWebVersion" type="text" dir="ltr" required maxlength="24" value="' + AE.esc(p.minWebVersion) + '" placeholder="1.1.0">' +
             '</div>' +
-
             '<div class="ae-form-field">' +
-              '<label class="ae-form-label' + urCls + '" for="ae-upd-latest-web-build">' +
-                AE.esc(AE.t('Latest Web Build', 'تازہ ترین ویب بلڈ')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
-              '</label>' +
-              '<input id="ae-upd-latest-web-build" name="latestWebBuild" type="number" dir="ltr" min="1" step="1" required value="' + AE.esc(String(p.latestWebBuild)) + '">' +
-            '</div>' +
-
-            '<div class="ae-form-field">' +
-              '<label class="ae-form-label' + urCls + '" for="ae-upd-min-web-build">' +
-                AE.esc(AE.t('Min Web Build', 'کم از کم ویب بلڈ')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
-              '</label>' +
-              '<input id="ae-upd-min-web-build" name="minWebBuild" type="number" dir="ltr" min="1" step="1" required value="' + AE.esc(String(p.minWebBuild)) + '">' +
-            '</div>' +
-
-            '<div class="ae-form-field">' +
-              '<label class="ae-form-label' + urCls + '" for="ae-upd-latest-android-ver">' +
-                AE.esc(AE.t('Latest Android Version', 'تازہ ترین اینڈرائیڈ ورژن')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
-              '</label>' +
+              '<label class="ae-form-label' + urCls + '" for="ae-upd-latest-android-ver">' + AE.esc(AE.t('Latest Android Version', 'تازہ ترین اینڈرائیڈ ورژن')) + ' *</label>' +
               '<input id="ae-upd-latest-android-ver" name="latestAndroidVersion" type="text" dir="ltr" required maxlength="24" value="' + AE.esc(p.latestAndroidVersion) + '" placeholder="1.1.0">' +
             '</div>' +
-
             '<div class="ae-form-field">' +
-              '<label class="ae-form-label' + urCls + '" for="ae-upd-latest-android-code">' +
-                AE.esc(AE.t('Latest Android VersionCode', 'تازہ ترین اینڈرائیڈ ورژن کوڈ')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
-              '</label>' +
-              '<input id="ae-upd-latest-android-code" name="latestAndroidCode" type="number" dir="ltr" min="1" step="1" required value="' + AE.esc(String(p.latestAndroidCode)) + '">' +
-            '</div>' +
-
-            '<div class="ae-form-field">' +
-              '<label class="ae-form-label' + urCls + '" for="ae-upd-min-android-code">' +
-                AE.esc(AE.t('Min Android VersionCode', 'کم از کم اینڈرائیڈ ورژن کوڈ')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
-              '</label>' +
-              '<input id="ae-upd-min-android-code" name="minAndroidCode" type="number" dir="ltr" min="1" step="1" required value="' + AE.esc(String(p.minAndroidCode)) + '">' +
-            '</div>' +
-
-            '<div class="ae-form-field is-full">' +
-              '<label class="ae-form-label' + urCls + '" for="ae-upd-android-url">' +
-                AE.esc(AE.t('Android Download URL', 'اینڈرائیڈ ڈاؤن لوڈ لنک')) + '<span class="ae-form-req" aria-hidden="true">*</span>' +
-              '</label>' +
+              '<label class="ae-form-label' + urCls + '" for="ae-upd-android-url">' + AE.esc(AE.t('Android Download Link', 'اینڈرائیڈ ڈاؤن لوڈ لنک')) + ' *</label>' +
               '<input id="ae-upd-android-url" name="androidDownloadUrl" type="url" dir="ltr" required maxlength="512" value="' + AE.esc(p.androidDownloadUrl) + '" placeholder="https://al-ehsan-live.pages.dev/">' +
             '</div>' +
-
             '<div class="ae-form-field is-full">' +
-              '<label class="ae-form-label' + urCls + '" for="ae-upd-notes-en">' +
-                AE.esc(AE.t('Release Notes (English)', 'ریلیز نوٹس (انگریزی)')) +
-              '</label>' +
-              '<textarea id="ae-upd-notes-en" name="releaseNotesEn" rows="3" dir="ltr" maxlength="500" placeholder="' + AE.esc(AE.t('Summary of improvements and security fixes...', 'نئی خصوصیات اور اہم اصلاحات کا خلاصہ...')) + '">' + AE.esc(p.releaseNotesEn) + '</textarea>' +
+              '<label class="ae-form-label' + urCls + '" for="ae-upd-notes-en">' + AE.esc(AE.t("What's New (English)", 'نئی تبدیلیاں (انگریزی)')) + '</label>' +
+              '<textarea id="ae-upd-notes-en" name="releaseNotesEn" rows="2" dir="ltr" maxlength="500" placeholder="' + AE.esc(AE.t('Short note shown to members when updating...', 'اپ ڈیٹ کے وقت اراکین کو دکھایا جانے والا پیغام...')) + '">' + AE.esc(p.releaseNotesEn) + '</textarea>' +
             '</div>' +
-
             '<div class="ae-form-field is-full">' +
-              '<label class="ae-form-label' + urCls + '" for="ae-upd-notes-ur">' +
-                AE.esc(AE.t('Release Notes (Urdu)', 'ریلیز نوٹس (اردو)')) +
-              '</label>' +
-              '<textarea id="ae-upd-notes-ur" name="releaseNotesUr" rows="3" lang="ur" dir="rtl" class="ae-ur" maxlength="600" placeholder="' + AE.esc('اس اپ ڈیٹ میں شامل نئی سہولیات اور اصلاحات...') + '">' + AE.esc(p.releaseNotesUr) + '</textarea>' +
-            '</div>' +
-
-            '<div class="ae-form-field is-full">' +
-              '<label class="ae-admin-role-opt" for="ae-upd-force" style="margin-bottom:0;">' +
-                '<input id="ae-upd-force" name="forceUpdate" type="checkbox" class="ae-acl-cb"' + (p.forceUpdate ? ' checked' : '') + '>' +
-                '<span class="ae-acl-node-copy">' +
-                  '<span class="ae-acl-node-title' + urCls + '" style="font-weight:700;color:var(--text);">' +
-                    AE.esc(AE.t('Enforce Mandatory Update', 'لازمی اپ ڈیٹ نافذ کریں')) +
-                  '</span>' +
-                  '<span class="ae-acl-node-desc' + urCls + '">' +
-                    AE.esc(AE.t(
-                      'When checked, every Web PWA or Android app below the Latest Version / Build is immediately locked on the Mandatory Update screen until updated.',
-                      'جب یہ منتخب ہو تو تازہ ترین ورژن / بلڈ سے پرانے تمام ویب اور اینڈرائیڈ صارفین کو اپ ڈیٹ ہونے تک لازمی اپ ڈیٹ اسکرین پر روک دیا جائے گا۔'
-                    )) +
-                  '</span>' +
-                '</span>' +
-              '</label>' +
+              '<label class="ae-form-label' + urCls + '" for="ae-upd-notes-ur">' + AE.esc(AE.t("What's New (Urdu)", 'نئی تبدیلیاں (اردو)')) + '</label>' +
+              '<textarea id="ae-upd-notes-ur" name="releaseNotesUr" rows="2" lang="ur" dir="rtl" class="ae-ur" maxlength="600" placeholder="' + AE.esc('اس اپ ڈیٹ میں شامل نئی سہولیات...') + '">' + AE.esc(p.releaseNotesUr) + '</textarea>' +
             '</div>' +
           '</div>' +
 
-          '<div id="ae-admin-upd-form-err" class="ae-auth-alert is-danger' + urCls + '" role="alert" style="margin-top:12px;" hidden></div>' +
+          '<label class="ae-adm-switch-card" for="ae-upd-force">' +
+            '<span class="ae-adm-switch-copy">' +
+              '<span class="ae-adm-switch-title' + urCls + '">' + AE.esc(AE.t('Require Everyone to Update', 'سب کے لیے اپ ڈیٹ لازمی قرار دیں')) + '</span>' +
+              '<span class="ae-adm-switch-desc' + urCls + '">' + AE.esc(AE.t('When turned on, older web and Android apps will show an update screen until refreshed.', 'آن ہونے پر پرانے ورژن استعمال کرنے والوں کو اپ ڈیٹ مکمل کرنے کا پیغام دکھایا جائے گا۔')) + '</span>' +
+            '</span>' +
+            '<span class="ae-switch"><input id="ae-upd-force" name="forceUpdate" type="checkbox"' + (p.forceUpdate ? ' checked' : '') + '><span class="ae-switch-track"></span></span>' +
+          '</label>' +
 
-          '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;margin-top:16px;">' +
-            '<button type="submit" id="ae-admin-upd-save" class="ae-btn ae-btn-emerald' + urCls + '" style="min-height:52px;min-width:220px;"' + (au.saving ? ' disabled' : '') + '>' +
-              authIcon('system_update', 18, 'app_update') +
-              '<span>' + AE.esc(au.saving ? AE.t('Publishing...', 'شائع ہو رہا ہے...') : AE.t('Publish Update Policy', 'اپ ڈیٹ پالیسی شائع کریں')) + '</span>' +
+          '<details class="ae-fm-sheet-sec" style="margin-bottom:0;">' +
+            '<summary class="ae-fm-sheet-sec-title' + urCls + '" style="cursor:pointer;"><span>' + AE.esc(AE.t('Advanced Version Numbers', 'اضافی ورژن نمبرز')) + '</span></summary>' +
+            '<div class="ae-form-grid" style="margin-top:10px;">' +
+              '<div class="ae-form-field"><label class="ae-form-label" for="ae-upd-latest-web-build">' + AE.esc(AE.t('Latest Web Number', 'تازہ ویب نمبر')) + '</label>' +
+                '<input id="ae-upd-latest-web-build" name="latestWebBuild" type="number" dir="ltr" min="1" step="1" required value="' + AE.esc(String(p.latestWebBuild)) + '"></div>' +
+              '<div class="ae-form-field"><label class="ae-form-label" for="ae-upd-min-web-build">' + AE.esc(AE.t('Minimum Web Number', 'کم از کم ویب نمبر')) + '</label>' +
+                '<input id="ae-upd-min-web-build" name="minWebBuild" type="number" dir="ltr" min="1" step="1" required value="' + AE.esc(String(p.minWebBuild)) + '"></div>' +
+              '<div class="ae-form-field"><label class="ae-form-label" for="ae-upd-latest-android-code">' + AE.esc(AE.t('Latest Android Number', 'تازہ اینڈرائیڈ نمبر')) + '</label>' +
+                '<input id="ae-upd-latest-android-code" name="latestAndroidCode" type="number" dir="ltr" min="1" step="1" required value="' + AE.esc(String(p.latestAndroidCode)) + '"></div>' +
+              '<div class="ae-form-field"><label class="ae-form-label" for="ae-upd-min-android-code">' + AE.esc(AE.t('Minimum Android Number', 'کم از کم اینڈرائیڈ نمبر')) + '</label>' +
+                '<input id="ae-upd-min-android-code" name="minAndroidCode" type="number" dir="ltr" min="1" step="1" required value="' + AE.esc(String(p.minAndroidCode)) + '"></div>' +
+            '</div>' +
+          '</details>' +
+
+          '<div id="ae-admin-upd-form-err" class="ae-auth-alert is-danger' + urCls + '" role="alert" hidden></div>' +
+
+          '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;">' +
+            '<button type="submit" id="ae-admin-upd-save" class="ae-btn ae-btn-emerald' + urCls + '" style="min-height:48px;min-width:200px;"' + (au.saving ? ' disabled' : '') + '>' +
+              ico('app_update', 18) +
+              '<span>' + AE.esc(au.saving ? AE.t('Saving...', 'محفوظ ہو رہا ہے...') : AE.t('Save Update Settings', 'اپ ڈیٹ ترتیبات محفوظ کریں')) + '</span>' +
             '</button>' +
           '</div>' +
         '</form>' +
@@ -3482,7 +3343,7 @@
       var forceUpdate = Boolean(forceCb && forceCb.checked);
 
       if (!semverRe.test(latestWebVersion) || !semverRe.test(minWebVersion) || !semverRe.test(latestAndroidVersion)) {
-        showFormErr(AE.t('Versions must use semantic format X.Y.Z (for example 1.1.0).', 'ورژن X.Y.Z فارمیٹ میں ہونا چاہیے (مثلاً 1.1.0)۔'));
+        showFormErr(AE.t('Please enter versions like 1.1.0.', 'براہِ کرم ورژن اس شکل میں درج کریں (مثلاً 1.1.0)۔'));
         return;
       }
       if (auth() && typeof auth().compareSemver === 'function' && auth().compareSemver(minWebVersion, latestWebVersion) > 0) {
@@ -3491,15 +3352,15 @@
       }
       if (!isFinite(latestWebBuild) || latestWebBuild < 1 || !isFinite(minWebBuild) || minWebBuild < 1 ||
           !isFinite(latestAndroidCode) || latestAndroidCode < 1 || !isFinite(minAndroidCode) || minAndroidCode < 1) {
-        showFormErr(AE.t('Build and Android VersionCode values must be positive integers (1 or higher).', 'بلڈ اور اینڈرائیڈ ورژن کوڈ 1 یا اس سے بڑے مثبت اعداد ہونے چاہئیں۔'));
+        showFormErr(AE.t('Version numbers must be 1 or higher.', 'ورژن نمبر 1 یا اس سے بڑا عدد ہونا چاہیے۔'));
         return;
       }
       if (minWebBuild > latestWebBuild) {
-        showFormErr(AE.t('Min Web Build cannot be higher than Latest Web Build.', 'کم از کم ویب بلڈ تازہ ترین ویب بلڈ سے زیادہ نہیں ہو سکتا۔'));
+        showFormErr(AE.t('Minimum Web Number cannot be higher than Latest Web Number.', 'کم از کم ویب نمبر تازہ ترین ویب نمبر سے زیادہ نہیں ہو سکتا۔'));
         return;
       }
       if (minAndroidCode > latestAndroidCode) {
-        showFormErr(AE.t('Min Android VersionCode cannot be higher than Latest Android VersionCode.', 'کم از کم اینڈرائیڈ ورژن کوڈ تازہ ترین کوڈ سے زیادہ نہیں ہو سکتا۔'));
+        showFormErr(AE.t('Minimum Android Number cannot be higher than Latest Android Number.', 'کم از کم اینڈرائیڈ نمبر تازہ ترین نمبر سے زیادہ نہیں ہو سکتا۔'));
         return;
       }
       var validDownloadUrl = false;
@@ -3514,7 +3375,7 @@
         );
       } catch (_) { validDownloadUrl = false; }
       if (!validDownloadUrl) {
-        showFormErr(AE.t('Android Download URL must be an official HTTPS release URL (al-ehsan-live.pages.dev, play.google.com, or github.com).', 'اینڈرائیڈ ڈاؤن لوڈ لنک مستند https:// ریلیز لنک ہونا چاہیے۔'));
+        showFormErr(AE.t('Download link must be a trusted secure https:// address.', 'ڈاؤن لوڈ لنک درست محفوظ https:// لنک ہونا چاہیے۔'));
         return;
       }
 
@@ -3567,7 +3428,11 @@
   // 12. TAB SWITCHING & BODY BINDING
   // =========================================================================
   function triggerActiveTabLoad(force) {
-    if (state.activeTab === 'dashboard') {
+    if (state.activeTab === 'features') {
+      if (force && global.AEAdminFeatures && typeof global.AEAdminFeatures.refresh === 'function') {
+        global.AEAdminFeatures.refresh();
+      }
+    } else if (state.activeTab === 'dashboard') {
       if (force || !state.dashboard.loaded) loadDashboard(force);
     } else if (state.activeTab === 'users') {
       if (force || !state.users.loaded) loadUsers(force);
@@ -3616,7 +3481,14 @@
       return;
     }
 
-    if (state.activeTab === 'dashboard') {
+    if (state.activeTab === 'features') {
+      if (global.AEAdminFeatures && typeof global.AEAdminFeatures.mount === 'function') {
+        global.AEAdminFeatures.mount(body);
+      } else {
+        body.innerHTML = '<div class="ae-admin-empty">' + AE.esc(AE.t('Loading Feature Manager...', 'ایپ سہولیات لوڈ ہو رہی ہیں...')) + '</div>';
+      }
+      return;
+    } else if (state.activeTab === 'dashboard') {
       body.innerHTML = renderDashboardTabHtml();
     } else if (state.activeTab === 'users') {
       body.innerHTML = renderUsersTabHtml();
@@ -3786,7 +3658,7 @@
     state.renderSeq++;
 
     AE.setTopbar({
-      title: AE.t('Admin & Role Management', 'ایڈمن اور رول مینجمنٹ'),
+      title: AE.t('Admin Center', 'ایڈمن سینٹر'),
       showSearch: false,
       showLang: true
     });
@@ -3808,6 +3680,8 @@
     var paramTab = (params && params.tab) ? String(params.tab) : '';
     if (paramTab && isTabPermitted(paramTab)) {
       state.activeTab = paramTab;
+    } else if ((!state.activeTab || state.activeTab === 'dashboard') && isSuperAdmin() && isTabPermitted('features') && !paramTab) {
+      state.activeTab = 'features';
     } else if (!isTabPermitted(state.activeTab) && tabs.length) {
       state.activeTab = tabs[0].id;
     }
@@ -3939,6 +3813,9 @@
     state.appUpdate.loading = false;
     state.appUpdate.saving = false;
     state.appUpdate.policy = null;
+    if (global.AEAdminFeatures && typeof global.AEAdminFeatures.reset === 'function') {
+      global.AEAdminFeatures.reset();
+    }
     if (!state.container || !document.contains(state.container)) return;
     var cur = AE.navStack && AE.navStack.length ? AE.navStack[AE.navStack.length - 1] : null;
     if (cur && cur.route === 'admin') {
